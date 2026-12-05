@@ -1401,14 +1401,14 @@
       <div class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login yoki email</label>
-          <input id="loginUsername" type="text" placeholder="Admin login yoki email"
+          <input id="loginUsername" type="text" placeholder="Admin login yoki email" autocomplete="username" autocomplete="username"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-medium">
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" type="password" placeholder="••••••••"
+          <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" autocomplete="current-password"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
