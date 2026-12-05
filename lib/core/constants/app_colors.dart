@@ -19,6 +19,11 @@ class AppColors {
   static const Color kidsError = Color(0xFFFF5353);
   static const Color kidsErrorLight = Color(0xFFFFECEC);
   static const Color kidsOrange = Color(0xFFFF8B38);
+  static const Color resultSuccess = Color(0xFF22C55E);
+  static const Color resultDanger = Color(0xFFEF4444);
+  static const Color resultOrange = Color(0xFFF97316);
+  static const Color resultExplanation = Color(0xFFFFF4D2);
+  static const Color resultExplanationDark = Color(0xFF3B2E18);
 
   // TEEN MODE (Ages 13-16)
   static const Color teenBackground = Color(0xFF101526); // Main Background

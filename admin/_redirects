@@ -1,0 +1,2 @@
+# Netlify SPA redirect: all client-side routes fallback to index.html
+/*    /index.html   200

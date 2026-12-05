@@ -1401,14 +1401,14 @@
       <div class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login yoki email</label>
-          <input id="loginUsername" type="text" placeholder="Admin login yoki email" autocomplete="username" autocomplete="username"
+          <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="Admin login yoki email"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-medium">
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" autocomplete="current-password"
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
@@ -1452,36 +1452,13 @@
         </svg>
       </div>
       <h3 class="text-xl font-extrabold text-slate-900 mb-1">Xavfsizlik talabi</h3>
-      <p class="text-slate-500 text-xs mb-5">Vaqtinchalik parolni yangi, kuchli shaxsiy parolga almashtirishingiz
-        tavsiya etiladi.</p>
+      <p class="text-slate-500 text-xs mb-5">Administrator paroli Render Environment dagi
+        <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Uni almashtirish uchun Render sozlamalarini yangilang.</p>
 
       <div class="space-y-3.5 text-left">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Eski parol</label>
-          <input id="cpOldPassword" type="password" placeholder="Eski parolingiz"
-            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Yangi parol (kamida 8 belgi)</label>
-          <input id="cpNewPassword" type="password" placeholder="Yangi kuchli parol"
-            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Yangi parolni tasdiqlang</label>
-          <input id="cpConfirmPassword" type="password" placeholder="Qayta kiriting"
-            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-
-        <p id="cpError" class="text-red-500 text-xs font-semibold hidden"></p>
-
-        <button type="button" onclick="handlePasswordChangeSubmit()"
-          class="w-full brand-purple hover:opacity-95 text-white font-bold py-3 rounded-xl transition shadow-md shadow-indigo-500/20">
-          Parolni yangilash va davom etish
-        </button>
-
         <button type="button" onclick="closeChangePasswordModal()"
-          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition text-sm">
-          Keyinroq almashtirish (O‘tkazib yuborish)
+          class="w-full brand-purple hover:opacity-95 text-white font-bold py-3 rounded-xl transition shadow-md shadow-indigo-500/20">
+          Davom etish
         </button>
       </div>
     </div>
@@ -3822,25 +3799,8 @@
             <!-- Change Password Card -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
               <h3 class="text-sm font-extrabold text-slate-900 mb-1">Administrator Parolini O‘zgartirish</h3>
-              <p class="text-xs text-slate-500 mb-4">Kuchli yangi parol o‘rnating (kamida 8 ta belgi, raqam va harflar).
-              </p>
-
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Joriy parol</label>
-                  <input id="setOldPass" type="password" placeholder="Joriy parolingiz"
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Yangi kuchli parol</label>
-                  <input id="setNewPass" type="password" placeholder="Yangi parol (8+ belgi)"
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <button onclick="handleSettingsPasswordChange()"
-                  class="brand-purple text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-md shadow-indigo-500/20">
-                  Parolni yangilash
-                </button>
-              </div>
+              <p class="text-xs text-slate-500">Admin paroli faqat Render Environment dagi
+                <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Qiymatni yangilab servisni qayta deploy qiling.</p>
             </div>
 
             <!-- 2FA & Brute Force Settings -->
@@ -6653,6 +6613,12 @@
       }
 
       try {
+        const apiUrl = new URL(PROD_API_BASE, window.location.href);
+        const localApiHost = ['localhost', '127.0.0.1', '::1'].includes(apiUrl.hostname);
+        if (apiUrl.protocol !== 'https:' && !localApiHost) {
+          throw new Error('Administrator login uchun xavfsiz HTTPS ulanish talab qilinadi.');
+        }
+
         let res = await apiFetch('/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -6705,53 +6671,6 @@
         cpModal.style.display = 'none';
       }
       sessionStorage.setItem('mathcity_skip_change_pwd', 'true');
-    }
-
-    async function handlePasswordChangeSubmit() {
-      const oldPassword = document.getElementById('cpOldPassword').value;
-      const newPassword = document.getElementById('cpNewPassword').value;
-      const confirmPassword = document.getElementById('cpConfirmPassword').value;
-      const errElem = document.getElementById('cpError');
-      errElem.classList.add('hidden');
-
-      if (newPassword.length < 8) {
-        errElem.textContent = 'Yangi parol kamida 8 ta belgidan iborat bo‘lishi shart.';
-        errElem.classList.remove('hidden');
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        errElem.textContent = 'Yangi parollar mos kelmadi.';
-        errElem.classList.remove('hidden');
-        return;
-      }
-
-      try {
-        const res = await apiFetch('/api/admin/change-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
-          },
-          body: JSON.stringify({ oldPassword, newPassword })
-        });
-        const json = await res.json();
-        if (json.success) {
-          if (json.data && json.data.token) {
-            currentToken = json.data.token;
-            localStorage.setItem('mathcity_admin_token', currentToken);
-          }
-          currentAdminUser.mustChangePassword = false;
-          sessionStorage.setItem('mathcity_skip_change_pwd', 'true');
-          closeChangePasswordModal();
-          alert('Parol muvaffaqiyatli yangilandi!');
-        } else {
-          errElem.textContent = json.error || 'Xatolik yuz berdi';
-          errElem.classList.remove('hidden');
-        }
-      } catch (err) {
-        errElem.textContent = err.message || 'Ulanish xatosi';
-        errElem.classList.remove('hidden');
-      }
     }
 
     function logoutAdmin() {
@@ -10275,36 +10194,6 @@
         }
       } catch (err) {
         console.error('loadSecurityEvents error:', err);
-      }
-    }
-
-    async function handleSettingsPasswordChange() {
-      const oldPassword = document.getElementById('setOldPass').value;
-      const newPassword = document.getElementById('setNewPass').value;
-      if (!oldPassword || !newPassword) {
-        alert('Eski va yangi parolni to‘ldiring');
-        return;
-      }
-      try {
-        const res = await apiFetch('/api/admin/change-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
-          },
-          body: JSON.stringify({ oldPassword, newPassword })
-        });
-        const json = await res.json();
-        if (json.success) {
-          alert('Parol muvaffaqiyatli yangilandi!');
-          document.getElementById('setOldPass').value = '';
-          document.getElementById('setNewPass').value = '';
-          loadSettings();
-        } else {
-          alert(json.error || 'Xatolik yuz berdi');
-        }
-      } catch (err) {
-        alert(err.message || 'Xatolik');
       }
     }
 

@@ -21,24 +21,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   void _handleGoogleSignIn() async {
     setState(() => _isGoogleLoading = true);
     final result = await ref.read(studentProvider.notifier).signInWithGoogle();
-    setState(() => _isGoogleLoading = false);
-
     if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
 
     if (result.success) {
       if (result.isNewUser) {
         context.push('/onboarding/intro');
       } else {
-        final student = ref.read(studentProvider).student;
-        final age = student?.age ?? 10;
-
-        if (age >= 17) {
-          context.go('/access-denied');
-        } else if (age >= 13) {
-          context.go('/teen/home');
-        } else {
-          context.go('/kids/home');
-        }
+        context.go('/kids/home');
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,14 +46,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     // Automatically navigate when GIS button or silent login authenticates a student
     ref.listen<StudentState>(studentProvider, (prev, next) {
       if (next.student != null && prev?.student?.id != next.student?.id) {
-        final age = next.student?.age ?? 10;
-        if (age >= 17) {
-          context.go('/access-denied');
-        } else if (age >= 13) {
-          context.go('/teen/home');
-        } else {
-          context.go('/kids/home');
-        }
+        context.go('/kids/home');
       }
     });
 
@@ -125,6 +108,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               GoogleSignInButton(
                 isLoading: _isGoogleLoading,
                 onFallbackPressed: _handleGoogleSignIn,
+              ),
+              const SizedBox(height: 20),
+
+              // Privacy Policy Footer Link
+              GestureDetector(
+                onTap: () => context.push('/privacy-policy'),
+                child: const Text(
+                  'Maxfiylik siyosati',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.kidsSecondaryText,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
             ],

@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/widgets/announcement_popup.dart';
+import 'package:mathcity_ai/features/ai_teacher/ziyo_tutor_screen.dart';
+import 'package:mathcity_ai/features/auth/login_screen.dart';
+import 'package:mathcity_ai/features/home/kids_home_screen.dart';
+import 'package:mathcity_ai/features/leaderboard/leaderboard_screen.dart';
+import 'package:mathcity_ai/features/lessons/lesson_reader_screen.dart';
+import 'package:mathcity_ai/features/lessons/lessons_screen.dart';
+import 'package:mathcity_ai/features/lessons/module_lessons_screen.dart';
+import 'package:mathcity_ai/features/practice/exercise_screen.dart';
+import 'package:mathcity_ai/features/profile/profile_screen.dart';
+import 'package:mathcity_ai/features/settings/mathcity_pro_screen.dart';
+import 'package:mathcity_ai/features/support/support_screen.dart';
+import 'package:mathcity_ai/shared/providers/student_provider.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  
+  const phoneSpecs = <(String label, Size size)>[
+    ('360', Size(360, 800)),
+    ('390', Size(390, 844)),
+    ('430', Size(430, 932)),
+  ];
+
+  final adSample = AnnouncementItem.fromJson({
+    'id': 'golden-ad-1',
+    'type': 'SPECIAL_OFFER',
+    'title': 'Maxsus 30% Chegirma',
+    'text': 'PRO obuna 7 kun ichida 30% arzon!',
+    'discountPercent': 30,
+    'originalPrice': 29000,
+    'discountPrice': 20300,
+    'buttonText': 'PRO sotib olish',
+    'buttonRoute': '/kids/pro',
+    'design': {
+      'layout': 'popup',
+      'theme': 'theme-neon',
+      'timer': {'show': false},
+      'price': {'show': true, 'oldPrice': 29000, 'newPrice': 20300},
+    },
+  });
+
+  final goldenScreens = <(String name, Widget Function() builder)>[
+    ('home', () => const KidsHomeScreen()),
+    ('lessons', () => const LessonsScreen()),
+    ('module_lessons', () => const ModuleLessonsScreen(moduleId: 'module-g1-p1')),
+    ('lesson_reader', () => const LessonReaderScreen(lessonId: 'lesson-k4-01')),
+    ('exercise', () => const ExerciseScreen()),
+    ('ai_tutor', () => const ZiyoTutorScreen()),
+    ('leaderboard', () => const LeaderboardScreen()),
+    ('profile', () => const ProfileScreen()),
+    ('pro', () => const MathCityProScreen()),
+    ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
+    ('login', () => const LoginScreen()),
+  ];
+
+  setUp(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  group('Phone Golden Baseline (< 600px)', () {
+    for (final spec in phoneSpecs) {
+      for (final screen in goldenScreens) {
+        testWidgets('${screen.$1} at ${spec.$1}px matches golden baseline',
+            (tester) async {
+          tester.view.physicalSize = spec.$2;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          final container = ProviderContainer();
+          var disposed = false;
+          addTearDown(() {
+            if (!disposed) container.dispose();
+          });
+
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                theme: AppTheme.lightTheme,
+                debugShowCheckedModeBanner: false,
+                home: TickerMode(
+                  enabled: false,
+                  child: RepaintBoundary(
+                    child: screen.$2(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          container.read(studentProvider.notifier).stopHeartbeat();
+
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byType(RepaintBoundary).first,
+            matchesGoldenFile('goldens/phone/${screen.$1}_${spec.$1}.png'),
+          );
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          disposed = true;
+          container.dispose();
+          await tester.pump(const Duration(seconds: 1));
+        });
+      }
+
+      testWidgets('support at ${spec.$1}px preserves phone geometry and zero overflow',
+          (tester) async {
+        tester.view.physicalSize = spec.$2;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              home: SupportScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(tester.takeException(), isNull);
+        final headerRect = tester.getRect(find.text('MathCity Support'));
+        final inputRect = tester.getRect(find.byType(TextField));
+        // Full phone width input bar & top bar preserved (<600px path)
+        expect(inputRect.width, greaterThan(130));
+        expect(headerRect.top, lessThan(120));
+      });
+    }
+  });
+}

@@ -81,5 +81,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Support chatida muammo yoki to‘lov chekini rasmga olib yuborish uchun kamera ruxsati kerak.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Support chatida galereyadan rasm yoki skrinshot yuborish uchun ruxsat kerak.</string>
 </dict>
 </plist>

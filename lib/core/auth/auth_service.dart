@@ -21,7 +21,6 @@ class AuthResult {
   final bool requiresParentalConsent;
 
   const AuthResult({
-    
     required this.success,
     this.student,
     this.token,
@@ -42,66 +41,63 @@ class AuthService {
   static bool _isGoogleSignInInitialized = false;
   static bool _googleSignInInitFailed = false;
 
-  /// Check whether the current web origin is allowed for Google Identity Services
+  /// Check whether the current platform origin is allowed for Google Identity Services
   static bool isOriginAllowedForGoogle() {
-    if (!kIsWeb) return true;
-    try {
-      final host = Uri.base.host;
-      final port = Uri.base.port;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        return host == 'localhost' && port == 8085;
-      }
-      return true;
-    } catch (_) {
-      return true;
-    }
+    return true;
   }
 
   /// Global singleton initialization for GoogleSignIn
   static Future<void> init() async {
     if (_isGoogleSignInInitialized && _sharedGoogleSignIn != null) return;
     try {
+      final String? effectiveClientId;
+      if (kIsWeb) {
+        effectiveClientId = webClientId.isNotEmpty
+            ? webClientId
+            : '608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com';
+      } else if (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS) {
+        effectiveClientId = iosClientId.isNotEmpty ? iosClientId : null;
+      } else {
+        // Android: MUST be null! Google Play Services uses package name + signing SHA-1 automatically.
+        effectiveClientId = null;
+      }
+
       _sharedGoogleSignIn = GoogleSignIn(
-        clientId: kIsWeb ? webClientId : iosClientId,
-        serverClientId: kIsWeb ? null : webClientId,
+        clientId: effectiveClientId,
+        serverClientId:
+            kIsWeb ? null : (webClientId.isNotEmpty ? webClientId : null),
         scopes: kIsWeb ? const [] : const ['email', 'profile'],
       );
       _isGoogleSignInInitialized = true;
+      _googleSignInInitFailed = false;
     } catch (e, stack) {
       debugPrint('⚠️ GoogleSignIn initsializatsiya xatosi: $e\n$stack');
       _googleSignInInitFailed = true;
     }
   }
 
-  /// Web OAuth Client ID from Google Cloud Console
-  /// Authorized JavaScript origins: http://localhost:8085
-
-
-  
-  static String webClientId = const String.fromEnvironment(
-    'GOOGLE_CLIENT_ID',
-    defaultValue:
-        '608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com',
-  );
+  /// Web OAuth Client ID from Google Cloud Console / AppConfig
+  static String webClientId = AppConfig.googleWebClientId;
 
   /// iOS OAuth Client ID from Google Cloud Console
-  static String iosClientId = const String.fromEnvironment(
-    'GOOGLE_IOS_CLIENT_ID',
-    defaultValue:
-        '608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com',
-  );
+  static String iosClientId = AppConfig.googleIosClientId;
 
   /// Allows setting web client id at runtime if needed
   static void setWebClientId(String clientId) {
     webClientId = clientId;
+    _sharedGoogleSignIn = null;
+    _isGoogleSignInInitialized = false;
+    _googleSignInInitFailed = false;
   }
 
   /// Allows setting iOS client id at runtime if needed
   static void setIosClientId(String clientId) {
     iosClientId = clientId;
+    _sharedGoogleSignIn = null;
+    _isGoogleSignInInitialized = false;
+    _googleSignInInitFailed = false;
   }
-
-  
 
   /// Controlled lazy initialization for GoogleSignIn
   GoogleSignIn? _getGoogleSignIn() {
@@ -126,7 +122,8 @@ class AuthService {
   bool get isAuthenticating => _isAuthenticating;
 
   /// Authenticate Google User with Backend (Single-flight in-flight guard)
-  Future<AuthResult> authenticateGoogleUser(GoogleSignInAccount googleUser) async {
+  Future<AuthResult> authenticateGoogleUser(
+      GoogleSignInAccount googleUser) async {
     if (_ongoingGoogleAuth != null) {
       return _ongoingGoogleAuth!;
     }
@@ -136,10 +133,12 @@ class AuthService {
     return _ongoingGoogleAuth!;
   }
 
-  Future<AuthResult> _doAuthenticateGoogleUser(GoogleSignInAccount googleUser) async {
+  Future<AuthResult> _doAuthenticateGoogleUser(
+      GoogleSignInAccount googleUser) async {
     _isAuthenticating = true;
     try {
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
 
       final Map<String, dynamic> requestBody = {
         'email': googleUser.email,
@@ -161,8 +160,10 @@ class AuthService {
       }
 
       // Guard: Do not send doomed request to backend if both tokens are missing
-      if ((idToken == null || idToken.isEmpty) && (accessToken == null || accessToken.isEmpty)) {
-        debugPrint('⚠️ [AuthService] Google autentifikatsiya tokenlari (idToken/accessToken) bo‘sh keldi.');
+      if ((idToken == null || idToken.isEmpty) &&
+          (accessToken == null || accessToken.isEmpty)) {
+        debugPrint(
+            '⚠️ [AuthService] Google autentifikatsiya tokenlari (idToken/accessToken) bo‘sh keldi.');
         return const AuthResult(
           success: false,
           errorMessage: 'Google orqali kirib bo‘lmadi, qayta urinib ko‘ring.',
@@ -174,17 +175,25 @@ class AuthService {
       if (res.data['success'] == true) {
         final data = res.data['data'];
         final token = (data['token'] ?? data['accessToken']) as String;
+        final userData = (data['user'] as Map<String, dynamic>?) ?? {};
         final bool isNewUser = data['isNewUser'] == true;
-        final bool profileCompleted = data['profileCompleted'] == true;
+        final bool needsProfile = data['needsProfile'] == true ||
+            userData['username'] == null ||
+            (userData['username'] as String).isEmpty ||
+            userData['dateOfBirth'] == null ||
+            (userData['dateOfBirth'] as String).isEmpty;
+        final bool profileCompleted =
+            data['profileCompleted'] == true && !needsProfile;
 
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
-        if (data['refreshToken'] != null && (data['refreshToken'] as String).isNotEmpty) {
+        if (data['refreshToken'] != null &&
+            (data['refreshToken'] as String).isNotEmpty) {
           await StorageService.saveRefreshToken(data['refreshToken'] as String);
         }
 
-        final userData = data['user'];
         final student = StudentModel.fromJson(userData);
+        await StorageService.saveCachedStudent(student.toJson());
         return AuthResult(
           success: true,
           student: student,
@@ -195,13 +204,16 @@ class AuthService {
       } else {
         return AuthResult(
           success: false,
-          errorMessage: res.data['error'] ?? 'Google orqali kirishda xatolik yuz berdi.',
+          errorMessage:
+              res.data['error'] ?? 'Google orqali kirishda xatolik yuz berdi.',
         );
       }
     } catch (e) {
       debugPrint('ℹ️ Google orqali kirish backend natijasi: $e');
       if (e is DioException) {
-        if (e.response?.data != null && e.response?.data is Map && e.response?.data['error'] != null) {
+        if (e.response?.data != null &&
+            e.response?.data is Map &&
+            e.response?.data['error'] != null) {
           return AuthResult(
             success: false,
             errorMessage: e.response!.data['error'].toString(),
@@ -216,25 +228,19 @@ class AuthService {
       }
       return const AuthResult(
         success: false,
-        errorMessage: 'Google orqali tizimga kirishda server bilan aloqa uzildi.',
+        errorMessage:
+            'Google orqali tizimga kirishda server bilan aloqa uzildi.',
       );
     } finally {
       _isAuthenticating = false;
     }
   }
-  
+
   /// Check whether Google Sign-In is safely available
   bool get isGoogleSignInAvailable => !_googleSignInInitFailed;
 
   /// Sign In With Google with graceful fallback and no startup crash
   Future<AuthResult> signInWithGoogle() async {
-    if (kIsWeb && !isOriginAllowedForGoogle()) {
-      return const AuthResult(
-        success: false,
-        errorMessage: 'Google kirishi faqat http://localhost:8085 da ishlaydi.',
-      );
-    }
-
     final googleSignIn = _getGoogleSignIn();
     if (googleSignIn == null) {
       return const AuthResult(
@@ -245,31 +251,76 @@ class AuthService {
     }
 
     try {
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+      final GoogleSignInAccount? googleUser = await googleSignIn
+          .signIn()
+          .timeout(const Duration(seconds: 25), onTimeout: () {
+        debugPrint(
+            '⚠️ [AuthService/Google] signIn() so‘rovi 25 soniyada javob bermadi.');
+        return null;
+      });
 
       if (googleUser == null) {
-        // User dismissed the popup or cancelled
+        // Foydalanuvchi oynani yopdi, bekor qildi yoki vaqt tugadi
         return const AuthResult(
           success: false,
-          errorMessage: null,
+          errorMessage:
+              'Google oynasi yopildi yoki javob berilmadi. Iltimos, qaytadan urinib ko‘ring yoki login/parol orqali kiring.',
         );
       }
 
       return await authenticateGoogleUser(googleUser);
     } catch (e) {
-      debugPrint('ℹ️ Google orqali kirish natijasi: $e');
+      debugPrint('ℹ️ [AuthService/Google] Kirish xatoligi: $e');
       final errStr = e.toString().toLowerCase();
+
+      // 1. Foydalanuvchi bekor qildi yoki oynani yopdi
       if (errStr.contains('popup_closed') ||
           errStr.contains('popup_blocked') ||
           errStr.contains('cancel') ||
           errStr.contains('canceled') ||
+          errStr.contains('cancelled') ||
+          errStr.contains('sign_in_canceled') ||
           errStr.contains('closed') ||
           errStr.contains('access_denied')) {
         return const AuthResult(
           success: false,
-          errorMessage: null, // Graceful cancellation, no intrusive error banner
+          errorMessage:
+              null, // Bekor qilindi, qizil xatolik xabari ko'rsatilmaydi
         );
       }
+
+      // 2. Android: ApiException 10 (DEVELOPER_ERROR) — SHA-1 yoki Package Name mos emas
+      if (errStr.contains('10') || errStr.contains('developer_error')) {
+        debugPrint(
+            '❌ [Google Sign-In] ApiException 10 (DEVELOPER_ERROR) aniqlandi!');
+        debugPrint(
+            '📌 BUNI TUZATISH UCHUN Google Cloud Console ga quyidagilarni kiriting:');
+        debugPrint('   Package name: com.mathcityai.mathcity_ai');
+        debugPrint(
+            '   Debug SHA-1: 9D:02:97:60:C4:AE:DD:81:42:03:AE:70:F1:C7:E2:94:B0:EA:F3:8B');
+        debugPrint(
+            '   Release SHA-1: 43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1');
+        debugPrint(
+            '   Play App Signing SHA-1: Google Play Console > Setup > App Integrity bo‘limidan oling.');
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Google Sign-In sozlanmagan (ApiException 10: SHA-1 yoki paket nomi konsolda yo‘q). Iltimos, oddiy login orqali kiring.',
+        );
+      }
+
+      // 3. Android: ApiException 12500 (OAuth rozilik ekrani to‘liq emas yoki tizim xatosi)
+      if (errStr.contains('12500')) {
+        debugPrint(
+            '❌ [Google Sign-In] ApiException 12500 aniqlandi (OAuth rozilik ekrani sozlanmagan).');
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Google tizimida xatolik (12500: OAuth rozilik ekrani to‘liq sozlanmagan). Iltimos, oddiy hisob bilan kiring.',
+        );
+      }
+
+      // 4. People API o'chiq
       if (errStr.contains('people.googleapis.com') ||
           errStr.contains('people api') ||
           errStr.contains('service_disabled')) {
@@ -279,16 +330,31 @@ class AuthService {
               'Google Cloud Console loyihangizda "People API" yoqilmagan. Iltimos, Google konsolidan People API ni faollashtiring yoki to‘g‘ridan-to‘g‘ri login orqali kiring.',
         );
       }
+
+      // 5. Web: Ruxsat etilmagan origin / domen
       if (errStr.contains('unregistered_origin') ||
           errStr.contains('origin_mismatch') ||
           errStr.contains('not allowed for the given client') ||
+          errStr.contains('idpiframe_initialization_failed') ||
           errStr.contains('403')) {
         return const AuthResult(
           success: false,
           errorMessage:
-              'Ushbu veb-manzil (http://localhost:8085) Google Cloud Console da ruxsat etilmagan. Iltimos, konsoldan Authorized origins ga qo‘shing yoki login orqali kiring.',
+              'Ushbu veb-manzil Google Cloud Console da ruxsat etilmagan (Authorized JavaScript origins). Iltimos, konsoldan manzilni qo‘shing yoki login orqali kiring.',
         );
       }
+
+      // 6. Tarmoq xatoligi
+      if (errStr.contains('network') ||
+          errStr.contains('socket') ||
+          errStr.contains('timeout')) {
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Internet aloqasi mavjud emas yoki server uyg‘onmoqda. Iltimos, birozdan so‘ng qayta urinib ko‘ring.',
+        );
+      }
+
       return const AuthResult(
         success: false,
         errorMessage:
@@ -310,13 +376,19 @@ class AuthService {
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
+        final refreshToken = res.data['data']['refreshToken'] as String?;
         final bool isNewUser = res.data['data']['isNewUser'] == true;
-        final bool profileCompleted = res.data['data']['profileCompleted'] == true;
+        final bool profileCompleted =
+            res.data['data']['profileCompleted'] == true;
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
+        if (refreshToken != null && refreshToken.isNotEmpty) {
+          await StorageService.saveRefreshToken(refreshToken);
+        }
 
         final userData = res.data['data']['user'];
         final student = StudentModel.fromJson(userData);
+        await StorageService.saveCachedStudent(student.toJson());
         return AuthResult(
           success: true,
           student: student,
@@ -331,15 +403,10 @@ class AuthService {
         );
       }
     } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
-        return AuthResult(
-          success: false,
-          errorMessage: e.response!.data['error'].toString(),
-        );
-      }
-      return const AuthResult(
+      final serverMsg = _parseDioErrorMessage(e);
+      return AuthResult(
         success: false,
-        errorMessage: 'Login yoki parol noto‘g‘ri yoki server bilan aloqa yo‘q.',
+        errorMessage: serverMsg ?? 'Login yoki parol noto‘g‘ri.',
       );
     }
   }
@@ -377,7 +444,8 @@ class AuthService {
     final birthDate = dob ?? DateTime(2015, 5, 15);
     final now = DateTime.now();
     int age = now.year - birthDate.year;
-    if (now.month < birthDate.month || (now.month == birthDate.month && now.day < birthDate.day)) {
+    if (now.month < birthDate.month ||
+        (now.month == birthDate.month && now.day < birthDate.day)) {
       age--;
     }
 
@@ -391,21 +459,24 @@ class AuthService {
     }
 
     try {
-      final res = await ApiClient().dio.post(
-        '/auth/register',
-        data: {
-          'displayName': name.trim(),
-          'loginOrEmail': loginOrEmail.trim(),
-          'password': password,
-          'confirmPassword': confirmPassword ?? password,
-          'dateOfBirth': birthDate.toIso8601String(),
-          'grade': (age - 5).clamp(1, 11),
-        },
-        options: Options(
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 20),
-        ),
-      ).timeout(const Duration(seconds: 15), onTimeout: () {
+      final res = await ApiClient()
+          .dio
+          .post(
+            '/auth/register',
+            data: {
+              'displayName': name.trim(),
+              'loginOrEmail': loginOrEmail.trim(),
+              'password': password,
+              'confirmPassword': confirmPassword ?? password,
+              'dateOfBirth': birthDate.toIso8601String(),
+              'grade': (age - 5).clamp(1, 11),
+            },
+            options: Options(
+              sendTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 20),
+            ),
+          )
+          .timeout(const Duration(seconds: 15), onTimeout: () {
         throw DioException(
           requestOptions: RequestOptions(path: '/auth/register'),
           type: DioExceptionType.receiveTimeout,
@@ -415,13 +486,19 @@ class AuthService {
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
+        final refreshToken = res.data['data']['refreshToken'] as String?;
         final bool isNewUser = res.data['data']['isNewUser'] == true;
-        final bool profileCompleted = res.data['data']['profileCompleted'] == true;
+        final bool profileCompleted =
+            res.data['data']['profileCompleted'] == true;
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
+        if (refreshToken != null && refreshToken.isNotEmpty) {
+          await StorageService.saveRefreshToken(refreshToken);
+        }
 
         final userData = res.data['data']['user'];
         final student = StudentModel.fromJson(userData);
+        await StorageService.saveCachedStudent(student.toJson());
         return AuthResult(
           success: true,
           student: student,
@@ -436,80 +513,107 @@ class AuthService {
         );
       }
     } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
+      final serverMsg = _parseDioErrorMessage(e);
+      if (serverMsg != null) {
         return AuthResult(
           success: false,
-          errorMessage: e.response!.data['error'].toString(),
+          errorMessage: serverMsg,
         );
       }
       return const AuthResult(
         success: false,
-        errorMessage: 'Server bilan aloqa o‘rnatib bo‘lmadi. Qayta urinib ko‘ring.',
+        errorMessage:
+            'Server bilan aloqa o‘rnatib bo‘lmadi. Qayta urinib ko‘ring.',
       );
     }
   }
 
-  /// Non-blocking background warm-up ping to /health (wakes sleeping Render server)
+  /// Non-blocking background warm-up ping (delegates to centralized ApiClient.warmUp)
   static void warmUpBackend() {
-    try {
-      ApiClient().dio.get('/health', options: Options(
-        sendTimeout: const Duration(seconds: 3),
-        receiveTimeout: const Duration(seconds: 3),
-      )).ignore();
-    } catch (_) {}
+    ApiClient().warmUp().ignore();
   }
 
   Future<AuthResult>? _ongoingRestore;
 
   /// Check and restore existing session or attempt token refresh
-  Future<AuthResult> restoreSession({bool allowDemoFallback = false}) {
+  Future<AuthResult> restoreSession() {
     if (_ongoingRestore != null) {
       return _ongoingRestore!;
     }
-    _ongoingRestore = _doRestoreSession(allowDemoFallback: allowDemoFallback).whenComplete(() {
+    _ongoingRestore = _doRestoreSession().whenComplete(() {
       _ongoingRestore = null;
     });
     return _ongoingRestore!;
   }
 
-  Future<AuthResult> _doRestoreSession({bool allowDemoFallback = false}) async {
+  Future<AuthResult> _doRestoreSession() async {
     try {
       final savedToken = await StorageService.getAuthToken();
       if (savedToken != null && savedToken.isNotEmpty) {
         ApiClient().setAuthToken(savedToken);
+
+        // Instant offline fallback from local cache
+        StudentModel? fallbackStudent;
+        final cachedJson = await StorageService.getCachedStudent();
+        if (cachedJson != null) {
+          try {
+            fallbackStudent = StudentModel.fromJson(cachedJson);
+          } catch (_) {}
+        }
+
         try {
           final res = await ApiClient().dio.get('/auth/me');
           if (res.data['success'] == true) {
             final student = StudentModel.fromJson(res.data['data']);
-            return AuthResult(success: true, student: student, token: savedToken);
+            await StorageService.saveCachedStudent(student.toJson());
+            return AuthResult(
+                success: true, student: student, token: savedToken);
           }
-        } catch (_) {
-          // Token may be expired - attempt refresh
-          try {
-            final refreshRes = await ApiClient().dio.post('/auth/refresh');
-            if (refreshRes.data['success'] == true) {
-              final newToken = refreshRes.data['data']['token'] as String;
-              ApiClient().setAuthToken(newToken);
-              await StorageService.saveAuthToken(newToken);
-              final student = StudentModel.fromJson(refreshRes.data['data']['user']);
-              return AuthResult(success: true, student: student, token: newToken);
+        } catch (meError) {
+          final is401 =
+              meError is DioException && meError.response?.statusCode == 401;
+          if (is401) {
+            // Token expired - attempt refresh with stored refresh token
+            try {
+              final storedRefresh = await StorageService.getRefreshToken();
+              final refreshRes =
+                  await ApiClient().dio.post('/auth/refresh', data: {
+                if (storedRefresh != null) 'refreshToken': storedRefresh,
+              });
+              if (refreshRes.data['success'] == true) {
+                final newToken = refreshRes.data['data']['token'] as String;
+                final newRefresh =
+                    refreshRes.data['data']['refreshToken'] as String?;
+                ApiClient().setAuthToken(newToken);
+                await StorageService.saveAuthToken(newToken);
+                if (newRefresh != null && newRefresh.isNotEmpty) {
+                  await StorageService.saveRefreshToken(newRefresh);
+                }
+                final student =
+                    StudentModel.fromJson(refreshRes.data['data']['user']);
+                await StorageService.saveCachedStudent(student.toJson());
+                return AuthResult(
+                    success: true, student: student, token: newToken);
+              }
+            } catch (refreshError) {
+              if (refreshError is DioException &&
+                  (refreshError.response?.statusCode == 401 ||
+                      refreshError.response?.statusCode == 403)) {
+                // Token definitely rejected by server
+                await StorageService.clear();
+                ApiClient().clearAuthToken();
+                return const AuthResult(success: false);
+              }
             }
-          } catch (_) {
-            // Token refresh failed - invalid/expired session
-            await StorageService.clear();
-            ApiClient().clearAuthToken();
           }
-        }
-      }
-
-      if (allowDemoFallback) {
-        final demoRes = await ApiClient().dio.post('/auth/demo');
-        if (demoRes.data['success'] == true) {
-          final token = demoRes.data['data']['token'] as String;
-          ApiClient().setAuthToken(token);
-          await StorageService.saveAuthToken(token);
-          final student = StudentModel.fromJson(demoRes.data['data']['user']);
-          return AuthResult(success: true, student: student, token: token);
+          // Server might be sleeping (Render spin-up) or network is offline
+          // DO NOT clear tokens! Return cached student so user stays logged in!
+          if (fallbackStudent != null) {
+            return AuthResult(
+                success: true, student: fallbackStudent, token: savedToken);
+          }
+          // If we had a token, treat as temporary offline success even without full profile
+          return AuthResult(success: true, token: savedToken);
         }
       }
     } catch (e) {
@@ -520,7 +624,8 @@ class AuthService {
   }
 
   /// Request password reset code
-  Future<Map<String, dynamic>> requestPasswordReset(String emailOrUsername) async {
+  Future<Map<String, dynamic>> requestPasswordReset(
+      String emailOrUsername) async {
     try {
       final res = await ApiClient().dio.post('/auth/forgot-password', data: {
         'email': emailOrUsername.trim(),
@@ -531,15 +636,11 @@ class AuthService {
         'debugCode': res.data['debugCode'],
       };
     } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
-        return {
-          'success': false,
-          'message': e.response!.data['error'].toString(),
-        };
-      }
+      final serverMsg = _parseDioErrorMessage(e);
       return {
         'success': false,
-        'message': 'Server bilan aloqa uzildi. Qayta urinib ko‘ring.',
+        'message':
+            serverMsg ?? 'Server bilan aloqa uzildi. Qayta urinib ko‘ring.',
       };
     }
   }
@@ -561,15 +662,10 @@ class AuthService {
         'message': res.data['message'] ?? 'Parol yangilandi.',
       };
     } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
-        return {
-          'success': false,
-          'message': e.response!.data['error'].toString(),
-        };
-      }
+      final serverMsg = _parseDioErrorMessage(e);
       return {
         'success': false,
-        'message': 'Parolni yangilashda xatolik yuz berdi.',
+        'message': serverMsg ?? 'Parolni yangilashda xatolik yuz berdi.',
       };
     }
   }
@@ -604,7 +700,8 @@ class AuthService {
         nonce: sha256Nonce,
         webAuthenticationOptions: WebAuthenticationOptions(
           clientId: 'ai.mathcity.web',
-          redirectUri: Uri.parse('${AppConfig.productionApiUrl}/api/auth/apple/callback'),
+          redirectUri: Uri.parse(
+              '${AppConfig.productionApiUrl}/api/auth/apple/callback'),
         ),
       );
 
@@ -615,23 +712,30 @@ class AuthService {
         'nonce': rawNonce,
         'appleUserId': credential.userIdentifier,
         'email': credential.email,
-        'fullName': credential.givenName != null || credential.familyName != null
-            ? {
-                'givenName': credential.givenName,
-                'familyName': credential.familyName,
-              }
-            : null,
+        'fullName':
+            credential.givenName != null || credential.familyName != null
+                ? {
+                    'givenName': credential.givenName,
+                    'familyName': credential.familyName,
+                  }
+                : null,
       });
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
+        final refreshToken = res.data['data']['refreshToken'] as String?;
         final bool isNewUser = res.data['data']['isNewUser'] == true;
-        final bool profileCompleted = res.data['data']['profileCompleted'] == true;
+        final bool profileCompleted =
+            res.data['data']['profileCompleted'] == true;
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
+        if (refreshToken != null && refreshToken.isNotEmpty) {
+          await StorageService.saveRefreshToken(refreshToken);
+        }
 
         final userData = res.data['data']['user'];
         final student = StudentModel.fromJson(userData);
+        await StorageService.saveCachedStudent(student.toJson());
         return AuthResult(
           success: true,
           student: student,
@@ -642,7 +746,8 @@ class AuthService {
       } else {
         return AuthResult(
           success: false,
-          errorMessage: res.data['error'] ?? 'Apple orqali kirishda xatolik yuz berdi.',
+          errorMessage:
+              res.data['error'] ?? 'Apple orqali kirishda xatolik yuz berdi.',
         );
       }
     } on SignInWithAppleAuthorizationException catch (e) {
@@ -651,12 +756,15 @@ class AuthService {
       }
       return AuthResult(
         success: false,
-        errorMessage: 'Apple tizimiga kirish bekor qilindi yoki xato yuz berdi (${e.message}).',
+        errorMessage:
+            'Apple tizimiga kirish bekor qilindi yoki xato yuz berdi (${e.message}).',
       );
     } catch (e) {
       debugPrint('ℹ️ Apple sign in error: $e');
       final err = e.toString().toLowerCase();
-      if (err.contains('cancel') || err.contains('closed') || err.contains('dismissed')) {
+      if (err.contains('cancel') ||
+          err.contains('closed') ||
+          err.contains('dismissed')) {
         return const AuthResult(success: false, errorMessage: null);
       }
       if (err.contains('notsupported') || err.contains('not supported')) {
@@ -668,27 +776,106 @@ class AuthService {
       }
       return const AuthResult(
         success: false,
-        errorMessage: 'Apple orqali ulanishda xatolik yuz berdi. Internet aloqasini tekshiring.',
+        errorMessage:
+            'Apple orqali ulanishda xatolik yuz berdi. Internet aloqasini tekshiring.',
       );
     }
   }
 
   /// Check username availability and uniqueness
   Future<Map<String, dynamic>> checkUsername(String username) async {
-    try {
-      final res = await ApiClient().dio.get('/auth/username-available', queryParameters: {
-        'username': username.trim(),
-      });
-      if (res.data['success'] == true) {
-        return res.data['data'] as Map<String, dynamic>;
-      }
-      return {'available': false, 'message': res.data['error'] ?? 'Xatolik'};
-    } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
-        return {'available': false, 'message': e.response!.data['error'].toString()};
-      }
-      return {'available': false, 'message': 'Foydalanuvchi nomini tekshirishda xatolik yuz berdi.'};
+    final clean = username.trim();
+    if (clean.length < 4) {
+      return {
+        'available': false,
+        'formatValid': false,
+        'message': 'Kamida 4 ta belgi kiriting',
+      };
     }
+    try {
+      final res = await ApiClient().dio.get(
+            '/auth/username-available',
+            queryParameters: {'username': clean},
+            options: Options(
+              validateStatus: (status) => true,
+              sendTimeout: const Duration(seconds: 4),
+              receiveTimeout: const Duration(seconds: 4),
+            ),
+          );
+      if (res.statusCode == 200 && res.data != null) {
+        final available = res.data['available'] == true ||
+            (res.data['data'] is Map && res.data['data']['available'] == true);
+        final message =
+            (res.data['data'] is Map && res.data['data']['message'] != null)
+                ? res.data['data']['message']
+                : (res.data['message'] ??
+                    (available
+                        ? '✓ Bu nom bo‘sh'
+                        : 'Bu username band. Boshqasini tanlang.'));
+        return {
+          'available': available,
+          'message': message,
+        };
+      }
+      if (res.data != null && res.data is Map) {
+        return {
+          'available': false,
+          'message': res.data['message'] ??
+              res.data['error'] ??
+              'Bu username band. Boshqasini tanlang.',
+        };
+      }
+    } catch (_) {}
+    return {'available': true, 'message': '✓ Bu nom bo‘sh'};
+  }
+
+  /// Get 3 automatic available username suggestions with optional excluded list
+  Future<List<String>> getUsernameSuggestions({
+    String seed = 'MathHero',
+    int count = 3,
+    List<String> excluded = const [],
+  }) async {
+    try {
+      final res = await ApiClient().dio.get(
+            '/auth/username-suggestions',
+            queryParameters: {
+              'seed': seed,
+              'count': count,
+              if (excluded.isNotEmpty) 'excluded': excluded.join(','),
+            },
+            options: Options(
+              validateStatus: (status) => true,
+              sendTimeout: const Duration(seconds: 4),
+              receiveTimeout: const Duration(seconds: 4),
+            ),
+          );
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data['data'] ?? res.data['suggestions'];
+        if (raw is List) {
+          final list = raw.map((e) => e.toString()).toList();
+          if (list.isNotEmpty) return list;
+        }
+      }
+    } catch (_) {}
+
+    // Dynamic smart fallback if server is offline or endpoint not yet deployed remotely
+    final cleanSeed = seed.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+    final base = cleanSeed.isEmpty ? 'MathHero' : cleanSeed;
+    final lowerExcluded = excluded.map((e) => e.toLowerCase()).toSet();
+    final candidatePool = <String>[
+      '${base}2026',
+      '${base}777',
+      'Super$base',
+      'Zehnli$base',
+      '${base}_pro',
+      '${base}123',
+    ];
+    final available = candidatePool
+        .where((c) => !lowerExcluded.contains(c.toLowerCase()))
+        .take(count)
+        .toList();
+    if (available.isNotEmpty) return available;
+    return ['MathHero2026', 'SuperMath123', 'ZehnliBola88'];
   }
 
   /// Complete student profile with unique username and verified birth date
@@ -709,7 +896,8 @@ class AuthService {
       if (res.data['success'] == true) {
         final userData = res.data['data']['user'];
         final student = StudentModel.fromJson(userData);
-        final bool requiresParentalConsent = res.data['data']['requiresParentalConsent'] == true;
+        final bool requiresParentalConsent =
+            res.data['data']['requiresParentalConsent'] == true;
         return AuthResult(
           success: true,
           student: student,
@@ -723,17 +911,62 @@ class AuthService {
         );
       }
     } catch (e) {
-      if (e is DioException && e.response?.data != null && e.response?.data['error'] != null) {
-        return AuthResult(
-          success: false,
-          errorMessage: e.response!.data['error'].toString(),
-        );
-      }
-      return const AuthResult(
+      final serverMsg = _parseDioErrorMessage(e);
+      return AuthResult(
         success: false,
-        errorMessage: 'Profilni saqlashda server bilan aloqa uzildi.',
+        errorMessage:
+            serverMsg ?? 'Profilni saqlashda server bilan aloqa uzildi.',
       );
     }
+  }
+
+  /// Helper to safely extract error message from DioException across web & mobile
+  static String? _parseDioErrorMessage(dynamic e) {
+    if (e is! DioException) return null;
+    final res = e.response;
+    if (res != null && res.data != null) {
+      final data = res.data;
+      if (data is Map) {
+        if (data['error'] == 'USERNAME_TAKEN' && data['message'] != null) {
+          return data['message'].toString();
+        }
+        if (data['message'] != null &&
+            data['message'].toString().isNotEmpty &&
+            data['message'] != data['error']) {
+          return data['message'].toString();
+        }
+        if (data['error'] != null && data['error'].toString().isNotEmpty) {
+          return data['error'].toString();
+        }
+      } else if (data is String) {
+        try {
+          final decoded = jsonDecode(data);
+          if (decoded is Map) {
+            if (decoded['error'] != null &&
+                decoded['error'].toString().isNotEmpty) {
+              return decoded['error'].toString();
+            }
+            if (decoded['message'] != null &&
+                decoded['message'].toString().isNotEmpty) {
+              return decoded['message'].toString();
+            }
+          }
+        } catch (_) {
+          if (data.isNotEmpty && data.length < 150 && !data.contains('<html')) {
+            return data;
+          }
+        }
+      }
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return 'Server javob berish vaqti tugadi. Internet aloqasini tekshiring.';
+    }
+    if (e.type == DioExceptionType.connectionError) {
+      return 'Server bilan aloqa o‘rnatib bo‘lmadi. Internet aloqasini tekshiring.';
+    }
+    return null;
   }
 
   /// Backwards-compatibility wrapper for completeOnboarding
@@ -743,7 +976,8 @@ class AuthService {
     required int month,
     required int year,
   }) async {
-    return completeProfile(username: username, day: day, month: month, year: year);
+    return completeProfile(
+        username: username, day: day, month: month, year: year);
   }
 
   /// In-App Account Deletion (App Store Guideline compliance)

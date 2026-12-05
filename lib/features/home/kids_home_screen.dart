@@ -1,94 +1,742 @@
+import 'dart:io' show Platform;
+import 'dart:math' as math;
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/api_client.dart';
+import '../../core/responsive/screen_size.dart';
+import '../../core/storage/storage_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/announcement_popup.dart';
+import '../../core/widgets/popup_manager.dart';
+import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_badge.dart';
-import '../../core/widgets/xp_bar.dart';
+import '../../core/widgets/kids_shell_layout.dart';
+import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/plan_widgets.dart';
+import '../../core/widgets/user_avatar.dart';
+import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
+import '../../shared/providers/weekly_activity_provider.dart';
+import '../games/screens/games_section.dart';
+import '../pro_lessons/components/pro_lessons_card.dart';
+import 'kids_desktop_screen.dart';
+import 'kids_tablet_screen.dart';
+import 'widgets/home_redesign_widgets.dart';
+import 'widgets/weekly_streak_card.dart';
 
-class KidsHomeScreen extends ConsumerWidget {
+class KidsHomeScreen extends ConsumerStatefulWidget {
   const KidsHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KidsHomeScreen> createState() => _KidsHomeScreenState();
+}
+
+class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late AnimationController _mathAnimController;
+  int _completedTasksCount = 0;
+  int _totalTasksCount = 4;
+  String _taskProgressText = '5 ta matematika masalasini to‘g‘ri yeching';
+  int _houseStage = 0;
+  bool _isLoadingHouse = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _mathAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+    _loadDailyTasks();
+    _loadHouseProgress();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        PopupManager.onDashboardLoaded(context, ref);
+        PopupManager.startLivePolling(context, ref);
+        _checkActiveMiniTestResume();
+      }
+    });
+  }
+
+  Future<void> _checkActiveMiniTestResume() async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final uid = ref.read(studentProvider).student?.id;
+    if (uid == null || uid.isEmpty) return;
+    final activeLessonId = await StorageService.getLatestActiveLessonId(uid);
+    if (activeLessonId != null && activeLessonId.isNotEmpty && mounted) {
+      context.push('/kids/lesson/$activeLessonId');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_mathAnimController.isAnimating) {
+        _mathAnimController.repeat();
+      }
+      if (mounted) {
+        PopupManager.onDashboardLoaded(context, ref);
+        _loadHouseProgress();
+        ref.read(weeklyActivityProvider.notifier).refresh();
+      }
+    } else {
+      if (_mathAnimController.isAnimating) {
+        _mathAnimController.stop();
+      }
+    }
+  }
+
+  Future<void> _loadHouseProgress() async {
+    if (_isLoadingHouse) return;
+    _isLoadingHouse = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getInt('mc_house_building_stage') ?? 0;
+      if (mounted) setState(() => _houseStage = cached);
+
+      if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+
+      final res = await ApiClient().dio.get(
+            '/games/house-building',
+            options: Options(
+              validateStatus: (status) => true,
+              sendTimeout: const Duration(seconds: 5),
+              receiveTimeout: const Duration(seconds: 5),
+            ),
+          );
+      if (res.statusCode == 200 &&
+          res.data != null &&
+          res.data['success'] == true) {
+        final s = (res.data['data']['currentStage'] as num?)?.toInt() ?? 0;
+        if (mounted) {
+          setState(() => _houseStage = s);
+        }
+        await prefs.setInt('mc_house_building_stage', s);
+      }
+    } catch (_) {
+    } finally {
+      _isLoadingHouse = false;
+    }
+  }
+
+  Future<void> _loadDailyTasks() async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      final data =
+          await ref.read(studentProvider.notifier).fetchDailyMissions();
+      if (data != null && mounted) {
+        final missions = data['missions'] as List<dynamic>? ?? [];
+        final completed = data['completedCount'] as int? ?? 0;
+        String taskDesc = '5 ta matematika masalasini to‘g‘ri yeching';
+        if (missions.isNotEmpty) {
+          final firstPending = missions.firstWhere(
+            (m) => m['isCompleted'] != true,
+            orElse: () => missions.first,
+          );
+          final title = firstPending['title'] ?? 'Matematika vazifasi';
+          final curr = firstPending['currentProgress'] ??
+              firstPending['currentCount'] ??
+              0;
+          final target = firstPending['targetProgress'] ??
+              firstPending['targetCount'] ??
+              5;
+          taskDesc = '$title ($curr/$target)';
+        }
+        setState(() {
+          _completedTasksCount = completed;
+          _totalTasksCount = missions.isNotEmpty ? missions.length : 4;
+          _taskProgressText = taskDesc;
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    PopupManager.stopLivePolling();
+    AnnouncementManager.stopLivePolling();
+    _mathAnimController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 0.4 & 0.5 Qoidasi: Katta ekranlarda (planshet/desktop) moslashuvchan ko'rinish
+    if (context.isMedium) {
+      return const KidsTabletScreen();
+    }
+    if (context.isExpanded) {
+      return const KidsDesktopScreen();
+    }
+
+    final colors = AppThemeColors.of(context);
+    final disableAnim = MediaQuery.of(context).disableAnimations;
+
+    ref.listen<int>(
+      studentProvider.select((s) => s.upgradeEventSeq),
+      (prev, next) {
+        if (prev != null && next > prev && mounted) {
+          final plan = ref.read(studentProvider).upgradedToPlan ?? 'PRO';
+          showPlanUpgradeCelebration(context, plan);
+        }
+      },
+    );
+
     final studentState = ref.watch(studentProvider);
     final student = studentState.student;
 
-    final coins = student?.coinBalance ?? 100;
+    final coins = student?.coinBalance ?? 0;
     final xp = student?.totalXP ?? 0;
     final level = student?.level ?? 1;
-    final name = (student != null && student.displayName.trim().isNotEmpty) ? student.displayName.trim() : 'O‘quvchi';
-    final cityLevel = student?.cityLevel ?? 1;
+    final name = (student != null && student.displayName.trim().isNotEmpty)
+        ? student.displayName.trim()
+        : 'O‘quvchi';
 
-    // Soft Lavender background (Exact reference design: #F7F7FD)
-    const backgroundColor = Color(0xFFF7F7FD);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: backgroundColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ==============================================================
-              // 1. TOP HEADER (Student Avatar, Greeting, Gold Pill Coin Badge)
-              // ==============================================================
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: colors.bg,
+      body: Stack(
+        children: [
+          AnimatedMathBackground(isDark: isDark),
+          SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        // Avatar with elegant purple outline
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
-                            border: Border.all(color: const Color(0xFF6C5CE7), width: 2.2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF6C5CE7).withOpacity(0.12),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
+                  // ==============================================================
+                  // 1. TOP HEADER: Username Pill + XP & Coin Pills (No Overflow at 320px)
+                  // ==============================================================
+                  Row(
+                    children: [
+                      // Username pill
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF160E36)
+                                        .withValues(alpha: 0.85)
+                                    : colors.card,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isDark
+                                      ? const Color(0xFF8B5CF6)
+                                          .withValues(alpha: 0.35)
+                                      : colors.border,
+                                  width: 1.2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isDark
+                                        ? const Color(0xFF7C3AED)
+                                            .withValues(alpha: 0.15)
+                                        : Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.face_rounded,
-                              color: Color(0xFF6C5CE7),
-                              size: 30,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    student?.username != null &&
+                                            student!.username!.trim().isNotEmpty
+                                        ? (student.username!.startsWith('@')
+                                            ? student.username!
+                                            : '@${student.username}')
+                                        : (name.startsWith('@')
+                                            ? name
+                                            : '@$name'),
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  HomeProHeaderBadge(
+                                    isPro: student?.isProOrMax == true,
+                                    plan: student?.effectivePlan ?? 'FREE',
+                                    onTapGetPro: () =>
+                                        context.push('/kids/pro'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Salom, $name! 👋',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF1E1B4B),
-                                  letterSpacing: -0.2,
+                      ),
+                      const SizedBox(width: 6),
+                      // XP & Coin pills
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            XpBadge(count: xp, size: 22),
+                            const SizedBox(width: 6),
+                            CoinBadge(count: coins, size: 22),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // ==============================================================
+                  // 2. AVATAR + WEEKLY STREAK IN ONE COMPACT ROW (NO SALOM TEXT)
+                  // ==============================================================
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: () => context.push('/kids/profile'),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            UserAvatar(
+                              avatarUrl: student?.avatarUrl,
+                              displayName: name,
+                              size: 56,
+                              borderColor: const Color(0xFFA855F7),
+                              borderWidth: 2.2,
+                            ),
+                            Positioned(
+                              bottom: -4,
+                              right: -4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF8B5CF6),
+                                      Color(0xFF6D28D9)
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                      color: Colors.white, width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF8B5CF6)
+                                          .withValues(alpha: 0.4),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  'Lvl $level',
+                                  style: const TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                'Bugun nima o‘rganamiz?',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF8B8BA7),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: WeeklyStreakCard(colors: colors),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // ==============================================================
+                  // 3. MILESTONE PILL (Level Progress with XpCoin)
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 1,
+                    child: _buildMilestonePill(xp, level, colors),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // ==============================================================
+                  // 4. PRO DARSLAR HERO CARD (Prominent at Top)
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 2,
+                    child: ProLessonsCard(isPro: studentState.isPro),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // ==============================================================
+                  // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish"
+                  // ==============================================================
+                  Row(
+                    children: [
+                      // Card 1: Reyting
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => context.push('/kids/leaderboard'),
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF160E36)
+                                      .withValues(alpha: 0.85)
+                                  : colors.card,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFFFFD66B)
+                                        .withValues(alpha: 0.4)
+                                    : colors.border,
+                                width: 1.3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isDark
+                                      ? const Color(0xFFF59E0B)
+                                          .withValues(alpha: 0.08)
+                                      : Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFFE082),
+                                        Color(0xFFFFB300)
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFFFB300)
+                                            .withValues(alpha: 0.3),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.emoji_events_rounded,
+                                      color: Colors.white,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Reyting',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  student != null
+                                      ? 'Siz ${student.rank}-o‘rindasiz'
+                                      : 'Hali reytingda emassiz',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFFBBF24),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+
+                      // Card 2: Uy qurish
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => context.push('/kids/house-building'),
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF160E36)
+                                      .withValues(alpha: 0.85)
+                                  : colors.card,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFFA855F7)
+                                        .withValues(alpha: 0.4)
+                                    : colors.border,
+                                width: 1.3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isDark
+                                      ? const Color(0xFF7C3AED)
+                                          .withValues(alpha: 0.12)
+                                      : Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF8B5CF6),
+                                        Color(0xFF6D28D9)
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF8B5CF6)
+                                            .withValues(alpha: 0.35),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.home_work_rounded,
+                                      color: Colors.white,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Uy qurish',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _houseStage >= 6
+                                      ? 'Uy to‘liq tayyor! 🏆'
+                                      : '$_houseStage/6 bosqich',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark
+                                        ? const Color(0xFFC084FC)
+                                        : colors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // ==============================================================
+                  // 6. AI USTOZ & BUGUNGI VAZIFALAR (2-Column Equal-Height Grid)
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 4,
+                    child: HomeAiAndTasksGrid(
+                      colors: colors,
+                      completedTasksCount: _completedTasksCount,
+                      totalTasksCount: _totalTasksCount,
+                      taskProgressText: _taskProgressText,
+                      onTapAiTutor: () => context.push('/kids/ai-tutor'),
+                      onTapDailyTasks: () => context.push('/kids/daily-tasks'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Games Section ("O‘yinlar" & "Arqon tortish")
+                  HomeStaggerReveal(
+                    index: 5,
+                    child: const GamesSection(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ==============================================================
+                  // 7. MAIN HERO CARD AT BOTTOM: "MISOLLAR ISHLASH"
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 6,
+                    child: _buildExercisesHeroCard(disableAnim),
+                  ),
+
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: KidsNavShellScope.of(context)
+          ? null
+          : const MathCityBottomNav(currentIndex: 0),
+    );
+  }
+
+  Widget _buildExercisesHeroCard(bool disableAnim) {
+    final student = ref.watch(studentProvider).student;
+    return HomePressableCard(
+      onTap: () => context.push('/kids/exercise'),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFF5B3BE8),
+              Color(0xFF7A58F8),
+              Color(0xFF9886FE),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: const Color(0xFFDDD6FE).withValues(alpha: 0.4),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF6C47FF).withValues(alpha: 0.4),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _mathAnimController,
+                    builder: (context, _) {
+                      final progress =
+                          disableAnim ? 0.0 : _mathAnimController.value;
+                      return CustomPaint(
+                        painter: _FloatingMathSymbolsPainter(progress: progress),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.auto_awesome,
+                                        color: Color(0xFFFFD66B), size: 14),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'MISOLLAR ISHLASH',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11,
+                                        letterSpacing: 1.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const XpCoin(size: 16, showGlow: false),
+                              const SizedBox(width: 4),
+                              Text(
+                                '+${student?.baseXpPerCorrect ?? 10} XP',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const CoinIcon(size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                '+${student?.baseCoinsPerCorrect ?? 1} coin',
+                                style: const TextStyle(
+                                  color: Colors.amberAccent,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -96,609 +744,266 @@ class KidsHomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Real-time Gold Coin Pill Badge
-                  CoinBadge(count: coins, size: 28),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 2. XP PROGRESS CARD (Full width, rounded white container)
-              // ==============================================================
-              XPBar(currentXP: xp, level: level),
-              const SizedBox(height: 18),
-
-              // ==============================================================
-              // 3. MAIN HERO PURPLE LESSON CARD ("DAVOM ETISH")
-              // ==============================================================
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(38),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF6D52F7),
-                      Color(0xFF8672FF),
-                      Color(0xFF9886FE),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF7154EC).withOpacity(0.38),
-                      blurRadius: 26,
-                      offset: const Offset(0, 12),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Misollar ishlash',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Bilimingni sinovdan o‘tkaz va tangalar yut!',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF5B3BE8),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        onPressed: () {
+                          context.push('/kids/exercise');
+                        },
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Misollarni yechish',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                                color: Color(0xFF5B3BE8),
+                              ),
+                            ),
+                            SizedBox(width: 6),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 17,
+                              color: Color(0xFF5B3BE8),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(38),
-                  child: Stack(
-                    children: [
-                      // Decorative abstract fluid curves
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _LessonCardCurvesPainter(),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Top Row: "DAVOM ETISH" pill badge and graduation cap
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.24),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: const Text(
-                                    'DAVOM ETISH',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 11,
-                                      letterSpacing: 1.1,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.school_rounded,
-                                  color: Colors.white,
-                                  size: 26,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-
-                            // Lesson Title & Subtitle
-                            const Text(
-                              'Oddiy kasrlar',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Butunning bo‘laklari va doirali diagrammalar',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.9),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-
-                            // White Pill Button: "Darsni boshlash →"
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF6C5CE7),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              onPressed: () {
-                                context.push('/kids/lesson/lesson-g5-01');
-                              },
-                              child: const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Darsni boshlash',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                        color: Color(0xFF6C5CE7),
-                                      ),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 18,
-                                      color: Color(0xFF6C5CE7),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 4. TWO FEATURE CARDS: "Mening shahrim" & "Kosmik hisob"
-              // ==============================================================
-              Row(
-                children: [
-                  // Card 1: Mening shahrim
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => context.push('/kids/city'),
-                      borderRadius: BorderRadius.circular(32),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(color: const Color(0xFFEFF0FA), width: 1.2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF7154EC).withOpacity(0.04),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Mint container with green building icon
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE2FBE8),
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.domain_rounded,
-                                  color: Color(0xFF0F9D58),
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'Mening shahrim',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF1E1B4B),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '$cityLevel-daraja shahar',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF8B8BA7),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-
-                  // Card 2: Kosmik hisob
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => context.push('/kids/games/space-math'),
-                      borderRadius: BorderRadius.circular(32),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(color: const Color(0xFFEFF0FA), width: 1.2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF7154EC).withOpacity(0.04),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Peach container with rocket icon
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFEE8DC),
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.rocket_launch_rounded,
-                                  color: Color(0xFFEA580C),
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'Kosmik hisob',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF1E1B4B),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CoinIcon(size: 13),
-                                SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    '+30 oltin tanga',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFFD97706),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 5. ZIYO AI USTOZ CARD (Soft Lavender background & purple robot)
-              // ==============================================================
-              InkWell(
-                onTap: () => context.push('/kids/ai-tutor'),
-                borderRadius: BorderRadius.circular(32),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F0FF),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: const Color(0xFFE6E2FF), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF7154EC).withOpacity(0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // Solid purple circle with white robot icon
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF6C5CE7),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.smart_toy_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'AI Ustoz',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF1E1B4B),
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Tushunmagan misolingiz bormi? So‘rang!',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF8B8BA7),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: Color(0xFF6C5CE7),
-                        size: 22,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 6. BUGUNGI VAZIFALAR (Large white rounded card with mint badge)
-              // ==============================================================
-              InkWell(
-                onTap: () => context.push('/kids/daily-tasks'),
-                borderRadius: BorderRadius.circular(32),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: const Color(0xFFEFF0FA), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF7154EC).withOpacity(0.04),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.checklist_rounded,
-                                  color: Color(0xFF0F9D58),
-                                  size: 22,
-                                ),
-                                SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Bugungi vazifalar',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF1E1B4B),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Mint Pill Progress Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD4F8E6),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              '1 / 4 bajarildi',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F9D58),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        '5 ta matematika masalasini to‘g‘ri yeching',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF4B5563),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
             ],
           ),
         ),
       ),
-      // ==============================================================
-      // 7. FLOATING BOTTOM NAVIGATION BAR (Exact reference design)
-      // ==============================================================
-      bottomNavigationBar: _buildFloatingBottomNav(context, 0),
     );
   }
 
-  Widget _buildFloatingBottomNav(BuildContext context, int activeIndex) {
+  Widget _buildMilestonePill(int xp, int level, AppThemeColors colors) {
+    final xpInCurrentLevel = xp % 100;
+    final remainingXP = 100 - xpInCurrentLevel;
+    final progress = (xpInCurrentLevel / 100.0).clamp(0.0, 1.0);
+    final isDark = colors.isDark;
+
     return Container(
-      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 14),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(38),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7154EC).withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: isDark
+            ? const Color(0xFF160E36).withValues(alpha: 0.85)
+            : colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFF8B5CF6).withValues(alpha: 0.25)
+              : colors.border,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
+          const XpCoin(size: 22, showGlow: false),
+          const SizedBox(width: 10),
           Expanded(
-            child: _navItem(
-              icon: Icons.home_rounded,
-              label: 'Bosh sahifa',
-              isSelected: activeIndex == 0,
-              onTap: () => context.go('/kids/home'),
-            ),
-          ),
-          Expanded(
-            child: _navItem(
-              icon: Icons.menu_book_rounded,
-              label: 'Xarita',
-              isSelected: activeIndex == 1,
-              onTap: () => context.push('/kids/lessons'),
-            ),
-          ),
-          Expanded(
-            child: _navItem(
-              icon: Icons.sports_esports_rounded,
-              label: 'O‘yinlar',
-              isSelected: activeIndex == 2,
-              onTap: () => context.push('/kids/games'),
-            ),
-          ),
-          Expanded(
-            child: _navItem(
-              icon: Icons.domain_rounded,
-              label: 'Shahrim',
-              isSelected: activeIndex == 3,
-              onTap: () => context.push('/kids/city'),
-            ),
-          ),
-          Expanded(
-            child: _navItem(
-              icon: Icons.person_rounded,
-              label: 'Profil',
-              isSelected: activeIndex == 4,
-              onTap: () => context.push('/kids/profile'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Keyingi darajaga $remainingXP XP qoldi',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? const Color(0xFFE9D5FF) : colors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '$xpInCurrentLevel / 100 XP',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            isDark ? const Color(0xFFC084FC) : colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Builder(builder: (context) {
+                  final disableAnim =
+                      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 8,
+                      width: double.infinity,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : const Color(0xFFEDE9FE),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0.0, end: progress),
+                        duration: disableAnim
+                            ? Duration.zero
+                            : const Duration(milliseconds: 650),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, animatedProgress, _) {
+                          return FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: animatedProgress.clamp(0.03, 1.0),
+                            child: Stack(
+                              children: [
+                                Container(
+                                  decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(0xFF7C3AED),
+                                        Color(0xFFA855F7),
+                                        Color(0xFFC084FC),
+                                      ],
+                                    ),
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(999)),
+                                  ),
+                                ),
+                                if (!disableAnim)
+                                  AnimatedBuilder(
+                                    animation: _mathAnimController,
+                                    builder: (context, _) {
+                                      final sx = -1.5 +
+                                          ((_mathAnimController.value * 2) %
+                                                  1.0) *
+                                              3.0;
+                                      return FractionallySizedBox(
+                                        alignment: Alignment(sx, 0),
+                                        widthFactor: 0.45,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Colors.transparent,
+                                                Colors.white
+                                                    .withValues(alpha: 0.45),
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _navItem({
-    required IconData icon,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final color = isSelected ? const Color(0xFF6C5CE7) : const Color(0xFF9CA3AF);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: color,
-              size: 24,
-            ),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 }
 
-/// Abstract curves painter to replicate the fluid purple waves on the lesson card
-class _LessonCardCurvesPainter extends CustomPainter {
+/// Custom painter for floating mathematical symbols and light beams
+class _FloatingMathSymbolsPainter extends CustomPainter {
+  final double progress; // 0.0 to 1.0
+
+  const _FloatingMathSymbolsPainter({required this.progress});
+
+  static const List<({String symbol, double x, double y, double size})>
+      _symbols = [
+    (symbol: '+', x: 0.12, y: 0.22, size: 24),
+    (symbol: '−', x: 0.82, y: 0.18, size: 22),
+    (symbol: '×', x: 0.65, y: 0.68, size: 20),
+    (symbol: '÷', x: 0.28, y: 0.78, size: 22),
+    (symbol: 'π', x: 0.88, y: 0.58, size: 20),
+    (symbol: '√', x: 0.44, y: 0.16, size: 24),
+    (symbol: 'x²', x: 0.72, y: 0.38, size: 18),
+    (symbol: '25+17=?', x: 0.15, y: 0.52, size: 14),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
-    // Upper right subtle curve
-    final p1 = Paint()
-      ..color = Colors.white.withOpacity(0.08)
-      ..style = PaintingStyle.fill;
-    final path1 = Path();
-    path1.moveTo(size.width * 0.45, 0);
-    path1.quadraticBezierTo(
-      size.width * 0.72,
-      size.height * 0.42,
-      size.width,
-      size.height * 0.28,
-    );
-    path1.lineTo(size.width, 0);
-    path1.close();
-    canvas.drawPath(path1, p1);
+    for (int i = 0; i < _symbols.length; i++) {
+      final s = _symbols[i];
+      final offset = (progress + (i * 0.125)) % 1.0;
+      final waveY = math.sin(offset * math.pi * 2) * 8.0;
+      final opacity = 0.12 + (math.sin(offset * math.pi * 2) + 1.0) * 0.08;
 
-    // Bottom right subtle curve
-    final p2 = Paint()
-      ..color = Colors.white.withOpacity(0.06)
-      ..style = PaintingStyle.fill;
-    final path2 = Path();
-    path2.moveTo(size.width * 0.52, size.height);
-    path2.quadraticBezierTo(
-      size.width * 0.76,
-      size.height * 0.62,
-      size.width,
-      size.height * 0.76,
-    );
-    path2.lineTo(size.width, size.height);
-    path2.close();
-    canvas.drawPath(path2, p2);
+      final textSpan = TextSpan(
+        text: s.symbol,
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: opacity.clamp(0.06, 0.35)),
+          fontSize: s.size,
+          fontWeight: FontWeight.w900,
+          fontFamily: 'Nunito',
+        ),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      final posX = (s.x * size.width);
+      final posY = (s.y * size.height) + waveY;
+      textPainter.paint(canvas, Offset(posX, posY));
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _FloatingMathSymbolsPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

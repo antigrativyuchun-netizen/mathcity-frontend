@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/responsive/responsive_layout.dart';
+import '../core/widgets/kids_shell_layout.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
@@ -9,30 +11,46 @@ import '../features/onboarding/welcome_screen.dart';
 import '../features/onboarding/intro_screen.dart';
 import '../features/age_eligibility/access_denied_screen.dart';
 import '../features/home/kids_home_screen.dart';
+import '../features/home/kids_tablet_screen.dart';
 import '../features/home/kids_desktop_screen.dart';
 import '../features/home/teen_home_screen.dart';
 import '../features/home/teen_desktop_screen.dart';
-import '../features/lessons/lesson_map_screen.dart';
+import '../features/lessons/lessons_screen.dart';
+import '../features/lessons/module_lessons_screen.dart';
 import '../features/lessons/lesson_reader_screen.dart';
 import '../features/lessons/lesson_complete_screen.dart';
 import '../features/lessons/teen_course_map_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/games/games_hub_screen.dart';
-import '../features/games/space_math_game_screen.dart';
+import '../features/games/house_building_screen.dart';
 import '../features/games/fraction_battle_game_screen.dart';
+import '../features/games/drift_car_game_screen.dart';
 import '../features/games/game_result_screen.dart';
+import '../features/games/screens/tug_of_war_screen.dart';
+import '../features/games/speed_math/speed_math_screen.dart';
+import '../features/games/memory_cards/memory_cards_screen.dart';
+import '../features/games/number_maze/number_maze_screen.dart';
+import '../features/games/math_duel/math_duel_screen.dart';
+import '../features/games/equation_scale/equation_scale_screen.dart';
+import '../features/games/fraction_pizza/fraction_pizza_screen.dart';
+import '../features/games/pattern_detective/pattern_detective_screen.dart';
+import '../features/pro_lessons/pro_lessons_screen.dart';
+import '../features/games/models/game_config.dart';
 import '../features/ai_teacher/ziyo_tutor_screen.dart';
 import '../features/ai_teacher/teen_ziyo_tutor_screen.dart';
-import '../features/city/city_screen.dart';
 import '../features/city/teen_city_screen.dart';
 import '../features/daily_tasks/daily_tasks_screen.dart';
 import '../features/achievements/achievements_screen.dart';
 import '../features/analytics/analytics_screen.dart';
 import '../features/analytics/teen_analytics_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/support/support_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/certificate_screen.dart';
 import '../features/settings/mathcity_pro_screen.dart';
 import '../features/payment/add_payment_screen.dart';
+import '../features/leaderboard/leaderboard_screen.dart';
+import '../features/legal/privacy_policy_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -73,18 +91,42 @@ final GoRouter appRouter = GoRouter(
       path: '/access-denied',
       builder: (context, state) => const AccessDeniedScreen(),
     ),
-    // Kids Mode Routes
-    
-    GoRoute(
-      path: '/kids/home',
-      builder: (context, state) => const ResponsiveLayout(
-        mobile: KidsHomeScreen(),
-        desktop: KidsDesktopScreen(),
-      ),
+    // Kids Primary 5-Tab Persistent Navigation Shell (No-flicker glassmorphic bottom bar)
+    ShellRoute(
+      builder: (context, state, child) => KidsShellLayout(child: child),
+      routes: [
+        GoRoute(
+          path: '/kids/home',
+          builder: (context, state) => const ResponsiveLayout(
+            mobile: KidsHomeScreen(),
+            tablet: KidsTabletScreen(),
+            desktop: KidsDesktopScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/kids/lessons',
+          builder: (context, state) => const LessonsScreen(),
+        ),
+        GoRoute(
+          path: '/kids/ai-tutor',
+          builder: (context, state) => const ZiyoTutorScreen(),
+        ),
+        GoRoute(
+          path: '/kids/leaderboard',
+          builder: (context, state) => const LeaderboardScreen(),
+        ),
+        GoRoute(
+          path: '/kids/profile',
+          builder: (context, state) => const ProfileScreen(),
+        ),
+      ],
     ),
+    // Kids Mode Sub-Routes
     GoRoute(
-      path: '/kids/lessons',
-      builder: (context, state) => const LessonMapScreen(),
+      path: '/kids/lessons/module/:id',
+      builder: (context, state) => ModuleLessonsScreen(
+        moduleId: state.pathParameters['id'] ?? 'module-g1-p1',
+      ),
     ),
     GoRoute(
       path: '/kids/lesson/:id',
@@ -116,12 +158,68 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const GamesHubScreen(),
     ),
     GoRoute(
-      path: '/kids/games/space-math',
-      builder: (context, state) => const SpaceMathGameScreen(),
+      path: '/kids/house-building',
+      builder: (context, state) => const HouseBuildingScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/house-building',
+      builder: (context, state) => const HouseBuildingScreen(),
     ),
     GoRoute(
       path: '/kids/games/fraction-battle',
       builder: (context, state) => const FractionBattleGameScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/drift-car',
+      builder: (context, state) => const DriftCarGameScreen(),
+    ),
+    GoRoute(
+      path: '/games/tug-of-war',
+      builder: (context, state) => TugOfWarScreen(
+        config: state.extra is GameConfig
+            ? state.extra as GameConfig
+            : const GameConfig(),
+      ),
+    ),
+    GoRoute(
+      path: '/kids/games/tug-of-war',
+      builder: (context, state) => TugOfWarScreen(
+        config: state.extra is GameConfig
+            ? state.extra as GameConfig
+            : const GameConfig(),
+      ),
+    ),
+    GoRoute(
+      path: '/kids/games/speed-math',
+      builder: (context, state) => const SpeedMathScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/memory-cards',
+      builder: (context, state) => const MemoryCardsScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/number-maze',
+      builder: (context, state) => const NumberMazeScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/math-duel',
+      builder: (context, state) => const MathDuelScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/equation-scale',
+      builder: (context, state) => const EquationScaleScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/fraction-pizza',
+      builder: (context, state) => const FractionPizzaScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/pattern-detective',
+      builder: (context, state) => const PatternDetectiveScreen(),
+    ),
+    GoRoute(
+      path: '/kids/pro-lessons',
+      builder: (context, state) => const ProLessonsScreen(),
     ),
     GoRoute(
       path: '/kids/games/result',
@@ -130,12 +228,8 @@ final GoRouter appRouter = GoRouter(
       ),
     ),
     GoRoute(
-      path: '/kids/ai-tutor',
-      builder: (context, state) => const ZiyoTutorScreen(),
-    ),
-    GoRoute(
       path: '/kids/city',
-      builder: (context, state) => const CityScreen(),
+      redirect: (context, state) => '/kids/home',
     ),
     GoRoute(
       path: '/kids/daily-tasks',
@@ -148,10 +242,6 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/kids/analytics',
       builder: (context, state) => const AnalyticsScreen(),
-    ),
-    GoRoute(
-      path: '/kids/profile',
-      builder: (context, state) => const ProfileScreen(),
     ),
     // Teen Mode Routes
     GoRoute(
@@ -183,16 +273,81 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const SettingsScreen(),
     ),
     GoRoute(
+      path: '/support',
+      pageBuilder: (context, state) {
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        return CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 360),
+          reverseTransitionDuration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          child: const SupportScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (reduceMotion) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            );
+          },
+        );
+      },
+    ),
+    GoRoute(
+      path: '/settings/certificate',
+      builder: (context, state) => const CertificateScreen(),
+    ),
+    GoRoute(
+      path: '/kids/pro',
+      builder: (context, state) {
+        final plan = state.uri.queryParameters['plan'] ??
+            (state.extra is Map
+                ? (state.extra as Map)['selectedPlan']?.toString()
+                : null);
+        return MathCityProScreen(initialPlan: plan);
+      },
+    ),
+    GoRoute(
       path: '/tariflar',
-      builder: (context, state) => const MathCityProScreen(),
+      builder: (context, state) {
+        final plan = state.uri.queryParameters['plan'] ??
+            (state.extra is Map
+                ? (state.extra as Map)['selectedPlan']?.toString()
+                : null);
+        return MathCityProScreen(initialPlan: plan);
+      },
     ),
     GoRoute(
       path: '/pro',
-      builder: (context, state) => const MathCityProScreen(),
+      builder: (context, state) {
+        final plan = state.uri.queryParameters['plan'] ??
+            (state.extra is Map
+                ? (state.extra as Map)['selectedPlan']?.toString()
+                : null);
+        return MathCityProScreen(initialPlan: plan);
+      },
     ),
     GoRoute(
       path: '/payment/add',
       builder: (context, state) => const AddPaymentScreen(),
+    ),
+    // Public Legal & Compliance Routes (Unauthenticated access)
+    GoRoute(
+      path: '/privacy-policy',
+      builder: (context, state) => const PrivacyPolicyScreen(),
+    ),
+    GoRoute(
+      path: '/privacy',
+      builder: (context, state) => const PrivacyPolicyScreen(),
     ),
   ],
 );

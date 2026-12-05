@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Network Security Config
+  - Faqat localhost va 10.0.2.2 (Android emulyator) uchun cleartext HTTP ruxsat.
+  - Render production (https://mathcity-ai-api.onrender.com) HTTPS orqali ishlaydi — cleartext kerak emas.
+  - Release build'da shu config ishlatiladi va HTTP faqat local dev uchun cheklanadi.
+-->
+<network-security-config>
+  <!-- Production: faqat HTTPS -->
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system"/>
+    </trust-anchors>
+  </base-config>
+
+  <!-- Local development: localhost va Android emulyator uchun HTTP ruxsat -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">localhost</domain>
+    <domain includeSubdomains="false">127.0.0.1</domain>
+    <domain includeSubdomains="false">10.0.2.2</domain>
+  </domain-config>
+</network-security-config>

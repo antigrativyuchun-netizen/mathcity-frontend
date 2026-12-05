@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/widgets/custom_button.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -30,7 +31,8 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
           'Obunani bekor qilish',
-          style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E1742)),
+          style:
+              TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E1742)),
         ),
         content: const Text(
           'Haqiqatan ham MathCity Pro obunasini bekor qilmoqchimisiz? To‘langan muddat yakuniga qadar barcha Pro imkoniyatlar saqlanadi.',
@@ -39,21 +41,24 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Yo‘q, qolsin', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Yo‘q, qolsin',
+                style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ha, bekor qilinsin', style: TextStyle(color: Colors.white)),
+            child: const Text('Ha, bekor qilinsin',
+                style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
 
-    if (confirm != true) return;
+    if (confirm != true || !mounted) return;
 
     setState(() => _isLoading = true);
     try {
@@ -84,14 +89,15 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
   void _restorePurchases() async {
     setState(() => _isLoading = true);
     final success = await ref.read(studentProvider.notifier).restorePurchases();
-    setState(() => _isLoading = false);
-
     if (!mounted) return;
+    setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success ? 'Xaridlar muvaffaqiyatli tiklandi!' : 'Faol xaridlar topilmadi.',
+          success
+              ? 'Xaridlar muvaffaqiyatli tiklandi!'
+              : 'Faol xaridlar topilmadi.',
         ),
         backgroundColor: success ? Colors.green : Colors.grey[800],
       ),
@@ -114,15 +120,21 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
     final student = studentState.student;
     final sub = student?.subscription;
 
-    final isPro = sub?.isProActive ?? false;
+    final isMax = student?.isMax == true;
+    final isPro = student?.isPro == true;
+    final isProOrMax = isMax || isPro;
+    final effectivePlan = student?.effectivePlan ?? 'FREE';
     final trialDays = sub?.trialDaysRemaining ?? 30;
     final isTrialExpired = (sub?.status == 'FREE_TRIAL_EXPIRED');
     final trialExpiresAt = sub?.trialExpiresAt;
-    final proExpiresAt = sub?.proExpiresAt;
+    final proExpiresAt = student?.planExpiresAt ?? sub?.proExpiresAt;
+    final remainingDays = student?.proDaysRemaining ?? 0;
 
-    final planName = isPro
-        ? 'MathCity Pro'
-        : (isTrialExpired ? 'Bepul sinov tugagan' : '30 Kunlik Bepul Sinov');
+    final planName = isMax
+        ? 'MathCity Max faol'
+        : (isPro
+            ? 'MathCity Pro faol'
+            : (isTrialExpired ? 'Bepul sinov tugagan' : '30 Kunlik Bepul Sinov'));
 
     return Scaffold(
       backgroundColor: AppColors.kidsBackground,
@@ -130,7 +142,8 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.kidsDarkText),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: AppColors.kidsDarkText),
           onPressed: () => context.pop(),
         ),
         title: const Text(
@@ -155,29 +168,49 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    gradient: isPro
+                    gradient: isMax
                         ? const LinearGradient(
-                            colors: [Color(0xFF6C5CE7), Color(0xFFA29BFE)],
+                            colors: [
+                              Color(0xFF4C1D95),
+                              Color(0xFF7C3AED),
+                              Color(0xFFDB2777),
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
-                        : (isTrialExpired
+                        : isPro
                             ? const LinearGradient(
-                                colors: [Color(0xFF64748B), Color(0xFF475569)],
+                                colors: [Color(0xFF5B4CF0), Color(0xFF9B7CFF)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               )
-                            : const LinearGradient(
-                                colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )),
+                            : (isTrialExpired
+                                ? const LinearGradient(
+                                    colors: [
+                                      Color(0xFF64748B),
+                                      Color(0xFF475569)
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )
+                                : const LinearGradient(
+                                    colors: [
+                                      Color(0xFF2E7D32),
+                                      Color(0xFF4CAF50)
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: (isPro
-                                ? const Color(0xFF6C5CE7)
-                                : (isTrialExpired ? const Color(0xFF475569) : const Color(0xFF2E7D32)))
+                        color: (isMax
+                                ? const Color(0xFF9333EA)
+                                : isPro
+                                    ? const Color(0xFF5B4CF0)
+                                    : (isTrialExpired
+                                        ? const Color(0xFF475569)
+                                        : const Color(0xFF2E7D32)))
                             .withValues(alpha: 0.3),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
@@ -191,15 +224,20 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              isPro
-                                  ? 'FAOL OBUNA'
-                                  : (isTrialExpired ? 'MUDDATI TUGAGAN' : 'BEPUL SINOV'),
+                              isMax
+                                  ? 'MAX FAOL'
+                                  : isPro
+                                      ? 'PRO FAOL'
+                                      : (isTrialExpired
+                                          ? 'MUDDATI TUGAGAN'
+                                          : 'BEPUL SINOV'),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -208,10 +246,10 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                               ),
                             ),
                           ),
-                          Icon(
-                            isPro ? Icons.workspace_premium_rounded : Icons.timer_rounded,
-                            color: Colors.white,
-                            size: 26,
+                          PlanBadge(
+                            plan: effectivePlan,
+                            compact: true,
+                            showFree: !isProOrMax,
                           ),
                         ],
                       ),
@@ -226,28 +264,60 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        isPro
-                            ? 'Barcha ta’lim imkoniyatlari va AI Ustoz cheksiz ochiq'
-                            : (isTrialExpired
-                                ? '30 kunlik bepul sinov muddati tugadi.'
-                                : 'Sinov muddatiga $trialDays kun qoldi. (Sinov tugashiga $trialDays kun)'),
+                        isMax
+                            ? 'Cheksiz AI Ustoz va 5x Coin/XP faol · $remainingDays kun qoldi'
+                            : isPro
+                                ? 'Kuniga 50 AI savol va 2x Coin/XP faol · $remainingDays kun qoldi'
+                                : (isTrialExpired
+                                    ? '30 kunlik bepul sinov muddati tugadi.'
+                                    : 'Sinov muddatiga $trialDays kun qoldi.'),
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: Colors.white.withValues(alpha: 0.92),
                           fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isProOrMax
+                            ? 'Tugash sanasi: ${_formatDate(proExpiresAt)} ($remainingDays kun qoldi)'
+                            : 'Sinov muddati tugaydi: ${_formatDate(trialExpiresAt)}',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isPro
-                            ? 'Amal qilish muddati: ${_formatDate(proExpiresAt)}'
-                            : 'Sinov muddati tugaydi: ${_formatDate(trialExpiresAt)}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                      if (isProOrMax &&
+                          sub?.expiryWarningMessage != null &&
+                          sub!.expiryWarningMessage!.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.warning_amber_rounded,
+                                  color: Color(0xFFB45309), size: 16),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  sub.expiryWarningMessage!,
+                                  style: const TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -261,7 +331,9 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: isPro ? const Color(0xFF6C5CE7) : AppColors.kidsBorder,
+                      color: isPro
+                          ? const Color(0xFF6C5CE7)
+                          : AppColors.kidsBorder,
                       width: isPro ? 2 : 1.5,
                     ),
                     boxShadow: [
@@ -287,11 +359,13 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFF9E6),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFFFD54F)),
+                              border:
+                                  Border.all(color: const Color(0xFFFFD54F)),
                             ),
                             child: const Text(
                               'TAVSIYA ETILADI',
@@ -340,12 +414,12 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       const SizedBox(height: 12),
                       _buildFeatureItem(
                         Icons.check_circle_rounded,
-                        'AI Ustoz — 24/7 cheksiz savollar va rasm/ovoz tahlili',
+                        'AI Ustoz — Pro: kuniga 50 savol, Max: cheksiz',
                       ),
                       const SizedBox(height: 12),
                       _buildFeatureItem(
                         Icons.check_circle_rounded,
-                        '3D shaharda eksklyuziv bino va fazoviy rasadxonalar',
+                        'Coin va XP — Pro: 2x, Max: 5x ko‘p mukofot',
                       ),
                       const SizedBox(height: 12),
                       _buildFeatureItem(
@@ -360,7 +434,63 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       const SizedBox(height: 24),
 
                       // Action Button
-                      if (isPro) ...[
+                      if (isMax) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3E8FF),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: const Color(0xFF9333EA).withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.workspace_premium_rounded,
+                                  color: Color(0xFF7C3AED), size: 20),
+                              SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Sizda Max faol, Pro kerak emas ✓',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF5B21B6),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        CustomButton(
+                          text: 'Max ni uzaytirish / boshqarish',
+                          backgroundColor: const Color(0xFF7C3AED),
+                          borderRadius: 18,
+                          icon: const Icon(Icons.auto_awesome_rounded,
+                              color: Colors.white),
+                          onPressed: _isLoading
+                              ? null
+                              : () => context.push('/kids/pro?plan=MAX'),
+                        ),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: TextButton(
+                            onPressed: _isLoading ? null : _cancelSubscription,
+                            child: const Text(
+                              'Obunani bekor qilish',
+                              style: TextStyle(
+                                color: Color(0xFFEF4444),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else if (isPro) ...[
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -371,18 +501,33 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                           child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.verified_rounded, color: AppColors.kidsGreen, size: 20),
+                              Icon(Icons.verified_rounded,
+                                  color: AppColors.kidsGreen, size: 20),
                               SizedBox(width: 8),
-                              Text(
-                                'Siz allaqachon Pro tarifidan foydalanmoqdasiz',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF13533E),
+                              Flexible(
+                                child: Text(
+                                  'Sizda MathCity Pro tarifi faol',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF13533E),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        CustomButton(
+                          text: 'Max ga o‘tish (Cheksiz AI + 5x)',
+                          backgroundColor: const Color(0xFF7C3AED),
+                          borderRadius: 18,
+                          icon: const Icon(Icons.stars_rounded,
+                              color: Colors.white),
+                          onPressed: _isLoading
+                              ? null
+                              : () => context.push('/kids/pro?plan=MAX'),
                         ),
                         const SizedBox(height: 12),
                         Center(
@@ -400,10 +545,13 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         ),
                       ] else ...[
                         CustomButton(
-                          text: _isLoading ? 'Yuklanmoqda...' : 'Pro tarifiga o‘tish (29 000 UZS)',
+                          text: _isLoading
+                              ? 'Yuklanmoqda...'
+                              : 'Pro tarifiga o‘tish (29 000 UZS)',
                           backgroundColor: const Color(0xFF6C5CE7),
                           borderRadius: 18,
-                          icon: const Icon(Icons.flash_on_rounded, color: Colors.white),
+                          icon: const Icon(Icons.flash_on_rounded,
+                              color: Colors.white),
                           onPressed: _isLoading ? null : _upgradeToPro,
                         ),
                       ],
@@ -416,7 +564,8 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                 Center(
                   child: TextButton.icon(
                     onPressed: _isLoading ? null : _restorePurchases,
-                    icon: const Icon(Icons.restore_rounded, size: 18, color: AppColors.kidsSecondaryText),
+                    icon: const Icon(Icons.restore_rounded,
+                        size: 18, color: AppColors.kidsSecondaryText),
                     label: const Text(
                       'Xaridlarni tiklash (Restore Purchases)',
                       style: TextStyle(
@@ -442,12 +591,18 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                     children: [
                       Text(
                         'To‘lov shartlari',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.kidsDarkText),
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.kidsDarkText),
                       ),
                       SizedBox(height: 6),
                       Text(
                         'To‘lov Click Business, Uzcard, Humo, Visa va Mastercard orqali O‘zbekiston so‘mida (UZS) xavfsiz amalga oshiriladi. MathCity AI bank kartasi ma’lumotlarini saqlamaydi.',
-                        style: TextStyle(fontSize: 11, color: AppColors.kidsSecondaryText, height: 1.45),
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.kidsSecondaryText,
+                            height: 1.45),
                       ),
                     ],
                   ),

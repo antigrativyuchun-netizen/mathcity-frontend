@@ -1,6 +1,7 @@
 class LessonModel {
   final String id;
   final String courseId;
+  final String? moduleId;
   final int grade;
   final String mode;
   final String title;
@@ -9,15 +10,48 @@ class LessonModel {
   final String? formulaLatex;
   final String? chapterTitle;
   final String? contentMd;
+  final String? coverImage;
+  final List<String> gallery;
+  final String? videoUrl;
+  final String? audioUrl;
+  final String? textExplanation;
+  final String status;
   final int rewardXP;
   final int rewardCoins;
   final int orderIndex;
   final int sectionCount;
   final bool isCompleted;
+  final String? icon;
+  final String? accentColor;
+  final bool isLocked;
+  final bool isReview;
+
+  // Grade 1 & Curriculum additions
+  final String? emoji;
+  final String? intro;
+  final List<String> keyPoints;
+  final String? miniExample;
+  final int completedSteps;
+  final int percent;
+  final int bestPercent;
+  final int lastPercent;
+  final int attempts;
+  final int earnedXp;
+  final int bookNumber;
+  final int xpReward;
+  final int coinReward;
+  final int estMinutes;
+  final String? nextLessonId;
+  final Map<String, dynamic>? activeTestAttempt;
+  final List<LessonExampleModel> examples;
+  final List<QuestionModel> questions;
+  final List<QuestionModel> practice;
+  final List<QuestionModel> test;
 
   LessonModel({
     required this.id,
     required this.courseId,
+    this.moduleId,
     required this.grade,
     required this.mode,
     required this.title,
@@ -26,30 +60,173 @@ class LessonModel {
     this.formulaLatex,
     this.chapterTitle,
     this.contentMd,
+    this.coverImage,
+    this.gallery = const [],
+    this.videoUrl,
+    this.audioUrl,
+    this.textExplanation,
+    this.status = 'PUBLISHED',
     required this.rewardXP,
     required this.rewardCoins,
     required this.orderIndex,
     required this.sectionCount,
     required this.isCompleted,
-  });
+    this.icon,
+    this.accentColor,
+    this.isLocked = false,
+    this.isReview = false,
+    this.emoji,
+    this.intro,
+    this.keyPoints = const [],
+    this.miniExample,
+    this.completedSteps = 0,
+    this.percent = 0,
+    int? bestPercent,
+    this.lastPercent = 0,
+    this.attempts = 0,
+    this.earnedXp = 0,
+    int? bookNumber,
+    int? xpReward,
+    int? coinReward,
+    this.estMinutes = 7,
+    this.nextLessonId,
+    this.activeTestAttempt,
+    this.examples = const [],
+    this.questions = const [],
+    this.practice = const [],
+    this.test = const [],
+  })  : bestPercent = bestPercent ?? percent,
+        bookNumber = bookNumber ?? orderIndex,
+        xpReward = xpReward ?? rewardXP,
+        coinReward = coinReward ?? rewardCoins;
 
   factory LessonModel.fromJson(Map<String, dynamic> json) {
+    final rewardXP = json['rewardXP'] ?? json['xpReward'] ?? 80;
+    final rewardCoins = json['rewardCoins'] ?? json['coinReward'] ?? 10;
+    final emojiVal = json['emoji'] ?? json['icon'];
+
+    List<QuestionModel> qList = [];
+    if (json['questions'] != null && json['questions'] is List) {
+      qList = (json['questions'] as List)
+          .map((q) => QuestionModel.fromJson(q))
+          .toList();
+    }
+
+    List<QuestionModel> practiceList = [];
+    if (json['practice'] != null && json['practice'] is List) {
+      practiceList = (json['practice'] as List)
+          .map((q) => QuestionModel.fromJson(q))
+          .toList();
+    }
+
+    List<QuestionModel> testList = [];
+    if (json['test'] != null && json['test'] is List) {
+      testList = (json['test'] as List)
+          .map((q) => QuestionModel.fromJson(q))
+          .toList();
+    }
+
+    if (qList.isEmpty && testList.isNotEmpty) {
+      qList = testList;
+    }
+
+    final orderIdx = json['orderIndex'] ?? json['order'] ?? 0;
+    final bookNum = json['bookNumber'] ?? (orderIdx > 0 ? orderIdx : 1);
+    final isComp = json['isCompleted'] ?? false;
+    final bestPct = json['bestPercent'] ?? json['percent'] ?? (isComp ? 100 : 0);
+    final lastPct = json['lastPercent'] ?? 0;
+    final atts = json['attempts'] ?? (isComp ? 1 : 0);
+    final earnedXpVal = json['earnedXp'] ?? (isComp ? rewardXP : 0);
+
+    List<LessonExampleModel> exampleList = [];
+    if (json['examples'] != null && json['examples'] is List) {
+      exampleList = (json['examples'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map((e) => LessonExampleModel.fromJson(e))
+          .toList();
+    }
+
     return LessonModel(
       id: json['id'] ?? '',
       courseId: json['courseId'] ?? '',
+      moduleId: json['moduleId'],
       grade: json['grade'] ?? 1,
       mode: json['mode'] ?? 'KIDS',
       title: json['title'] ?? '',
       topicKey: json['topicKey'] ?? '',
-      description: json['description'] ?? '',
+      description: json['description'] ?? json['shortDesc'] ?? '',
       formulaLatex: json['formulaLatex'],
       chapterTitle: json['chapterTitle'],
-      contentMd: json['contentMd'],
-      rewardXP: json['rewardXP'] ?? 50,
-      rewardCoins: json['rewardCoins'] ?? 50,
-      orderIndex: json['orderIndex'] ?? 0,
-      sectionCount: json['sectionCount'] ?? json['questionCount'] ?? 1,
-      isCompleted: json['isCompleted'] ?? false,
+      contentMd: json['contentMd'] ?? json['intro'],
+      coverImage: json['coverImage'],
+      gallery: (json['gallery'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
+      videoUrl: json['videoUrl'],
+      audioUrl: json['audioUrl'],
+      textExplanation: json['textExplanation'],
+      status: json['status'] ?? 'PUBLISHED',
+      rewardXP: rewardXP,
+      rewardCoins: rewardCoins,
+      orderIndex: orderIdx,
+      bookNumber: bookNum,
+      sectionCount: json['sectionCount'] ?? json['questionCount'] ?? (qList.isNotEmpty ? qList.length : 20),
+      isCompleted: isComp,
+      icon: json['icon'] ?? emojiVal,
+      accentColor: json['accentColor'],
+      isLocked: json['isLocked'] ?? false,
+      isReview: json['isReview'] ?? false,
+      emoji: emojiVal,
+      intro: json['intro'] ?? json['description'],
+      keyPoints: (json['keyPoints'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      miniExample: json['miniExample'],
+      completedSteps: json['completedSteps'] ?? (isComp ? 5 : 0),
+      percent: bestPct,
+      bestPercent: bestPct,
+      lastPercent: lastPct,
+      attempts: atts,
+      earnedXp: earnedXpVal is int ? earnedXpVal : int.tryParse(earnedXpVal.toString()) ?? 0,
+      xpReward: rewardXP,
+      coinReward: rewardCoins,
+      estMinutes: json['estMinutes'] ?? 7,
+      nextLessonId: json['nextLessonId']?.toString(),
+      activeTestAttempt: json['activeTestAttempt'] is Map<String, dynamic>
+          ? Map<String, dynamic>.from(json['activeTestAttempt'])
+          : null,
+      examples: exampleList,
+      questions: qList,
+      practice: practiceList,
+      test: testList,
+    );
+  }
+}
+
+class LessonExampleModel {
+  final String id;
+  final String title;
+  final String problem;
+  final String solution;
+  final String? formulaLatex;
+
+  const LessonExampleModel({
+    required this.id,
+    required this.title,
+    required this.problem,
+    required this.solution,
+    this.formulaLatex,
+  });
+
+  factory LessonExampleModel.fromJson(Map<String, dynamic> json) {
+    return LessonExampleModel(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? 'Misol',
+      problem: json['problem']?.toString() ?? '',
+      solution: json['solution']?.toString() ?? '',
+      formulaLatex: json['formulaLatex']?.toString(),
     );
   }
 }
@@ -65,6 +242,7 @@ class QuestionModel {
   final String? formulaLatex;
   final int orderIndex;
   final bool isAlreadyRewarded;
+  final String difficulty;
 
   QuestionModel({
     required this.id,
@@ -77,20 +255,32 @@ class QuestionModel {
     this.formulaLatex,
     this.orderIndex = 1,
     this.isAlreadyRewarded = false,
+    this.difficulty = 'EASY',
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
+    final opts = List<String>.from(json['options'] ?? []);
+    int correctIdx = 0;
+    if (json['correctIndex'] is int) {
+      correctIdx = json['correctIndex'];
+    }
+    final correctAns = json['correctAnswer'] ??
+        (opts.isNotEmpty && correctIdx >= 0 && correctIdx < opts.length
+            ? opts[correctIdx]
+            : '');
+
     return QuestionModel(
       id: json['id'] ?? '',
-      prompt: json['prompt'] ?? '',
+      prompt: json['prompt'] ?? json['text'] ?? '',
       type: json['type'] ?? 'MULTIPLE_CHOICE',
-      options: List<String>.from(json['options'] ?? []),
-      correctAnswer: json['correctAnswer'] ?? '',
+      options: opts,
+      correctAnswer: correctAns,
       explanation: json['explanation'] ?? '',
       hint: json['hint'] ?? '',
       formulaLatex: json['formulaLatex'],
-      orderIndex: json['orderIndex'] ?? 1,
+      orderIndex: json['orderIndex'] ?? json['order'] ?? 1,
       isAlreadyRewarded: json['isAlreadyRewarded'] ?? false,
+      difficulty: (json['difficulty'] ?? 'EASY').toString().toUpperCase(),
     );
   }
 }

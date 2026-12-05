@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   cupertino_icons: ^1.0.8
 
   # State Management
@@ -21,8 +23,6 @@ dependencies:
   dio: ^5.7.0
 
   # Storage & Security
-
-
   
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.3
@@ -33,6 +33,7 @@ dependencies:
 
   google_sign_in: ^6.2.2
   google_sign_in_web: ^0.12.4+4
+  google_sign_in_platform_interface: ^2.4.4
   in_app_purchase: ^3.2.0
 
   # UI, Math & Charts
@@ -47,6 +48,11 @@ dependencies:
   record: ^7.2.0
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
+  audioplayers: ^6.8.1
+  speech_to_text: ^7.5.0
+  flutter_tts: ^4.2.5
+  webview_flutter: ^4.14.1
+  web_socket_channel: ^3.0.3
 
 dev_dependencies:
   flutter_test:
@@ -64,9 +70,26 @@ flutter:
     - assets/icons/
     - assets/coins/
     - assets/games/
+    - assets/games/tenglama_tarozisi_banner.png
+    - assets/games/tenglama_tarozisi.png
+    - assets/games/kasr_pitsa.png
+    - assets/games/qonuniyat_detektivi.png
+    - assets/games/arqon_tortish.png
+    - assets/games/tezkor_hisob.png
+    - assets/games/xotira_kartalari.png
+    - assets/games/raqamlar_labirinti.png
+    - assets/games/matematik_duel.png
+    - assets/games/uy_qurish.png
+    - assets/pro/
+    - assets/pro/sat_cap.png
     - assets/city/
     - assets/animations/
     - assets/fonts/
+    - assets/data/
+    - assets/house_game/
+    - assets/house_game/libs/
+    - assets/house_game/js/
+    - assets/house_game/css/
 
   fonts:
     - family: Nunito

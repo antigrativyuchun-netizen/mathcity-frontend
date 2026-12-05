@@ -1,0 +1,3260 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform;
+import 'dart:math' as math;
+import 'package:audioplayers/audioplayers.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:record/record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+import '../../core/network/api_client.dart';
+import '../../core/storage/storage_service.dart';
+import '../../shared/providers/student_provider.dart';
+import '../../shared/providers/support_provider.dart';
+import 'widgets/voice_file_helper.dart';
+
+String _decodeHtmlEntities(String input) {
+  return input
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&#x27;', "'");
+}
+
+class SupportMessageItem {
+  final String id;
+  final String senderType; // 'USER' or 'ADMIN' or 'SYSTEM'
+  final String senderName;
+  final String text;
+  final String type; // 'text' | 'image' | 'voice' | 'system'
+  final String? attachmentUrl;
+  final int? attachmentWidth;
+  final int? attachmentHeight;
+  final double? durationSec;
+  final List<double> waveform;
+  final String? replyToId;
+  final String? replyToText;
+  final String? replyToSender;
+  final String status; // 'SENT' | 'DELIVERED' | 'READ'
+  final DateTime createdAt;
+
+  SupportMessageItem({
+    required this.id,
+    required this.senderType,
+    required this.senderName,
+    required this.text,
+    this.type = 'text',
+    this.attachmentUrl,
+    this.attachmentWidth,
+    this.attachmentHeight,
+    this.durationSec,
+    this.waveform = const [],
+    this.replyToId,
+    this.replyToText,
+    this.replyToSender,
+    this.status = 'SENT',
+    required this.createdAt,
+  });
+
+  bool get isAdmin => senderType == 'ADMIN';
+  bool get isVoice => type == 'voice';
+  bool get hasAttachment => attachmentUrl != null && attachmentUrl!.isNotEmpty;
+
+  SupportMessageItem copyWith({String? status}) {
+    return SupportMessageItem(
+      id: id,
+      senderType: senderType,
+      senderName: senderName,
+      text: text,
+      type: type,
+      attachmentUrl: attachmentUrl,
+      attachmentWidth: attachmentWidth,
+      attachmentHeight: attachmentHeight,
+      durationSec: durationSec,
+      waveform: waveform,
+      replyToId: replyToId,
+      replyToText: replyToText,
+      replyToSender: replyToSender,
+      status: status ?? this.status,
+      createdAt: createdAt,
+    );
+  }
+
+  String? get fullAttachmentUrl {
+    if (attachmentUrl == null || attachmentUrl!.isEmpty) return null;
+    if (attachmentUrl!.startsWith('http://') || attachmentUrl!.startsWith('https://')) {
+      final uri = Uri.tryParse(attachmentUrl!);
+      if (uri != null &&
+          uri.scheme == 'http' &&
+          uri.host != 'localhost' &&
+          uri.host != '127.0.0.1') {
+        return uri.replace(scheme: 'https').toString();
+      }
+      return attachmentUrl;
+    }
+    final base = ApiClient().dio.options.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    final path = attachmentUrl!.startsWith('/') ? attachmentUrl! : '/$attachmentUrl';
+    return '$base$path';
+  }
+
+  factory SupportMessageItem.fromJson(Map<String, dynamic> json) {
+    final sender =
+        (json['senderType'] ?? json['senderRole'] ?? 'USER').toString().toUpperCase();
+    final rawMedia = json['url']?.toString() ??
+        json['attachmentUrl']?.toString() ??
+        json['imageUrl']?.toString();
+    final rawText = json['text']?.toString() ??
+        json['message']?.toString() ??
+        json['body']?.toString() ??
+        '';
+    final rawDur = json['durationSec'] ?? json['duration'];
+    final durVal = rawDur is num ? rawDur.toDouble() : double.tryParse(rawDur?.toString() ?? '');
+    List<double> waveList = const [];
+    if (json['waveform'] is List) {
+      waveList = (json['waveform'] as List)
+          .map((v) => v is num ? v.toDouble() : (double.tryParse(v.toString()) ?? 0.25))
+          .map((v) => v > 1.0 ? (v / 100.0).clamp(0.08, 1.0) : v.clamp(0.08, 1.0))
+          .toList();
+    }
+    return SupportMessageItem(
+      id: json['id']?.toString() ?? '',
+      senderType: sender,
+      senderName: _decodeHtmlEntities(
+        json['senderName']?.toString() ??
+            (sender == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
+      ),
+      text: _decodeHtmlEntities(rawText),
+      type: json['type']?.toString().toLowerCase() ?? (rawMedia != null && rawMedia.isNotEmpty ? 'image' : 'text'),
+      attachmentUrl: rawMedia,
+      attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
+      attachmentHeight: json['attachmentHeight'] is int ? json['attachmentHeight'] as int : null,
+      durationSec: durVal,
+      waveform: waveList,
+      replyToId: json['replyToId']?.toString(),
+      replyToText: json['replyToText'] != null ? _decodeHtmlEntities(json['replyToText'].toString()) : null,
+      replyToSender: json['replyToSender'] != null ? _decodeHtmlEntities(json['replyToSender'].toString()) : null,
+      status: (json['status']?.toString().toUpperCase() == 'READ' ||
+              (json['readAt'] != null && json['readAt'].toString().isNotEmpty))
+          ? 'READ'
+          : (json['status']?.toString().toUpperCase() == 'DELIVERED' ||
+                  (json['deliveredAt'] != null && json['deliveredAt'].toString().isNotEmpty))
+              ? 'DELIVERED'
+              : (json['status']?.toString() ?? 'SENT').toUpperCase(),
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+}
+
+class SupportScreen extends ConsumerStatefulWidget {
+  const SupportScreen({super.key});
+
+  @override
+  ConsumerState<SupportScreen> createState() => _SupportScreenState();
+}
+
+class _SupportScreenState extends ConsumerState<SupportScreen>
+    with TickerProviderStateMixin {
+  static const Color _primaryColor = Color(0xFF4C2FD1);
+  static const Color _gradStart = Color(0xFF2A1778);
+  static const Color _gradEnd = Color(0xFF6A45E6);
+  static const Color _bgLight = Color(0xFFF4F3FB);
+  static const Color _textDark = Color(0xFF1C1648);
+  static const Color _onlineGreen = Color(0xFF36D98A);
+
+  final TextEditingController _textController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _inputFocusNode = FocusNode();
+  final List<SupportMessageItem> _messages = [];
+  final Set<String> _animatedMsgIds = <String>{};
+
+  late final AnimationController _headerAnimController;
+  late final AnimationController _ringsAnimController;
+  late final AnimationController _pulseAnimController;
+  late final AnimationController _typingAnimController;
+
+  WebSocketChannel? _wsChannel;
+  StreamSubscription? _wsSubscription;
+  Timer? _wsRetryTimer;
+  Timer? _pollTimer;
+  Timer? _typingHideTimer;
+  int _wsRetryDelaySec = 2;
+  bool _isLoading = true;
+  bool _isSending = false;
+  bool _isConnected = false;
+  bool _isAdminTyping = false;
+  bool _isInputFocused = false;
+  bool _reduceMotion = false;
+  String? _errorMessage;
+
+  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes;
+  SupportUnreadNotifier? _unreadNotifier;
+
+  // Telegram-style UX state (Reply, Emoji, Scroll-FAB, Pagination, Upload progress)
+  SupportMessageItem? _replyingTo;
+  bool _showEmojiPicker = false;
+  bool _showScrollDownBtn = false;
+  int _newBelowCount = 0;
+  String? _nextCursor;
+  bool _hasMoreOlder = false;
+  bool _isLoadingOlder = false;
+  double? _uploadProgress;
+  bool _isAdminOnline = true;
+  Timer? _userTypingTimer;
+  DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _hasTextInInput = false;
+
+  // Voice recording & single active audio player
+  AudioRecorder? _voiceRecorder;
+  Timer? _recTimer;
+  Timer? _recAmpTimer;
+  int _recSeconds = 0;
+  bool _isRecording = false;
+  bool _recCancelled = false;
+  final List<double> _recWaveSamples = <double>[];
+  Uint8List? _voiceDraftBytes;
+  double _voiceDraftDuration = 0;
+  List<double> _voiceDraftWaveform = const [];
+  String _voiceDraftMime = 'audio/m4a';
+  double _holdStartGlobalX = 0;
+
+  AudioPlayer? _voicePlayer;
+  StreamSubscription<Duration>? _playerPosSub;
+  StreamSubscription<Duration>? _playerDurSub;
+  StreamSubscription<void>? _playerDoneSub;
+  String? _activeVoiceMsgId;
+  bool _isPlayingVoice = false;
+  Duration _voicePos = Duration.zero;
+  Duration _voiceTotalDur = Duration.zero;
+  double _voiceSpeed = 1.0;
+  final Set<String> _listenedVoiceIds = <String>{};
+  final Map<String, GlobalKey> _messageKeys = <String, GlobalKey>{};
+  String? _highlightedMsgId;
+
+  final List<String> _quickPrompts = const [
+    'Savolim bor',
+    'Muammo yuz berdi',
+    'Rahmat!',
+  ];
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _unreadNotifier = ref.read(supportUnreadProvider.notifier);
+    final nextReduce = MediaQuery.disableAnimationsOf(context);
+    if (nextReduce != _reduceMotion) {
+      _reduceMotion = nextReduce;
+      _syncAnimationLoops();
+    }
+  }
+
+  void _syncAnimationLoops() {
+    if (_reduceMotion || _isTestEnv) {
+      _headerAnimController.value = 1.0;
+      _ringsAnimController.stop();
+      _pulseAnimController.stop();
+      _typingAnimController.stop();
+      return;
+    }
+    if (!_headerAnimController.isCompleted) {
+      _headerAnimController.forward();
+    }
+    if (!_ringsAnimController.isAnimating) {
+      _ringsAnimController.repeat();
+    }
+    if (!_pulseAnimController.isAnimating) {
+      _pulseAnimController.repeat();
+    }
+    if (_isAdminTyping && !_typingAnimController.isAnimating) {
+      _typingAnimController.repeat();
+    } else if (!_isAdminTyping && _typingAnimController.isAnimating) {
+      _typingAnimController.stop();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _headerAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _ringsAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 40),
+    );
+    _pulseAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+    _typingAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _inputFocusNode.addListener(_handleFocusChange);
+    _textController.addListener(_handleInputTextChanged);
+    _scrollController.addListener(_handleMessageScroll);
+    _loadListenedVoices();
+
+    if (!_isTestEnv) {
+      _headerAnimController.forward();
+      _ringsAnimController.repeat();
+      _pulseAnimController.repeat();
+    } else {
+      _headerAnimController.value = 1.0;
+    }
+
+    Future.microtask(() {
+      if (!mounted) return;
+      _unreadNotifier?.setScreenActive(true);
+    });
+    _loadMessages();
+    _connectWebSocket();
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      if (!_isConnected) {
+        _loadMessages(silent: true);
+      }
+    });
+  }
+
+  void _handleFocusChange() {
+    if (!mounted) return;
+    if (_isInputFocused != _inputFocusNode.hasFocus) {
+      setState(() => _isInputFocused = _inputFocusNode.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    Future.microtask(() => _unreadNotifier?.setScreenActive(false));
+    _typingHideTimer?.cancel();
+    _userTypingTimer?.cancel();
+    _recTimer?.cancel();
+    _recAmpTimer?.cancel();
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _disconnectWebSocket();
+    _disposeAudioResources();
+    _inputFocusNode.removeListener(_handleFocusChange);
+    _inputFocusNode.dispose();
+    _headerAnimController.dispose();
+    _ringsAnimController.dispose();
+    _pulseAnimController.dispose();
+    _typingAnimController.dispose();
+    _textController.removeListener(_handleInputTextChanged);
+    _textController.dispose();
+    _scrollController.removeListener(_handleMessageScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadListenedVoices() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList('mc_user_listened_voices') ?? [];
+      if (mounted && saved.isNotEmpty) {
+        setState(() => _listenedVoiceIds.addAll(saved));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _markVoiceListened(String msgId) async {
+    if (_listenedVoiceIds.contains(msgId)) return;
+    setState(() => _listenedVoiceIds.add(msgId));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+          'mc_user_listened_voices', _listenedVoiceIds.take(300).toList());
+    } catch (_) {}
+  }
+
+  void _disposeAudioResources() {
+    try {
+      _playerPosSub?.cancel();
+      _playerDurSub?.cancel();
+      _playerDoneSub?.cancel();
+      _voicePlayer?.dispose();
+    } catch (_) {}
+    try {
+      _voiceRecorder?.dispose();
+    } catch (_) {}
+  }
+
+  void _handleInputTextChanged() {
+    final hasText = _textController.text.trim().isNotEmpty;
+    if (hasText != _hasTextInInput && mounted) {
+      setState(() => _hasTextInInput = hasText);
+    }
+    if (hasText) {
+      final now = DateTime.now();
+      if (now.difference(_lastTypingSent).inMilliseconds > 1800) {
+        _lastTypingSent = now;
+        _sendTypingEvent(true);
+      }
+      _userTypingTimer?.cancel();
+      _userTypingTimer = Timer(const Duration(milliseconds: 2500), () {
+        _sendTypingEvent(false);
+      });
+    }
+  }
+
+  void _sendTypingEvent(bool isTyping) {
+    try {
+      if (_wsChannel != null && _isConnected) {
+        _wsChannel!.sink.add(jsonEncode({
+          'type': 'typing',
+          'isTyping': isTyping,
+        }));
+      }
+    } catch (_) {}
+  }
+
+  void _handleMessageScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final distFromBottom = pos.maxScrollExtent - pos.pixels;
+    final shouldShow = distFromBottom > 140;
+    if (shouldShow != _showScrollDownBtn && mounted) {
+      setState(() {
+        _showScrollDownBtn = shouldShow;
+        if (!shouldShow) _newBelowCount = 0;
+      });
+    }
+    if (pos.pixels < 60 && _hasMoreOlder && !_isLoadingOlder && _nextCursor != null) {
+      _loadOlderMessages();
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_isLoadingOlder || _nextCursor == null || _isTestEnv) return;
+    setState(() => _isLoadingOlder = true);
+    final prevMax = _scrollController.hasClients ? _scrollController.position.maxScrollExtent : 0.0;
+    final prevOffset = _scrollController.hasClients ? _scrollController.position.pixels : 0.0;
+    try {
+      final res = await ApiClient().dio.get(
+        '/support/messages',
+        queryParameters: {'cursor': _nextCursor, 'limit': 40},
+      );
+      if (res.statusCode == 200 && res.data?['success'] == true) {
+        final list = res.data['data'] as List<dynamic>? ?? [];
+        final older = list
+            .map((e) => SupportMessageItem.fromJson(e as Map<String, dynamic>))
+            .toList();
+        if (mounted && older.isNotEmpty) {
+          final existingIds = _messages.map((m) => m.id).toSet();
+          final fresh = older.where((m) => !existingIds.contains(m.id)).toList();
+          setState(() {
+            _messages.insertAll(0, fresh);
+            _nextCursor = res.data['nextCursor']?.toString();
+            _hasMoreOlder = res.data['hasMore'] == true;
+            _isLoadingOlder = false;
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (_scrollController.hasClients) {
+              final delta = _scrollController.position.maxScrollExtent - prevMax;
+              _scrollController.jumpTo(prevOffset + delta);
+            }
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _isLoadingOlder = false);
+  }
+
+  Future<void> _loadMessages({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final res = await ApiClient().dio.get(
+        '/support/messages',
+        queryParameters: silent ? null : {'limit': 60},
+        options: Options(
+          validateStatus: (status) => true,
+          sendTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      );
+      if (res.statusCode == 200 && res.data != null && res.data['success'] == true) {
+        final list = res.data['data'] as List<dynamic>? ?? [];
+        final parsed = list
+            .map((item) =>
+                SupportMessageItem.fromJson(item as Map<String, dynamic>))
+            .toList();
+
+        if (mounted) {
+          final hadNew = parsed.length > _messages.length;
+          final adminOnline = res.data['adminOnline'];
+          setState(() {
+            if (_messages.isEmpty) {
+              _messages.addAll(parsed);
+            } else {
+              for (final m in parsed) {
+                final idx = _messages.indexWhere((x) => x.id == m.id);
+                if (idx >= 0) {
+                  _messages[idx] = m;
+                } else {
+                  _messages.add(m);
+                }
+              }
+              _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+            }
+            if (!silent) {
+              _nextCursor = res.data['nextCursor']?.toString();
+              _hasMoreOlder = res.data['hasMore'] == true;
+            }
+            if (adminOnline is bool) _isAdminOnline = adminOnline;
+            _isLoading = false;
+            _errorMessage = null;
+          });
+          _unreadNotifier?.clearUnread();
+          if (!silent || (hadNew && !_showScrollDownBtn)) _scrollToBottom();
+        }
+        return;
+      } else if (!silent && _messages.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _errorMessage = res.data is Map && res.data['error'] != null
+                ? res.data['error'].toString()
+                : 'Xabarlarni yuklashda xatolik yuz berdi (${res.statusCode ?? ""})';
+          });
+        }
+      } else if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      if (!silent && _messages.isEmpty && mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Internetga ulanib bo‘lmadi. Qayta urinib ko‘ring.';
+        });
+      } else if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _disconnectWebSocket() async {
+    _wsRetryTimer?.cancel();
+    _wsRetryTimer = null;
+    try {
+      await _wsSubscription?.cancel();
+    } catch (_) {}
+    _wsSubscription = null;
+    try {
+      await _wsChannel?.sink.close();
+    } catch (_) {}
+    _wsChannel = null;
+  }
+
+  Future<void> _connectWebSocket() async {
+    try {
+      await _disconnectWebSocket();
+
+      final token = await StorageService.getAuthToken();
+      if (token == null || token.isEmpty || !mounted) return;
+
+      final baseUri = Uri.parse(ApiClient().dio.options.baseUrl);
+      final wsScheme = baseUri.scheme == 'https' ? 'wss' : 'ws';
+      final portStr = baseUri.hasPort ? ':${baseUri.port}' : '';
+      final wsUrl =
+          '$wsScheme://${baseUri.host}$portStr/ws?token=${Uri.encodeComponent(token)}';
+
+      final channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+      _wsChannel = channel;
+
+      // Handle handshake readiness or error gracefully without rethrowing
+      channel.ready.then((_) {
+        if (mounted && _wsChannel == channel) {
+          _wsRetryDelaySec = 2; // Reset backoff on success
+          setState(() => _isConnected = true);
+        }
+      }).catchError((dynamic _) {
+        if (mounted && _wsChannel == channel) {
+          setState(() => _isConnected = false);
+        }
+        _retryWebSocket();
+      });
+
+      _wsSubscription = channel.stream.listen(
+        (data) {
+          try {
+            final json = jsonDecode(data.toString()) as Map<String, dynamic>;
+            final type = json['type']?.toString();
+
+            if (type == 'support:new_message' ||
+                type == 'support:reply' ||
+                type == 'new_support_message' ||
+                type == 'support_reply' ||
+                type == 'support_message') {
+              final rawMsg = json['message'] ?? json['data'];
+              if (rawMsg is Map<String, dynamic> && mounted) {
+                final newMsg = SupportMessageItem.fromJson(rawMsg);
+                final nearBottom = !_showScrollDownBtn;
+                setState(() {
+                  if (newMsg.isAdmin) _isAdminTyping = false;
+                  final existingIdx = _messages.indexWhere((m) => m.id == newMsg.id);
+                  if (existingIdx >= 0) {
+                    _messages[existingIdx] = newMsg;
+                  } else {
+                    _messages.add(newMsg);
+                    if (!nearBottom) _newBelowCount++;
+                  }
+                });
+                _syncAnimationLoops();
+                if (nearBottom || !newMsg.isAdmin) _scrollToBottom();
+                if (newMsg.isAdmin || newMsg.senderType == 'SYSTEM') {
+                  _unreadNotifier?.clearUnread();
+                  unawaited(
+                    ApiClient()
+                        .dio
+                        .post('/support/read')
+                        .then<void>((_) {}, onError: (_) {}),
+                  );
+                }
+              }
+            } else if (type == 'support:message_deleted') {
+              final deletedId = json['messageId']?.toString();
+              if (deletedId != null && mounted) {
+                setState(() {
+                  _messages.removeWhere((m) => m.id == deletedId);
+                });
+              }
+            } else if (type == 'support:admin_presence') {
+              if (mounted) {
+                setState(() => _isAdminOnline = json['isOnline'] == true);
+              }
+            } else if (type == 'support:messages_delivered') {
+              if (mounted) {
+                setState(() {
+                  for (var i = 0; i < _messages.length; i++) {
+                    if (!_messages[i].isAdmin && _messages[i].status == 'SENT') {
+                      _messages[i] = _messages[i].copyWith(status: 'DELIVERED');
+                    }
+                  }
+                });
+              }
+            } else if (type == 'support:typing' || type == 'typing') {
+              final isTyping = json['isTyping'] == true || json['typing'] == true;
+              final fromAdmin =
+                  (json['senderRole'] ?? json['senderType'] ?? 'ADMIN')
+                          .toString()
+                          .toUpperCase() ==
+                      'ADMIN';
+              if (fromAdmin && mounted) {
+                _typingHideTimer?.cancel();
+                setState(() => _isAdminTyping = isTyping);
+                _syncAnimationLoops();
+                if (isTyping) {
+                  if (!_showScrollDownBtn) _scrollToBottom();
+                  _typingHideTimer = Timer(const Duration(seconds: 4), () {
+                    if (!mounted) return;
+                    setState(() => _isAdminTyping = false);
+                    _syncAnimationLoops();
+                  });
+                }
+              }
+            } else if (type == 'messages_read' ||
+                type == 'support:messages_read' ||
+                type == 'read') {
+              if (mounted) {
+                setState(() {
+                  for (var i = 0; i < _messages.length; i++) {
+                    if (!_messages[i].isAdmin && _messages[i].status != 'READ') {
+                      _messages[i] = _messages[i].copyWith(status: 'READ');
+                    }
+                  }
+                });
+              }
+            } else if (type == 'auth_ok' || type == 'authenticated') {
+              if (mounted) {
+                setState(() {
+                  _isConnected = true;
+                  if (json['adminOnline'] is bool) {
+                    _isAdminOnline = json['adminOnline'] == true;
+                  }
+                });
+                _loadMessages(silent: true);
+              }
+            } else if (type == 'user_updated' ||
+                type == 'plan_granted' ||
+                type == 'plan_updated' ||
+                type == 'subscription_revoked' ||
+                type == 'plan_revoked' ||
+                type == 'subscription_expired') {
+              // Real-time plan grant, revoke, or coin update pushed by Admin!
+              ref.read(studentProvider.notifier).refreshProfile();
+              if (type == 'plan_granted' && mounted) {
+                final notice = json['message']?.toString() ?? 'Tarifingiz yangilandi!';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(notice),
+                    backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } else if ((type == 'subscription_revoked' ||
+                      type == 'plan_revoked') &&
+                  mounted) {
+                final notice = json['message']?.toString() ??
+                    'Tarifingiz admin tomonidan bekor qilindi';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(notice),
+                    backgroundColor: const Color(0xFFE11D48),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            }
+          } catch (_) {}
+        },
+        onError: (_) {
+          if (mounted) setState(() => _isConnected = false);
+          _retryWebSocket();
+        },
+        onDone: () {
+          if (mounted) setState(() => _isConnected = false);
+          _retryWebSocket();
+        },
+        cancelOnError: true,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _isConnected = false);
+      _retryWebSocket();
+    }
+  }
+
+  void _retryWebSocket() {
+    _wsRetryTimer?.cancel();
+    if (!mounted || _isConnected) return;
+
+    final delay = Duration(seconds: _wsRetryDelaySec);
+    _wsRetryDelaySec = (_wsRetryDelaySec * 2).clamp(2, 30); // Exponential backoff
+
+    _wsRetryTimer = Timer(delay, () {
+      if (mounted && !_isConnected) {
+        _connectWebSocket();
+      }
+    });
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        setState(() {
+          _selectedImage = picked;
+          _selectedImageBytes = bytes;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Rasm tanlashda xatolik: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showImagePickerSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Rasm biriktirish',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6C47FF).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.photo_library_rounded,
+                      color: Color(0xFF6C47FF), size: 22),
+                ),
+                title: const Text('Galereyadan tanlash',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded,
+                      color: Color(0xFF10B981), size: 22),
+                ),
+                title: const Text('Kamera orqali suratga olish',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _clearSelectedImage() {
+    setState(() {
+      _selectedImage = null;
+      _selectedImageBytes = null;
+    });
+  }
+
+  Future<void> _sendMessage({String? quickText}) async {
+    final text = (quickText ?? _textController.text).trim();
+    final hasImage = _selectedImage != null && _selectedImageBytes != null;
+
+    if (text.isEmpty && !hasImage) return;
+    if (_isSending) return;
+
+    HapticFeedback.lightImpact();
+    _sendTypingEvent(false);
+    setState(() {
+      _isSending = true;
+      _uploadProgress = hasImage ? 0.05 : null;
+      _showEmojiPicker = false;
+    });
+    if (quickText == null) _textController.clear();
+
+    final replyTarget = _replyingTo;
+    final imageToSend = _selectedImage;
+    final imageBytesToSend = _selectedImageBytes;
+    _clearSelectedImage();
+    if (mounted) setState(() => _replyingTo = null);
+
+    try {
+      Response res;
+      if (hasImage && imageToSend != null && imageBytesToSend != null) {
+        final formData = FormData.fromMap({
+          'image': MultipartFile.fromBytes(
+            imageBytesToSend,
+            filename: imageToSend.name.isNotEmpty ? imageToSend.name : 'support_attachment.jpg',
+          ),
+          if (text.isNotEmpty) 'body': text,
+          if (text.isNotEmpty) 'message': text,
+          if (replyTarget != null) 'replyToId': replyTarget.id,
+        });
+        res = await ApiClient().dio.post(
+          '/support/messages',
+          data: formData,
+          options: Options(contentType: 'multipart/form-data'),
+          onSendProgress: (sent, total) {
+            if (total > 0 && mounted) {
+              setState(() => _uploadProgress = (sent / total).clamp(0.05, 1.0));
+            }
+          },
+        );
+      } else {
+        res = await ApiClient().dio.post(
+          '/support/messages',
+          data: {
+            'message': text,
+            'body': text,
+            if (replyTarget != null) 'replyToId': replyTarget.id,
+          },
+        );
+      }
+
+      if (res.data != null && res.data['success'] == true) {
+        final newMsg = SupportMessageItem.fromJson(
+            res.data['data'] as Map<String, dynamic>);
+        if (mounted) {
+          setState(() {
+            if (!_messages.any((m) => m.id == newMsg.id)) {
+              _messages.add(newMsg);
+            }
+          });
+          _scrollToBottom();
+        }
+      } else {
+        final err = res.data?['error']?.toString() ?? 'Xabar yuborilmadi';
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(err),
+              backgroundColor: Colors.redAccent,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } on DioException catch (e) {
+      debugPrint(
+          '❌ [Support] HTTP ${e.response?.statusCode} | body: ${e.response?.data}');
+      final serverMsg = e.response?.data is Map
+          ? (e.response!.data as Map)['error']?.toString()
+          : null;
+      final displayMsg =
+          serverMsg ?? ApiClient.getErrorMessage(e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(displayMsg),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ [Support] Kutilmagan xato: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Xabar yuborishda xatolik yuz berdi.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSending = false;
+          _uploadProgress = null;
+        });
+      }
+    }
+  }
+
+  // ---- Voice Recording (Web Opus & Mobile AAC, tap or hold-to-record, max 2 min) ----
+  Future<void> _startVoiceRecording() async {
+    if (_isRecording || _isSending || _isTestEnv) return;
+    try {
+      _voiceRecorder ??= AudioRecorder();
+      final allowed = await _voiceRecorder!.hasPermission();
+      if (!mounted) return;
+      if (!allowed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Mikrofon ruxsati berilmadi. Sozlamalardan mikrofonga ruxsat bering.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final path = await createTempVoicePath();
+      final cfg = kIsWeb
+          ? const RecordConfig(encoder: AudioEncoder.opus)
+          : const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100);
+      await _voiceRecorder!.start(cfg, path: path);
+
+      _recWaveSamples.clear();
+      _recCancelled = false;
+      setState(() {
+        _isRecording = true;
+        _recSeconds = 0;
+        _voiceDraftBytes = null;
+        _showEmojiPicker = false;
+      });
+
+      _recTimer?.cancel();
+      _recTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted || !_isRecording) {
+          t.cancel();
+          return;
+        }
+        setState(() => _recSeconds++);
+        if (_recSeconds >= 120) {
+          _stopVoiceRecording(autoSend: false);
+        }
+      });
+
+      _recAmpTimer?.cancel();
+      _recAmpTimer = Timer.periodic(const Duration(milliseconds: 120), (t) async {
+        if (!mounted || !_isRecording || _voiceRecorder == null) {
+          t.cancel();
+          return;
+        }
+        try {
+          final amp = await _voiceRecorder!.getAmplitude();
+          final norm = ((amp.current + 55.0) / 55.0).clamp(0.1, 1.0);
+          if (mounted && _isRecording) {
+            setState(() {
+              _recWaveSamples.add(norm);
+            });
+          }
+        } catch (_) {}
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Mikrofonni ishga tushirib bo‘lmadi.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  List<double> _normalizeWaveform(List<double> raw, {int target = 28}) {
+    if (raw.isEmpty) return List<double>.filled(target, 0.35);
+    return List<double>.generate(target, (i) {
+      final idx = ((i / target) * raw.length).floor().clamp(0, raw.length - 1);
+      return raw[idx].clamp(0.12, 1.0);
+    });
+  }
+
+  Future<void> _stopVoiceRecording({bool autoSend = false}) async {
+    _recTimer?.cancel();
+    _recAmpTimer?.cancel();
+    if (!_isRecording || _voiceRecorder == null) return;
+    final dur = math.max(1, _recSeconds).toDouble();
+    final wave = _normalizeWaveform(_recWaveSamples);
+
+    String? recordedPath;
+    try {
+      recordedPath = await _voiceRecorder!.stop();
+    } catch (_) {}
+
+    if (!mounted) return;
+    setState(() => _isRecording = false);
+    if (_recCancelled || recordedPath == null || recordedPath.isEmpty) return;
+
+    final bytes = await readRecordedVoiceBytes(recordedPath);
+    if (bytes == null || bytes.isEmpty || !mounted) return;
+    if (bytes.length > 5 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ovozli xabar hajmi 5 MB dan oshmasligi kerak.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _voiceDraftBytes = bytes;
+      _voiceDraftDuration = dur;
+      _voiceDraftWaveform = wave;
+      _voiceDraftMime = kIsWeb ? 'audio/webm' : 'audio/m4a';
+    });
+
+    if (autoSend) {
+      await _sendVoiceDraft();
+    }
+  }
+
+  Future<void> _cancelVoiceRecording() async {
+    _recCancelled = true;
+    _recTimer?.cancel();
+    _recAmpTimer?.cancel();
+    try {
+      await _voiceRecorder?.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _isRecording = false;
+        _recSeconds = 0;
+        _recWaveSamples.clear();
+      });
+    }
+  }
+
+  void _discardVoiceDraft() {
+    _stopActiveAudio();
+    setState(() {
+      _voiceDraftBytes = null;
+      _voiceDraftDuration = 0;
+      _voiceDraftWaveform = const [];
+    });
+  }
+
+  Future<void> _sendVoiceDraft() async {
+    final bytes = _voiceDraftBytes;
+    if (bytes == null || bytes.isEmpty || _isSending) return;
+    final dur = _voiceDraftDuration;
+    final wave = _voiceDraftWaveform;
+    final mimeType = _voiceDraftMime;
+    final ext = mimeType.contains('webm')
+        ? 'webm'
+        : mimeType.contains('ogg')
+            ? 'ogg'
+            : mimeType.contains('mpeg') || mimeType.contains('mp3')
+                ? 'mp3'
+                : mimeType.contains('mp4')
+                    ? 'mp4'
+                    : 'm4a';
+    final replyTarget = _replyingTo;
+
+    setState(() {
+      _isSending = true;
+      _uploadProgress = 0.05;
+    });
+
+    try {
+      final fd = FormData.fromMap({
+        'message': '',
+        'audio': MultipartFile.fromBytes(
+          bytes,
+          filename: 'voice_${DateTime.now().millisecondsSinceEpoch}.$ext',
+          contentType: DioMediaType.parse(mimeType),
+        ),
+        'duration': dur.toString(),
+        'waveform': jsonEncode(wave),
+        if (replyTarget != null) 'replyToId': replyTarget.id,
+      });
+      final res = await ApiClient().dio.post(
+        '/support/messages',
+        data: fd,
+        onSendProgress: (sent, total) {
+          if (total > 0 && mounted) {
+            setState(() => _uploadProgress = (sent / total).clamp(0.05, 1.0));
+          }
+        },
+      );
+      final responseData = res.data;
+      if (responseData is Map && responseData['success'] == true && mounted) {
+        final newMsg = SupportMessageItem.fromJson(
+          responseData['data'] as Map<String, dynamic>,
+        );
+        _discardVoiceDraft();
+        setState(() {
+          _replyingTo = null;
+          if (!_messages.any((m) => m.id == newMsg.id)) {
+            _messages.add(newMsg);
+          }
+        });
+        _scrollToBottom();
+      } else if (mounted) {
+        final error = responseData is Map
+            ? responseData['error']?.toString()
+            : null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error?.isNotEmpty == true ? error! : 'Ovoz yuborilmadi',
+            ),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        String errText = 'Ovozli xabar yuborishda xatolik yuz berdi.';
+        if (e is DioException) {
+          final responseData = e.response?.data;
+          if (responseData is Map) {
+            final srv = (responseData['error'] ?? responseData['message'])
+                ?.toString();
+            if (srv != null && srv.isNotEmpty) errText = srv;
+          } else if (responseData is String && responseData.trim().isNotEmpty) {
+            errText = responseData.trim();
+          }
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errText),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSending = false;
+          _uploadProgress = null;
+        });
+      }
+    }
+  }
+
+  AudioPlayer _ensureVoicePlayer() {
+    if (_voicePlayer == null) {
+      final p = AudioPlayer();
+      _voicePlayer = p;
+      _playerPosSub = p.onPositionChanged.listen((pos) {
+        if (mounted) setState(() => _voicePos = pos);
+      });
+      _playerDurSub = p.onDurationChanged.listen((dur) {
+        if (mounted) setState(() => _voiceTotalDur = dur);
+      });
+      _playerDoneSub = p.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingVoice = false;
+            _voicePos = Duration.zero;
+          });
+        }
+      });
+    }
+    return _voicePlayer!;
+  }
+
+  Future<void> _stopActiveAudio() async {
+    try {
+      await _voicePlayer?.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _isPlayingVoice = false;
+        _voicePos = Duration.zero;
+      });
+    }
+  }
+
+  Future<void> _togglePlayVoice(String id, {String? url, Uint8List? bytes, double? knownDuration}) async {
+    if (_isTestEnv) return;
+    final player = _ensureVoicePlayer();
+    if (_activeVoiceMsgId == id) {
+      if (_isPlayingVoice) {
+        await player.pause();
+        if (mounted) setState(() => _isPlayingVoice = false);
+      } else {
+        await player.setPlaybackRate(_voiceSpeed);
+        await player.resume();
+        if (mounted) setState(() => _isPlayingVoice = true);
+      }
+      return;
+    }
+
+    await _markVoiceListened(id);
+    await player.stop();
+    setState(() {
+      _activeVoiceMsgId = id;
+      _isPlayingVoice = true;
+      _voicePos = Duration.zero;
+      _voiceTotalDur = knownDuration != null
+          ? Duration(milliseconds: (knownDuration * 1000).round())
+          : Duration.zero;
+    });
+    try {
+      await player.setPlaybackRate(_voiceSpeed);
+      if (bytes != null) {
+        await player.play(BytesSource(bytes));
+      } else if (url != null && url.isNotEmpty) {
+        await player.play(UrlSource(url));
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isPlayingVoice = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ovozli faylni ijro etib bo‘lmadi.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _cycleVoiceSpeed() async {
+    final next = _voiceSpeed == 1.0 ? 1.5 : (_voiceSpeed == 1.5 ? 2.0 : 1.0);
+    setState(() => _voiceSpeed = next);
+    try {
+      await _voicePlayer?.setPlaybackRate(next);
+    } catch (_) {}
+  }
+
+  String _formatClock(num seconds) {
+    final s = math.max(0, seconds.floor());
+    final m = s ~/ 60;
+    final rem = (s % 60).toString().padLeft(2, '0');
+    return '$m:$rem';
+  }
+
+  void _setReplyTarget(SupportMessageItem msg) {
+    HapticFeedback.selectionClick();
+    setState(() => _replyingTo = msg);
+    _inputFocusNode.requestFocus();
+  }
+
+  void _jumpToMessage(String msgId) {
+    final key = _messageKeys[msgId];
+    if (key?.currentContext != null) {
+      Scrollable.ensureVisible(
+        key!.currentContext!,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.4,
+      );
+      setState(() => _highlightedMsgId = msgId);
+      Timer(const Duration(milliseconds: 1200), () {
+        if (mounted && _highlightedMsgId == msgId) {
+          setState(() => _highlightedMsgId = null);
+        }
+      });
+    }
+  }
+
+  Future<void> _deleteOwnMessage(SupportMessageItem msg) async {
+    try {
+      final res = await ApiClient().dio.delete('/support/messages/${msg.id}');
+      if (res.data?['success'] == true && mounted) {
+        setState(() => _messages.removeWhere((m) => m.id == msg.id));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Xabarni o‘chirishda xatolik yuz berdi.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showMessageActions(SupportMessageItem msg) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply_rounded, color: _primaryColor),
+              title: const Text('Javob berish', style: TextStyle(fontWeight: FontWeight.w700)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _setReplyTarget(msg);
+              },
+            ),
+            if (msg.text.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.copy_rounded, color: _primaryColor),
+                title: const Text('Nusxa olish', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await Clipboard.setData(ClipboardData(text: msg.text));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Matn nusxalandi'),
+                        duration: Duration(seconds: 2),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+              ),
+            if (msg.senderType == 'USER')
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                title: const Text('O‘chirish',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Colors.redAccent)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _deleteOwnMessage(msg);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openImageFullScreen(BuildContext context, String imageUrl) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              panEnabled: true,
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.broken_image_rounded,
+                  color: Colors.white54,
+                  size: 48,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  TextStyle _nunito(
+    double size, {
+    FontWeight weight = FontWeight.w600,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) {
+    return GoogleFonts.nunito(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  String _datePillLabel(DateTime dt) {
+    final now = DateTime.now();
+    final dOnly = DateTime(dt.year, dt.month, dt.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(dOnly).inDays;
+    if (diff == 0) return 'Bugun';
+    if (diff == 1) return 'Kecha';
+    return '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final student = ref.watch(studentProvider).student;
+    final bgColor = isDark ? const Color(0xFF100E24) : _bgLight;
+    final cardBg = isDark ? const Color(0xFF1C1838) : Colors.white;
+    final textPrimary = isDark ? const Color(0xFFEEF0FF) : _textDark;
+    final textSecondary =
+        isDark ? const Color(0xFFA9A4CF) : const Color(0xFF6B658E);
+
+    final chatContent = Column(
+      children: [
+        // Animated Gradient Header (drops from top, 500ms easeOutCubic)
+        SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.35),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(
+              parent: _headerAnimController,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+          child: FadeTransition(
+            opacity: CurvedAnimation(
+              parent: _headerAnimController,
+              curve: Curves.easeOut,
+            ),
+            child: _buildSupportHeader(student),
+          ),
+        ),
+
+        // Message Stream with floating scroll-down button
+        Expanded(
+          child: Stack(
+            children: [
+              _buildBodyStream(isDark, textPrimary, textSecondary),
+              if (_showScrollDownBtn)
+                Positioned(
+                  right: 14,
+                  bottom: 12,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() => _newBelowCount = 0);
+                      _scrollToBottom();
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.16),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                            border: Border.all(
+                                color: _primaryColor.withOpacity(0.18)),
+                          ),
+                          child: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: _primaryColor,
+                            size: 26,
+                          ),
+                        ),
+                        if (_newBelowCount > 0)
+                          Positioned(
+                            top: -5,
+                            right: -3,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _primaryColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$_newBelowCount',
+                                style: _nunito(10,
+                                    weight: FontWeight.w800,
+                                    color: Colors.white),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        if (_uploadProgress != null)
+          LinearProgressIndicator(
+            value: _uploadProgress,
+            minHeight: 3,
+            backgroundColor: _primaryColor.withOpacity(0.12),
+            valueColor: const AlwaysStoppedAnimation<Color>(_primaryColor),
+          ),
+
+        // Reply quote preview bar
+        if (_replyingTo != null)
+          _buildReplyPreviewBar(isDark, textPrimary, textSecondary),
+
+        // Selected image banner
+        if (_selectedImageBytes != null)
+          _buildAttachmentPreview(isDark, textPrimary, textSecondary),
+
+        // Voice recorded draft preview (before sending)
+        if (_voiceDraftBytes != null)
+          _buildVoiceDraftPreviewBar(isDark, textPrimary),
+
+        // Emoji picker
+        if (_showEmojiPicker) _buildEmojiPickerPanel(isDark, cardBg),
+
+        // Quick Reply Chips + Bottom Composer
+        _buildQuickRepliesRow(isDark, textPrimary),
+        _buildBottomComposer(isDark, cardBg, textPrimary, textSecondary),
+      ],
+    );
+
+    final screenW = MediaQuery.of(context).size.width;
+    final bodyChild = screenW < 600
+        ? chatContent
+        : Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: screenW >= 1024 ? 760 : 680,
+              ),
+              child: Container(
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: _primaryColor.withOpacity(isDark ? 0.25 : 0.14),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: chatContent,
+                ),
+              ),
+            ),
+          );
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _SupportDotGridPainter(
+                  dotColor: _primaryColor.withOpacity(isDark ? 0.14 : 0.085),
+                ),
+              ),
+            ),
+          ),
+          bodyChild,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSupportHeader(dynamic student) {
+    final topPad = MediaQuery.paddingOf(context).top;
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [_gradStart, _primaryColor, _gradEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        boxShadow: [
+          BoxShadow(
+            color: _primaryColor.withOpacity(0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -32,
+            top: -18,
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _ringsAnimController,
+                builder: (_, child) => Transform.rotate(
+                  angle: _ringsAnimController.value * 2 * math.pi,
+                  child: child,
+                ),
+                child: CustomPaint(
+                  size: const Size(156, 156),
+                  painter: _HeaderRingsPainter(),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(14, topPad + 12, 16, 18),
+            child: Row(
+              children: [
+                _TapScaleButton(
+                  onTap: () => context.pop(),
+                  reduceMotion: _reduceMotion,
+                  minSize: 44,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white.withOpacity(0.22)),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.16),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.headset_mic_rounded,
+                        color: _primaryColor,
+                        size: 24,
+                      ),
+                    ),
+                    Positioned(
+                      right: -3,
+                      bottom: -3,
+                      child: _buildPulsingOnlineDot(size: 13),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'MathCity Support',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _nunito(
+                                17,
+                                weight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          if (student?.isMax == true) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFFD147),
+                                    Color(0xFFF59E0B),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'MAX',
+                                style: _nunito(
+                                  10,
+                                  weight: FontWeight.w900,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                          ] else if (student?.isPro == true) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.22),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'PRO',
+                                style: _nunito(
+                                  10,
+                                  weight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          _buildPulsingOnlineDot(size: 8),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              _isAdminTyping
+                                  ? 'yozmoqda...'
+                                  : (_isConnected
+                                      ? (_isAdminOnline ? 'Admin onlayn' : 'Admin oflayn · xabar qoldiring')
+                                      : 'Qayta ulanmoqda...'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _nunito(
+                                12.5,
+                                weight: FontWeight.w700,
+                                color: Colors.white.withOpacity(0.92),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPulsingOnlineDot({required double size}) {
+    final dotColor = _isConnected ? _onlineGreen : const Color(0xFFFFC01F);
+    if (_reduceMotion || _isTestEnv || !_isConnected) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: dotColor,
+          shape: BoxShape.circle,
+          border: size > 10 ? Border.all(color: _primaryColor, width: 2) : null,
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _pulseAnimController,
+      builder: (_, __) {
+        final t = _pulseAnimController.value;
+        final halo = 1.0 + math.sin(t * math.pi) * 0.45;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.scale(
+              scale: halo,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: dotColor.withOpacity(0.35 * (1.0 - t * 0.7)),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+                border:
+                    size > 10 ? Border.all(color: _primaryColor, width: 2) : null,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildBodyStream(
+      bool isDark, Color textPrimary, Color textSecondary) {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: _primaryColor,
+          strokeWidth: 2.5,
+        ),
+      );
+    }
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi_off_rounded, size: 48, color: textSecondary),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: _nunito(13.5, weight: FontWeight.w600, color: textSecondary),
+              ),
+              const SizedBox(height: 16),
+              _TapScaleButton(
+                onTap: _loadMessages,
+                reduceMotion: _reduceMotion,
+                minSize: 44,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [_primaryColor, _gradEnd],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    'Qayta urinish',
+                    style: _nunito(13.5,
+                        weight: FontWeight.w800, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_messages.isEmpty && !_isAdminTyping) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: _primaryColor.withOpacity(0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.headset_mic_rounded,
+                  color: _primaryColor,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'MathCity Support xizmatiga xush kelibsiz!',
+                textAlign: TextAlign.center,
+                style: _nunito(16.5, weight: FontWeight.w800, color: textPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Savollaringiz yoki texnik muammolar bo‘yicha yozing — adminlarimiz tezkor javob berishadi.',
+                textAlign: TextAlign.center,
+                style: _nunito(13,
+                    weight: FontWeight.w600,
+                    color: textSecondary,
+                    height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final itemCount = _messages.length + (_isAdminTyping ? 1 : 0);
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      itemCount: itemCount,
+      itemBuilder: (context, index) {
+        if (_isAdminTyping && index == _messages.length) {
+          return _TypingDotsBubble(
+            animation: _typingAnimController,
+            isDark: isDark,
+            reduceMotion: _reduceMotion || _isTestEnv,
+          );
+        }
+
+        final msg = _messages[index];
+        final prevMsg = index > 0 ? _messages[index - 1] : null;
+        final nextMsg = index + 1 < _messages.length ? _messages[index + 1] : null;
+        final msgDay = DateTime(
+            msg.createdAt.year, msg.createdAt.month, msg.createdAt.day);
+        final prevDay = prevMsg == null
+            ? null
+            : DateTime(prevMsg.createdAt.year, prevMsg.createdAt.month,
+                prevMsg.createdAt.day);
+        final nextDay = nextMsg == null
+            ? null
+            : DateTime(nextMsg.createdAt.year, nextMsg.createdAt.month,
+                nextMsg.createdAt.day);
+        final showDatePill = prevDay == null || msgDay != prevDay;
+
+        final isSys = msg.type == 'system' || msg.senderType == 'SYSTEM';
+        final prevSys = prevMsg != null && (prevMsg.type == 'system' || prevMsg.senderType == 'SYSTEM');
+        final nextSys = nextMsg != null && (nextMsg.type == 'system' || nextMsg.senderType == 'SYSTEM');
+        final samePrev = !isSys && !prevSys && prevMsg != null && prevMsg.senderType == msg.senderType && prevDay == msgDay;
+        final sameNext = !isSys && !nextSys && nextMsg != null && nextMsg.senderType == msg.senderType && nextDay == msgDay;
+
+        final animateThis =
+            !_reduceMotion && !_isTestEnv && _animatedMsgIds.add(msg.id);
+        final staggerMs = math.min(index, 6) * 80;
+
+        final bubbleKey = _messageKeys.putIfAbsent(msg.id, () => GlobalKey());
+
+        final bubble = Column(
+          key: bubbleKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showDatePill)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 6, bottom: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF231F44)
+                        : const Color(0xFFE6E3F6),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _datePillLabel(msg.createdAt),
+                    style: _nunito(
+                      11.5,
+                      weight: FontWeight.w700,
+                      color: isDark
+                          ? const Color(0xFFD7D3F5)
+                          : const Color(0xFF564E8A),
+                    ),
+                  ),
+                ),
+              ),
+            _buildMessageBubble(
+              msg,
+              isDark,
+              textPrimary,
+              samePrev: samePrev,
+              sameNext: sameNext,
+            ),
+          ],
+        );
+
+        if (!animateThis) return bubble;
+        return _AnimatedMessageEntrance(
+          key: ValueKey('anim_${msg.id}'),
+          delayMs: staggerMs,
+          child: bubble,
+        );
+      },
+    );
+  }
+
+  Widget _buildAttachmentPreview(
+      bool isDark, Color textPrimary, Color textSecondary) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF221E42) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _primaryColor.withOpacity(0.22)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.memory(
+              _selectedImageBytes!,
+              width: 44,
+              height: 44,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Rasm biriktirildi',
+                  style: _nunito(12.5,
+                      weight: FontWeight.w800, color: textPrimary),
+                ),
+                Text(
+                  _selectedImage?.name ?? 'image.jpg',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _nunito(11, weight: FontWeight.w600, color: textSecondary),
+                ),
+              ],
+            ),
+          ),
+          _TapScaleButton(
+            onTap: _clearSelectedImage,
+            reduceMotion: _reduceMotion,
+            minSize: 44,
+            child: const Icon(Icons.close_rounded, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickRepliesRow(bool isDark, Color textPrimary) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+      child: Row(
+        children: _quickPrompts.map((prompt) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _TapScaleButton(
+              onTap: _isSending ? null : () => _sendMessage(quickText: prompt),
+              reduceMotion: _reduceMotion,
+              minSize: 44,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1A3D) : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _primaryColor.withOpacity(isDark ? 0.35 : 0.18),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _primaryColor.withOpacity(0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  prompt,
+                  style: _nunito(
+                    13,
+                    weight: FontWeight.w800,
+                    color: isDark ? Colors.white : _primaryColor,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildReplyPreviewBar(
+      bool isDark, Color textPrimary, Color textSecondary) {
+    final target = _replyingTo!;
+    final senderLabel = target.isAdmin ? 'MathCity Support' : 'Siz';
+    final snippet = target.isVoice
+        ? '🎤 Ovozli xabar'
+        : (target.hasAttachment && target.text.isEmpty ? '📷 Rasm' : target.text);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF221E42) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _primaryColor.withOpacity(0.22)),
+      ),
+      child: Row(
+        children: [
+          Container(width: 3, height: 32, decoration: BoxDecoration(color: _primaryColor, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(senderLabel, style: _nunito(11.5, weight: FontWeight.w800, color: _primaryColor)),
+                Text(snippet, maxLines: 1, overflow: TextOverflow.ellipsis, style: _nunito(12, weight: FontWeight.w600, color: textSecondary)),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 18),
+            onPressed: () => setState(() => _replyingTo = null),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVoiceDraftPreviewBar(bool isDark, Color textPrimary) {
+    final isPlayingDraft = _activeVoiceMsgId == 'draft_voice' && _isPlayingVoice;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF221E42) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _primaryColor.withOpacity(0.28)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+            onPressed: _discardVoiceDraft,
+            tooltip: 'O‘chirish',
+          ),
+          IconButton(
+            icon: Icon(
+              isPlayingDraft ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
+              color: _primaryColor,
+              size: 32,
+            ),
+            onPressed: () => _togglePlayVoice(
+              'draft_voice',
+              bytes: _voiceDraftBytes,
+              knownDuration: _voiceDraftDuration,
+            ),
+          ),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: _voiceDraftWaveform.take(18).map((v) {
+                return Container(
+                  width: 3,
+                  height: (v * 20).clamp(4.0, 20.0),
+                  decoration: BoxDecoration(
+                    color: _primaryColor.withOpacity(0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            _formatClock(_voiceDraftDuration),
+            style: _nunito(12, weight: FontWeight.w800, color: textPrimary),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: _sendVoiceDraft,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _primaryColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmojiPickerPanel(bool isDark, Color cardBg) {
+    const emojis = [
+      '😊','👍','👏','🎉','❤️','🙏','✅','🔥',
+      '🚀','💡','📚','🧮','✏️','💯','⭐','🏆',
+      '🤝','👋','🤔','😅','👌','🎯','🎁','👑',
+    ];
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _primaryColor.withOpacity(0.2)),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: emojis.map((em) {
+          return InkWell(
+            onTap: () {
+              final cur = _textController.text;
+              _textController.text = '$cur$em';
+              _textController.selection = TextSelection.fromPosition(
+                TextPosition(offset: _textController.text.length),
+              );
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Text(em, style: const TextStyle(fontSize: 22)),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildBottomComposer(
+      bool isDark, Color cardBg, Color textPrimary, Color textSecondary) {
+    final hasSendable = _hasTextInInput || _selectedImageBytes != null;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        10,
+        10,
+        10,
+        10 + MediaQuery.paddingOf(context).bottom,
+      ),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: _primaryColor.withOpacity(isDark ? 0.2 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: _isRecording
+          ? Row(
+              children: [
+                IconButton(
+                  onPressed: _cancelVoiceRecording,
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                  tooltip: 'Bekor qilish',
+                ),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: Colors.redAccent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _formatClock(_recSeconds),
+                  style: _nunito(13.5, weight: FontWeight.w800, color: Colors.redAccent),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      children: (_recWaveSamples.isEmpty ? [0.25, 0.4, 0.3] : _recWaveSamples.take(28).toList())
+                          .map((v) => Container(
+                                width: 3,
+                                height: (v * 22).clamp(4.0, 22.0),
+                                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                                decoration: BoxDecoration(
+                                  color: _primaryColor,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ))
+                          .toList(),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => _stopVoiceRecording(autoSend: false),
+                  icon: const Icon(Icons.stop_circle_outlined, color: _primaryColor, size: 28),
+                  tooltip: 'To‘xtatish',
+                ),
+                InkWell(
+                  onTap: () => _stopVoiceRecording(autoSend: true),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(colors: [_primaryColor, _gradEnd]),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.send_rounded, color: Colors.white, size: 19),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                _TapScaleButton(
+                  onTap: _showImagePickerSheet,
+                  reduceMotion: _reduceMotion,
+                  minSize: 40,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF28234C)
+                          : const Color(0xFFF1EFFB),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: _primaryColor,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: _reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF28234C)
+                          : const Color(0xFFF4F3FB),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: _isInputFocused
+                            ? _primaryColor
+                            : _primaryColor.withOpacity(isDark ? 0.22 : 0.10),
+                        width: _isInputFocused ? 1.5 : 1,
+                      ),
+                    ),
+                    padding: const EdgeInsets.only(left: 14, right: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _textController,
+                            focusNode: _inputFocusNode,
+                            style: _nunito(13.5, weight: FontWeight.w600, color: textPrimary),
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendMessage(),
+                            decoration: InputDecoration(
+                              hintText: _selectedImage != null
+                                  ? 'Rasmga izoh yozing...'
+                                  : 'Xabaringizni yozing...',
+                              hintStyle: _nunito(13,
+                                  weight: FontWeight.w600, color: textSecondary),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => setState(() => _showEmojiPicker = !_showEmojiPicker),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: Icon(
+                              Icons.emoji_emotions_outlined,
+                              size: 20,
+                              color: _showEmojiPicker ? _primaryColor : textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onLongPressStart: (details) {
+                    _holdStartGlobalX = details.globalPosition.dx;
+                    _startVoiceRecording();
+                  },
+                  onLongPressMoveUpdate: (details) {
+                    if (_isRecording && _holdStartGlobalX - details.globalPosition.dx > 60) {
+                      _cancelVoiceRecording();
+                    }
+                  },
+                  onLongPressEnd: (_) {
+                    if (_isRecording && !_recCancelled) {
+                      _stopVoiceRecording(autoSend: true);
+                    }
+                  },
+                  child: _TapScaleButton(
+                    onTap: _isSending ? null : _startVoiceRecording,
+                    reduceMotion: _reduceMotion,
+                    minSize: 40,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF28234C)
+                            : const Color(0xFFF1EFFB),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.mic_rounded,
+                        color: _primaryColor,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _TapScaleButton(
+                  onTap: (_isSending || !hasSendable) ? null : () => _sendMessage(),
+                  reduceMotion: _reduceMotion,
+                  minSize: 42,
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: hasSendable
+                          ? const LinearGradient(
+                              colors: [_primaryColor, _gradEnd],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : null,
+                      color: hasSendable
+                          ? null
+                          : _primaryColor.withOpacity(0.18),
+                      shape: BoxShape.circle,
+                      boxShadow: hasSendable
+                          ? [
+                              BoxShadow(
+                                color: _primaryColor.withOpacity(0.32),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Center(
+                      child: _isSending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.2,
+                              ),
+                            )
+                          : Icon(
+                              Icons.send_rounded,
+                              color: hasSendable ? Colors.white : _primaryColor,
+                              size: 19,
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildMessageBubble(
+    SupportMessageItem msg,
+    bool isDark,
+    Color textPrimary, {
+    bool samePrev = false,
+    bool sameNext = false,
+  }) {
+    final isAdmin = msg.isAdmin;
+    final isSystem = msg.type == 'system' || msg.senderType == 'SYSTEM';
+    final timeStr =
+        '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
+    final isVoice = msg.isVoice && msg.fullAttachmentUrl != null;
+    final hasImg = !isVoice && msg.hasAttachment && msg.fullAttachmentUrl != null;
+    final isHighlighted = _highlightedMsgId == msg.id;
+
+    if (isSystem) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.86,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF2B2416) : const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFF59E0B).withOpacity(0.45),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                msg.text,
+                textAlign: TextAlign.center,
+                style: _nunito(
+                  13,
+                  weight: FontWeight.w700,
+                  color: isDark
+                      ? const Color(0xFFFDE68A)
+                      : const Color(0xFF92400E),
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                timeStr,
+                style: _nunito(
+                  10,
+                  weight: FontWeight.w600,
+                  color: isDark ? Colors.white54 : const Color(0xFFB45309),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final bubbleWidget = GestureDetector(
+      onLongPress: () => _showMessageActions(msg),
+      child: Align(
+        alignment: isAdmin ? Alignment.centerLeft : Alignment.centerRight,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          margin: EdgeInsets.only(bottom: sameNext ? 3 : 10),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.78,
+          ),
+          padding: const EdgeInsets.fromLTRB(13, 9, 13, 8),
+          decoration: BoxDecoration(
+            color: isAdmin
+                ? (isDark ? const Color(0xFF1E1A3B) : Colors.white)
+                : null,
+            gradient: isAdmin
+                ? null
+                : const LinearGradient(
+                    colors: [_primaryColor, _gradEnd],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(isAdmin && samePrev ? 8 : 18),
+              topRight: Radius.circular(!isAdmin && samePrev ? 8 : 18),
+              bottomLeft: Radius.circular(isAdmin ? (sameNext ? 8 : 4) : 18),
+              bottomRight: Radius.circular(isAdmin ? 18 : (sameNext ? 8 : 4)),
+            ),
+            border: isHighlighted
+                ? Border.all(color: const Color(0xFF38BDF8), width: 2)
+                : (isAdmin
+                    ? Border.all(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : _primaryColor.withOpacity(0.10),
+                      )
+                    : null),
+            boxShadow: [
+              BoxShadow(
+                color: isAdmin
+                    ? const Color(0xFF1C1648).withOpacity(isDark ? 0.25 : 0.06)
+                    : _primaryColor.withOpacity(0.22),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment:
+                isAdmin ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+            children: [
+              if (isAdmin && !samePrev) ...[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _primaryColor.withOpacity(isDark ? 0.28 : 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'ADMIN',
+                        style: _nunito(
+                          9.5,
+                          weight: FontWeight.w900,
+                          color: isDark ? const Color(0xFFBDB4FF) : _primaryColor,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'MathCity Support',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _nunito(
+                          11.5,
+                          weight: FontWeight.w800,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+              ],
+
+              if (msg.replyToId != null && msg.replyToId!.isNotEmpty)
+                GestureDetector(
+                  onTap: () => _jumpToMessage(msg.replyToId!),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isAdmin
+                          ? _primaryColor.withOpacity(isDark ? 0.22 : 0.08)
+                          : Colors.white.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border(
+                        left: BorderSide(
+                          color: isAdmin ? _primaryColor : Colors.white,
+                          width: 2.5,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          msg.replyToSender ?? 'Javob',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _nunito(
+                            10.5,
+                            weight: FontWeight.w800,
+                            color: isAdmin ? _primaryColor : Colors.white,
+                          ),
+                        ),
+                        Text(
+                          msg.replyToText ?? 'Xabar',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _nunito(
+                            11.5,
+                            weight: FontWeight.w600,
+                            color: isAdmin ? textPrimary.withOpacity(0.8) : Colors.white.withOpacity(0.9),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              if (hasImg)
+                Padding(
+                  padding: EdgeInsets.only(bottom: msg.text.isNotEmpty ? 8 : 2),
+                  child: GestureDetector(
+                    onTap: () => _openImageFullScreen(context, msg.fullAttachmentUrl!),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxHeight: 220,
+                          maxWidth: 250,
+                        ),
+                        child: Image.network(
+                          msg.fullAttachmentUrl!,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (ctx, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              height: 140,
+                              width: 200,
+                              color: Colors.black12,
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _primaryColor,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (ctx, err, stack) {
+                            return Container(
+                              height: 100,
+                              width: 180,
+                              color: Colors.black12,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.broken_image_rounded,
+                                        color: Colors.grey, size: 24),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Rasmni ochib bo‘lmadi',
+                                      style: _nunito(10.5,
+                                          weight: FontWeight.w600,
+                                          color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              if (isVoice)
+                _buildVoicePlayerTile(msg, isAdmin, isDark, textPrimary),
+
+              if (!isVoice && msg.text.isNotEmpty)
+                Text(
+                  msg.text,
+                  style: _nunito(
+                    14,
+                    weight: FontWeight.w600,
+                    color: isAdmin ? textPrimary : Colors.white,
+                    height: 1.38,
+                  ),
+                ),
+
+              const SizedBox(height: 4),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    timeStr,
+                    style: _nunito(
+                      10.5,
+                      weight: FontWeight.w600,
+                      color: isAdmin
+                          ? (isDark
+                              ? const Color(0xFFA9A4CF)
+                              : const Color(0xFF8C86AD))
+                          : Colors.white.withOpacity(0.82),
+                    ),
+                  ),
+                  if (!isAdmin) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      msg.status == 'SENT'
+                          ? Icons.done_rounded
+                          : Icons.done_all_rounded,
+                      size: 14,
+                      color: msg.status == 'READ'
+                          ? const Color(0xFF38BDF8)
+                          : Colors.white.withOpacity(0.85),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (_isTestEnv) return bubbleWidget;
+
+    return Dismissible(
+      key: ValueKey('swipe_${msg.id}'),
+      direction: DismissDirection.startToEnd,
+      confirmDismiss: (_) async {
+        _setReplyTarget(msg);
+        return false;
+      },
+      background: const Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: 16),
+          child: Icon(Icons.reply_rounded, color: _primaryColor),
+        ),
+      ),
+      child: bubbleWidget,
+    );
+  }
+
+  Widget _buildVoicePlayerTile(
+      SupportMessageItem msg, bool isAdmin, bool isDark, Color textPrimary) {
+    final isActive = _activeVoiceMsgId == msg.id;
+    final playing = isActive && _isPlayingVoice;
+    final totalMs = _voiceTotalDur.inMilliseconds > 0 && isActive
+        ? _voiceTotalDur.inMilliseconds
+        : ((msg.durationSec ?? 1.0) * 1000).round().clamp(500, 300000);
+    final posMs = isActive ? _voicePos.inMilliseconds.clamp(0, totalMs) : 0;
+    final progress = totalMs > 0 ? (posMs / totalMs).clamp(0.0, 1.0) : 0.0;
+    final bars = msg.waveform.isNotEmpty
+        ? msg.waveform.take(24).toList()
+        : const [0.3, 0.55, 0.8, 0.45, 0.9, 0.7, 0.4, 0.65, 0.85, 0.5, 0.75, 0.6, 0.45, 0.8, 0.55, 0.7, 0.4, 0.6];
+    final isUnlistened = isAdmin && !_listenedVoiceIds.contains(msg.id);
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 205, maxWidth: 250),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () => _togglePlayVoice(
+              msg.id,
+              url: msg.fullAttachmentUrl,
+              knownDuration: msg.durationSec,
+            ),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isAdmin ? _primaryColor : Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                color: isAdmin ? Colors.white : _primaryColor,
+                size: 22,
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 24,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: List.generate(bars.length, (i) {
+                      final activeBar = (i / bars.length) <= progress;
+                      return Container(
+                        width: 3,
+                        height: (bars[i] * 22).clamp(4.0, 22.0),
+                        decoration: BoxDecoration(
+                          color: isAdmin
+                              ? (activeBar ? _primaryColor : _primaryColor.withOpacity(0.24))
+                              : (activeBar ? Colors.white : Colors.white.withOpacity(0.38)),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isActive
+                          ? '${_formatClock(_voicePos.inSeconds)} / ${_formatClock(totalMs / 1000)}'
+                          : _formatClock(msg.durationSec ?? 0),
+                      style: _nunito(
+                        10.5,
+                        weight: FontWeight.w700,
+                        color: isAdmin ? textPrimary.withOpacity(0.7) : Colors.white.withOpacity(0.88),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isUnlistened)
+                          Container(
+                            width: 7,
+                            height: 7,
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF38BDF8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        InkWell(
+                          onTap: _cycleVoiceSpeed,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: isAdmin
+                                  ? _primaryColor.withOpacity(0.12)
+                                  : Colors.white.withOpacity(0.22),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${_voiceSpeed == 1.0 ? '1' : _voiceSpeed}x',
+                              style: _nunito(
+                                10,
+                                weight: FontWeight.w800,
+                                color: isAdmin ? _primaryColor : Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SupportDotGridPainter extends CustomPainter {
+  final Color dotColor;
+  const _SupportDotGridPainter({required this.dotColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = dotColor;
+    const step = 20.0;
+    for (double y = 10; y < size.height; y += step) {
+      for (double x = 10; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 1.25, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SupportDotGridPainter oldDelegate) =>
+      oldDelegate.dotColor != dotColor;
+}
+
+class _HeaderRingsPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final r in [34.0, 52.0, 70.0]) {
+      paint.color = Colors.white.withOpacity(0.14);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        0.2,
+        math.pi * 1.45,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _TapScaleButton extends StatefulWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+  final bool reduceMotion;
+  final double minSize;
+
+  const _TapScaleButton({
+    required this.onTap,
+    required this.child,
+    this.reduceMotion = false,
+    this.minSize = 44,
+  });
+
+  @override
+  State<_TapScaleButton> createState() => _TapScaleButtonState();
+}
+
+class _TapScaleButtonState extends State<_TapScaleButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onTap == null ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: () {
+        if (_pressed) setState(() => _pressed = false);
+      },
+      onTap: widget.onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: widget.minSize,
+          minHeight: widget.minSize,
+        ),
+        child: AnimatedScale(
+          scale: (_pressed && !widget.reduceMotion) ? 0.92 : 1.0,
+          duration: widget.reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 110),
+          curve: Curves.easeOutCubic,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _AnimatedMessageEntrance extends StatefulWidget {
+  final Widget child;
+  final int delayMs;
+
+  const _AnimatedMessageEntrance({
+    super.key,
+    required this.child,
+    this.delayMs = 0,
+  });
+
+  @override
+  State<_AnimatedMessageEntrance> createState() =>
+      _AnimatedMessageEntranceState();
+}
+
+class _AnimatedMessageEntranceState extends State<_AnimatedMessageEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  Timer? _delayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    if (widget.delayMs <= 0) {
+      _ctrl.forward();
+    } else {
+      _delayTimer = Timer(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) _ctrl.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final v = Curves.easeOutBack.transform(_ctrl.value.clamp(0.0, 1.0));
+        return Opacity(
+          opacity: _ctrl.value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - v) * 20),
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _TypingDotsBubble extends StatelessWidget {
+  final AnimationController animation;
+  final bool isDark;
+  final bool reduceMotion;
+
+  const _TypingDotsBubble({
+    required this.animation,
+    required this.isDark,
+    required this.reduceMotion,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E1A3B) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1C1648).withOpacity(0.07),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            if (reduceMotion) {
+              return Container(
+                width: 7,
+                height: 7,
+                margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF4C2FD1).withOpacity(0.65),
+                  shape: BoxShape.circle,
+                ),
+              );
+            }
+            return AnimatedBuilder(
+              animation: animation,
+              builder: (_, __) {
+                final phase = ((animation.value + i * 0.22) % 1.0);
+                final lift = math.sin(phase * math.pi * 2);
+                final dy = lift > 0 ? -lift * 4.0 : 0.0;
+                return Transform.translate(
+                  offset: Offset(0, dy),
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4C2FD1)
+                          .withOpacity(0.45 + (lift > 0 ? lift * 0.55 : 0)),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                );
+              },
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}

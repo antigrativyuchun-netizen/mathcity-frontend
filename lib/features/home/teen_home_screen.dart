@@ -2,25 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/popup_manager.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_bar.dart';
 import '../../shared/providers/student_provider.dart';
 
-class TeenHomeScreen extends ConsumerWidget {
+class TeenHomeScreen extends ConsumerStatefulWidget {
   const TeenHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeenHomeScreen> createState() => _TeenHomeScreenState();
+}
+
+class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        PopupManager.onDashboardLoaded(context, ref);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    PopupManager.stopLivePolling();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final studentState = ref.watch(studentProvider);
     final student = studentState.student;
 
-    final coins = student?.coinBalance ?? 450;
-    final xp = student?.totalXP ?? 920;
-    final level = student?.level ?? 5;
-    final name = (student != null && student.displayName.trim().isNotEmpty) ? student.displayName.trim() : 'O‘quvchi';
+    final coins = student?.coinBalance ?? 0;
+    final xp = student?.totalXP ?? 0;
+    final level = student?.level ?? 1;
+    final name = (student != null && student.displayName.trim().isNotEmpty)
+        ? student.displayName.trim()
+        : 'O‘quvchi';
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = AppThemeColors.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.teenBackground, // Deep space navy #101526 (Figma 2:70)
+      backgroundColor: isDark ? AppColors.teenBackground : colors.bg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -40,7 +69,8 @@ class TeenHomeScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.teenSurface,
-                            border: Border.all(color: AppColors.teenPrimaryLime, width: 2),
+                            border: Border.all(
+                                color: AppColors.teenPrimaryLime, width: 2),
                           ),
                           child: const Center(
                             child: Icon(Icons.person_rounded,
@@ -52,15 +82,27 @@ class TeenHomeScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Salom, $name',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Salom, $name',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  PlanBadge(
+                                    plan: student?.effectivePlan ?? 'FREE',
+                                    compact: true,
+                                    onTap: () => context.push('/kids/pro'),
+                                  ),
+                                ],
                               ),
                               const Text(
                                 'O‘smirlar ilmiy portali',
@@ -85,7 +127,8 @@ class TeenHomeScreen extends ConsumerWidget {
                       CoinBadge(count: coins, size: 26),
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.settings_outlined, color: AppColors.teenMutedText),
+                        icon: const Icon(Icons.settings_outlined,
+                            color: AppColors.teenMutedText),
                         onPressed: () => context.push('/settings'),
                       ),
                     ],
@@ -101,7 +144,8 @@ class TeenHomeScreen extends ConsumerWidget {
               // Hero Course Banner: Kvadrat tenglamalar (Figma 2:70)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
                 decoration: BoxDecoration(
                   color: AppColors.teenSurface,
                   borderRadius: BorderRadius.circular(22),
@@ -114,7 +158,8 @@ class TeenHomeScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: AppColors.teenPrimaryLime.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(10),
@@ -129,7 +174,8 @@ class TeenHomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const Icon(Icons.functions_rounded, color: AppColors.teenPrimaryLime, size: 24),
+                        const Icon(Icons.functions_rounded,
+                            color: AppColors.teenPrimaryLime, size: 24),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -156,10 +202,13 @@ class TeenHomeScreen extends ConsumerWidget {
                         backgroundColor: AppColors.teenPrimaryLime,
                         foregroundColor: AppColors.teenLimeTextDark,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
-                      onPressed: () => context.push('/kids/lesson/lesson-g7-01'),
+                      onPressed: () =>
+                          context.push('/kids/lesson/lesson-g7-01'),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -181,12 +230,12 @@ class TeenHomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
 
-              // Two Column Cards: High-Tech City & Ziyo AI
+              // Two Column Cards: Reyting & Ziyo AI
               Row(
                 children: [
                   Expanded(
                     child: InkWell(
-                      onTap: () => context.push('/teen/city'),
+                      onTap: () => context.push('/kids/leaderboard'),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.all(18),
@@ -195,23 +244,30 @@ class TeenHomeScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: AppColors.teenBorder),
                         ),
-                        child: const Column(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.biotech_rounded, color: Color(0xFF00CEC9), size: 32),
-                            SizedBox(height: 12),
-                            Text(
-                              'Ilmiy shahar',
+                            const Icon(Icons.emoji_events_rounded,
+                                color: Color(0xFFFFB300), size: 32),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Reyting',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
-                              'Kiber minora & Laboratoriya',
-                              style: TextStyle(
+                              (student != null &&
+                                      (student.coinBalance > 0 ||
+                                          student.totalXP > 0))
+                                  ? 'Siz ${student.rank}-o‘rindasiz'
+                                  : 'Hali reytingda emassiz',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.teenMutedText,
                               ),
@@ -236,7 +292,8 @@ class TeenHomeScreen extends ConsumerWidget {
                         child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.psychology_rounded, color: AppColors.teenPrimaryLime, size: 32),
+                            Icon(Icons.psychology_rounded,
+                                color: AppColors.teenPrimaryLime, size: 32),
                             SizedBox(height: 12),
                             Text(
                               'AI Ustoz',
@@ -276,7 +333,8 @@ class TeenHomeScreen extends ConsumerWidget {
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.insights_rounded, color: AppColors.teenPrimaryLime, size: 28),
+                      Icon(Icons.insights_rounded,
+                          color: AppColors.teenPrimaryLime, size: 28),
                       SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -301,7 +359,8 @@ class TeenHomeScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios_rounded, color: AppColors.teenMutedText, size: 16),
+                      Icon(Icons.arrow_forward_ios_rounded,
+                          color: AppColors.teenMutedText, size: 16),
                     ],
                   ),
                 ),
@@ -319,7 +378,8 @@ class TeenHomeScreen extends ConsumerWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.teenSurface,
-        border: Border(top: BorderSide(color: AppColors.teenBorder, width: 1.0)),
+        border:
+            Border(top: BorderSide(color: AppColors.teenBorder, width: 1.0)),
       ),
       child: BottomNavigationBar(
         currentIndex: currentIndex,
@@ -327,14 +387,16 @@ class TeenHomeScreen extends ConsumerWidget {
         backgroundColor: AppColors.teenSurface,
         selectedItemColor: AppColors.teenPrimaryLime,
         unselectedItemColor: AppColors.teenMutedText,
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+        selectedLabelStyle:
+            const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+        unselectedLabelStyle:
+            const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
         type: BottomNavigationBarType.fixed,
         onTap: (index) {
           if (index == 0) context.go('/teen/home');
           if (index == 1) context.push('/teen/courses');
           if (index == 2) context.push('/teen/ai-tutor');
-          if (index == 3) context.push('/teen/city');
+          if (index == 3) context.push('/kids/leaderboard');
           if (index == 4) context.push('/teen/analytics');
         },
         items: const [
@@ -351,8 +413,8 @@ class TeenHomeScreen extends ConsumerWidget {
             label: 'AI Ustoz',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.location_city_rounded),
-            label: 'Shahar',
+            icon: Icon(Icons.leaderboard_rounded),
+            label: 'Reyting',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.insights_rounded),

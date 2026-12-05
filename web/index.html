@@ -19,37 +19,90 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="MathCity AI — Educational Mathematics Platform">
-  <meta name="google-signin-client_id" content="608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com">
+  <meta name="theme-color" content="#2A1B7A">
+  <meta name="description"
+    content="MathCity AI — Maktab o`quvchilari uchun interaktiv va qiziqarli matematika ta`lim platformasi">
+  <meta name="google-signin-client_id"
+    content="608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="mathcity_ai">
+  <meta name="apple-mobile-web-app-title" content="MathCity AI">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-
   <link rel="icon" type="image/png" href="favicon.png" />
 
-  <title>MathCity AI</title>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+  </style>
+
+  <title>MathCity AI — Matematika ta’lim platformasi</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- Font Preloads to prevent layout shifts and font load warnings -->
-  <link rel="preload" href="assets/assets/fonts/Nunito-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="assets/assets/fonts/NotoSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="assets/assets/fonts/NotoSansMath-Regular.ttf" as="font" type="font/ttf" crossorigin>
-
-  <!-- Safe DOM guard & Single-use Splash cleaner for Flutter Web -->
+  <!-- Safe DOM guard, GSI duplicate suppressor & Clean Console logger -->
   <script>
     (function () {
+      // Prevent transient negative ViewInsets assertions during window resize / keyboard dismissal
+      window.addEventListener('unhandledrejection', function (event) {
+        if (event && event.reason) {
+          var str = String(event.reason.message || event.reason);
+          if (str.indexOf('ViewInsets cannot be negative') !== -1 || str.indexOf('_viewInsets.isNonNegative') !== -1) {
+            if (event.preventDefault) event.preventDefault();
+            return;
+          }
+        }
+      });
+      window.addEventListener('error', function (event) {
+        if (event && event.message) {
+          var msg = String(event.message);
+          if (
+            msg.indexOf('ViewInsets cannot be negative') !== -1 ||
+            msg.indexOf('_viewInsets.isNonNegative') !== -1 ||
+            msg.indexOf("reading 'removeChild'") !== -1 ||
+            msg.indexOf("of null (reading 'removeChild')") !== -1
+          ) {
+            if (event.preventDefault) event.preventDefault();
+            return true;
+          }
+        }
+      });
+
+      // 0. Console Logger Filter for GSI internal telemetry, preloads & noisy third-party notices
+      ['log', 'info', 'warn', 'debug'].forEach(function (level) {
+        var orig = console[level];
+        if (!orig) return;
+        console[level] = function () {
+          var firstArg = arguments[0];
+          if (typeof firstArg === 'string' && (
+            firstArg.indexOf('[GSI_LOGGER') !== -1 ||
+            firstArg.indexOf('google.accounts.id.initialize') !== -1 ||
+            firstArg.indexOf('was preloaded using link preload') !== -1 ||
+            firstArg.indexOf('FedCM mode') !== -1 ||
+            firstArg.indexOf('Experiment enable_itp_optimization') !== -1
+          )) {
+            return;
+          }
+          return orig.apply(console, arguments);
+        };
+      });
+
       // 1. Guard Node.prototype.removeChild against null/detached/mismatched parents
       var origRemoveChild = Node.prototype.removeChild;
       Node.prototype.removeChild = function (child) {
         if (!child) return null;
         if (!child.parentNode || child.parentNode !== this) {
           if (child.parentNode && typeof child.remove === 'function') {
-            try { child.remove(); } catch (_) {}
+            try { child.remove(); } catch (_) { }
           }
           return child;
         }
@@ -67,7 +120,7 @@
           if (!this || !this.parentNode) return;
           try {
             origRemove.apply(this, arguments);
-          } catch (_) {}
+          } catch (_) { }
         };
       }
 
@@ -81,34 +134,31 @@
             } else {
               splash.parentNode.removeChild(splash);
             }
-          } catch (_) {}
+          } catch (_) { }
         }
       }, { once: true });
 
-      // 4. Guard against duplicate google.accounts.id.initialize() calls during hot restart / re-renders
+      // 4. Safe single initialization guard for Google Identity Services (GSI)
       var isGsiInitialized = false;
-      function patchGsi() {
-        if (window.google && window.google.accounts && window.google.accounts.id) {
-          if (!window.google.accounts.id._mathcityPatched) {
-            var origInit = window.google.accounts.id.initialize;
-            window.google.accounts.id.initialize = function (config) {
-              if (isGsiInitialized) {
-                return;
-              }
-              isGsiInitialized = true;
-              return origInit.apply(this, arguments);
-            };
-            window.google.accounts.id._mathcityPatched = true;
+      function wrapGsi(idObj) {
+        if (!idObj || idObj._mathcityPatched) return;
+        var origInit = idObj.initialize;
+        idObj.initialize = function (config) {
+          if (isGsiInitialized) {
+            return;
           }
-        }
+          isGsiInitialized = true;
+          return origInit.apply(this, arguments);
+        };
+        idObj._mathcityPatched = true;
       }
+
       var gsiTimer = setInterval(function () {
         if (window.google && window.google.accounts && window.google.accounts.id) {
-          patchGsi();
-          clearInterval(gsiTimer);
+          wrapGsi(window.google.accounts.id);
         }
-      }, 50);
-      setTimeout(function () { clearInterval(gsiTimer); }, 15000);
+      }, 25);
+      setTimeout(function () { clearInterval(gsiTimer); }, 20000);
     })();
   </script>
 </head>
@@ -123,6 +173,8 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 
