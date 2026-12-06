@@ -74,16 +74,12 @@ android {
 
     buildTypes {
         release {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
 
-val verifyPlayReleaseSigning = tasks.register("verifyPlayReleaseSigning") {
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     doLast {
         val storeFilePath = keystoreProperties.getProperty("storeFile").orEmpty()
         val configuredStoreFile = storeFilePath.takeIf { it.isNotBlank() }?.let { file(it) }
@@ -96,15 +92,15 @@ val verifyPlayReleaseSigning = tasks.register("verifyPlayReleaseSigning") {
             configuredStoreFile?.exists() == true
         if (!hasSigningConfig) {
             throw GradleException(
-                "Play release build requires a valid android/key.properties and release keystore."
+                "Release build requires valid android/key.properties and release keystore (e.g. android/app/mathcity-release.jks). Debug signing fallback is disabled."
             )
         }
     }
 }
 
 tasks.configureEach {
-    if (name.matches(Regex("(bundle|assemble|package)PlayRelease"))) {
-        dependsOn(verifyPlayReleaseSigning)
+    if (name.matches(Regex("(bundle|assemble|package|validateSigning).*Release"))) {
+        dependsOn(verifyReleaseSigning)
     }
 }
 

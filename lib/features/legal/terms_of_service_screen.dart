@@ -19,7 +19,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       1 => (
           title: 'Условия использования MathCity AI',
           notice:
-              'Информационный проект текста условий. Перед публикацией требуется юридическая проверка и отдельное подтверждение принятия условий пользователем.',
+              'Версия 2026-12-06. Условия применяются при регистрации и использовании сервиса; до публикации требуется финальное подтверждение оператора.',
           sections: const [
             (
               '1. Сервис',
@@ -54,7 +54,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       2 => (
           title: 'MathCity AI Terms of Service',
           notice:
-              'This is a draft for informational use. Obtain legal review and add an explicit user acceptance flow before treating these terms as binding.',
+              'Version 2026-12-06. These terms govern registration and service usage; final operator verification is required prior to store release.',
           sections: const [
             (
               '1. Service',
@@ -89,7 +89,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       _ => (
           title: 'MathCity AI foydalanish shartlari',
           notice:
-              'Bu ma’lumot uchun tayyorlangan loyiha matni. Majburiy shart sifatida qo‘llashdan oldin yurist ko‘rigi va foydalanuvchining aniq rozilik oqimi kerak.',
+              'Versiya 2026-12-06. Ushbu shartlar ro‘yxatdan o‘tish va xizmatdan foydalanishda qo‘llanadi; nashr oldidan operator tomonidan yakuniy yuridik tasdiqlash talab etiladi.',
           sections: const [
             (
               '1. Xizmat',

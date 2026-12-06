@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:intl/intl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
 import '../../core/pricing/pricing_model.dart';
 import '../../core/responsive/screen_size.dart';
@@ -41,11 +41,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   StreamSubscription<List<PurchaseDetails>>? _playPurchaseSubscription;
   String? _pendingPlayIntentId;
   final Set<String> _processingPurchaseIds = {};
+  final Map<String, String> _playLocalizedPrices = {};
 
-  bool get _isGooglePlayBuild =>
-      widget.googlePlayBuildOverride ??
-      (appFlavor == 'play' &&
-          defaultTargetPlatform == TargetPlatform.android);
+  bool get _isGooglePlayBuild => PaymentPolicy.isGooglePlayDistribution(
+        googlePlayOverride: widget.googlePlayBuildOverride,
+      );
 
   String _formatNumber(int number) {
     final str = number.toString();
@@ -60,6 +60,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     if (_isGooglePlayBuild) {
       _playPurchaseSubscription =
           InAppPurchase.instance.purchaseStream.listen(_onPlayPurchaseUpdates);
+      unawaited(_prefetchPlayStorePrices());
     }
 
     if (widget.initialPlan != null) {
@@ -140,6 +141,87 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         return 'max_monthly';
       default:
         return 'max_yearly';
+    }
+  }
+
+  bool _hasPlayPrice(String planId) =>
+      _isGooglePlayBuild && (_playLocalizedPrices[planId]?.isNotEmpty == true);
+
+  String _formatPlayAwarePrice(
+    String planId,
+    int fallbackUzs, {
+    String? rawFallback,
+  }) {
+    if (_isGooglePlayBuild) {
+      final playPrice = _playLocalizedPrices[planId];
+      if (playPrice != null && playPrice.isNotEmpty) {
+        return playPrice;
+      }
+    }
+    return rawFallback ?? '${_formatNumber(fallbackUzs)} so‘m';
+  }
+
+  Future<void> _prefetchPlayStorePrices() async {
+    if (kIsWeb || !_isGooglePlayBuild) return;
+    try {
+      final catalogResponse =
+          await ApiClient().dio.get('/subscriptions/google-play/catalog');
+      final catalogBody = catalogResponse.data;
+      if (catalogBody is! Map ||
+          catalogBody['success'] != true ||
+          catalogBody['data'] is! Map) {
+        return;
+      }
+      final plans = (catalogBody['data'] as Map)['plans'];
+      if (plans is! List) return;
+      final configuredPlans = plans
+          .whereType<Map>()
+          .map((p) => Map<String, dynamic>.from(p))
+          .where((p) => p['configured'] == true && p['productId'] is String)
+          .toList();
+      final productIds = configuredPlans
+          .map((p) => p['productId'].toString())
+          .toSet();
+      if (productIds.isEmpty) return;
+
+      final response =
+          await InAppPurchase.instance.queryProductDetails(productIds);
+      if (response.productDetails.isEmpty || !mounted) return;
+
+      final resolved = <String, String>{};
+      for (final plan in configuredPlans) {
+        final planId = plan['planId']?.toString();
+        final productId = plan['productId']?.toString();
+        final basePlanId = plan['basePlanId']?.toString();
+        final offerId = plan['offerId']?.toString();
+        if (planId == null || productId == null || basePlanId == null) {
+          continue;
+        }
+        final match = response.productDetails
+            .whereType<GooglePlayProductDetails>()
+            .where((detail) => detail.id == productId)
+            .cast<GooglePlayProductDetails?>()
+            .firstWhere((detail) {
+              if (detail == null || detail.subscriptionIndex == null) {
+                return false;
+              }
+              final offers = detail.productDetails.subscriptionOfferDetails;
+              final index = detail.subscriptionIndex!;
+              if (offers == null || index >= offers.length) return false;
+              final offer = offers[index];
+              return offer.basePlanId == basePlanId &&
+                  offer.offerId == offerId &&
+                  (detail.offerToken?.isNotEmpty ?? false);
+            }, orElse: () => null);
+        if (match != null && match.price.isNotEmpty) {
+          resolved[planId] = match.price;
+        }
+      }
+      if (resolved.isNotEmpty && mounted) {
+        setState(() => _playLocalizedPrices.addAll(resolved));
+      }
+    } catch (_) {
+      // Safe no-op in tests or offline environments before store connection.
     }
   }
 
@@ -288,17 +370,22 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             },
             orElse: () => null,
           );
-      if (product == null) {
+      if (product == null ||
+          product.offerToken == null ||
+          product.offerToken!.isEmpty) {
         throw StateError('Google Play’da mos tarif yoki chegirma topilmadi.');
       }
 
       final expectedPrice = (selectedPlan['finalPriceUzs'] as num?)?.toInt();
-      if (expectedPrice == null ||
-          product.currencyCode != 'UZS' ||
-          (product.rawPrice - expectedPrice).abs() >= 0.01) {
+      if (expectedPrice == null || expectedPrice <= 0) {
         throw StateError(
-          'Google Play narxi serverdagi tarifga mos emas. Xarid vaqtincha to‘xtatildi.',
+          'Server tarif narxi aniqlanmadi. Xarid vaqtincha to‘xtatildi.',
         );
+      }
+      if (mounted) {
+        setState(() {
+          _playLocalizedPrices[planId] = product.price;
+        });
       }
 
       final confirmed = await showDialog<bool>(
@@ -941,13 +1028,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         final orderId = data['orderId'] as String?;
         final checkoutUrl = data['checkoutUrl'] as String?;
         final uri = checkoutUrl == null ? null : Uri.tryParse(checkoutUrl);
-        final safeCheckoutHost = uri != null &&
-            uri.scheme == 'https' &&
-            (uri.host == 'click.uz' ||
-                uri.host.endsWith('.click.uz') ||
-                uri.host == 'paycom.uz' ||
-                uri.host.endsWith('.paycom.uz'));
-        if (orderId == null || !safeCheckoutHost) return false;
+        final safeCheckoutHost = PaymentPolicy.isAllowedCheckoutUri(
+          uri,
+          googlePlayOverride: widget.googlePlayBuildOverride,
+        );
+        if (orderId == null || !safeCheckoutHost || uri == null) return false;
 
         final controller = WebViewController()
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -1523,7 +1608,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                         FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            '${pricing.monthlyPlan.finalPrice} so‘m',
+                                            _formatPlayAwarePrice(
+                                              'pro_monthly',
+                                              pricing.monthlyPlan.finalPrice,
+                                              rawFallback:
+                                                  '${pricing.monthlyPlan.finalPrice} so‘m',
+                                            ),
                                             style: const TextStyle(
                                               color: Color(0xFFFFD700),
                                               fontSize: 18,
@@ -1532,20 +1622,26 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                           ),
                                         ),
                                         const SizedBox(height: 3),
-                                        const Text(
-                                          'Har oy (Tejov: 8 700 so‘m)',
-                                          style: TextStyle(
+                                        Text(
+                                          _hasPlayPrice('pro_monthly')
+                                              ? 'Har oyda to‘lanadi'
+                                              : 'Har oy (Tejov: 8 700 so‘m)',
+                                          style: const TextStyle(
                                             color: Color(0xFFA9A4CF),
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ] else ...[
-                                        const FittedBox(
+                                        FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            '29 000 so‘m',
-                                            style: TextStyle(
+                                            _formatPlayAwarePrice(
+                                              'pro_monthly',
+                                              29000,
+                                              rawFallback: '29 000 so‘m',
+                                            ),
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 19,
                                               fontWeight: FontWeight.w900,
@@ -1716,7 +1812,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                         FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m',
+                                            _formatPlayAwarePrice(
+                                              'pro_yearly',
+                                              pricing.yearlyPlan.finalPrice,
+                                            ),
                                             style: const TextStyle(
                                               color: Color(0xFFFFD700),
                                               fontSize: 18,
@@ -1725,20 +1824,26 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                           ),
                                         ),
                                         const SizedBox(height: 3),
-                                        const Text(
-                                          '12 oy (Tejov: 104 400 so‘m)',
-                                          style: TextStyle(
+                                        Text(
+                                          _hasPlayPrice('pro_yearly')
+                                              ? '12 oylik obuna'
+                                              : '12 oy (Tejov: 104 400 so‘m)',
+                                          style: const TextStyle(
                                             color: Color(0xFFA9A4CF),
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ] else ...[
-                                        const FittedBox(
+                                        FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            '348 000 so‘m',
-                                            style: TextStyle(
+                                            _formatPlayAwarePrice(
+                                              'pro_yearly',
+                                              348000,
+                                              rawFallback: '348 000 so‘m',
+                                            ),
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 19,
                                               fontWeight: FontWeight.w900,
@@ -1746,9 +1851,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                           ),
                                         ),
                                         const SizedBox(height: 2),
-                                        const Text(
-                                          '≈20 833 so‘m/oy (12 oy)',
-                                          style: TextStyle(
+                                        Text(
+                                          _hasPlayPrice('pro_yearly')
+                                              ? '12 oylik obuna'
+                                              : '≈29 000 so‘m/oy (12 oy)',
+                                          style: const TextStyle(
                                             color: Color(0xFFFFD66B),
                                             fontSize: 10,
                                             fontWeight: FontWeight.w700,
@@ -1949,7 +2056,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                                 ? pricing
                                                     .maxMonthlyPlan.finalPrice
                                                 : pricing.maxMonthlyPlan.basePrice;
-                                            return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
+                                            return 'Max ga o‘tish • ${_formatPlayAwarePrice('max_monthly', price)}';
                                           } else if (_selectedPlanIndex == 3) {
                                             final price = (hasActiveDiscount &&
                                                     pricing.maxYearlyPlan
@@ -1957,7 +2064,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                                 ? pricing
                                                     .maxYearlyPlan.finalPrice
                                                 : pricing.maxYearlyPlan.basePrice;
-                                            return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
+                                            return 'Max ga o‘tish • ${_formatPlayAwarePrice('max_yearly', price)}';
                                           }
                                           return 'Max ga o‘tish';
                                         }
@@ -1967,13 +2074,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                                       .monthlyPlan.isDiscounted)
                                               ? pricing.monthlyPlan.finalPrice
                                               : pricing.monthlyPlan.basePrice;
-                                          return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
+                                          return 'Pro ga ulanish • ${_formatPlayAwarePrice('pro_monthly', price)}';
                                         } else if (_selectedPlanIndex == 1) {
                                           final price = (hasActiveDiscount &&
                                                   pricing.yearlyPlan.isDiscounted)
                                               ? pricing.yearlyPlan.finalPrice
                                               : pricing.yearlyPlan.basePrice;
-                                          return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
+                                          return 'Pro ga ulanish • ${_formatPlayAwarePrice('pro_yearly', price)}';
                                         } else if (_selectedPlanIndex == 2) {
                                           final price = (hasActiveDiscount &&
                                                   pricing.maxMonthlyPlan
@@ -1981,7 +2088,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                               ? pricing
                                                   .maxMonthlyPlan.finalPrice
                                               : pricing.maxMonthlyPlan.basePrice;
-                                          return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
+                                          return 'Max ga ulanish • ${_formatPlayAwarePrice('max_monthly', price)}';
                                         } else {
                                           final price = (hasActiveDiscount &&
                                                   pricing
@@ -1989,7 +2096,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                               ? pricing
                                                   .maxYearlyPlan.finalPrice
                                               : pricing.maxYearlyPlan.basePrice;
-                                          return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
+                                          return 'Max ga ulanish • ${_formatPlayAwarePrice('max_yearly', price)}';
                                         }
                                       }(),
                                       style: const TextStyle(
@@ -2233,12 +2340,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const FittedBox(
+                          FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '39 200 so‘m',
-                              style: TextStyle(
+                              _formatPlayAwarePrice(
+                                'max_monthly',
+                                39200,
+                                rawFallback: '39 200 so‘m',
+                              ),
+                              style: const TextStyle(
                                   color: Color(0xFFFFD700),
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900),
@@ -2255,9 +2366,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                         ] else ...[
-                          const Text(
-                            '56 000 so‘m',
-                            style: TextStyle(
+                          Text(
+                            _formatPlayAwarePrice(
+                              'max_monthly',
+                              56000,
+                              rawFallback: '56 000 so‘m',
+                            ),
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900),
@@ -2362,12 +2477,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const FittedBox(
+                          FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '470 400 so‘m',
-                              style: TextStyle(
+                              _formatPlayAwarePrice(
+                                'max_yearly',
+                                470400,
+                                rawFallback: '470 400 so‘m',
+                              ),
+                              style: const TextStyle(
                                   color: Color(0xFFFFD700),
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900),
@@ -2384,17 +2503,23 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                         ] else ...[
-                          const Text(
-                            '672 000 so‘m',
-                            style: TextStyle(
+                          Text(
+                            _formatPlayAwarePrice(
+                              'max_yearly',
+                              672000,
+                              rawFallback: '672 000 so‘m',
+                            ),
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            '≈56 000 so‘m/oy (12 oy)',
-                            style: TextStyle(
+                          Text(
+                            _hasPlayPrice('max_yearly')
+                                ? '12 oylik VIP obuna'
+                                : '≈56 000 so‘m/oy (12 oy)',
+                            style: const TextStyle(
                                 color: Color(0xFFFFD66B),
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w700),
@@ -2724,21 +2849,25 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     final isDesktop = screenWidth >= 1024;
     final String planPrice;
     if (_selectedPlanIndex == 0) {
-      planPrice = (hasActiveDiscount && pricing.monthlyPlan.isDiscounted)
-          ? '${_formatNumber(pricing.monthlyPlan.finalPrice)} so‘m'
-          : '29 000 so‘m';
+      final p = (hasActiveDiscount && pricing.monthlyPlan.isDiscounted)
+          ? pricing.monthlyPlan.finalPrice
+          : 29000;
+      planPrice = _formatPlayAwarePrice('pro_monthly', p);
     } else if (_selectedPlanIndex == 1) {
-      planPrice = (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-          ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-          : '348 000 so‘m';
+      final p = (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
+          ? pricing.yearlyPlan.finalPrice
+          : 348000;
+      planPrice = _formatPlayAwarePrice('pro_yearly', p);
     } else if (_selectedPlanIndex == 2) {
-      planPrice = (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
-          ? '${_formatNumber(pricing.maxMonthlyPlan.finalPrice)} so‘m'
-          : '56 000 so‘m';
+      final p = (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
+          ? pricing.maxMonthlyPlan.finalPrice
+          : 56000;
+      planPrice = _formatPlayAwarePrice('max_monthly', p);
     } else {
-      planPrice = (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-          ? '${_formatNumber(pricing.maxYearlyPlan.finalPrice)} so‘m'
-          : '672 000 so‘m';
+      final p = (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
+          ? pricing.maxYearlyPlan.finalPrice
+          : 672000;
+      planPrice = _formatPlayAwarePrice('max_yearly', p);
     }
 
     return Scaffold(
@@ -3092,14 +3221,25 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         index: 0,
                         title: '1 oylik obuna',
                         price: hasActiveDiscount
-                            ? '${pricing.monthlyPlan.finalPrice} so‘m'
-                            : '29 000 so‘m',
-                        originalPrice: hasActiveDiscount
+                            ? _formatPlayAwarePrice(
+                                'pro_monthly',
+                                pricing.monthlyPlan.finalPrice,
+                                rawFallback:
+                                    '${pricing.monthlyPlan.finalPrice} so‘m',
+                              )
+                            : _formatPlayAwarePrice(
+                                'pro_monthly',
+                                29000,
+                                rawFallback: '29 000 so‘m',
+                              ),
+                        originalPrice: hasActiveDiscount && !_hasPlayPrice('pro_monthly')
                             ? '${pricing.monthlyPlan.basePrice} so‘m'
                             : null,
-                        subtitle: hasActiveDiscount
-                            ? 'Har oy (Tejov: 8 700 so‘m)'
-                            : 'Har oyda to‘lanadi',
+                        subtitle: _hasPlayPrice('pro_monthly')
+                            ? 'Har oyda to‘lanadi'
+                            : (hasActiveDiscount
+                                ? 'Har oy (Tejov: 8 700 so‘m)'
+                                : 'Har oyda to‘lanadi'),
                         badge: hasActiveDiscount ? '-30%' : null,
                       ),
                       const SizedBox(height: 14),
@@ -3110,16 +3250,21 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         title: '1 yillik obuna',
                         price: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
-                            ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-                            : '348 000 so‘m',
+                            ? _formatPlayAwarePrice(
+                                'pro_yearly', pricing.yearlyPlan.finalPrice)
+                            : _formatPlayAwarePrice('pro_yearly', 348000,
+                                rawFallback: '348 000 so‘m'),
                         originalPrice: (hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted)
+                                pricing.yearlyPlan.isDiscounted &&
+                                !_hasPlayPrice('pro_yearly'))
                             ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
                             : null,
-                        subtitle: (hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted)
-                            ? '12 oylik obuna (Tejov: 104 400 so‘m)'
-                            : '≈29 000 so‘m/oy (12 oy)',
+                        subtitle: _hasPlayPrice('pro_yearly')
+                            ? '12 oylik obuna'
+                            : ((hasActiveDiscount &&
+                                    pricing.yearlyPlan.isDiscounted)
+                                ? '12 oylik obuna (Tejov: 104 400 so‘m)'
+                                : '≈29 000 so‘m/oy (12 oy)'),
                         badge: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
                             ? 'Eng tejamkor • -30%'
@@ -3399,14 +3544,25 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     index: 0,
                     title: '1 oylik',
                     price: hasActiveDiscount
-                        ? '${pricing.monthlyPlan.finalPrice} so‘m'
-                        : '29 000 so‘m',
-                    originalPrice: hasActiveDiscount
+                        ? _formatPlayAwarePrice(
+                            'pro_monthly',
+                            pricing.monthlyPlan.finalPrice,
+                            rawFallback:
+                                '${pricing.monthlyPlan.finalPrice} so‘m',
+                          )
+                        : _formatPlayAwarePrice(
+                            'pro_monthly',
+                            29000,
+                            rawFallback: '29 000 so‘m',
+                          ),
+                    originalPrice: hasActiveDiscount && !_hasPlayPrice('pro_monthly')
                         ? '${pricing.monthlyPlan.basePrice} so‘m'
                         : null,
-                    subtitle: hasActiveDiscount
-                        ? 'Har oy (Tejov: 8 700 so‘m)'
-                        : 'Har oyda to‘lanadi',
+                    subtitle: _hasPlayPrice('pro_monthly')
+                        ? 'Har oyda to‘lanadi'
+                        : (hasActiveDiscount
+                            ? 'Har oy (Tejov: 8 700 so‘m)'
+                            : 'Har oyda to‘lanadi'),
                     badge: hasActiveDiscount ? '-30%' : null,
                   ),
                 ),
@@ -3416,16 +3572,20 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     index: 1,
                     title: '1 yillik',
                     price: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-                        ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-                        : '348 000 so‘m',
+                        ? _formatPlayAwarePrice(
+                            'pro_yearly', pricing.yearlyPlan.finalPrice)
+                        : _formatPlayAwarePrice('pro_yearly', 348000,
+                            rawFallback: '348 000 so‘m'),
                     originalPrice: (hasActiveDiscount &&
-                            pricing.yearlyPlan.isDiscounted)
+                            pricing.yearlyPlan.isDiscounted &&
+                            !_hasPlayPrice('pro_yearly'))
                         ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
                         : null,
-                    subtitle:
-                        (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
+                    subtitle: _hasPlayPrice('pro_yearly')
+                        ? '12 oylik obuna'
+                        : ((hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
                             ? '12 oylik obuna (Tejov: 104 400 so‘m)'
-                            : '≈29 000 so‘m/oy (12 oy)',
+                            : '≈29 000 so‘m/oy (12 oy)'),
                     badge: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
                         ? 'Eng tejamkor • -30%'
                         : 'Eng tejamkor',
@@ -3444,10 +3604,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   index: 2,
                   title: 'Max 1 oy',
                   price: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
-                      ? '${_formatNumber(pricing.maxMonthlyPlan.finalPrice)} so‘m'
-                      : '56 000 so‘m',
+                      ? _formatPlayAwarePrice(
+                          'max_monthly', pricing.maxMonthlyPlan.finalPrice)
+                      : _formatPlayAwarePrice('max_monthly', 56000,
+                          rawFallback: '56 000 so‘m'),
                   originalPrice: (hasActiveDiscount &&
-                          pricing.maxMonthlyPlan.isDiscounted)
+                          pricing.maxMonthlyPlan.isDiscounted &&
+                          !_hasPlayPrice('max_monthly'))
                       ? '${_formatNumber(pricing.maxMonthlyPlan.basePrice)} so‘m'
                       : null,
                   subtitle: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
@@ -3462,15 +3625,20 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   index: 3,
                   title: 'Max 1 yil',
                   price: (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-                      ? '${_formatNumber(pricing.maxYearlyPlan.finalPrice)} so‘m'
-                      : '672 000 so‘m',
+                      ? _formatPlayAwarePrice(
+                          'max_yearly', pricing.maxYearlyPlan.finalPrice)
+                      : _formatPlayAwarePrice('max_yearly', 672000,
+                          rawFallback: '672 000 so‘m'),
                   originalPrice: (hasActiveDiscount &&
-                          pricing.maxYearlyPlan.isDiscounted)
+                          pricing.maxYearlyPlan.isDiscounted &&
+                          !_hasPlayPrice('max_yearly'))
                       ? '${_formatNumber(pricing.maxYearlyPlan.basePrice)} so‘m'
                       : null,
-                  subtitle: (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-                      ? '12 oy (30% chegirma)'
-                      : '≈56 000 so‘m/oy (12 oy)',
+                  subtitle: _hasPlayPrice('max_yearly')
+                      ? '12 oylik VIP obuna'
+                      : ((hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
+                          ? '12 oy (30% chegirma)'
+                          : '≈56 000 so‘m/oy (12 oy)'),
                   badge: 'Eng yaxshi • VIP',
                 ),
               ),

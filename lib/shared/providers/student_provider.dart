@@ -1198,6 +1198,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     required String password,
     String? confirmPassword,
     DateTime? dob,
+    bool acceptedTerms = true,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.register(
@@ -1206,6 +1207,7 @@ class StudentNotifier extends StateNotifier<StudentState>
       password: password,
       confirmPassword: confirmPassword,
       dob: dob,
+      acceptedTerms: acceptedTerms,
     );
 
     if (result.success && result.student != null) {
@@ -1243,6 +1245,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     required int day,
     required int month,
     required int year,
+    bool parentalConsent = false,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.completeProfile(
@@ -1250,6 +1253,7 @@ class StudentNotifier extends StateNotifier<StudentState>
       day: day,
       month: month,
       year: year,
+      parentalConsent: parentalConsent,
     );
     if (result.success && result.student != null) {
       state = state.copyWith(student: result.student, isLoading: false);

@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
+import '../settings/mathcity_pro_screen.dart';
 
 class AddPaymentScreen extends ConsumerStatefulWidget {
-  const AddPaymentScreen({super.key});
+  final bool? googlePlayBuildOverride;
+  const AddPaymentScreen({super.key, this.googlePlayBuildOverride});
 
   @override
   ConsumerState<AddPaymentScreen> createState() => _AddPaymentScreenState();
@@ -234,6 +237,13 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PaymentPolicy.isGooglePlayDistribution(
+      googlePlayOverride: widget.googlePlayBuildOverride,
+    )) {
+      return MathCityProScreen(
+        googlePlayBuildOverride: widget.googlePlayBuildOverride,
+      );
+    }
     final sub = ref.watch(studentProvider).student?.subscription;
     final hasDiscount = sub?.hasNewUserDiscount == true;
     final priceFormatted = hasDiscount ? '20 300 so‘m' : '29 000 so‘m';

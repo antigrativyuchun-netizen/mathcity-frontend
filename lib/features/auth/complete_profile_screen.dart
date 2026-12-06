@@ -31,7 +31,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   int? _selectedMonth;
   int? _selectedYear;
 
-  bool _parentalConsentChecked = true;
+  bool _parentalConsentChecked = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -215,6 +215,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           day: _selectedDay!,
           month: _selectedMonth!,
           year: _selectedYear!,
+          parentalConsent: _parentalConsentChecked,
         );
 
     if (!mounted) return;
@@ -699,7 +700,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Ota-onangiz bilan birga foydalaning. MathCity AI bolalar xavfsizligi va maxfiyligi qoidalariga to‘liq rioya qiladi.',
+                          'Ota-onangiz yoki qonuniy vasiyingiz bilan birga foydalaning. Bolalar xavfsizligi va maxfiyligi uchun ota-ona roziligi hamda nazorati talab qilinadi (ilova ichidagi belgilash rasmiy shaxsni tasdiqlash o‘rnini bosmaydi).',
                           style: TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 12,

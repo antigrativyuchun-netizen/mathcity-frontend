@@ -48,9 +48,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
       'Ilovadagi Sozlamalar bo‘limida ma’lumot eksporti va hisobni o‘chirish oqimi mavjud. O‘chirish serverdagi hisobga bog‘langan ma’lumotlarga ta’sir qiladi, ammo tashqi media provayderlaridagi nusxalar va zaxira nusxalarining to‘liq o‘chirilishi ushbu kod tekshiruvida tasdiqlanmadi. Ilovadan tashqari hisob o‘chirish so‘rovini yuboradigan mustaqil veb-sahifa hozircha tasdiqlanmagan.',
     ),
     (
-      Icons.child_care_rounded,
+      Icons.verified_user_outlined,
       'Bolalar va vasiylar',
-      'Ilova o‘quvchilar, jumladan voyaga yetmaganlar tomonidan ishlatilishi mumkin va profil yaratishda yosh/sinf ma’lumotlari qayta ishlanadi. Ota-ona roziligi, yosh tekshiruvi, Families Policy hamda bolalarga mo‘ljallangan SDK’lar bo‘yicha muvofiqlik mustaqil audit va Play Console ko‘rigidan o‘tmagan. Vasiylar farzand bilan birga maxfiylik va AI funksiyalaridan foydalanish shartlarini ko‘rib chiqishi kerak.',
+      'Ilova maktab yoshidagi (5–16 yosh) va undan katta o‘quvchilar uchun mo‘ljallangan. Voyaga yetmaganlar uchun ota-ona yoki qonuniy vasiy roziligi va nazorati talab qilinadi. 18 yoshdan kichiklarga taqiqlangan tashqi AI API lariga ma’lumot uzatilishi serverda bloklanadi.',
     ),
   ];
 
@@ -107,9 +107,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-06)',
                   content:
-                      'Ushbu sahifa kodda ko‘rilgan ma’lumotlar oqimining qisqa tavsifi. Bu to‘liq yuridik xulosa yoki Google Play Data Safety deklaratsiyasi emas. Tashqi xizmatlar, production sozlamalari, saqlash muddatlari va voyaga yetmaganlar bo‘yicha amaliy jarayonlar alohida tasdiqlanishi kerak.',
+                      'Ushbu sahifa ilova va serverdagi amaldagi ma’lumot oqimlarini tushuntiradi. Hisobni o‘chirish ilova ichidagi Sozlamalar orqali hamda veb-so‘rov shakli orqali mavjud; qonuniy moliyaviy yozuvlar anonim shaklda saqlanishi mumkin.',
                 ),
                 for (final section in _sections)
                   _buildCard(

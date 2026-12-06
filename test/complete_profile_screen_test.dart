@@ -92,7 +92,7 @@ void main() {
 
       // Default age in initState is 11 (< 13)
       expect(find.text('Ota-onalar bilan birgalikda'), findsOneWidget);
-      expect(find.textContaining('bolalar xavfsizligi'), findsOneWidget);
+      expect(find.textContaining('Bolalar xavfsizligi'), findsOneWidget);
       expect(find.byType(Checkbox), findsOneWidget);
     });
   });
