@@ -1,267 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maxfiylik Siyosati — MathCity AI</title>
-  <meta name="description" content="MathCity AI ta’lim platformasi rasmiy maxfiylik siyosati (Privacy Policy). Google OAuth, COPPA va GDPR talablariga mos.">
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MathCity AI ma’lumotlari qayta ishlanishi haqida kod tekshiruviga asoslangan ma’lumot.">
+  <title>Maxfiylik siyosati — MathCity AI</title>
   <style>
-    :root {
-      --bg: #F8F9FE;
-      --card-bg: #FFFFFF;
-      --text: #1F1D2B;
-      --text-muted: #64748B;
-      --brand: #6C5CE7;
-      --brand-light: rgba(108, 92, 231, 0.1);
-      --border: #E2E8F0;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0F172A;
-        --card-bg: #1E293B;
-        --text: #F1F5F9;
-        --text-muted: #94A3B8;
-        --brand: #8B7CFF;
-        --brand-light: rgba(139, 124, 255, 0.15);
-        --border: #334155;
-      }
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding: 24px 16px;
-    }
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-    }
-    .header-card {
-      background: var(--card-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-      padding: 28px 24px;
-      margin-bottom: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--brand-light);
-      color: var(--brand);
-      padding: 6px 14px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 13px;
-      width: fit-content;
-    }
-    h1 {
-      font-size: 26px;
-      font-weight: 900;
-      color: var(--text);
-    }
-    .date {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .section-card {
-      background: var(--card-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 24px;
-      margin-bottom: 18px;
-    }
-    h2 {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--brand);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    p, ul {
-      font-size: 15px;
-      color: var(--text);
-      margin-bottom: 12px;
-    }
-    ul {
-      padding-left: 20px;
-    }
-    li {
-      margin-bottom: 6px;
-    }
-    strong {
-      color: var(--text);
-      font-weight: 700;
-    }
-    .back-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card-bg);
-      color: var(--brand);
-      border: 1.5px solid var(--border);
-      padding: 12px 24px;
-      border-radius: 14px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 14px;
-      margin-top: 16px;
-      transition: all 0.2s ease;
-    }
-    .back-btn:hover {
-      background: var(--brand-light);
-      border-color: var(--brand);
-    }
-    .footer {
-      text-align: center;
-      padding: 24px 0;
-      color: var(--text-muted);
-      font-size: 13px;
-      font-weight: 600;
-    }
+    :root { color-scheme: light dark; --bg:#f8f9fe; --card:#fff; --ink:#1f1d2b; --muted:#64748b; --brand:#6c5ce7; --line:#e2e8f0; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#0f172a; --card:#1e293b; --ink:#f1f5f9; --muted:#94a3b8; --brand:#a99cff; --line:#334155; } }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 16px; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+    main { max-width:780px; margin:auto; }
+    section { margin:0 0 16px; padding:22px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+    h1,h2 { line-height:1.25; } h1 { font-size:1.7rem; } h2 { color:var(--brand); font-size:1.15rem; }
+    p,li { color:var(--ink); } .muted { color:var(--muted); } a { color:var(--brand); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header-card">
-      <div class="badge">Rasmiy Hujjat</div>
-      <h1>MathCity AI — Maxfiylik Siyosati (Privacy Policy)</h1>
-      <div class="date">Oxirgi yangilanish sanasi: 2026-yil 23-noyabr</div>
-      <p>
-        Ushbu Maxfiylik siyosati MathCity AI ta’lim platformasi (veb-sayt, mobil ilova va backend xizmatlari) tomonidan foydalanuvchilar, o‘quvchilar va ota-onalarning shaxsiy ma’lumotlari qanday to‘planishi, ishlatilishi, saqlanishi va himoyalanishini bayon qiladi.
-      </p>
-    </div>
-
-    <div class="section-card">
-      <h2>1. Kirish va Platforma Haqida</h2>
-      <p>
-        MathCity AI — maktab o‘quvchilari va matematika ixlosmandlari uchun interaktiv, sun’iy intellekt (AI Ustoz) yordamida bilim olish va shahar qurish o‘yin mexanikasi orqali rag‘batlantiruvchi zamonaviy ta’lim platformasidir.
-      </p>
-      <p>
-        Biz foydalanuvchilarimiz, ayniqsa voyaga yetmagan bolalarning shaxsiy daxlsizligi va axborot xavfsizligini birlamchi o‘ringa qo‘yamiz. Ushbu siyosat Google API Services User Data Policy, COPPA (Bolalar onlayn maxfiyligini himoya qilish to‘g‘risidagi qonun), GDPR hamda O‘zbekiston Respublikasining "Shaxsga doir ma’lumotlar to‘g‘risida"gi Qonuni talablariga to‘liq javob beradi.
-      </p>
-    </div>
-
-    <div class="section-card">
-      <h2>2. Qanday Ma’lumotlar Yig‘iladi?</h2>
-      <p>MathCity AI faqat ta’lim jarayonini tashkil etish va ilova ishlashi uchun qat’iy zarur bo‘lgan minimal ma’lumotlarni to‘playdi:</p>
-      <ul>
-        <li><strong>Ro‘yxatdan o‘tish ma’lumotlari:</strong> Foydalanuvchi nomi (username), email manzili, bir tomonlama xeshlangan parol (Bcrypt 12 rounds — parollar hech qachon ochiq saqlanmaydi), tug‘ilgan sana (o‘quvchi yoshini hisoblash va unga mos matematika sinfini belgilash uchun).</li>
-        <li><strong>Google Sign-In:</strong> Google hisob identifikatori (Google ID / sub), email manzili, ism-sharif (displayName) va profil rasmi havolasi.</li>
-        <li><strong>Apple Sign-In:</strong> Apple identifikatori (appleUserId), email manzili (haqiqiy yoki Apple Private Relay orqali shifrlangan manzil).</li>
-        <li><strong>O‘quv faoliyati:</strong> Yechilgan matematika mashqlari, to‘g‘ri/noto‘g‘ri javoblar, o‘rganilgan darslar, to‘plangan tangalar (coin), XP tajriba ballari va darajalar.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>3. AI Ustoz (Ziyo AI) bilan Ishlash</h2>
-      <p>
-        O‘quvchi ilovadagi AI Ustozga matematika masalasini matn ko‘rinishida kiritishi, masalaning fotosuratini yoki ovozli savolini yuborishi mumkin.
-      </p>
-      <ul>
-        <li>Savollar faqat matematik masalani tahlil qilish va qadamma-qadam tushuntirish berish maqsadida ishlatiladi.</li>
-        <li>Murakkab masalalar Google Gemini API xizmati orqali shifrlangan HTTPS protokoli bilan qayta ishlanadi.</li>
-        <li><strong>Muhim:</strong> Google Gemini tizimiga foydalanuvchining paroli, shaxsiy ID raqami yoki shaxsini tasdiqlovchi ma’lumotlar yuborilmaydi. Faqat o‘quv topshirig‘i matni yoki tasviri yuboriladi.</li>
-        <li>Suhbat tarixi o‘quvchiga avvalgi tushuntirishlarni qayta ko‘rib chiqish imkonini berish uchun o‘z hisobiga bog‘langan holda saqlanadi.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>4. Google Foydalanuvchi Ma’lumotlari (Limited Use Siyosati)</h2>
-      <p>
-        Google hisobi orqali kirishda olingan ma’lumotlar bilan ishlashimiz qat’iy ravishda <strong>Google API Services User Data Policy</strong> hamda uning <strong>Limited Use</strong> (Cheklangan foydalanish) talablariga mos keladi:
-      </p>
-      <ul>
-        <li><strong>Faqat autentifikatsiya:</strong> Google ma’lumotlari faqatgina tizimga xavfsiz kirish va o‘quvchi profilini yaratish uchun ishlatiladi.</li>
-        <li><strong>Reklamaga taqiq:</strong> Google’dan olingan hech qanday ma’lumot uchinchi tomon reklama tizimlariga berilmaydi va maqsadli reklama (targeting) uchun ishlatilmaydi.</li>
-        <li><strong>Ma’lumotlarni sotmaslik:</strong> Biz foydalanuvchilarimizning ma’lumotlarini hech qachon sotmaymiz va uchinchi shaxslarga topshirmaymiz.</li>
-        <li><strong>AI modellarini o‘qitmaslik:</strong> Google orqali olingan foydalanuvchi shaxsiy ma’lumotlari umumiy sun’iy intellekt (AI/ML) modellarini o‘qitish uchun ishlatilmaydi.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>5. To‘lovlar va Obuna (MathCity Pro)</h2>
-      <p>
-        MathCity Pro tariflari Click va Payme milliy to‘lov operatorlari hamda Google Play / Apple In-App Purchase orqali rasmiy ravishda amalga oshiriladi.
-      </p>
-      <ul>
-        <li><strong>Xavfsizlik kafolati:</strong> MathCity AI foydalanuvchilarning bank kartalari raqamlari, amal qilish muddati, CVV kodlari yoki PIN kodlarini <strong>saqlamaydi va ko‘rmaydi</strong>.</li>
-        <li>To‘lovlar to‘liq to‘lov operatorlarining himoyalangan shlyuzlarida (PCI-DSS xalqaro standartlari asosida) kechadi.</li>
-        <li>Biz faqat to‘lov muvaffaqiyati haqidagi tasdiq (tranzaksiya ID, buyurtma ID va sana) ma’lumotlarini obunani faollashtirish uchun qabul qilamiz.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>6. Bolalar Maxfiyligi (Children’s Privacy)</h2>
-      <p>
-        MathCity AI maktab o‘quvchilari uchun mo‘ljallangan ta’lim platformasi bo‘lganligi sababli, voyaga yetmaganlarning shaxsiy daxlsizligi eng yuqori darajada himoyalanadi:
-      </p>
-      <ul>
-        <li>13 yoshga to‘lmagan o‘quvchilar ro‘yxatdan o‘tganda tizim ota-ona bilan birgalikda foydalanish haqida ogohlantirish beradi.</li>
-        <li>Ilovada o‘quvchilar o‘rtasida ochiq shaxsiy chatlar yoki begona shaxslar bilan nazoratsiz aloqa kanallari <strong>mavjud emas</strong>.</li>
-        <li>Peshqadamlar reytingida faqat foydalanuvchi nomi, o‘rganish natijasi (tanga/XP) va avatar ko‘rsatiladi — shaxsiy aloqa vositalari oshkor etilmaydi.</li>
-        <li>Ota-onalar istalgan vaqt farzandining barcha o‘quv ma’lumotlarini ko‘rish, eksport qilish yoki butunlay o‘chirib yuborish huquqiga ega.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>7. Xotira, Cookie va Kuzatuv (Tracking) Texnologiyalari</h2>
-      <ul>
-        <li>Ilovamizda uchinchi tomon reklama yoki josuslik trekerlari (masalan, AdMob, Facebook Pixel va h.k.) <strong>mavjud emas</strong>.</li>
-        <li>Qurilmada faqat xavfsiz mahalliy xotira (FlutterSecureStorage, SharedPreferences, LocalStorage) ishlatiladi.</li>
-        <li>Bu xotirada faqat o‘quvchining sessiya kaliti (JWT token), tanlangan mavzu va oflayn rejimdagi o‘quv natijalari saqlanadi.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>8. Ma’lumotlarni Saqlash va Xavfsizlik</h2>
-      <p>
-        Barcha ma’lumotlar xalqaro xavfsizlik standartlariga javob beruvchi Render bulut platformasi (Yevropa hududi) hamda PostgreSQL shifrlangan ma’lumotlar bazasida saqlanadi. Barcha aloqa 256-bitli SSL/TLS (HTTPS) shifrlash protokollari bilan himoyalangan.
-      </p>
-    </div>
-
-    <div class="section-card">
-      <h2>9. Foydalanuvchi Huquqlari va Hisobni O‘chirish Tartibi</h2>
-      <p>Har bir foydalanuvchi yoki uning ota-onasi quyidagi to‘liq huquqlarga ega:</p>
-      <ul>
-        <li><strong>Ma’lumotlarni ko‘rish va eksport qilish:</strong> Ilovaning "Sozlamalar" bo‘limidan o‘z ma’lumotlarini ko‘rish yoki yuklab olish mumkin.</li>
-        <li><strong>Hisobni ilova ichida o‘chirish (In-App Deletion):</strong> Profil yoki Sozlamalar bo‘limida "Hisobni o‘chirish" tugmasini bosing. Sizning hisobingiz, darslar progressi, tangalar va barcha AI suhbatlaringiz server bazasidan butunlay o‘chiriladi.</li>
-        <li><strong>Email orqali o‘chirish so‘rovi:</strong> Agar ilovaga kira olmasangiz, ro‘yxatdan o‘tgan emailingizdan <strong>support@mathcity.ai</strong> manziliga "Hisobni o‘chirish" mavzusida xat yuboring. So‘rov 48 soat ichida bajariladi.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>10. Aloqa va Murojaatlar</h2>
-      <p>Savol, taklif yoki ma’lumotlaringizni boshqarish bo‘yicha quyidagi rasmiy kanallar orqali bog‘lanishingiz mumkin:</p>
-      <ul>
-        <li><strong>Ilova nomi:</strong> MathCity AI</li>
-        <li><strong>Veb-sayt:</strong> <a href="https://mathcity-ai-web.onrender.com" style="color: var(--brand);">https://mathcity-ai-web.onrender.com</a></li>
-        <li><strong>Qo‘llab-quvvatlash pochtasi:</strong> support@mathcity.ai</li>
-        <li><strong>Administrator pochtasi:</strong> admin@mathcity.ai</li>
-        <li><strong>Joylashuv:</strong> Toshkent shahri, O‘zbekiston</li>
-      </ul>
-      <a href="/" class="back-btn">← Ilovaga qaytish</a>
-    </div>
-
-    <div class="footer">
-      © 2026 MathCity AI. Barcha huquqlar himoyalangan.
-    </div>
-  </div>
+<main>
+  <section>
+    <h1>MathCity AI — Maxfiylik siyosati</h1>
+    <p>Ushbu sahifa manba kodida ko‘rilgan ma’lumotlar oqimining qisqa tavsifi. Bu to‘liq yuridik xulosa yoki Google Play Data Safety deklaratsiyasi emas. Ishlayotgan server sozlamalari, retention muddati, ma’lumotlar markazi hududi va voyaga yetmaganlar bo‘yicha amaliy jarayonlar alohida tasdiqlanishi kerak.</p>
+    <p><a href="/terms.html">Foydalanish shartlari</a> · <a href="/account-deletion.html">Hisobni o‘chirish bo‘yicha so‘rov</a></p>
+  </section>
+  <section>
+    <h2>Hisob va profil</h2>
+    <p>Hisobda email va foydalanuvchi nomi ishlatiladi; parol xesh ko‘rinishida saqlanadi. Google yoki Apple orqali kirilganda tegishli identifikator va kirish uchun kerakli ma’lumotlar qayta ishlanishi mumkin. Profil ma’lumotlariga ism, tug‘ilgan sana/yosh, sinf, rejim, avatar va ixtiyoriy telefon raqami kirishi mumkin.</p>
+  </section>
+  <section>
+    <h2>Ta’lim va AI ma’lumotlari</h2>
+    <p>Darslar, mashqlar, testlar, o‘yinlar, coin/XP, yutuqlar va obuna holati hisobga bog‘lanadi. AI Ustoz so‘rovlari va javoblari server loglarida qayd etilishi mumkin. Rasm yoki ovoz yuborilganda kontent tashqi AI xizmatiga so‘rovni bajarish uchun uzatilishi mumkin. So‘rovlarga maxfiy shaxsiy ma’lumot kiritmang; AI javoblarini tekshiring.</p>
+  </section>
+  <section>
+    <h2>Kamera, rasm va ovoz</h2>
+    <p>Android ilovasi kamera, rasm tanlash va ovoz yozish funksiyalaridan foydalanadi. Tegishli ruxsatlar foydalanuvchi funksiyani tanlaganida platforma orqali so‘raladi. Yuklangan media S3/R2, Supabase Storage, Cloudinary yoki PostgreSQL fallback’ida saqlanishi mumkin; qaysi konfiguratsiya production’da faol ekani va fayllarni saqlash muddati tasdiqlanmagan.</p>
+  </section>
+  <section>
+    <h2>To‘lovlar va tashqi xizmatlar</h2>
+    <p>Google Play build Google Play Billing’dan, standalone build esa Click/Payme’dan foydalanishga mo‘ljallangan. Server tranzaksiya identifikatori, summa, tarif va to‘lov holati kabi ma’lumotlarni qayta ishlaydi. Ko‘rilgan ma’lumotlar bazasi sxemasida to‘liq karta raqami yoki CVV maydoni yo‘q. Kodda Google/Apple autentifikatsiyasi, Google Gemini, Google Play Billing, Click/Payme va ixtiyoriy media storage integratsiyalari mavjud; amaldagi provider sozlamalari tekshirilishi kerak.</p>
+  </section>
+  <section>
+    <h2>Saqlash, xavfsizlik va o‘chirish</h2>
+    <p>Hisob va o‘quv ma’lumotlari backend/PostgreSQL orqali qayta ishlanadi. Ilova ichida Sozlamalardan ma’lumot eksporti va hisobni o‘chirish oqimi mavjud. Tashqi media nusxalari yoki backup’larning to‘liq o‘chirilishi, server hududi va saqlash muddatlari koddan tasdiqlanmadi. Tarmoq so‘rovlari HTTPS endpoint’lariga mo‘ljallangan; bu alohida audit yoki sertifikat kafolati emas.</p>
+  </section>
+  <section>
+    <h2>Bolalar va vasiylar</h2>
+    <p>Ilova o‘quvchilar, jumladan voyaga yetmaganlar tomonidan ishlatilishi mumkin. Ota-ona roziligi, yosh tekshiruvi, Families Policy va bolalarga mo‘ljallangan tashqi SDK’lar bo‘yicha muvofiqlik mustaqil ko‘rikdan o‘tmagan. Google Play Data Safety va target audience javoblari nashrdan oldin amaldagi ilova hamda server xatti-harakati bilan tekshirilishi kerak.</p>
+  </section>
+  <section>
+    <h2>Yordam</h2>
+    <p>Ilova ichidagi Qo‘llab-quvvatlash bo‘limidan murojaat yuborishingiz mumkin. Manba kodida support@mathcity.ai ko‘rsatilgan, lekin pochta qutisi mustaqil tasdiqlanmagan.</p>
+    <p class="muted">Kontent manba kodini ko‘rib chiqishga asoslangan va operator hamda yuridik maslahatchi tomonidan tasdiqlanishi kerak.</p>
+  </section>
+</main>
 </body>
 </html>

@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.mathcityai.mathcity_ai"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -38,6 +38,18 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("standalone") {
+            dimension = "distribution"
+        }
+        create("play") {
+            dimension = "distribution"
+            minSdk = 24
+            targetSdk = 36
+        }
+    }
+
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
@@ -45,6 +57,7 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+
         create("release") {
             if (keystorePropertiesFile.exists()) {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -67,6 +80,31 @@ android {
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+val verifyPlayReleaseSigning = tasks.register("verifyPlayReleaseSigning") {
+    doLast {
+        val storeFilePath = keystoreProperties.getProperty("storeFile").orEmpty()
+        val configuredStoreFile = storeFilePath.takeIf { it.isNotBlank() }?.let { file(it) }
+            ?.takeIf { it.exists() }
+            ?: storeFilePath.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+        val hasSigningConfig = keystorePropertiesFile.exists() &&
+            keystoreProperties.getProperty("keyAlias").orEmpty().isNotBlank() &&
+            keystoreProperties.getProperty("keyPassword").orEmpty().isNotBlank() &&
+            keystoreProperties.getProperty("storePassword").orEmpty().isNotBlank() &&
+            configuredStoreFile?.exists() == true
+        if (!hasSigningConfig) {
+            throw GradleException(
+                "Play release build requires a valid android/key.properties and release keystore."
+            )
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.matches(Regex("(bundle|assemble|package)PlayRelease"))) {
+        dependsOn(verifyPlayReleaseSigning)
     }
 }
 

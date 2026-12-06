@@ -134,7 +134,9 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         ? 'MathCity Max faol'
         : (isPro
             ? 'MathCity Pro faol'
-            : (isTrialExpired ? 'Bepul sinov tugagan' : '30 Kunlik Bepul Sinov'));
+            : (isTrialExpired
+                ? 'Bepul sinov tugagan'
+                : '30 Kunlik Bepul Sinov'));
 
     return Scaffold(
       backgroundColor: AppColors.kidsBackground,
@@ -442,7 +444,8 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                             color: const Color(0xFFF3E8FF),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: const Color(0xFF9333EA).withValues(alpha: 0.4),
+                              color: const Color(0xFF9333EA)
+                                  .withValues(alpha: 0.4),
                             ),
                           ),
                           child: const Row(
@@ -598,7 +601,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       ),
                       SizedBox(height: 6),
                       Text(
-                        'To‘lov Click Business, Uzcard, Humo, Visa va Mastercard orqali O‘zbekiston so‘mida (UZS) xavfsiz amalga oshiriladi. MathCity AI bank kartasi ma’lumotlarini saqlamaydi.',
+                        'To‘lov usuli va karta ma’lumotlarini qayta ishlash tanlangan provayderga bog‘liq. Xaridni tasdiqlashdan oldin provayder ko‘rsatgan narx va shartlarni tekshiring.',
                         style: TextStyle(
                             fontSize: 11,
                             color: AppColors.kidsSecondaryText,

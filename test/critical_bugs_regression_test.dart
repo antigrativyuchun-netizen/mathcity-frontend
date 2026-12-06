@@ -190,7 +190,8 @@ void main() {
       expect(find.text('Visa / Mastercard'), findsOneWidget);
       expect(find.text('Click Business'), findsOneWidget);
       expect(find.text('29 000 so‘m to‘lash'), findsOneWidget);
-      expect(find.text('256-bit SSL va PCI-DSS xavfsiz to‘lov shifrlanishi'),
+      expect(
+          find.text('Karta ma’lumotlari provayder tomonidan qayta ishlanadi'),
           findsOneWidget);
     });
   });

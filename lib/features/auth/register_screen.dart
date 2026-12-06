@@ -103,7 +103,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       _takenIdentifier = null;
     }
 
-    if (trimmed.isEmpty || trimmed.contains('@') || !_isFormatValidLogin(trimmed)) {
+    if (trimmed.isEmpty ||
+        trimmed.contains('@') ||
+        !_isFormatValidLogin(trimmed)) {
       setState(() {
         _isCheckingLogin = false;
         _isUsernameAvailable = null;
@@ -130,7 +132,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         _isCheckingLogin = false;
         _isUsernameAvailable = available;
         _loginStatusMessage = res['message']?.toString() ??
-            (available ? '✓ Bu nom bo‘sh' : 'Bu username band. Boshqasini tanlang.');
+            (available
+                ? '✓ Bu nom bo‘sh'
+                : 'Bu username band. Boshqasini tanlang.');
         if (!available) {
           _takenIdentifier = trimmed.toLowerCase();
         }
@@ -963,18 +967,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             ],
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => context.push('/privacy-policy'),
-            child: Text(
-              'Maxfiylik siyosati',
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AuthTokens.mute(context),
-                decoration: TextDecoration.underline,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            children: [
+              GestureDetector(
+                onTap: () => context.push('/privacy-policy'),
+                child: Text(
+                  'Maxfiylik siyosati',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
-            ),
+              GestureDetector(
+                onTap: () => context.push('/terms'),
+                child: Text(
+                  'Foydalanish shartlari',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

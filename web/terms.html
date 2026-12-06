@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MathCity AI foydalanish shartlari loyihasi.">
+  <title>Foydalanish shartlari — MathCity AI</title>
+  <style>
+    :root { color-scheme:light dark; --bg:#f8f9fe; --card:#fff; --ink:#1f1d2b; --muted:#64748b; --brand:#6c5ce7; --line:#e2e8f0; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#0f172a; --card:#1e293b; --ink:#f1f5f9; --muted:#94a3b8; --brand:#a99cff; --line:#334155; } }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 16px; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+    main { max-width:780px; margin:auto; }
+    section { margin:0 0 16px; padding:22px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+    h1,h2 { line-height:1.25; } h1 { font-size:1.7rem; } h2 { color:var(--brand); font-size:1.15rem; }
+    p { color:var(--ink); } .muted { color:var(--muted); } a { color:var(--brand); }
+    label { color:var(--muted); font-weight:700; } select { margin-left:8px; padding:8px; border-radius:8px; }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <label for="language">Til / Язык / Language</label>
+    <select id="language" aria-label="Tilni tanlang">
+      <option value="uz">O‘zbekcha</option>
+      <option value="ru">Русский</option>
+      <option value="en">English</option>
+    </select>
+    <p class="muted" id="draft-notice"></p>
+    <p><a href="/privacy.html" id="privacy-link">Maxfiylik siyosati</a></p>
+  </section>
+  <div id="terms-content"></div>
+</main>
+<script>
+  const content = {
+    uz: {
+      title: 'MathCity AI foydalanish shartlari',
+      notice: 'Bu loyiha matni yuridik ko‘rikdan o‘tmagan. Majburiy shart sifatida qo‘llashdan oldin operator tasdig‘i va foydalanuvchining aniq rozilik oqimi kerak.',
+      privacy: 'Maxfiylik siyosati',
+      sections: [
+        ['1. Xizmat', 'MathCity AI o‘quv materiallari, mashqlar, o‘yinlar va AI yordamidagi ta’lim funksiyalarini taqdim etadi. Xizmat o‘qituvchi yoki professional maslahat o‘rnini bosmaydi. AI javoblarida xato bo‘lishi mumkin.'],
+        ['2. Hisob va voyaga yetmaganlar', 'Hisob ma’lumotlarini to‘g‘ri kiriting va kirish ma’lumotlarini sir saqlang. Voyaga yetmaganlarga ota-ona yoki qonuniy vasiy bilan foydalanish tavsiya etiladi. Ota-ona roziligi va yoshni tekshirish jarayonlari operator tomonidan alohida tasdiqlanishi kerak.'],
+        ['3. Kontent va AI', 'So‘rovlarga parol, shaxsni tasdiqlovchi hujjat yoki maxfiy shaxsiy ma’lumotlarni kiritmang. AI funksiyasiga yuborilgan matn, rasm yoki ovoz tashqi AI provayderi tomonidan qayta ishlanishi mumkin. AI javobini ishlatishdan oldin tekshiring.'],
+        ['4. Tarif va to‘lovlar', 'To‘lov usuli build’ga bog‘liq: Play build uchun Google Play, standalone build uchun Click/Payme mo‘ljallangan. Xaridni tasdiqlashdan oldin summa, davr, avtomatik yangilanish va tegishli provayder ko‘rsatgan shartlarni tekshiring. Raqamli kirish server to‘lovni tasdiqlagandan keyin faollashadi. Bekor qilish va refund provayder qoidalariga bog‘liq.'],
+        ['5. Foydalanish', 'Xizmatdan ta’lim maqsadida foydalaning. Ilova ishiga xalaqit bermang, ruxsatsiz kirishga urinmang, to‘lov jarayoniga aralashmang va noqonuniy yoki zararli material yuklamang.'],
+        ['6. Mavjudlik va aloqa', 'Funksiyalar o‘zgarishi yoki vaqtincha ishlamasligi mumkin. Ma’lumotlar bilan ishlash Maxfiylik siyosatida bayon qilingan. Ilova ichidagi Qo‘llab-quvvatlash bo‘limidan murojaat yuboring.']
+      ]
+    },
+    ru: {
+      title: 'Условия использования MathCity AI',
+      notice: 'Этот проект текста не прошёл юридическую проверку. До применения как обязательных условий нужны подтверждение оператора и явный процесс согласия пользователя.',
+      privacy: 'Политика конфиденциальности',
+      sections: [
+        ['1. Сервис', 'MathCity AI предоставляет учебные материалы, упражнения, игры и функции AI-помощника. Это учебный инструмент, а не замена учителю или профессиональной консультации. Ответы AI могут быть неточными.'],
+        ['2. Аккаунт и несовершеннолетние', 'Указывайте точные данные и храните учётные данные в тайне. Несовершеннолетним рекомендуется пользоваться сервисом с родителем или законным представителем. Порядок согласия родителей и проверки возраста должен быть отдельно подтверждён оператором.'],
+        ['3. Контент и AI', 'Не отправляйте пароли, документы и другие чувствительные персональные данные. Текст, изображения или аудио, отправленные в AI-функцию, могут обрабатываться внешним AI-провайдером. Проверяйте ответы AI перед использованием.'],
+        ['4. Тарифы и оплата', 'Способ оплаты зависит от сборки: Google Play предназначен для Play-сборки, Click/Payme — для standalone-сборки. До покупки проверьте сумму, период, автопродление и условия провайдера. Цифровой доступ активируется после подтверждения платежа сервером. Отмена и возврат регулируются правилами провайдера.'],
+        ['5. Использование', 'Используйте сервис для обучения. Не нарушайте работу приложения, не пытайтесь получить несанкционированный доступ, не вмешивайтесь в оплату и не загружайте незаконные или вредоносные материалы.'],
+        ['6. Доступность и контакт', 'Функции могут меняться или быть временно недоступны. Обработка данных описана в Политике конфиденциальности. Отправьте обращение через раздел поддержки в приложении.']
+      ]
+    },
+    en: {
+      title: 'MathCity AI Terms of Service',
+      notice: 'This is a draft and has not received legal review. Operator approval and an explicit user-acceptance flow are required before treating it as binding.',
+      privacy: 'Privacy Policy',
+      sections: [
+        ['1. Service', 'MathCity AI provides educational materials, exercises, games, and AI-assisted learning features. It is an educational aid, not a substitute for a teacher or professional advice. AI responses may be inaccurate.'],
+        ['2. Accounts and minors', 'Provide accurate account details and keep sign-in credentials private. Minors are advised to use the service with a parent or legal guardian. The operator must separately confirm its parental-consent and age-assurance processes.'],
+        ['3. Content and AI', 'Do not submit passwords, identity documents, or other sensitive personal data. Text, images, or audio sent to an AI feature may be processed by an external AI provider. Review AI answers before relying on them.'],
+        ['4. Plans and payments', 'Payment methods depend on the app build: Google Play is intended for the Play build; Click/Payme are intended for the standalone build. Before purchase, check the amount, billing period, renewal, and provider terms. Digital access is activated after server-side payment confirmation. Cancellation and refunds follow provider rules.'],
+        ['5. Acceptable use', 'Use the service for learning. Do not disrupt the app, seek unauthorized access, interfere with payments, or upload unlawful or harmful material.'],
+        ['6. Availability and contact', 'Features may change or become temporarily unavailable. Data handling is described in the Privacy Policy. Contact support through the in-app support section.']
+      ]
+    }
+  };
+  const language = document.getElementById('language');
+  const container = document.getElementById('terms-content');
+  function renderTerms() {
+    const selected = content[language.value];
+    document.documentElement.lang = language.value;
+    document.getElementById('draft-notice').textContent = selected.notice;
+    document.getElementById('privacy-link').textContent = selected.privacy;
+    container.replaceChildren();
+    const heading = document.createElement('h1');
+    heading.textContent = selected.title;
+    container.append(heading);
+    for (const [title, text] of selected.sections) {
+      const section = document.createElement('section');
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      section.append(heading, paragraph);
+      container.append(section);
+    }
+  }
+  language.addEventListener('change', renderTerms);
+  renderTerms();
+</script>
+</body>
+</html>

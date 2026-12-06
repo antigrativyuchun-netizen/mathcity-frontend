@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/responsive.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/pricing/pricing_provider.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
@@ -101,11 +103,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       if (!_crownController.isAnimating) _crownController.repeat(reverse: true);
       if (!_arrowController.isAnimating) _arrowController.repeat(reverse: true);
       if (!_flameController.isAnimating) _flameController.repeat(reverse: true);
+      final notifier = _studentNotifier;
+      if (notifier != null) unawaited(notifier.refreshProfile());
+      unawaited(ref.read(pricingProvider.notifier).refreshPricing());
     } else {
       if (_crownController.isAnimating) _crownController.stop();
       if (_arrowController.isAnimating) _arrowController.stop();
       if (_flameController.isAnimating) _flameController.stop();
     }
+
+  }
+
+  void _copyUsername(String username) {
+    if (username.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: username));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Username nusxalandi'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -660,7 +677,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     final disableAnim = MediaQuery.of(context).disableAnimations;
 
     final name = student?.displayName ?? 'Mirzobek Nematov';
-    final username = student?.username ?? 'mirzobek';
+    final username = student?.username ?? '';
     final grade = student?.grade ?? 4;
     final coins = student?.coinBalance ?? 0;
     final xp = student?.totalXP ?? 10;
@@ -911,14 +928,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                '@$username · $grade-sinf o‘quvchisi',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.muted,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      username.isEmpty
+                                          ? 'Username kiritilmagan'
+                                          : '@$username · $grade-sinf o‘quvchisi',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (username.isNotEmpty)
+                                    IconButton(
+                                      tooltip: 'Username nusxalash',
+                                      visualDensity: VisualDensity.compact,
+                                      iconSize: 18,
+                                      onPressed: () => _copyUsername(username),
+                                      icon: Icon(
+                                        Icons.copy_rounded,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                                ],
                               ),
 
                               const SizedBox(height: 12),
@@ -1820,11 +1859,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 fontSize: 22, fontWeight: FontWeight.w800, color: colors.ink),
           ),
           const SizedBox(height: 4),
-          Text(
-            '@$username · $grade-sinf o‘quvchisi',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600, color: colors.muted),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  username.isEmpty
+                      ? 'Username kiritilmagan'
+                      : '@$username · $grade-sinf o‘quvchisi',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: colors.muted),
+                ),
+              ),
+              if (username.isNotEmpty)
+                IconButton(
+                  tooltip: 'Username nusxalash',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  onPressed: () => _copyUsername(username),
+                  icon: Icon(Icons.copy_rounded, color: colors.muted),
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           Wrap(

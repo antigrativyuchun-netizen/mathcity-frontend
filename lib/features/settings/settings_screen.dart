@@ -1022,7 +1022,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 GestureDetector(
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    context.push('/privacy-policy');
+                                    context.push('/terms');
                                   },
                                   child: Text(
                                     'Foydalanish shartlari',

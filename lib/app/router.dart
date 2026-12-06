@@ -51,6 +51,7 @@ import '../features/settings/mathcity_pro_screen.dart';
 import '../features/payment/add_payment_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
+import '../features/legal/terms_of_service_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -278,12 +279,10 @@ final GoRouter appRouter = GoRouter(
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return CustomTransitionPage<void>(
           key: state.pageKey,
-          transitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 360),
-          reverseTransitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 280),
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 360),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
           child: const SupportScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             if (reduceMotion) return child;
@@ -348,6 +347,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/privacy',
       builder: (context, state) => const PrivacyPolicyScreen(),
+    ),
+    GoRoute(
+      path: '/terms',
+      builder: (context, state) => const TermsOfServiceScreen(),
     ),
   ],
 );

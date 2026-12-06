@@ -75,8 +75,7 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets(
-        'Displays COPPA parental advisory when calculated age is under 13',
+    testWidgets('Displays parent guidance when calculated age is under 13',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;

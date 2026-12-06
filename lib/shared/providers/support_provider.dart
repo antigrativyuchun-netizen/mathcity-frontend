@@ -196,6 +196,7 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
       }
 
       if (type == 'plan_updated' ||
+          type == 'subscription_updated' ||
           type == 'plan_granted' ||
           type == 'user_updated' ||
           type == 'balance_updated' ||

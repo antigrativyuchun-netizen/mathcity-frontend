@@ -164,7 +164,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   }
 
   int? get _calculatedAge {
-    if (_selectedYear == null || _selectedMonth == null || _selectedDay == null) {
+    if (_selectedYear == null ||
+        _selectedMonth == null ||
+        _selectedDay == null) {
       return null;
     }
     final now = DateTime.now();
@@ -177,7 +179,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   }
 
   bool get _isDateValid {
-    if (_selectedYear == null || _selectedMonth == null || _selectedDay == null) {
+    if (_selectedYear == null ||
+        _selectedMonth == null ||
+        _selectedDay == null) {
       return false;
     }
     final maxDays = _maxDaysInMonth(_selectedYear, _selectedMonth);
@@ -662,7 +666,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   ),
                 ],
 
-                // Parental Consent Advisory (COPPA compliance for < 13 y.o.)
+                // Parental guidance notice for younger users.
                 if (isMinor) ...[
                   const SizedBox(height: 16),
                   Container(
