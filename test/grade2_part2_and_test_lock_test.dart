@@ -171,8 +171,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // Result view shows correct/incorrect & exit button
-      expect(find.textContaining('To‘g‘ri: 3'), findsOneWidget);
-      expect(find.textContaining('Noto‘g‘ri: 0'), findsOneWidget);
+      final correctLabel = find.text('To‘g‘ri javob');
+      final correctStats = find
+          .ancestor(of: correctLabel, matching: find.byType(Column))
+          .first;
+      expect(correctLabel, findsOneWidget);
+      expect(
+        find.descendant(of: correctStats, matching: find.text('3')),
+        findsOneWidget,
+      );
+
+      final incorrectLabel = find.text('Noto‘g‘ri javob');
+      final incorrectStats = find
+          .ancestor(of: incorrectLabel, matching: find.byType(Column))
+          .first;
+      expect(incorrectLabel, findsOneWidget);
+      expect(
+        find.descendant(of: incorrectStats, matching: find.text('0')),
+        findsOneWidget,
+      );
       expect(find.text('Mavzularga qaytish'), findsOneWidget);
     });
   });

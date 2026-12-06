@@ -18,20 +18,39 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# IDE / VS Code
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
+**/ios/Pods/
+**/android/.gradle/
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
+build/
 /coverage/
+
+# Node / Build / Temp / Runtime artifacts
+node_modules/
+dist/
+tmp/
+*.tmp
+uploads/
+
+# Secrets, Signing & Databases
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*.db
+*.sqlite
+*.apk
+*.aab
 
 # Symbolication related
 app.*.symbols

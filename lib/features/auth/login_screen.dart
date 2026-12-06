@@ -597,18 +597,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             ],
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => context.push('/privacy-policy'),
-            child: Text(
-              'Maxfiylik siyosati',
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AuthTokens.mute(context),
-                decoration: TextDecoration.underline,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            children: [
+              GestureDetector(
+                onTap: () => context.push('/privacy-policy'),
+                child: Text(
+                  'Maxfiylik siyosati',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
-            ),
+              GestureDetector(
+                onTap: () => context.push('/terms'),
+                child: Text(
+                  'Foydalanish shartlari',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

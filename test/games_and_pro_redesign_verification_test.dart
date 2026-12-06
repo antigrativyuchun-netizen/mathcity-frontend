@@ -201,7 +201,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('MathCity Pro ga ulaning'), findsOneWidget);
       expect(find.text('29 000 so‘m'), findsOneWidget);
-      expect(find.text('250 000 so‘m'), findsOneWidget);
+      expect(find.text('348 000 so‘m'), findsOneWidget);
       expect(find.text('Pro sotib olish'), findsOneWidget);
     });
   });

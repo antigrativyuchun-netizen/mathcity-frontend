@@ -490,12 +490,12 @@ class QuestionReviewCard extends StatelessWidget {
     final theme = AppThemeColors.of(context);
     final accent = isCorrect ? AppColors.resultSuccess : AppColors.resultDanger;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.card,
+    return Material(
+      color: theme.card,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppThemeMetrics.resultCardRadius),
-        border:
-            Border.all(color: accent.withOpacity(theme.isDark ? 0.45 : 0.25)),
+        side: BorderSide(color: accent.withOpacity(theme.isDark ? 0.45 : 0.25)),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

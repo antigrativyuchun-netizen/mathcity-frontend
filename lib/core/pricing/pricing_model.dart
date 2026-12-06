@@ -54,8 +54,8 @@ class PricingPlan {
   static const yearlyDefault = PricingPlan(
     id: 'yearly',
     name: '1 yillik',
-    basePrice: 250000,
-    finalPrice: 250000,
+    basePrice: 348000,
+    finalPrice: 348000,
     discountPercent: 0,
     isDiscounted: false,
     savings: 0,
@@ -218,9 +218,9 @@ class PricingData {
       final mBase = (dataMap['baseMonthlyPrice'] as num?)?.toInt() ?? 29000;
       final mFinal = (dataMap['monthlyPrice'] as num?)?.toInt() ??
           (isEligible ? 20300 : mBase);
-      final yBase = (dataMap['baseYearlyPrice'] as num?)?.toInt() ?? 250000;
+      final yBase = (dataMap['baseYearlyPrice'] as num?)?.toInt() ?? 348000;
       final yFinal = (dataMap['yearlyPrice'] as num?)?.toInt() ??
-          (isEligible ? 175000 : yBase);
+          (isEligible ? 243600 : yBase);
 
       monthly = PricingPlan(
         id: 'monthly',

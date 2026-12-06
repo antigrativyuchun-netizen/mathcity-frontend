@@ -154,8 +154,8 @@ class PromoDialogController {
     int discountPercent = 30;
     int monthlyOriginal = 29000;
     int monthlyDiscounted = 20300;
-    int yearlyOriginal = 250000;
-    int yearlyDiscounted = 175000;
+    int yearlyOriginal = 348000;
+    int yearlyDiscounted = 243600;
 
     try {
       final res = await ApiClient().dio.get(
@@ -190,9 +190,9 @@ class PromoDialogController {
         monthlyDiscounted =
             (pData['monthlyPrice'] as num?)?.toInt() ?? 20300;
         yearlyOriginal =
-            (pData['baseYearlyPrice'] as num?)?.toInt() ?? 250000;
+            (pData['baseYearlyPrice'] as num?)?.toInt() ?? 348000;
         yearlyDiscounted =
-            (pData['yearlyPrice'] as num?)?.toInt() ?? 175000;
+            (pData['yearlyPrice'] as num?)?.toInt() ?? 243600;
       } else {
         // Fallback to pricing provider
         final pricing = ref.read(pricingProvider).data;

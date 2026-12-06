@@ -164,7 +164,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     child: _buildPlanCard(
                       index: 1,
                       title: 'Yillik',
-                      price: '250 000 so‘m',
+                      price: '348 000 so‘m',
                       period: '/yil',
                       badge: 'Eng foydali -30%',
                       isDark: isDark,

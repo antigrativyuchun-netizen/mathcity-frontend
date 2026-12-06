@@ -29,6 +29,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
 
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
+  bool _acceptedTerms = false;
   bool _isLoading = false;
   bool _isSuccess = false;
   String? _errorMessage;
@@ -103,7 +104,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       _takenIdentifier = null;
     }
 
-    if (trimmed.isEmpty || trimmed.contains('@') || !_isFormatValidLogin(trimmed)) {
+    if (trimmed.isEmpty ||
+        trimmed.contains('@') ||
+        !_isFormatValidLogin(trimmed)) {
       setState(() {
         _isCheckingLogin = false;
         _isUsernameAvailable = null;
@@ -130,7 +133,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         _isCheckingLogin = false;
         _isUsernameAvailable = available;
         _loginStatusMessage = res['message']?.toString() ??
-            (available ? '✓ Bu nom bo‘sh' : 'Bu username band. Boshqasini tanlang.');
+            (available
+                ? '✓ Bu nom bo‘sh'
+                : 'Bu username band. Boshqasini tanlang.');
         if (!available) {
           _takenIdentifier = trimmed.toLowerCase();
         }
@@ -274,6 +279,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       return;
     }
 
+    if (!_acceptedTerms) {
+      setState(() => _errorMessage =
+          'Davom etish uchun Foydalanish shartlari va Maxfiylik siyosatini tasdiqlang.');
+      _triggerShake();
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -285,6 +297,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             loginOrEmail: loginOrEmail,
             password: password,
             confirmPassword: confirmPassword,
+            acceptedTerms: _acceptedTerms,
           );
 
       if (!mounted) return;
@@ -829,7 +842,90 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: _acceptedTerms,
+                      activeColor: AuthTokens.brand(context),
+                      onChanged: (val) =>
+                          setState(() => _acceptedTerms = val ?? false),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () =>
+                          setState(() => _acceptedTerms = !_acceptedTerms),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Men ',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12.5,
+                              color: AuthTokens.mute(context),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => context.push('/terms'),
+                            child: Text(
+                              'Foydalanish shartlari',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12.5,
+                                color: AuthTokens.brand(context),
+                                fontWeight: FontWeight.w800,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            ' va ',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12.5,
+                              color: AuthTokens.mute(context),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => context.push('/privacy-policy'),
+                            child: Text(
+                              'Maxfiylik siyosati',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12.5,
+                                color: AuthTokens.brand(context),
+                                fontWeight: FontWeight.w800,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            ' bilan tanishdim va roziman.',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12.5,
+                              color: AuthTokens.mute(context),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 18),
 
               // Main Primary Button: Hisob yaratish →
               SizedBox(
@@ -963,18 +1059,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             ],
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => context.push('/privacy-policy'),
-            child: Text(
-              'Maxfiylik siyosati',
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AuthTokens.mute(context),
-                decoration: TextDecoration.underline,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            children: [
+              GestureDetector(
+                onTap: () => context.push('/privacy-policy'),
+                child: Text(
+                  'Maxfiylik siyosati',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
-            ),
+              GestureDetector(
+                onTap: () => context.push('/terms'),
+                child: Text(
+                  'Foydalanish shartlari',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuthTokens.mute(context),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
