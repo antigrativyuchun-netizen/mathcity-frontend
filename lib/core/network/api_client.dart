@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../config/app_config.dart';
+import '../pricing/payment_policy.dart';
 import '../storage/storage_service.dart';
 
 class ApiClient {
@@ -27,6 +28,9 @@ class ApiClient {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'X-App-Flavor': PaymentPolicy.isGooglePlayDistribution()
+              ? 'play'
+              : (kIsWeb ? 'web' : 'standalone'),
         },
       ),
     );
