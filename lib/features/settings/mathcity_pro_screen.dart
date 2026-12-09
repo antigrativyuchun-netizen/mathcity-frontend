@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:intl/intl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/billing/play_billing_service.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
@@ -16,6 +14,7 @@ import '../../core/responsive/screen_size.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
+import '../payment/widgets/subscription_checkout_sheet.dart';
 
 class MathCityProScreen extends ConsumerStatefulWidget {
   final String? initialPlan;
@@ -38,10 +37,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
   bool _isLoading = false;
   int _selectedPlanIndex = 2; // Default: Max 1 oylik (index 2)
-  StreamSubscription<List<PurchaseDetails>>? _playPurchaseSubscription;
-  String? _pendingPlayIntentId;
-  final Set<String> _processingPurchaseIds = {};
-  final Map<String, String> _playLocalizedPrices = {};
 
   bool get _isGooglePlayBuild => PaymentPolicy.isGooglePlayDistribution(
         googlePlayOverride: widget.googlePlayBuildOverride,
@@ -58,9 +53,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_isGooglePlayBuild) {
-      _playPurchaseSubscription =
-          InAppPurchase.instance.purchaseStream.listen(_onPlayPurchaseUpdates);
-      unawaited(_prefetchPlayStorePrices());
+      Future.microtask(() {
+        if (mounted) {
+          unawaited(ref.read(playBillingProvider.notifier).initialize());
+        }
+      });
     }
 
     if (widget.initialPlan != null) {
@@ -105,7 +102,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(_playPurchaseSubscription?.cancel());
     _mascotController.dispose();
     _starController.dispose();
     _pulseController.dispose();
@@ -144,8 +140,25 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     }
   }
 
+  PlayPlanOffer? _playOffer(String planId) {
+    if (!_isGooglePlayBuild) return null;
+    return ref.read(playBillingProvider).offersByPlanId[planId];
+  }
+
   bool _hasPlayPrice(String planId) =>
-      _isGooglePlayBuild && (_playLocalizedPrices[planId]?.isNotEmpty == true);
+      _isGooglePlayBuild && (_playOffer(planId)?.canPurchase ?? false);
+
+  bool _isCtaEnabled(bool isPro, bool isMax) {
+    final playLoading =
+        _isGooglePlayBuild && ref.read(playBillingProvider).isLoading;
+    if (_isLoading || playLoading) return false;
+    if (_isGooglePlayBuild) {
+      if (!_hasPlayPrice(_selectedGooglePlayPlanId())) return false;
+      if (isMax) return false;
+      if (isPro && _selectedPlanIndex < 2) return false;
+    }
+    return true;
+  }
 
   String _formatPlayAwarePrice(
     String planId,
@@ -153,333 +166,54 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     String? rawFallback,
   }) {
     if (_isGooglePlayBuild) {
-      final playPrice = _playLocalizedPrices[planId];
-      if (playPrice != null && playPrice.isNotEmpty) {
-        return playPrice;
+      final offer = ref.watch(playBillingProvider).offersByPlanId[planId];
+      if (offer != null && offer.canPurchase) {
+        return offer.firstPaymentPrice;
       }
+      return 'Narx hozir mavjud emas';
     }
     return rawFallback ?? '${_formatNumber(fallbackUzs)} so‘m';
   }
 
-  Future<void> _prefetchPlayStorePrices() async {
-    if (kIsWeb || !_isGooglePlayBuild) return;
-    try {
-      final catalogResponse =
-          await ApiClient().dio.get('/subscriptions/google-play/catalog');
-      final catalogBody = catalogResponse.data;
-      if (catalogBody is! Map ||
-          catalogBody['success'] != true ||
-          catalogBody['data'] is! Map) {
-        return;
-      }
-      final plans = (catalogBody['data'] as Map)['plans'];
-      if (plans is! List) return;
-      final configuredPlans = plans
-          .whereType<Map>()
-          .map((p) => Map<String, dynamic>.from(p))
-          .where((p) => p['configured'] == true && p['productId'] is String)
-          .toList();
-      final productIds = configuredPlans
-          .map((p) => p['productId'].toString())
-          .toSet();
-      if (productIds.isEmpty) return;
-
-      final response =
-          await InAppPurchase.instance.queryProductDetails(productIds);
-      if (response.productDetails.isEmpty || !mounted) return;
-
-      final resolved = <String, String>{};
-      for (final plan in configuredPlans) {
-        final planId = plan['planId']?.toString();
-        final productId = plan['productId']?.toString();
-        final basePlanId = plan['basePlanId']?.toString();
-        final offerId = plan['offerId']?.toString();
-        if (planId == null || productId == null || basePlanId == null) {
-          continue;
-        }
-        final match = response.productDetails
-            .whereType<GooglePlayProductDetails>()
-            .where((detail) => detail.id == productId)
-            .cast<GooglePlayProductDetails?>()
-            .firstWhere((detail) {
-              if (detail == null || detail.subscriptionIndex == null) {
-                return false;
-              }
-              final offers = detail.productDetails.subscriptionOfferDetails;
-              final index = detail.subscriptionIndex!;
-              if (offers == null || index >= offers.length) return false;
-              final offer = offers[index];
-              return offer.basePlanId == basePlanId &&
-                  offer.offerId == offerId &&
-                  (detail.offerToken?.isNotEmpty ?? false);
-            }, orElse: () => null);
-        if (match != null && match.price.isNotEmpty) {
-          resolved[planId] = match.price;
-        }
-      }
-      if (resolved.isNotEmpty && mounted) {
-        setState(() => _playLocalizedPrices.addAll(resolved));
-      }
-    } catch (_) {
-      // Safe no-op in tests or offline environments before store connection.
-    }
-  }
-
-  void _onPlayPurchaseUpdates(List<PurchaseDetails> purchases) {
-    for (final purchase in purchases) {
-      final purchaseId = purchase.purchaseID ??
-          purchase.verificationData.serverVerificationData.hashCode.toString();
-      if (_processingPurchaseIds.add(purchaseId)) {
-        unawaited(_processPlayPurchase(purchase, purchaseId));
-      }
-    }
-  }
-
-  Future<void> _processPlayPurchase(
-    PurchaseDetails purchase,
-    String purchaseId,
-  ) async {
-    try {
-      if (purchase.status == PurchaseStatus.pending) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'To‘lov tasdiqlanishi kutilmoqda. Google Play tasdiqlagach obuna faollashadi.',
-              ),
-            ),
-          );
-        }
-        return;
-      }
-      if (purchase.status == PurchaseStatus.canceled ||
-          purchase.status == PurchaseStatus.error) {
-        _pendingPlayIntentId = null;
-        if (mounted) {
-          setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                purchase.status == PurchaseStatus.canceled
-                    ? 'Xarid bekor qilindi.'
-                    : 'Google Play xaridni yakunlay olmadi.',
-              ),
-            ),
-          );
-        }
-        return;
-      }
-      if (purchase.status != PurchaseStatus.purchased &&
-          purchase.status != PurchaseStatus.restored) {
-        return;
-      }
-
-      final token = purchase.verificationData.serverVerificationData;
-      if (token.isEmpty) {
-        throw StateError('Google Play xarid tasdiqlash ma’lumoti bo‘sh.');
-      }
-      final payload = <String, Object>{'purchaseToken': token};
-      if (_pendingPlayIntentId case final intentId?) {
-        payload['intentId'] = intentId;
-      }
-      final response = await ApiClient()
-          .dio
-          .post('/subscriptions/google-play/verify', data: payload);
-      if (response.data is! Map ||
-          response.data['success'] != true ||
-          response.data['data'] is! Map) {
-        throw StateError('Google Play xaridi serverda tasdiqlanmadi.');
-      }
-
-      await ref.read(studentProvider.notifier).refreshProfile();
-      _pendingPlayIntentId = null;
-      if (purchase.pendingCompletePurchase) {
-        try {
-          await InAppPurchase.instance.completePurchase(purchase);
-        } catch (_) {
-          // Server verification succeeded; the store can redeliver for idempotent retry.
-        }
-      }
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Google Play obunasi tasdiqlandi.'),
-            backgroundColor: Color(0xFF10B981),
-          ),
-        );
-        if (context.canPop()) context.pop(true);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Xarid serverda tasdiqlanmadi. Internetni tekshirib, keyinroq qayta urinib ko‘ring.',
-            ),
-          ),
-        );
-      }
-    } finally {
-      _processingPurchaseIds.remove(purchaseId);
-    }
-  }
-
   Future<void> _startGooglePlayPurchase() async {
-    setState(() => _isLoading = true);
-    try {
-      final planId = _selectedGooglePlayPlanId();
-      final catalogResponse =
-          await ApiClient().dio.get('/subscriptions/google-play/catalog');
-      final catalogBody = catalogResponse.data;
-      if (catalogBody is! Map ||
-          catalogBody['success'] != true ||
-          catalogBody['data'] is! Map) {
-        throw StateError('Google Play tariflari yuklanmadi.');
-      }
-      final catalog = Map<String, dynamic>.from(catalogBody['data'] as Map);
-      final plans = catalog['plans'];
-      if (plans is! List) throw StateError('Google Play tariflari noto‘g‘ri.');
-      final selectedPlan = plans
-          .whereType<Map>()
-          .map((plan) => Map<String, dynamic>.from(plan))
-          .firstWhere((plan) => plan['planId'] == planId);
-      if (selectedPlan['configured'] != true) {
-        throw StateError('Ushbu Google Play tarifi hali sozlanmagan.');
-      }
-
-      final productId = selectedPlan['productId'] as String;
-      final products = await InAppPurchase.instance.queryProductDetails({productId});
-      if (products.error != null || products.productDetails.isEmpty) {
-        throw StateError('Google Play mahsulotini olish imkoni bo‘lmadi.');
-      }
-      final product = products.productDetails
-          .whereType<GooglePlayProductDetails>()
-          .where((detail) => detail.id == productId)
-          .cast<GooglePlayProductDetails?>()
-          .firstWhere(
-            (detail) {
-              if (detail == null || detail.subscriptionIndex == null) return false;
-              final offers = detail.productDetails.subscriptionOfferDetails;
-              final index = detail.subscriptionIndex!;
-              if (offers == null || index >= offers.length) return false;
-              final offer = offers[index];
-              return offer.basePlanId == selectedPlan['basePlanId'] &&
-                  offer.offerId == selectedPlan['offerId'];
-            },
-            orElse: () => null,
-          );
-      if (product == null ||
-          product.offerToken == null ||
-          product.offerToken!.isEmpty) {
-        throw StateError('Google Play’da mos tarif yoki chegirma topilmadi.');
-      }
-
-      final expectedPrice = (selectedPlan['finalPriceUzs'] as num?)?.toInt();
-      if (expectedPrice == null || expectedPrice <= 0) {
-        throw StateError(
-          'Server tarif narxi aniqlanmadi. Xarid vaqtincha to‘xtatildi.',
-        );
-      }
-      if (mounted) {
-        setState(() {
-          _playLocalizedPrices[planId] = product.price;
-        });
-      }
-
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Google Play orqali xarid'),
-          content: Text('${product.title}\n${product.price}'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Bekor qilish'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Davom etish'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) {
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      final intentResponse = await ApiClient().dio.post(
-        '/subscriptions/google-play/intent',
-        data: {'planId': planId},
-      );
-      final intentBody = intentResponse.data;
-      if (intentBody is! Map ||
-          intentBody['success'] != true ||
-          intentBody['data'] is! Map) {
-        throw StateError('Google Play xarid so‘rovini yaratib bo‘lmadi.');
-      }
-      final intent = Map<String, dynamic>.from(intentBody['data'] as Map);
-      final accountId = catalog['applicationUserName'];
-      if (accountId is! String || accountId.isEmpty) {
-        throw StateError('Google Play hisob bog‘lash ma’lumoti yo‘q.');
-      }
-      _pendingPlayIntentId = intent['id'] as String?;
-      final started = await InAppPurchase.instance.buyNonConsumable(
-        purchaseParam: GooglePlayPurchaseParam(
-          productDetails: product,
-          applicationUserName: accountId,
-          offerToken: product.offerToken,
-        ),
-      );
-      if (!started) {
-        _pendingPlayIntentId = null;
-        throw StateError('Google Play xarid oynasini ochib bo‘lmadi.');
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        final message = error is StateError
-            ? error.message
-            : 'Google Play xaridini boshlashda xatolik yuz berdi.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      }
+    final planId = _selectedGooglePlayPlanId();
+    final student = ref.read(studentProvider).student;
+    final isProUpgrade = student?.isPro == true && planId.startsWith('max_');
+    final String planTitle;
+    switch (planId) {
+      case 'pro_monthly':
+        planTitle = 'MathCity Pro • 1 Oylik';
+        break;
+      case 'pro_yearly':
+        planTitle = 'MathCity Pro • 1 Yillik';
+        break;
+      case 'max_monthly':
+        planTitle = 'MathCity Max • 1 Oylik';
+        break;
+      default:
+        planTitle = 'MathCity Max • 1 Yillik';
+    }
+    final completed = await SubscriptionCheckoutSheet.show(
+      context,
+      planId: planId,
+      planTitle: planTitle,
+      isYearly: planId.endsWith('_yearly'),
+      isUpgradeFromPro: isProUpgrade,
+    );
+    if (completed == true && mounted && context.canPop()) {
+      context.pop(true);
     }
   }
 
   Future<void> _restoreGooglePlayPurchases() async {
-    setState(() => _isLoading = true);
-    try {
-      final response =
-          await ApiClient().dio.get('/subscriptions/google-play/catalog');
-      final body = response.data;
-      if (body is! Map || body['data'] is! Map) {
-        throw StateError('Google Play ma’lumotlarini yuklab bo‘lmadi.');
-      }
-      final catalog = Map<String, dynamic>.from(body['data'] as Map);
-      final accountId = catalog['applicationUserName'];
-      if (accountId is! String || accountId.isEmpty) {
-        throw StateError('Google Play hisob bog‘lash ma’lumoti yo‘q.');
-      }
-      await InAppPurchase.instance.restorePurchases(applicationUserName: accountId);
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Google Play xaridlari tekshirilmoqda.'),
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Xaridlarni tiklab bo‘lmadi.')),
-        );
-      }
+    await ref.read(playBillingProvider.notifier).restorePurchases();
+    if (!mounted) return;
+    final playState = ref.read(playBillingProvider);
+    final msg = playState.errorMessage ?? playState.statusMessage;
+    if (msg != null && msg.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
     }
   }
 
@@ -1953,13 +1687,29 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                       ),
                       const SizedBox(height: 20),
                       if (_isGooglePlayBuild)
-                        TextButton(
-                          onPressed:
-                              _isLoading ? null : _restoreGooglePlayPurchases,
-                          child: const Text(
-                            'Google Play xaridlarini tiklash',
-                            style: TextStyle(color: Colors.white70),
-                          ),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : _restoreGooglePlayPurchases,
+                              child: const Text(
+                                'Google Play xaridlarini tiklash',
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => ref
+                                  .read(playBillingProvider.notifier)
+                                  .openManageSubscriptions(),
+                              child: const Text(
+                                'Obunani boshqarish',
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                   ),
@@ -2029,7 +1779,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                 borderRadius: BorderRadius.circular(29),
                               ),
                             ),
-                            onPressed: _isLoading
+                            onPressed: !_isCtaEnabled(isPro, isMax)
                                 ? null
                                 : (isMax
                                     ? () => setState(() => _selectedPlanIndex = 2)
@@ -2960,6 +2710,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           ? _buildDesktopProLayout(
                               student: student,
                               isPro: isPro,
+                              isMax: isMax,
                               disableAnim: disableAnim,
                               pricing: pricing,
                               hasActiveDiscount: hasActiveDiscount,
@@ -2987,6 +2738,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   Widget _buildDesktopProLayout({
     required dynamic student,
     required bool isPro,
+    required bool isMax,
     required bool disableAnim,
     required PricingData pricing,
     required bool hasActiveDiscount,
@@ -3232,10 +2984,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                 29000,
                                 rawFallback: '29 000 so‘m',
                               ),
-                        originalPrice: hasActiveDiscount && !_hasPlayPrice('pro_monthly')
+                        originalPrice: !_isGooglePlayBuild && hasActiveDiscount
                             ? '${pricing.monthlyPlan.basePrice} so‘m'
                             : null,
-                        subtitle: _hasPlayPrice('pro_monthly')
+                        subtitle: _isGooglePlayBuild
                             ? 'Har oyda to‘lanadi'
                             : (hasActiveDiscount
                                 ? 'Har oy (Tejov: 8 700 so‘m)'
@@ -3254,12 +3006,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                 'pro_yearly', pricing.yearlyPlan.finalPrice)
                             : _formatPlayAwarePrice('pro_yearly', 348000,
                                 rawFallback: '348 000 so‘m'),
-                        originalPrice: (hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted &&
-                                !_hasPlayPrice('pro_yearly'))
+                        originalPrice: (!_isGooglePlayBuild &&
+                                hasActiveDiscount &&
+                                pricing.yearlyPlan.isDiscounted)
                             ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
                             : null,
-                        subtitle: _hasPlayPrice('pro_yearly')
+                        subtitle: _isGooglePlayBuild
                             ? '12 oylik obuna'
                             : ((hasActiveDiscount &&
                                     pricing.yearlyPlan.isDiscounted)
@@ -3312,7 +3064,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                               borderRadius: BorderRadius.circular(28),
                             ),
                           ),
-                          onPressed: _isLoading ? null : _handlePurchase,
+                          onPressed: _isCtaEnabled(isPro, isMax)
+                              ? _handlePurchase
+                              : null,
                           child: _isLoading
                               ? const SizedBox(
                                   width: 24,
@@ -3343,13 +3097,29 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                       ),
                       const SizedBox(height: 14),
                       if (_isGooglePlayBuild)
-                        TextButton(
-                          onPressed:
-                              _isLoading ? null : _restoreGooglePlayPurchases,
-                          child: const Text(
-                            'Google Play xaridlarini tiklash',
-                            style: TextStyle(color: Colors.white70),
-                          ),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : _restoreGooglePlayPurchases,
+                              child: const Text(
+                                'Google Play xaridlarini tiklash',
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => ref
+                                  .read(playBillingProvider.notifier)
+                                  .openManageSubscriptions(),
+                              child: const Text(
+                                'Obunani boshqarish',
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            ),
+                          ],
                         ),
 
                       // Providers info
@@ -3608,9 +3378,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           'max_monthly', pricing.maxMonthlyPlan.finalPrice)
                       : _formatPlayAwarePrice('max_monthly', 56000,
                           rawFallback: '56 000 so‘m'),
-                  originalPrice: (hasActiveDiscount &&
-                          pricing.maxMonthlyPlan.isDiscounted &&
-                          !_hasPlayPrice('max_monthly'))
+                  originalPrice: (!_isGooglePlayBuild &&
+                          hasActiveDiscount &&
+                          pricing.maxMonthlyPlan.isDiscounted)
                       ? '${_formatNumber(pricing.maxMonthlyPlan.basePrice)} so‘m'
                       : null,
                   subtitle: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
@@ -3629,12 +3399,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           'max_yearly', pricing.maxYearlyPlan.finalPrice)
                       : _formatPlayAwarePrice('max_yearly', 672000,
                           rawFallback: '672 000 so‘m'),
-                  originalPrice: (hasActiveDiscount &&
-                          pricing.maxYearlyPlan.isDiscounted &&
-                          !_hasPlayPrice('max_yearly'))
+                  originalPrice: (!_isGooglePlayBuild &&
+                          hasActiveDiscount &&
+                          pricing.maxYearlyPlan.isDiscounted)
                       ? '${_formatNumber(pricing.maxYearlyPlan.basePrice)} so‘m'
                       : null,
-                  subtitle: _hasPlayPrice('max_yearly')
+                  subtitle: _isGooglePlayBuild
                       ? '12 oylik VIP obuna'
                       : ((hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
                           ? '12 oy (30% chegirma)'
@@ -3684,7 +3454,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   borderRadius: BorderRadius.circular(28),
                 ),
               ),
-              onPressed: _isLoading
+              onPressed: !_isCtaEnabled(isPro, isMax)
                   ? null
                   : (isMax
                       ? () => context.pop()

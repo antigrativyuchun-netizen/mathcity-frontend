@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/billing/play_billing_service.dart';
+import '../../../../core/pricing/payment_policy.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
 
 /// Modal Paywall Bottom Sheet ("Pro kerak") when tapping a locked Pro Lesson
-class PaywallSheet extends StatefulWidget {
+class PaywallSheet extends ConsumerStatefulWidget {
   final String? lessonTitle;
 
   const PaywallSheet({
@@ -22,16 +24,26 @@ class PaywallSheet extends StatefulWidget {
   }
 
   @override
-  State<PaywallSheet> createState() => _PaywallSheetState();
+  ConsumerState<PaywallSheet> createState() => _PaywallSheetState();
 }
 
-class _PaywallSheetState extends State<PaywallSheet> {
+class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   int _selectedPlanIndex = 1; // 0: monthly, 1: yearly (recommended)
 
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
+    final isPlay = PaymentPolicy.isGooglePlayDistribution();
+    final playOffers = isPlay
+        ? ref.watch(playBillingProvider).offersByPlanId
+        : const <String, PlayPlanOffer>{};
+    final monthlyPriceText = isPlay
+        ? (playOffers['pro_monthly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
+        : '29 000 so‘m';
+    final yearlyPriceText = isPlay
+        ? (playOffers['pro_yearly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
+        : '348 000 so‘m';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -152,7 +164,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     child: _buildPlanCard(
                       index: 0,
                       title: 'Oylik',
-                      price: '29 000 so‘m',
+                      price: monthlyPriceText,
                       period: '/oy',
                       isDark: isDark,
                     ),
@@ -164,9 +176,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     child: _buildPlanCard(
                       index: 1,
                       title: 'Yillik',
-                      price: '348 000 so‘m',
+                      price: yearlyPriceText,
                       period: '/yil',
-                      badge: 'Eng foydali -30%',
+                      badge: isPlay ? 'Tejamkor' : 'Eng foydali -30%',
                       isDark: isDark,
                     ),
                   ),
@@ -178,7 +190,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
               ScaleTap(
                 onTap: () {
                   Navigator.of(context).pop();
-                  context.push('/kids/pro');
+                  PaymentPolicy.openBilling(context, plan: 'PRO');
                 },
                 child: Container(
                   width: double.infinity,

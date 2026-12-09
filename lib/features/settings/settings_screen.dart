@@ -547,7 +547,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Barcha o‘quv natijalari, tangalar, XP va yutuqlaringiz serverdan butunlay o‘chirib tashlanadi va qayta tiklab bo‘lmaydi.',
+                      'Barcha o‘quv natijalari, tangalar, XP va yutuqlaringiz serverdan butunlay o‘chirib tashlanadi va qayta tiklab bo‘lmaydi.\nEslatma: Hisob o‘chirilganda Google Play Store’dagi faol obuna avtomatik bekor bo‘lmaydi — uni Google Play ilovasidan bekor qiling.',
                       style: TextStyle(
                           fontSize: 13, color: colors.muted, height: 1.4),
                     ),
