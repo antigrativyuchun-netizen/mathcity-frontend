@@ -429,6 +429,11 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       ),
                       const SizedBox(height: 12),
                       _buildFeatureItem(
+                        Icons.workspace_premium_rounded,
+                        'Premium darslar (SAT & Mental arifmetika) — faqat Max tarifda',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildFeatureItem(
                         Icons.check_circle_rounded,
                         'AI Ustoz — Pro: kuniga 50 savol, Max: cheksiz',
                       ),

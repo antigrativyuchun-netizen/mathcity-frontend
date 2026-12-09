@@ -100,7 +100,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Pro darslar'), findsOneWidget);
+        expect(find.text('Premium darslar'), findsOneWidget);
         expect(find.text('SAT Tayyorlov'), findsWidgets);
         expect(find.text('Mental Arifmetika'), findsWidgets);
       });
@@ -127,7 +127,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Pro darslar'), findsOneWidget);
+        expect(find.text('Premium darslar'), findsOneWidget);
       });
     }
 
@@ -199,10 +199,10 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('MathCity Pro ga ulaning'), findsOneWidget);
-      expect(find.text('29 000 so‘m'), findsOneWidget);
-      expect(find.text('348 000 so‘m'), findsOneWidget);
-      expect(find.text('Pro sotib olish'), findsOneWidget);
+      expect(find.text('MathCity Max ga ulaning'), findsOneWidget);
+      expect(find.text('56 000 so‘m'), findsOneWidget);
+      expect(find.text('672 000 so‘m'), findsOneWidget);
+      expect(find.text('Max sotib olish'), findsOneWidget);
     });
   });
 }

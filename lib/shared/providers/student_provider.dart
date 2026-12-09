@@ -35,6 +35,7 @@ class StudentState {
   bool get isPro => student?.isProOrMax == true;
   bool get isMax => student?.isMax == true;
   bool get isProOnly => student?.isPro == true;
+  bool get hasPremiumLessonsAccess => student?.hasPremiumLessonsAccess == true;
   String get effectivePlan => student?.effectivePlan ?? 'FREE';
 
   StudentState copyWith({

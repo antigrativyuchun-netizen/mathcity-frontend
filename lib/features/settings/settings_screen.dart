@@ -1634,7 +1634,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       text: 'Cheksiz AI Ustoz va 5x Coin ko‘paytirgich'),
                   SizedBox(height: 6),
                   _ProBenefitRow(
-                      text: 'Barcha SAT Pro va maxsus darslar ochiq'),
+                      text: 'Barcha Premium darslar (SAT va Mental arifmetika) ochiq'),
                   SizedBox(height: 6),
                   _ProBenefitRow(text: 'Reklamasiz va cheksiz mini-o‘yinlar'),
                 ],
@@ -1743,7 +1743,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   SizedBox(height: 6),
                   _ProBenefitRow(
                       text:
-                          'Max ga o‘tsangiz: Cheksiz AI va 5x Coin bonus!'),
+                          'Max ga o‘tsangiz: Premium darslar, Cheksiz AI va 5x Coin bonus!'),
                 ],
               ),
             ),
@@ -1845,7 +1845,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SizedBox(height: 6),
                 _ProBenefitRow(
                     text:
-                        'Barcha SAT darslari, cheksiz o‘yinlar va 2x/5x tangalar'),
+                        'Premium darslar (Max), cheksiz o‘yinlar va 2x/5x tangalar'),
               ],
             ),
           ),

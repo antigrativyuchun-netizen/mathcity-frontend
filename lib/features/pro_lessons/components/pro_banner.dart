@@ -40,7 +40,7 @@ class _ProBannerState extends State<ProBanner>
   @override
   Widget build(BuildContext context) {
     final effectivePrice = widget.discountPrice ??
-        (widget.hasDiscount ? '20 300 so‘m (-30%)' : '29 000 so‘m');
+        (widget.hasDiscount ? '39 200 so‘m (-30%)' : '56 000 so‘m');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -93,7 +93,7 @@ class _ProBannerState extends State<ProBanner>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Pro darslarni oching',
+                    'Premium darslarni oching',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -146,7 +146,7 @@ class _ProBannerState extends State<ProBanner>
                         ],
                       ),
                       child: const Text(
-                        'Pro olish',
+                        'Max olish',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w900,

@@ -376,11 +376,13 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   const SizedBox(height: 14),
 
                   // ==============================================================
-                  // 4. PRO DARSLAR HERO CARD (Prominent at Top)
+                  // 4. PREMIUM DARSLAR HERO CARD (Prominent at Top)
                   // ==============================================================
                   HomeStaggerReveal(
                     index: 2,
-                    child: ProLessonsCard(isPro: studentState.isPro),
+                    child: ProLessonsCard(
+                      isPro: studentState.hasPremiumLessonsAccess,
+                    ),
                   ),
                   const SizedBox(height: 14),
 

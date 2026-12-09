@@ -114,3 +114,10 @@ Render (`mathcity-ai-api`) Environment sozlamalariga qo‘shiladigan nomlar:
 - `GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT_EMAIL`
 - `GOOGLE_PLAY_RTDN_VERIFICATION_TOKEN` (ixtiyoriy qo‘shimcha himoya)
 - `GOOGLE_PLAY_RECONCILE_INTERVAL_MINUTES`
+- `PREMIUM_LESSONS_MIN_TIER` (`max` — standart)
+
+## 12. Play Store Tavsifi va Tarif Imkoniyatlari Qoidasi
+
+- **Pro tarifi:** AI Ustoz kunlik kengaytirilgan limiti (50 ta savol), 2x Coin/XP mukofoti, 1–11-sinf darslari, reklamasiz muhit. **SAT & Mental arifmetika ("Premium darslar") Pro tarifiga kirmaydi.**
+- **Max tarifi:** **Premium darslar** (SAT tayyorlov va Mental arifmetika modullari), cheksiz AI Ustoz, 5x Coin/XP mukofoti, reklamasiz muhit.
+- *Grandfathering:* Bu o‘zgarishdan oldin sotib olingan faol Pro obunachilar joriy obuna muddati tugaguncha (`premium_lessons_grandfathered_until`) Premium darslardan foydalanish huquqini saqlab qoladi.

@@ -39,11 +39,11 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
         ? ref.watch(playBillingProvider).offersByPlanId
         : const <String, PlayPlanOffer>{};
     final monthlyPriceText = isPlay
-        ? (playOffers['pro_monthly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
-        : '29 000 so‘m';
+        ? (playOffers['max_monthly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
+        : '56 000 so‘m';
     final yearlyPriceText = isPlay
-        ? (playOffers['pro_yearly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
-        : '348 000 so‘m';
+        ? (playOffers['max_yearly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
+        : '672 000 so‘m';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -105,7 +105,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
 
               // Title & Subtitle
               Text(
-                'MathCity Pro ga ulaning',
+                'MathCity Max ga ulaning',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
@@ -118,8 +118,8 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               const SizedBox(height: 4),
               Text(
                 widget.lessonTitle != null
-                    ? '«${widget.lessonTitle}» va barcha Pro darslarni to‘liq ochish uchun obunani faollashtiring.'
-                    : 'Barcha maxsus darslar, SAT testlari va cheksiz o‘yinlar siz uchun ochiladi.',
+                    ? '«${widget.lessonTitle}» va barcha Premium darslarni to‘liq ochish uchun Max tarifiga ulaning.'
+                    : 'Barcha Premium darslar (SAT va Mental arifmetika), cheksiz AI Ustoz va 5x Coin siz uchun ochiladi.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -186,11 +186,11 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: 18),
 
-              // "Pro sotib olish" CTA Button
+              // "Max sotib olish" CTA Button
               ScaleTap(
                 onTap: () {
                   Navigator.of(context).pop();
-                  PaymentPolicy.openBilling(context, plan: 'PRO');
+                  PaymentPolicy.openBilling(context, plan: 'MAX');
                 },
                 child: Container(
                   width: double.infinity,
@@ -211,7 +211,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       Icon(Icons.bolt_rounded, color: Color(0xFF4C1D95), size: 20),
                       SizedBox(width: 6),
                       Text(
-                        'Pro sotib olish',
+                        'Max sotib olish',
                         style: TextStyle(
                           color: Color(0xFF4C1D95),
                           fontSize: 15,

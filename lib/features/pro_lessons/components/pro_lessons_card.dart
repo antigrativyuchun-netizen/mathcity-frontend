@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// "Pro darslar" Hero Card on KidsHomeScreen
+/// "Premium darslar" Hero Card on KidsHomeScreen
 /// Placed between "Bugungi vazifalar" and "O'yinlar"
 class ProLessonsCard extends StatefulWidget {
   final bool isPro;
@@ -151,7 +151,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                 Text('👑', style: TextStyle(fontSize: 12)),
                                 SizedBox(width: 5),
                                 Text(
-                                  'PRO DARSLAR',
+                                  'PREMIUM DARSLAR',
                                   style: TextStyle(
                                     color: Color(0xFF581C87),
                                     fontSize: 10.5,
@@ -175,7 +175,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                   Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFD700)),
                                   SizedBox(width: 4),
                                   Text(
-                                    'Pro talab qilinadi',
+                                    'Max talab qilinadi',
                                     style: TextStyle(
                                       color: Color(0xFFFFE082),
                                       fontSize: 10.5,
@@ -192,7 +192,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
 
                     // Title & Categories description
                     const Text(
-                      'Pro darslar',
+                      'Premium darslar',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -301,7 +301,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                   Icon(Icons.lock_open_rounded, size: 14, color: Color(0xFF4C1D95)),
                                   SizedBox(width: 4),
                                   Text(
-                                    'Pro olish',
+                                    'Max olish',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w900,

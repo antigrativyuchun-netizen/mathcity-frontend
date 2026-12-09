@@ -2479,7 +2479,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         iconColor: const Color(0xFFB8A6FF),
         title: 'To‘liq matematika darsliklari',
         description:
-            'Sinflar bo‘yicha barcha mavzular, misol va nazorat testlari bir joyda.',
+            '1–11-sinf barcha mavzulari ochiq. SAT va Mental arifmetika (Premium darslar) esa Max tarifida.',
       ),
       (
         icon: Icons.calculate_rounded,
@@ -3401,7 +3401,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   subtitle: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
                       ? 'Har oy (30% chegirma)'
                       : 'Har oyda to‘lanadi',
-                  badge: 'VIP • 5x Coin',
+                  badge: 'Premium darslar • 5x Coin',
                 ),
               ),
               const SizedBox(width: 14),

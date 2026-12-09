@@ -22,6 +22,11 @@ class SubscriptionModel {
   final int rewardBaseXp;
   final int? expiryWarningDays;
   final String? expiryWarningMessage;
+  final bool hasPremiumLessonsAccess;
+  final bool isGrandfatheredPro;
+  final String? premiumLessonsGrandfatheredUntil;
+  final String? subscriptionState;
+  final bool autoRenewing;
 
   SubscriptionModel({
     required this.status,
@@ -45,13 +50,47 @@ class SubscriptionModel {
     this.rewardBaseXp = 10,
     this.expiryWarningDays,
     this.expiryWarningMessage,
+    this.hasPremiumLessonsAccess = false,
+    this.isGrandfatheredPro = false,
+    this.premiumLessonsGrandfatheredUntil,
+    this.subscriptionState,
+    this.autoRenewing = true,
   });
+
+  bool get isGracePeriod =>
+      (subscriptionState ?? '').toUpperCase() ==
+      'SUBSCRIPTION_STATE_IN_GRACE_PERIOD';
+
+  bool get isOnHoldOrPaused {
+    final s = (subscriptionState ?? '').toUpperCase();
+    return s == 'SUBSCRIPTION_STATE_ON_HOLD' ||
+        s == 'SUBSCRIPTION_STATE_PAUSED' ||
+        s == 'SUBSCRIPTION_STATE_REVOKED';
+  }
+
+  bool get isCanceledUntilExpiry {
+    final s = (subscriptionState ?? '').toUpperCase();
+    return (isProActive || isMaxActive) &&
+        (s == 'SUBSCRIPTION_STATE_CANCELED' ||
+            status.toUpperCase().contains('CANCELED') ||
+            (!autoRenewing && s.isNotEmpty && !isGracePeriod && !isOnHoldOrPaused));
+  }
 
   factory SubscriptionModel.fromJson(Map<String, dynamic> json) {
     final rawPlan = (json['plan'] ?? '').toString().toUpperCase();
     final expiresRaw = (json['proExpiresAt'] ?? json['planExpiresAt'])?.toString();
     final parsedExpiry = expiresRaw != null ? DateTime.tryParse(expiresRaw) : null;
-    final isExpired = parsedExpiry != null && !parsedExpiry.isAfter(DateTime.now());
+    final subStateRaw = (json['subscriptionState'] ??
+            json['googlePlaySubscriptionState'])
+        ?.toString()
+        .toUpperCase();
+    final isInGrace = subStateRaw == 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD';
+    final isSuspended = subStateRaw == 'SUBSCRIPTION_STATE_ON_HOLD' ||
+        subStateRaw == 'SUBSCRIPTION_STATE_PAUSED' ||
+        subStateRaw == 'SUBSCRIPTION_STATE_REVOKED';
+    final isExpired = isSuspended ||
+        subStateRaw == 'SUBSCRIPTION_STATE_EXPIRED' ||
+        (!isInGrace && parsedExpiry != null && !parsedExpiry.isAfter(DateTime.now()));
 
     final isMax = !isExpired && (rawPlan == 'MAX' || json['isMaxActive'] == true);
     final isPro = !isExpired && (json['isProActive'] == true || rawPlan == 'PRO' || isMax);
@@ -104,9 +143,25 @@ class SubscriptionModel {
           : 'Obuna muddati $daysRem kunda tugaydi.';
     }
 
+    final gfUntilRaw = json['premiumLessonsGrandfatheredUntil']?.toString();
+    final gfParsed = gfUntilRaw != null ? DateTime.tryParse(gfUntilRaw) : null;
+    final computedGrandfathered = isPro &&
+        !isMax &&
+        (json['isGrandfatheredPro'] == true ||
+            (gfParsed != null && gfParsed.isAfter(DateTime.now())));
+    final hasPremiumAccess = !isExpired &&
+        (json['hasPremiumLessonsAccess'] == true ||
+            isMax ||
+            computedGrandfathered);
+    final rawAutoRenew = json['autoRenewing'];
+    final resolvedAutoRenew = rawAutoRenew is bool
+        ? rawAutoRenew
+        : (subStateRaw != 'SUBSCRIPTION_STATE_CANCELED' &&
+            !(json['status']?.toString().toUpperCase().contains('CANCELED') ?? false));
+
     return SubscriptionModel(
       status: isExpired
-          ? 'PRO_EXPIRED'
+          ? (isSuspended ? 'ON_HOLD' : 'PRO_EXPIRED')
           : (json['status'] ??
               (isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE')),
       trialDaysRemaining: (json['trialDaysRemaining'] as num?)?.toInt() ?? 0,
@@ -130,6 +185,11 @@ class SubscriptionModel {
       rewardBaseXp: baseXp,
       expiryWarningDays: warnDays,
       expiryWarningMessage: warnMsg,
+      hasPremiumLessonsAccess: hasPremiumAccess,
+      isGrandfatheredPro: computedGrandfathered,
+      premiumLessonsGrandfatheredUntil: gfUntilRaw,
+      subscriptionState: subStateRaw,
+      autoRenewing: resolvedAutoRenew,
     );
   }
 
@@ -149,11 +209,18 @@ class SubscriptionModel {
     int? coinMultiplier,
     int? xpMultiplier,
     int? proDaysRemaining,
+    String? planPeriod,
+    int? totalDays,
     int? rewardBaseCoins,
     int? rewardBaseXp,
     int? expiryWarningDays,
     String? expiryWarningMessage,
     bool clearExpiryWarning = false,
+    bool? hasPremiumLessonsAccess,
+    bool? isGrandfatheredPro,
+    String? premiumLessonsGrandfatheredUntil,
+    String? subscriptionState,
+    bool? autoRenewing,
   }) {
     return SubscriptionModel(
       status: status ?? this.status,
@@ -171,6 +238,8 @@ class SubscriptionModel {
       coinMultiplier: coinMultiplier ?? this.coinMultiplier,
       xpMultiplier: xpMultiplier ?? this.xpMultiplier,
       proDaysRemaining: proDaysRemaining ?? this.proDaysRemaining,
+      planPeriod: planPeriod ?? this.planPeriod,
+      totalDays: totalDays ?? this.totalDays,
       rewardBaseCoins: rewardBaseCoins ?? this.rewardBaseCoins,
       rewardBaseXp: rewardBaseXp ?? this.rewardBaseXp,
       expiryWarningDays:
@@ -178,6 +247,13 @@ class SubscriptionModel {
       expiryWarningMessage: clearExpiryWarning
           ? null
           : (expiryWarningMessage ?? this.expiryWarningMessage),
+      hasPremiumLessonsAccess:
+          hasPremiumLessonsAccess ?? this.hasPremiumLessonsAccess,
+      isGrandfatheredPro: isGrandfatheredPro ?? this.isGrandfatheredPro,
+      premiumLessonsGrandfatheredUntil: premiumLessonsGrandfatheredUntil ??
+          this.premiumLessonsGrandfatheredUntil,
+      subscriptionState: subscriptionState ?? this.subscriptionState,
+      autoRenewing: autoRenewing ?? this.autoRenewing,
     );
   }
 
@@ -195,10 +271,17 @@ class SubscriptionModel {
       'coinMultiplier': coinMultiplier,
       'xpMultiplier': xpMultiplier,
       'proDaysRemaining': proDaysRemaining,
+      'planPeriod': planPeriod,
+      'totalDays': totalDays,
       'rewardBaseCoins': rewardBaseCoins,
       'rewardBaseXp': rewardBaseXp,
       'expiryWarningDays': expiryWarningDays,
       'expiryWarningMessage': expiryWarningMessage,
+      'hasPremiumLessonsAccess': hasPremiumLessonsAccess,
+      'isGrandfatheredPro': isGrandfatheredPro,
+      'premiumLessonsGrandfatheredUntil': premiumLessonsGrandfatheredUntil,
+      'subscriptionState': subscriptionState,
+      'autoRenewing': autoRenewing,
     };
   }
 }
@@ -275,12 +358,14 @@ class StudentModel {
   });
 
   bool get isMax =>
-      !isPlanExpired &&
+      !subscription.isOnHoldOrPaused &&
+      (!isPlanExpired || subscription.isGracePeriod) &&
       (plan.toUpperCase() == 'MAX' ||
           subscription.isMaxActive ||
           subscription.plan.toUpperCase() == 'MAX');
 
   bool get isPlanExpired {
+    if (subscription.isGracePeriod) return false;
     final expStr = planExpiresAt ?? subscription.proExpiresAt;
     if (expStr == null || expStr.isEmpty) return false;
     final parsed = DateTime.tryParse(expStr);
@@ -290,12 +375,21 @@ class StudentModel {
 
   bool get isPro =>
       !isPlanExpired &&
+      !subscription.isOnHoldOrPaused &&
       (subscription.isProActive ||
           plan.toUpperCase() == 'PRO' ||
           subscription.plan.toUpperCase() == 'PRO') &&
       !isMax;
 
-  bool get isProOrMax => isMax || isPro || (!isPlanExpired && subscription.isProActive);
+  bool get isProOrMax =>
+      !subscription.isOnHoldOrPaused &&
+      (isMax || isPro || (!isPlanExpired && subscription.isProActive));
+
+  bool get hasPremiumLessonsAccess {
+    if (subscription.isOnHoldOrPaused) return false;
+    if (isPlanExpired && !subscription.isGracePeriod) return false;
+    return isMax || subscription.hasPremiumLessonsAccess;
+  }
 
   String get effectivePlan => isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
 
@@ -364,6 +458,18 @@ class StudentModel {
             if (json['rewardPreview'] != null) 'rewardPreview': json['rewardPreview'],
             if (rawPlan.isNotEmpty) 'plan': rawPlan,
             if (planExpires != null) 'proExpiresAt': planExpires,
+            if (json['hasPremiumLessonsAccess'] != null)
+              'hasPremiumLessonsAccess': json['hasPremiumLessonsAccess'],
+            if (json['isGrandfatheredPro'] != null)
+              'isGrandfatheredPro': json['isGrandfatheredPro'],
+            if (json['premiumLessonsGrandfatheredUntil'] != null)
+              'premiumLessonsGrandfatheredUntil':
+                  json['premiumLessonsGrandfatheredUntil'],
+            if (json['subscriptionState'] != null)
+              'subscriptionState': json['subscriptionState'],
+            if (json['googlePlaySubscriptionState'] != null)
+              'googlePlaySubscriptionState': json['googlePlaySubscriptionState'],
+            if (json['autoRenewing'] != null) 'autoRenewing': json['autoRenewing'],
           }
         : <String, dynamic>{
             'status': rawPlan == 'MAX'
@@ -381,6 +487,18 @@ class StudentModel {
             if (json['rewardPreview'] != null) 'rewardPreview': json['rewardPreview'],
             if (json['coinMultiplier'] != null) 'coinMultiplier': json['coinMultiplier'],
             if (json['xpMultiplier'] != null) 'xpMultiplier': json['xpMultiplier'],
+            if (json['hasPremiumLessonsAccess'] != null)
+              'hasPremiumLessonsAccess': json['hasPremiumLessonsAccess'],
+            if (json['isGrandfatheredPro'] != null)
+              'isGrandfatheredPro': json['isGrandfatheredPro'],
+            if (json['premiumLessonsGrandfatheredUntil'] != null)
+              'premiumLessonsGrandfatheredUntil':
+                  json['premiumLessonsGrandfatheredUntil'],
+            if (json['subscriptionState'] != null)
+              'subscriptionState': json['subscriptionState'],
+            if (json['googlePlaySubscriptionState'] != null)
+              'googlePlaySubscriptionState': json['googlePlaySubscriptionState'],
+            if (json['autoRenewing'] != null) 'autoRenewing': json['autoRenewing'],
           };
     final sub = SubscriptionModel.fromJson(mergedSubJson);
 
