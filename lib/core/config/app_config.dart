@@ -10,7 +10,6 @@ class AppConfig {
 
   /// Primary Production API Base URL on Render (Authoritative Default)
   static const String productionApiUrl = kApiBaseUrl;
-  static const String localApiUrl = 'http://localhost:4000';
   static String get apiBaseUrl => baseUrl;
 
   /// Web OAuth Client ID from Google Cloud Console (Public ID, not a secret)

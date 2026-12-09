@@ -17,6 +17,25 @@ class ApiClient {
   final ValueNotifier<String?> serverStatusMessage =
       ValueNotifier<String?>(null);
 
+  @visibleForTesting
+  static Map<String, String> buildDefaultHeaders({
+    bool? googlePlayOverride,
+    bool? debugOverride,
+  }) {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final isDebug = debugOverride ?? kDebugMode;
+    if (PaymentPolicy.isGooglePlayDistribution(
+          googlePlayOverride: googlePlayOverride,
+        ) &&
+        !isDebug) {
+      headers['X-App-Flavor'] = 'play';
+    }
+    return headers;
+  }
+
   ApiClient._internal() {
     dio = Dio(
       BaseOptions(
@@ -25,13 +44,7 @@ class ApiClient {
         connectTimeout: const Duration(seconds: 65),
         receiveTimeout: const Duration(seconds: 65),
         sendTimeout: const Duration(seconds: 40),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-App-Flavor': PaymentPolicy.isGooglePlayDistribution()
-              ? 'play'
-              : (kIsWeb ? 'web' : 'standalone'),
-        },
+        headers: buildDefaultHeaders(),
       ),
     );
 
@@ -122,14 +135,15 @@ class ApiClient {
               !isPaymentEndpoint &&
               (is5xxServerError || isTimeout);
           final retryCount = (reqOptions.extra['retryCount'] as int?) ?? 0;
+          final maxRetries = reqOptions.path.contains('/auth/') ? 1 : 3;
 
-          if (isColdStartError && retryCount < 3) {
+          if (isColdStartError && retryCount < maxRetries) {
             final nextRetry = retryCount + 1;
             reqOptions.extra['retryCount'] = nextRetry;
 
             isServerWakingUp.value = true;
             serverStatusMessage.value =
-                'Server uyg‘onmoqda, iltimos kuting... ($nextRetry/3)';
+                'Server uyg‘onmoqda, 1 daqiqagacha kuting... ($nextRetry/$maxRetries)';
             if (kDebugMode) {
               debugPrint(
                 '⏳ [API Client] Server uyg‘onmoqda... Qayta urinish: $nextRetry/3',
@@ -273,7 +287,7 @@ class ApiClient {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          return 'Server javob berishga ulgurmadi yoki uyg‘onmoqda. Iltimos, yana bir bor urinib ko‘ring.';
+          return 'Server uyg‘onmoqda, 1 daqiqagacha kuting. Iltimos, yana bir bor urinib ko‘ring.';
         case DioExceptionType.connectionError:
           return 'Internet aloqasi yo‘q yoki serverga ulanib bo‘lmadi. Tarmoqni tekshiring.';
         case DioExceptionType.badResponse:

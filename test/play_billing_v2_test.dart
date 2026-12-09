@@ -10,6 +10,8 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mathcity_ai/core/billing/play_billing_service.dart';
+import 'package:mathcity_ai/core/config/app_config.dart';
+import 'package:mathcity_ai/core/network/api_client.dart';
 import 'package:mathcity_ai/core/pricing/payment_policy.dart';
 import 'package:mathcity_ai/features/payment/widgets/subscription_checkout_sheet.dart';
 import 'package:mathcity_ai/features/settings/mathcity_pro_screen.dart';
@@ -677,6 +679,33 @@ void main() {
       expect(find.textContaining('56 000'), findsNothing);
       expect(find.text('Obunani boshqarish'), findsOneWidget);
       expect(PaymentPolicy.allowsExternalPayments(googlePlayOverride: true), isFalse);
+    });
+  });
+
+  group('ApiClient & AppConfig Render CORS & Cold-start safety', () {
+    test('sends X-App-Flavor ONLY on release Play distribution, never on Web/debug/standalone', () {
+      final playRelease = ApiClient.buildDefaultHeaders(
+        googlePlayOverride: true,
+        debugOverride: false,
+      );
+      expect(playRelease['X-App-Flavor'], 'play');
+
+      final playDebug = ApiClient.buildDefaultHeaders(
+        googlePlayOverride: true,
+        debugOverride: true,
+      );
+      expect(playDebug.containsKey('X-App-Flavor'), isFalse);
+
+      final standaloneRelease = ApiClient.buildDefaultHeaders(
+        googlePlayOverride: false,
+        debugOverride: false,
+      );
+      expect(standaloneRelease.containsKey('X-App-Flavor'), isFalse);
+    });
+
+    test('defaults AppConfig.baseUrl to Render production without localhost dependency', () {
+      expect(AppConfig.baseUrl, 'https://mathcity-ai-api.onrender.com/api');
+      expect(AppConfig.baseUrl.contains('localhost'), isFalse);
     });
   });
 }

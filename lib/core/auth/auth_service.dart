@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
@@ -369,10 +370,17 @@ class AuthService {
     required String password,
   }) async {
     try {
-      final res = await ApiClient().dio.post('/auth/login', data: {
-        'identifier': identifier.trim(),
-        'password': password,
-      });
+      final res = await ApiClient().dio.post(
+        '/auth/login',
+        data: {
+          'identifier': identifier.trim(),
+          'password': password,
+        },
+        options: Options(
+          sendTimeout: const Duration(seconds: 65),
+          receiveTimeout: const Duration(seconds: 65),
+        ),
+      ).timeout(const Duration(seconds: 75));
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
@@ -402,6 +410,12 @@ class AuthService {
           errorMessage: res.data['error'] ?? 'Login yoki parol noto‘g‘ri.',
         );
       }
+    } on TimeoutException {
+      return const AuthResult(
+        success: false,
+        errorMessage:
+            'Server uyg‘onmoqda, 1 daqiqagacha kuting. Birozdan so‘ng qayta urinib ko‘ring.',
+      );
     } catch (e) {
       final serverMsg = _parseDioErrorMessage(e);
       return AuthResult(
@@ -969,7 +983,7 @@ class AuthService {
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
-      return 'Server javob berish vaqti tugadi. Internet aloqasini tekshiring.';
+      return 'Server uyg‘onmoqda, 1 daqiqagacha kuting. Qayta urinib ko‘ring.';
     }
     if (e.type == DioExceptionType.connectionError) {
       return 'Server bilan aloqa o‘rnatib bo‘lmadi. Internet aloqasini tekshiring.';

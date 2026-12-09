@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +28,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _isGoogleLoading = false;
   bool _isSuccess = false;
   String? _errorMessage;
+  String? _coldStartNotice;
+  Timer? _coldStartTimer;
 
   late final AnimationController _shakeCtrl;
   late final Animation<double> _shakeAnimation;
@@ -52,6 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   void dispose() {
+    _coldStartTimer?.cancel();
     _identifierController.dispose();
     _passwordController.dispose();
     _identifierFocusNode.dispose();
@@ -62,6 +66,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   void _triggerShake() {
     _shakeCtrl.forward(from: 0.0);
+  }
+
+  void _startColdStartTimer() {
+    _coldStartTimer?.cancel();
+    _coldStartTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && (_isLoading || _isGoogleLoading)) {
+        setState(() {
+          _coldStartNotice = 'Server uyg‘onmoqda, 1 daqiqagacha kuting...';
+        });
+      }
+    });
+  }
+
+  void _stopColdStartTimer() {
+    _coldStartTimer?.cancel();
+    _coldStartTimer = null;
+    if (mounted && _coldStartNotice != null) {
+      setState(() => _coldStartNotice = null);
+    }
   }
 
   void _navigateToDashboard(dynamic student) {
@@ -90,7 +113,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _coldStartNotice = null;
     });
+    _startColdStartTimer();
 
     try {
       final result =
@@ -125,6 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       });
       _triggerShake();
     } finally {
+      _stopColdStartTimer();
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -134,7 +160,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isGoogleLoading = true;
       _errorMessage = null;
+      _coldStartNotice = null;
     });
+    _startColdStartTimer();
 
     try {
       final result =
@@ -164,6 +192,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       });
       _triggerShake();
     } finally {
+      _stopColdStartTimer();
       if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
@@ -205,6 +234,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Cold-start waking banner
+              if (_coldStartNotice != null) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: AuthTokens.brand(context).withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AuthTokens.brand(context).withOpacity(0.32),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AuthTokens.brand(context),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _coldStartNotice!,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AuthTokens.ink(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               // Error banner
               if (_errorMessage != null) ...[
                 Container(
