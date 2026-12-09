@@ -407,26 +407,299 @@
     }
 
     /* Ads Studio Animations (15) & Effects */
-    @keyframes mcAnimFade { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes mcAnimSlideUp { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes mcAnimSlideDown { from { opacity: 0; transform: translateY(-34px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes mcAnimSlideLeft { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes mcAnimSlideRight { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes mcAnimZoomIn { from { opacity: 0; transform: scale(0.75); } to { opacity: 1; transform: scale(1); } }
-    @keyframes mcAnimBounce { 0%{opacity:0;transform:scale(.65)} 55%{opacity:1;transform:scale(1.07)} 78%{transform:scale(.96)} 100%{transform:scale(1)} }
-    @keyframes mcAnimElastic { 0%{opacity:0;transform:scale(.5)} 50%{opacity:1;transform:scale(1.12)} 72%{transform:scale(.93)} 88%{transform:scale(1.03)} 100%{transform:scale(1)} }
-    @keyframes mcAnimFlip { 0%{opacity:0;transform:perspective(600px) rotateY(70deg)} 100%{opacity:1;transform:perspective(600px) rotateY(0)} }
-    @keyframes mcAnimRotateIn { 0%{opacity:0;transform:rotate(-16deg) scale(.84)} 100%{opacity:1;transform:rotate(0) scale(1)} }
-    @keyframes mcAnimBlurIn { 0%{opacity:0;filter:blur(12px);transform:scale(.96)} 100%{opacity:1;filter:blur(0);transform:scale(1)} }
-    @keyframes mcAnimDrop { 0%{opacity:0;transform:translateY(-55px) scale(.92)} 70%{opacity:1;transform:translateY(5px) scale(1.02)} 100%{transform:translateY(0) scale(1)} }
-    @keyframes mcAnimTada { 0%,100%{transform:scale(1) rotate(0)} 15%,25%{transform:scale(.94) rotate(-3deg)} 35%,55%,75%{transform:scale(1.06) rotate(3deg)} 45%,65%{transform:scale(1.06) rotate(-3deg)} }
-    @keyframes mcAnimJelly { 0%{transform:scale(1,1)} 30%{transform:scale(1.12,.9)} 45%{transform:scale(.92,1.08)} 60%{transform:scale(1.04,.97)} 100%{transform:scale(1,1)} }
-    @keyframes mcAnimHeartbeat { 0%,100%{transform:scale(1)} 18%{transform:scale(1.06)} 32%{transform:scale(0.98)} 48%{transform:scale(1.04)} }
-    @keyframes mcEffSweep { 0%{transform:translateX(-140%) skewX(-22deg)} 100%{transform:translateX(260%) skewX(-22deg)} }
-    @keyframes mcEffSparkle { 0%,100%{opacity:.2;transform:scale(.7)} 50%{opacity:1;transform:scale(1.25)} }
-    @keyframes mcEffFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-    @keyframes mcEffConfetti { 0%{transform:translateY(-10px) rotate(0);opacity:.9} 100%{transform:translateY(75px) rotate(180deg);opacity:.15} }
-    @keyframes mcEffPulseBorder { 0%,100%{box-shadow:0 0 12px rgba(250,204,21,.25)} 50%{box-shadow:0 0 28px rgba(124,58,237,.65)} }
+    @keyframes mcAnimFade {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes mcAnimSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(34px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes mcAnimSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-34px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes mcAnimSlideLeft {
+      from {
+        opacity: 0;
+        transform: translateX(36px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes mcAnimSlideRight {
+      from {
+        opacity: 0;
+        transform: translateX(-36px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes mcAnimZoomIn {
+      from {
+        opacity: 0;
+        transform: scale(0.75);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes mcAnimBounce {
+      0% {
+        opacity: 0;
+        transform: scale(.65)
+      }
+
+      55% {
+        opacity: 1;
+        transform: scale(1.07)
+      }
+
+      78% {
+        transform: scale(.96)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    @keyframes mcAnimElastic {
+      0% {
+        opacity: 0;
+        transform: scale(.5)
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.12)
+      }
+
+      72% {
+        transform: scale(.93)
+      }
+
+      88% {
+        transform: scale(1.03)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    @keyframes mcAnimFlip {
+      0% {
+        opacity: 0;
+        transform: perspective(600px) rotateY(70deg)
+      }
+
+      100% {
+        opacity: 1;
+        transform: perspective(600px) rotateY(0)
+      }
+    }
+
+    @keyframes mcAnimRotateIn {
+      0% {
+        opacity: 0;
+        transform: rotate(-16deg) scale(.84)
+      }
+
+      100% {
+        opacity: 1;
+        transform: rotate(0) scale(1)
+      }
+    }
+
+    @keyframes mcAnimBlurIn {
+      0% {
+        opacity: 0;
+        filter: blur(12px);
+        transform: scale(.96)
+      }
+
+      100% {
+        opacity: 1;
+        filter: blur(0);
+        transform: scale(1)
+      }
+    }
+
+    @keyframes mcAnimDrop {
+      0% {
+        opacity: 0;
+        transform: translateY(-55px) scale(.92)
+      }
+
+      70% {
+        opacity: 1;
+        transform: translateY(5px) scale(1.02)
+      }
+
+      100% {
+        transform: translateY(0) scale(1)
+      }
+    }
+
+    @keyframes mcAnimTada {
+
+      0%,
+      100% {
+        transform: scale(1) rotate(0)
+      }
+
+      15%,
+      25% {
+        transform: scale(.94) rotate(-3deg)
+      }
+
+      35%,
+      55%,
+      75% {
+        transform: scale(1.06) rotate(3deg)
+      }
+
+      45%,
+      65% {
+        transform: scale(1.06) rotate(-3deg)
+      }
+    }
+
+    @keyframes mcAnimJelly {
+      0% {
+        transform: scale(1, 1)
+      }
+
+      30% {
+        transform: scale(1.12, .9)
+      }
+
+      45% {
+        transform: scale(.92, 1.08)
+      }
+
+      60% {
+        transform: scale(1.04, .97)
+      }
+
+      100% {
+        transform: scale(1, 1)
+      }
+    }
+
+    @keyframes mcAnimHeartbeat {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      18% {
+        transform: scale(1.06)
+      }
+
+      32% {
+        transform: scale(0.98)
+      }
+
+      48% {
+        transform: scale(1.04)
+      }
+    }
+
+    @keyframes mcEffSweep {
+      0% {
+        transform: translateX(-140%) skewX(-22deg)
+      }
+
+      100% {
+        transform: translateX(260%) skewX(-22deg)
+      }
+    }
+
+    @keyframes mcEffSparkle {
+
+      0%,
+      100% {
+        opacity: .2;
+        transform: scale(.7)
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.25)
+      }
+    }
+
+    @keyframes mcEffFloat {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-6px)
+      }
+    }
+
+    @keyframes mcEffConfetti {
+      0% {
+        transform: translateY(-10px) rotate(0);
+        opacity: .9
+      }
+
+      100% {
+        transform: translateY(75px) rotate(180deg);
+        opacity: .15
+      }
+    }
+
+    @keyframes mcEffPulseBorder {
+
+      0%,
+      100% {
+        box-shadow: 0 0 12px rgba(250, 204, 21, .25)
+      }
+
+      50% {
+        box-shadow: 0 0 28px rgba(124, 58, 237, .65)
+      }
+    }
 
     .mc-sec-btn {
       padding: 6px 10px;
@@ -439,22 +712,31 @@
       color: var(--mc-muted);
       transition: all 0.16s ease;
     }
+
     .mc-sec-btn.is-active {
       background: var(--mc-grad);
       color: #ffffff;
       border-color: transparent;
       box-shadow: 0 4px 12px rgba(91, 76, 240, 0.25);
     }
+
     .mc-color-dot {
       width: 22px;
       height: 22px;
       border-radius: 999px;
-      border: 2px solid rgba(255,255,255,0.45);
+      border: 2px solid rgba(255, 255, 255, 0.45);
       cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .mc-color-dot:hover { transform: scale(1.14); }
-    .mc-color-dot.is-active { box-shadow: 0 0 0 2px #5b4cf0, 0 0 0 4px rgba(91,76,240,.35); transform: scale(1.1); }
+
+    .mc-color-dot:hover {
+      transform: scale(1.14);
+    }
+
+    .mc-color-dot.is-active {
+      box-shadow: 0 0 0 2px #5b4cf0, 0 0 0 4px rgba(91, 76, 240, .35);
+      transform: scale(1.1);
+    }
 
     .mc-header-pill {
       background: var(--mc-panel);
@@ -636,6 +918,7 @@
         opacity: 0;
         transform: translateY(8px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -663,29 +946,48 @@
       transition: height 0.12s ease, background-color 0.12s ease;
     }
 
-    /* Support Chat UX - isolated UI layer */
+    /* Admin App Layout & Scroll Architecture (Single document scroll container) */
+    html,
+    body {
+      height: auto;
+      min-height: 100%;
+      overflow-x: clip;
+    }
+
+    body.mc-modal-open {
+      overflow: hidden !important;
+    }
+
     #adminApp {
-      height: 100vh;
-      height: 100dvh;
-      min-height: 0;
-      overflow: hidden;
+      min-height: 100dvh;
+      width: 100%;
+      overflow: visible;
     }
 
-    #adminApp > main,
-    #adminApp > main > section,
+    #adminApp>main,
+    #adminApp>main>section,
     #view-support {
       min-height: 0;
     }
 
-    #view-support {
-      height: 100%;
-      min-height: 0;
-      overflow: hidden;
+    #adminApp>main>div.flex-1 {
+      padding-bottom: 5rem;
+    }
+
+    @media (min-width: 768px) {
+      #adminSidebar.mc-sidebar {
+        position: sticky !important;
+        top: 0;
+        height: 100dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-self: flex-start;
+      }
     }
 
     .mc-support-shell {
       height: calc(100dvh - 142px);
-      min-height: 0;
+      min-height: 460px;
     }
 
     #supportMessagesContainer,
@@ -786,8 +1088,16 @@
     }
 
     @keyframes mcUnreadBounce {
-      0%, 86%, 100% { transform: scale(1); }
-      92% { transform: scale(1.18); }
+
+      0%,
+      86%,
+      100% {
+        transform: scale(1);
+      }
+
+      92% {
+        transform: scale(1.18);
+      }
     }
 
     .mc-msg-enter {
@@ -799,12 +1109,22 @@
     }
 
     @keyframes mcVoicePulse {
-      0% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.42); }
-      70% { box-shadow: 0 0 0 8px rgba(108, 92, 231, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0); }
+      0% {
+        box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.42);
+      }
+
+      70% {
+        box-shadow: 0 0 0 8px rgba(108, 92, 231, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(108, 92, 231, 0);
+      }
     }
 
-    button, .mc-nav-btn, .mc-thread-row {
+    button,
+    .mc-nav-btn,
+    .mc-thread-row {
       transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease, color 150ms ease;
     }
 
@@ -817,8 +1137,13 @@
     }
 
     @keyframes mcChatSwitch {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
     }
 
     .mc-skeleton {
@@ -829,7 +1154,9 @@
     }
 
     @keyframes mcShimmer {
-      to { background-position: -220% 0; }
+      to {
+        background-position: -220% 0;
+      }
     }
 
     /* Collapsible main sidebar */
@@ -845,7 +1172,7 @@
     .mc-sidebar.mc-sidebar-collapsed .mc-section-title,
     .mc-sidebar.mc-sidebar-collapsed .mc-admin-meta,
     .mc-sidebar.mc-sidebar-collapsed .mc-nav-count,
-    .mc-sidebar.mc-sidebar-collapsed .mc-admin-card > div:not(.mc-admin-avatar-wrap) {
+    .mc-sidebar.mc-sidebar-collapsed .mc-admin-card>div:not(.mc-admin-avatar-wrap) {
       opacity: 0;
       width: 0;
       overflow: hidden;
@@ -913,7 +1240,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
+
+      *,
+      *::before,
+      *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
@@ -922,8 +1252,16 @@
     }
 
     @keyframes mcFlashReply {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(91, 76, 240, 0); }
-      35% { box-shadow: 0 0 0 4px rgba(91, 76, 240, 0.35); border-radius: 18px; }
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(91, 76, 240, 0);
+      }
+
+      35% {
+        box-shadow: 0 0 0 4px rgba(91, 76, 240, 0.35);
+        border-radius: 18px;
+      }
     }
 
     .mc-reply-highlight {
@@ -1132,7 +1470,10 @@
     @media (max-width: 1024px) and (min-width: 768px) {
       .mc-sidebar {
         width: 78px !important;
-        position: static !important;
+        position: sticky !important;
+        top: 0;
+        height: 100dvh;
+        overflow-y: auto;
         transform: none !important;
       }
 
@@ -1385,7 +1726,7 @@
   <!-- =========================================================================
        1. LOGIN MODAL
        ========================================================================= -->
-  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 backdrop-blur-sm">
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-slate-100 text-center">
       <div
         class="w-16 h-16 rounded-2xl brand-purple mx-auto mb-4 flex items-center justify-center shadow-lg shadow-indigo-500/25">
@@ -1401,15 +1742,15 @@
       <div class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login yoki email</label>
-          <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="Admin login yoki email"
-            onkeydown="if(event.key === 'Enter') handleAdminLogin()"
+          <input id="loginUsername" name="username" type="text" autocomplete="username"
+            placeholder="Admin login yoki email" onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-medium">
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••"
-            onkeydown="if(event.key === 'Enter') handleAdminLogin()"
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password"
+            placeholder="••••••••" onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
 
@@ -1453,7 +1794,8 @@
       </div>
       <h3 class="text-xl font-extrabold text-slate-900 mb-1">Xavfsizlik talabi</h3>
       <p class="text-slate-500 text-xs mb-5">Administrator paroli Render Environment dagi
-        <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Uni almashtirish uchun Render sozlamalarini yangilang.</p>
+        <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Uni almashtirish uchun Render sozlamalarini yangilang.
+      </p>
 
       <div class="space-y-3.5 text-left">
         <button type="button" onclick="closeChangePasswordModal()"
@@ -2468,7 +2810,8 @@
           </div>
 
           <!-- Period Filters (Asia/Tashkent UTC+5) -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div
+            class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
               <button type="button" onclick="setFinancePeriod('today')" id="fin-per-today"
                 class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">Bugun</button>
@@ -2484,9 +2827,11 @@
                 class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">Oraliq</button>
             </div>
             <div id="finCustomDateBox" class="hidden flex flex-wrap items-center gap-2 text-xs">
-              <input type="date" id="finDateFrom" class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
+              <input type="date" id="finDateFrom"
+                class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
               <span class="text-slate-400 font-bold">—</span>
-              <input type="date" id="finDateTo" class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
+              <input type="date" id="finDateTo"
+                class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
               <button type="button" onclick="loadFinance(true)"
                 class="px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 text-white font-bold">Qo‘llash</button>
             </div>
@@ -2505,24 +2850,29 @@
           <!-- KPI Cards Grid (Animated Count-Up, Real Paid Revenue Only) -->
           <div id="finKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             <!-- 1. Total Revenue (Paid only) -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
                 <span>Jami daromad (Haqiqiy to‘lovlar)</span>
-                <span id="fin-success-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">0 ta</span>
+                <span id="fin-success-count"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">0 ta</span>
               </div>
               <div id="fin-gross-revenue" class="text-2xl font-black text-slate-900">0 so‘m</div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold mt-1.5">
                 <span class="text-emerald-600">Sof: <b id="fin-net-proceeds">0 so‘m</b></span>
                 <span id="fin-avg-check" class="text-slate-500">O‘rtacha chek: 0 so‘m</span>
               </div>
-              <div id="fin-fee-subtitle" class="text-[11px] text-slate-400 font-medium mt-1">2% komissiya (0 so‘m) chegirilgan</div>
+              <div id="fin-fee-subtitle" class="text-[11px] text-slate-400 font-medium mt-1">2% komissiya (0 so‘m)
+                chegirilgan</div>
             </div>
 
             <!-- 2. This Month & Today Revenue + Growth % -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
                 <span>Shu oy daromadi</span>
-                <span id="fin-delta-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">+0%</span>
+                <span id="fin-delta-badge"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">+0%</span>
               </div>
               <div id="fin-month-revenue" class="text-2xl font-black text-slate-900">0 so‘m</div>
               <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
@@ -2533,10 +2883,12 @@
             </div>
 
             <!-- 3. PRO Sales & Active PRO Users -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
                 <span>PRO sotuvlari & Faol PRO</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700">PRO</span>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700">PRO</span>
               </div>
               <div id="fin-pro-revenue" class="text-2xl font-black text-indigo-600">0 so‘m</div>
               <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
@@ -2547,10 +2899,12 @@
             </div>
 
             <!-- 4. MAX Sales & Active MAX Users -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
                 <span>MAX sotuvlari & Faol MAX</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700">MAX</span>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700">MAX</span>
               </div>
               <div id="fin-max-revenue" class="text-2xl font-black text-purple-600">0 so‘m</div>
               <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
@@ -2561,14 +2915,18 @@
             </div>
 
             <!-- 5. Paid vs Free Users & Pending/Refunded -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
                 <span>Pullik vs Bepul foydalanuvchilar</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Foydalanuvchilar</span>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Foydalanuvchilar</span>
               </div>
               <div class="flex items-baseline gap-4">
-                <div><span id="fin-paid-users" class="text-2xl font-black text-emerald-600">0</span> <span class="text-xs font-bold text-slate-500">pullik</span></div>
-                <div><span id="fin-free-users" class="text-2xl font-black text-slate-700">0</span> <span class="text-xs font-bold text-slate-500">bepul</span></div>
+                <div><span id="fin-paid-users" class="text-2xl font-black text-emerald-600">0</span> <span
+                    class="text-xs font-bold text-slate-500">pullik</span></div>
+                <div><span id="fin-free-users" class="text-2xl font-black text-slate-700">0</span> <span
+                    class="text-xs font-bold text-slate-500">bepul</span></div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold mt-1.5">
                 <span id="fin-pending-count" class="text-amber-600">0 kutilmoqda</span>
@@ -2577,24 +2935,29 @@
             </div>
 
             <!-- 6. Admin Gifts Counter (STRICTLY 0 so'm, excluded from revenue) -->
-            <div class="bg-gradient-to-br from-amber-50 to-orange-50/60 p-5 rounded-2xl border border-amber-200 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div
+              class="bg-gradient-to-br from-amber-50 to-orange-50/60 p-5 rounded-2xl border border-amber-200 shadow-sm transition-all duration-300 hover:shadow-md">
               <div class="flex items-center justify-between text-[11px] text-amber-800 font-bold uppercase mb-1">
                 <span>🎁 Admin sovg‘a qilgan tariflar</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/80 text-amber-900">Sovg‘a</span>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/80 text-amber-900">Sovg‘a</span>
               </div>
               <div class="flex items-baseline justify-between gap-2">
                 <div id="fin-gift-count" class="text-2xl font-black text-amber-900">0 ta</div>
                 <span class="text-sm font-black text-amber-700">0 so‘m</span>
               </div>
-              <div class="text-xs font-semibold text-amber-800/80 mt-1.5">Daromadga qo‘shilmaydi (alohida hisoblagich)</div>
-              <div id="fin-gift-coins-sub" class="text-[11px] text-amber-700/80 mt-1">Admin bonuslar tarixida qayd etiladi</div>
+              <div class="text-xs font-semibold text-amber-800/80 mt-1.5">Daromadga qo‘shilmaydi (alohida hisoblagich)
+              </div>
+              <div id="fin-gift-coins-sub" class="text-[11px] text-amber-700/80 mt-1">Admin bonuslar tarixida qayd
+                etiladi</div>
             </div>
           </div>
 
           <!-- Charts Section: Combo Bar+Line Chart + PRO/MAX Donut + Provider Breakdown -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Revenue Combo Chart -->
-            <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+            <div
+              class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 class="text-sm font-extrabold text-slate-900">Daromad dinamikasi (Ustun + Chiziq)</h4>
@@ -2609,18 +2972,24 @@
                     class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Oylik</button>
                 </div>
               </div>
-              <div id="finRevenueChartHost" class="relative h-56 w-full flex items-center justify-center text-xs text-slate-400">
+              <div id="finRevenueChartHost"
+                class="relative h-56 w-full flex items-center justify-center text-xs text-slate-400">
                 Yuklanmoqda...
               </div>
-              <div class="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500 pt-1 border-t border-slate-100">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> PRO</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span> MAX</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-500"></span> Jami chiziqli trend</span>
+              <div
+                class="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500 pt-1 border-t border-slate-100">
+                <span class="inline-flex items-center gap-1.5"><span
+                    class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> PRO</span>
+                <span class="inline-flex items-center gap-1.5"><span
+                    class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span> MAX</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-500"></span> Jami
+                  chiziqli trend</span>
               </div>
             </div>
 
             <!-- PRO vs MAX Comparison Donut -->
-            <div class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+            <div
+              class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">PRO vs MAX ulushi</h4>
                 <p class="text-[11px] text-slate-400">Daromad va sotuvlar nisbati</p>
@@ -2632,7 +3001,8 @@
             </div>
 
             <!-- Click / Payme Payment Methods Share -->
-            <div class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+            <div
+              class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">To‘lov usullari</h4>
                 <p class="text-[11px] text-slate-400">Click va Payme bo‘yicha ulush</p>
@@ -2640,7 +3010,8 @@
               <div id="finProviderBreakdownHost" class="space-y-3 py-1">
                 <div class="text-xs text-slate-400">Yuklanmoqda...</div>
               </div>
-              <div class="text-[11px] text-slate-400 border-t border-slate-100 pt-2">Faqat haqiqiy to‘lovlar hisoblanadi</div>
+              <div class="text-[11px] text-slate-400 border-t border-slate-100 pt-2">Faqat haqiqiy to‘lovlar hisoblanadi
+              </div>
             </div>
           </div>
 
@@ -2654,7 +3025,9 @@
                 <div>
                   <div class="text-[11px] uppercase tracking-wider text-indigo-100 font-bold">Eganing kartasi</div>
                   <div class="flex items-center gap-1.5 mt-0.5">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">✓ Tasdiqlangan</span>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">✓
+                      Tasdiqlangan</span>
                     <span class="text-[10px] text-indigo-200">CVV/PAN saqlanmaydi</span>
                   </div>
                 </div>
@@ -2662,7 +3035,9 @@
                   <span class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-black tracking-wider">HUMO</span>
                 </div>
               </div>
-              <div id="fin-owner-card" class="text-xl sm:text-2xl font-mono font-black tracking-widest mb-5 relative z-10">4916 •••• •••• 7821</div>
+              <div id="fin-owner-card"
+                class="text-xl sm:text-2xl font-mono font-black tracking-widest mb-5 relative z-10">4916 •••• •••• 7821
+              </div>
               <div class="flex flex-wrap items-end justify-between gap-3 relative z-10">
                 <div>
                   <div class="text-[10px] uppercase text-indigo-200 font-bold">Karta egasi</div>
@@ -2676,11 +3051,14 @@
             </div>
 
             <!-- Weekly Payouts Card -->
-            <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div
+              class="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
                   <h4 class="text-sm font-extrabold text-slate-900">Haftalik hisob-kitob (Payout)</h4>
-                  <p class="text-xs text-slate-500">Keyingi to‘lov sanasi: <strong id="finNextPayoutDate" class="text-indigo-700">—</strong></p>
+                  <p class="text-xs text-slate-500">Keyingi to‘lov sanasi: <strong id="finNextPayoutDate"
+                      class="text-indigo-700">—</strong></p>
                 </div>
                 <div class="sm:text-right">
                   <div class="text-[11px] text-slate-500 font-bold uppercase">Yig‘ilgan navbatdagi o‘tkazma</div>
@@ -2701,14 +3079,17 @@
                 <span id="finTxTotalBadge" class="text-xs font-bold text-slate-500">0 ta tranzaksiya</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
-                <input type="text" id="finTxSearch" oninput="debounceFinanceSearch()" placeholder="ID, @username, karta qidirish..."
+                <input type="text" id="finTxSearch" oninput="debounceFinanceSearch()"
+                  placeholder="ID, @username, karta qidirish..."
                   class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-medium">
-                <select id="finTxTier" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                <select id="finTxTier" onchange="loadFinanceTransactions(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha tariflar</option>
                   <option value="PRO">PRO</option>
                   <option value="MAX">MAX</option>
                 </select>
-                <select id="finTxMethod" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                <select id="finTxMethod" onchange="loadFinanceTransactions(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha usullar</option>
                   <option value="CLICK">Click</option>
                   <option value="PAYME">Payme</option>
@@ -2717,14 +3098,16 @@
                   <option value="HUMO">Humo</option>
                   <option value="VISA">Visa</option>
                 </select>
-                <select id="finTxStatus" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                <select id="finTxStatus" onchange="loadFinanceTransactions(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha holatlar</option>
                   <option value="SUCCESS">To‘langan</option>
                   <option value="PENDING">Kutilmoqda</option>
                   <option value="CANCEL_GROUP">Bekor / Qaytarilgan</option>
                   <option value="GIFT">Sovg‘a (0 so‘m)</option>
                 </select>
-                <select id="finTxSort" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                <select id="finTxSort" onchange="loadFinanceTransactions(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="createdAt:desc">Yangi → Eski</option>
                   <option value="createdAt:asc">Eski → Yangi</option>
                   <option value="amountUzs:desc">Summa (katta → kichik)</option>
@@ -2759,9 +3142,11 @@
               <span id="finTxPageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="changeFinancePage(-1)" id="finPrevBtn"
-                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">←
+                  Oldingi</button>
                 <button type="button" onclick="changeFinancePage(1)" id="finNextBtn"
-                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi
+                  →</button>
               </div>
             </div>
           </div>
@@ -2771,48 +3156,83 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 class="text-sm font-extrabold text-slate-900">Click / Payme billing hisobi</h4>
-                  <p class="text-[11px] text-slate-500">Provider tranzaksiyalari va serverdagi chegirma holati. Komissiya kiritilmagan.</p>
+                  <p class="text-[11px] text-slate-500">Provider tranzaksiyalari va serverdagi chegirma holati.
+                    Komissiya kiritilmagan.</p>
                 </div>
                 <span id="billingTxTotal" class="text-xs font-bold text-slate-500">0 ta tranzaksiya</span>
               </div>
               <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2 text-xs">
-                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Bugun</span><b id="billingRevenueToday" class="block text-slate-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu oy</span><b id="billingRevenueMonth" class="block text-slate-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu yil</span><b id="billingRevenueYear" class="block text-slate-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Jami</span><b id="billingRevenueTotal" class="block text-slate-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-indigo-50 p-3"><span class="text-indigo-600">Faol PRO / MAX</span><b id="billingActivePlans" class="block text-indigo-900">0 / 0</b></div>
-                <div class="rounded-xl bg-emerald-50 p-3"><span class="text-emerald-700">Faol / tugagan chegirma</span><b id="billingDiscountCounts" class="block text-emerald-900">0 / 0</b></div>
-                <div class="rounded-xl bg-sky-50 p-3"><span class="text-sky-700">Click daromadi</span><b id="billingRevenueClick" class="block text-sky-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-teal-50 p-3"><span class="text-teal-700">Payme daromadi</span><b id="billingRevenuePayme" class="block text-teal-900">0 so‘m</b></div>
-                <div class="rounded-xl bg-violet-50 p-3"><span class="text-violet-700">Chegirmali xaridlar</span><b id="billingDiscountedRevenue" class="block text-violet-900">0 so‘m</b><small id="billingDiscountedCount" class="text-violet-700">0 ta</small></div>
-                <div class="rounded-xl bg-amber-50 p-3"><span class="text-amber-700">Oddiy narxdagi xaridlar</span><b id="billingRegularRevenue" class="block text-amber-900">0 so‘m</b><small id="billingRegularCount" class="text-amber-700">0 ta</small></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Bugun</span><b
+                    id="billingRevenueToday" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu oy</span><b
+                    id="billingRevenueMonth" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu yil</span><b
+                    id="billingRevenueYear" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Jami</span><b
+                    id="billingRevenueTotal" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-indigo-50 p-3"><span class="text-indigo-600">Faol PRO / MAX</span><b
+                    id="billingActivePlans" class="block text-indigo-900">0 / 0</b></div>
+                <div class="rounded-xl bg-emerald-50 p-3"><span class="text-emerald-700">Faol / tugagan
+                    chegirma</span><b id="billingDiscountCounts" class="block text-emerald-900">0 / 0</b></div>
+                <div class="rounded-xl bg-sky-50 p-3"><span class="text-sky-700">Click daromadi</span><b
+                    id="billingRevenueClick" class="block text-sky-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-teal-50 p-3"><span class="text-teal-700">Payme daromadi</span><b
+                    id="billingRevenuePayme" class="block text-teal-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-violet-50 p-3"><span class="text-violet-700">Chegirmali xaridlar</span><b
+                    id="billingDiscountedRevenue" class="block text-violet-900">0 so‘m</b><small
+                    id="billingDiscountedCount" class="text-violet-700">0 ta</small></div>
+                <div class="rounded-xl bg-amber-50 p-3"><span class="text-amber-700">Oddiy narxdagi xaridlar</span><b
+                    id="billingRegularRevenue" class="block text-amber-900">0 so‘m</b><small id="billingRegularCount"
+                    class="text-amber-700">0 ta</small></div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs">
-                <input type="search" id="billingTxSearch" oninput="debounceProviderBillingSearch()" placeholder="Username, user ID yoki tranzaksiya ID"
+                <input type="search" id="billingTxSearch" oninput="debounceProviderBillingSearch()"
+                  placeholder="Username, user ID yoki tranzaksiya ID"
                   class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-medium lg:col-span-2">
-                <select id="billingProviderFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
-                  <option value="">Click + Payme</option><option value="CLICK">Click</option><option value="PAYME">Payme</option>
+                <select id="billingProviderFilter" onchange="loadProviderBilling(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Click + Payme</option>
+                  <option value="CLICK">Click</option>
+                  <option value="PAYME">Payme</option>
                 </select>
-                <select id="billingDiscountFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
-                  <option value="">Chegirma: barchasi</option><option value="discounted">Chegirmali</option><option value="regular">Oddiy narx</option>
+                <select id="billingDiscountFilter" onchange="loadProviderBilling(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Chegirma: barchasi</option>
+                  <option value="discounted">Chegirmali</option>
+                  <option value="regular">Oddiy narx</option>
                 </select>
-                <select id="billingStatusFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
-                  <option value="">Holat: barchasi</option><option value="COMPLETED">To‘langan</option><option value="PENDING">Kutilmoqda</option><option value="CANCELED">Bekor</option><option value="FAILED">Xato</option>
+                <select id="billingStatusFilter" onchange="loadProviderBilling(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Holat: barchasi</option>
+                  <option value="COMPLETED">To‘langan</option>
+                  <option value="PENDING">Kutilmoqda</option>
+                  <option value="CANCELED">Bekor</option>
+                  <option value="FAILED">Xato</option>
                 </select>
-                <select id="billingTierFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
-                  <option value="">Tarif: barchasi</option><option value="PRO">PRO</option><option value="MAX">MAX</option>
+                <select id="billingTierFilter" onchange="loadProviderBilling(1)"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Tarif: barchasi</option>
+                  <option value="PRO">PRO</option>
+                  <option value="MAX">MAX</option>
                 </select>
-                <button type="button" onclick="loadProviderBilling(1)" class="rounded-xl bg-indigo-600 px-3 py-2 min-h-[42px] text-white font-bold">Filtrni qo‘llash</button>
+                <button type="button" onclick="loadProviderBilling(1)"
+                  class="rounded-xl bg-indigo-600 px-3 py-2 min-h-[42px] text-white font-bold">Filtrni qo‘llash</button>
               </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full min-w-[1450px] text-left text-[11px]">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wide font-bold">
                   <tr>
-                    <th class="px-3 py-3">Sana</th><th class="px-3 py-3">Username / User ID</th><th class="px-3 py-3">Tarif</th>
-                    <th class="px-3 py-3">Oddiy narx</th><th class="px-3 py-3">Chegirma</th><th class="px-3 py-3">To‘langan</th>
-                    <th class="px-3 py-3">Provider</th><th class="px-3 py-3">Provider tranzaksiya ID</th>
-                    <th class="px-3 py-3">Obuna tugashi</th><th class="px-3 py-3">Holat</th>
+                    <th class="px-3 py-3">Sana</th>
+                    <th class="px-3 py-3">Username / User ID</th>
+                    <th class="px-3 py-3">Tarif</th>
+                    <th class="px-3 py-3">Oddiy narx</th>
+                    <th class="px-3 py-3">Chegirma</th>
+                    <th class="px-3 py-3">To‘langan</th>
+                    <th class="px-3 py-3">Provider</th>
+                    <th class="px-3 py-3">Provider tranzaksiya ID</th>
+                    <th class="px-3 py-3">Obuna tugashi</th>
+                    <th class="px-3 py-3">Holat</th>
                   </tr>
                 </thead>
                 <tbody id="providerBillingTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
@@ -2821,8 +3241,12 @@
             <div class="p-3 border-t border-slate-200 flex items-center justify-between text-xs">
               <span id="providerBillingPageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
               <div class="flex gap-2">
-                <button type="button" onclick="changeProviderBillingPage(-1)" id="providerBillingPrev" class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
-                <button type="button" onclick="changeProviderBillingPage(1)" id="providerBillingNext" class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+                <button type="button" onclick="changeProviderBillingPage(-1)" id="providerBillingPrev"
+                  class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">←
+                  Oldingi</button>
+                <button type="button" onclick="changeProviderBillingPage(1)" id="providerBillingNext"
+                  class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">Keyingi
+                  →</button>
               </div>
             </div>
           </div>
@@ -2831,12 +3255,14 @@
             <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">Google Play tasdiqlangan obunalari</h4>
-                <p class="text-[11px] text-slate-500">Click va Payme tushumidan alohida yuritiladi. Taxminiy ko‘rsatkichlar Google Console CSV hisobotining o‘rnini bosmaydi.</p>
+                <p class="text-[11px] text-slate-500">Click va Payme tushumidan alohida yuritiladi. Taxminiy
+                  ko‘rsatkichlar Google Console CSV hisobotining o‘rnini bosmaydi.</p>
               </div>
               <div class="flex flex-wrap items-center gap-3 text-xs">
                 <span>Faol Play xaridlari: <b id="playBillingActiveCount">0</b></span>
                 <span>Tasdiqlangan xaridlar: <b id="playBillingPurchaseCount">0</b></span>
-                <a id="playConsoleFinanceLink" href="https://play.google.com/console/" target="_blank" rel="noopener noreferrer"
+                <a id="playConsoleFinanceLink" href="https://play.google.com/console/" target="_blank"
+                  rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">
                   Google Play Console’da moliyaviy hisoblarni ko‘rish ↗
                 </a>
@@ -2846,7 +3272,9 @@
               <div class="lg:col-span-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-extrabold text-amber-950">Taxminiy Google Play hisob-kitobi</span>
-                  <span id="playEstLabel" class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-bold">TAXMINIY (ilova narxlari asosida)</span>
+                  <span id="playEstLabel"
+                    class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-bold">TAXMINIY
+                    (ilova narxlari asosida)</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div class="rounded-lg bg-white/90 p-2.5 border border-amber-100">
@@ -2876,18 +3304,22 @@
                     <b id="playTierCycleCounts">0 / 0 · 0 / 0</b>
                   </div>
                 </div>
-                <p id="playEstDisclaimer" class="text-[11px] text-amber-900">Taxminiy hisob — Google Play Console rasmiy moliyaviy hisoboti emas.</p>
+                <p id="playEstDisclaimer" class="text-[11px] text-amber-900">Taxminiy hisob — Google Play Console rasmiy
+                  moliyaviy hisoboti emas.</p>
               </div>
               <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 flex flex-col justify-between gap-2">
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-extrabold text-rose-950">Google bilan tasdiqlangan hisobot</span>
-                    <span id="playVerifiedStatus" class="px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 text-[10px] font-bold">BLOCKED</span>
+                    <span id="playVerifiedStatus"
+                      class="px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 text-[10px] font-bold">BLOCKED</span>
                   </div>
-                  <p id="playVerifiedReason" class="text-[11px] text-rose-900 leading-relaxed">Google Play Console hisoboti va Cloud Storage earnings CSV ulanmagan (Console akkaunti ochilmagan).</p>
+                  <p id="playVerifiedReason" class="text-[11px] text-rose-900 leading-relaxed">Google Play Console
+                    hisoboti va Cloud Storage earnings CSV ulanmagan (Console akkaunti ochilmagan).</p>
                 </div>
                 <div class="rounded-lg bg-white/80 p-2 border border-rose-100 text-[11px] text-slate-600">
-                  Bank hisobiga pul chiqarish faqat Google Play Console → Payments profile orqali amalga oshiriladi (`docs/GOOGLE_PLAY_SETUP.md`).
+                  Bank hisobiga pul chiqarish faqat Google Play Console → Payments profile orqali amalga oshiriladi
+                  (`docs/GOOGLE_PLAY_SETUP.md`).
                 </div>
               </div>
             </div>
@@ -2895,10 +3327,14 @@
               <table class="w-full min-w-[1250px] text-left text-[11px]">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wide font-bold">
                   <tr>
-                    <th class="px-3 py-3">Foydalanuvchi / ID</th><th class="px-3 py-3">Tarif</th>
-                    <th class="px-3 py-3">Play mahsulot</th><th class="px-3 py-3">Order ID</th>
-                    <th class="px-3 py-3">Narx taklifi (tushum emas)</th><th class="px-3 py-3">Holat</th>
-                    <th class="px-3 py-3">Obuna tugashi</th><th class="px-3 py-3">Oxirgi tekshiruv</th>
+                    <th class="px-3 py-3">Foydalanuvchi / ID</th>
+                    <th class="px-3 py-3">Tarif</th>
+                    <th class="px-3 py-3">Play mahsulot</th>
+                    <th class="px-3 py-3">Order ID</th>
+                    <th class="px-3 py-3">Narx taklifi (tushum emas)</th>
+                    <th class="px-3 py-3">Holat</th>
+                    <th class="px-3 py-3">Obuna tugashi</th>
+                    <th class="px-3 py-3">Oxirgi tekshiruv</th>
                     <th class="px-3 py-3">Oxirgi hodisa</th>
                   </tr>
                 </thead>
@@ -2908,21 +3344,26 @@
           </div>
 
           <!-- Active Subscriptions & Tariff Cancellation Section -->
-          <div id="finSubscriptionsSection" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div id="finSubscriptionsSection"
+            class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">👑 Faol obunalar ro‘yxati</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5">Tariflar qo‘shilmaydi: MAX tanlansa PRO o‘rniga almashadi (30 kun) · Muddat tugagach avtomatik bepul tarifga qaytadi</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Tariflar qo‘shilmaydi: MAX tanlansa PRO o‘rniga almashadi
+                  (30 kun) · Muddat tugagach avtomatik bepul tarifga qaytadi</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs">
-                <input type="text" id="finSubSearch" oninput="debounceFinSubSearch()" placeholder="@username qidirish..."
+                <input type="text" id="finSubSearch" oninput="debounceFinSubSearch()"
+                  placeholder="@username qidirish..."
                   class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-medium">
-                <select id="finSubTierFilter" onchange="loadFinanceSubscriptions()" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                <select id="finSubTierFilter" onchange="loadFinanceSubscriptions()"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha tariflar</option>
                   <option value="PRO">Faqat PRO</option>
                   <option value="MAX">Faqat MAX</option>
                 </select>
-                <span id="finSubCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">0 ta faol</span>
+                <span id="finSubCountBadge"
+                  class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">0 ta faol</span>
               </div>
             </div>
 
@@ -2955,14 +3396,19 @@
 
           <!-- Admin Bonuses Section (Separated from Cash Revenue) -->
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 font-bold text-xs text-slate-800">
+            <div
+              class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 font-bold text-xs text-slate-800">
               <div>
                 <span class="text-sm font-extrabold text-slate-900">🎁 Admin tomonidan berilgan bonuslar</span>
-                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar tushumga qo‘shilmaydi (0 so‘m)</p>
+                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar
+                  tushumga qo‘shilmaydi (0 so‘m)</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <span id="finBonusLimitBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Kunlik limit: 0 / 5 000</span>
-                <span id="badgeBonusCount" class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">0 ta bonus</span>
+                <span id="finBonusLimitBadge"
+                  class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Kunlik limit: 0 / 5
+                  000</span>
+                <span id="badgeBonusCount"
+                  class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">0 ta bonus</span>
               </div>
             </div>
             <div class="hidden md:block overflow-x-auto">
@@ -2985,30 +3431,40 @@
         </section>
 
         <!-- Finance Modals & Detail Drawer -->
-        <div id="financeTxDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) closeFinanceTxDrawer()">
+        <div id="financeTxDrawerBackdrop"
+          class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex justify-end"
+          onclick="if(event.target===this) closeFinanceTxDrawer()">
           <div class="w-full md:max-w-lg bg-white h-full overflow-y-auto p-6 space-y-5 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-200 pb-3">
               <h4 class="text-base font-extrabold text-slate-900">Tranzaksiya tafsiloti</h4>
-              <button type="button" onclick="closeFinanceTxDrawer()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeFinanceTxDrawer()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
             <div id="financeTxDrawerBody" class="space-y-4 text-xs"></div>
           </div>
         </div>
 
-        <div id="financeBonusModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+        <div id="financeBonusModal"
+          class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
           <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900">🎁 O‘quvchiga bonus berish</h4>
-              <button type="button" onclick="closeBonusGrantModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeBonusGrantModal()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
             <div class="space-y-3 text-xs">
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Foydalanuvchi (ism yoki @username bo‘yicha qidirish)</label>
-                <input type="text" id="bonusUserSearchInput" oninput="searchBonusUsers(this.value)" placeholder="Kamida 2 ta harf yozing..."
+                <label class="block font-bold text-slate-700 mb-1">Foydalanuvchi (ism yoki @username bo‘yicha
+                  qidirish)</label>
+                <input type="text" id="bonusUserSearchInput" oninput="searchBonusUsers(this.value)"
+                  placeholder="Kamida 2 ta harf yozing..."
                   class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-medium">
                 <input type="hidden" id="bonusSelectedUserId">
-                <div id="bonusUserSearchResults" class="mt-1 max-h-36 overflow-y-auto border border-slate-200 rounded-xl hidden divide-y divide-slate-100"></div>
-                <div id="bonusSelectedUserPill" class="hidden mt-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 font-bold flex items-center justify-between">
+                <div id="bonusUserSearchResults"
+                  class="mt-1 max-h-36 overflow-y-auto border border-slate-200 rounded-xl hidden divide-y divide-slate-100">
+                </div>
+                <div id="bonusSelectedUserPill"
+                  class="hidden mt-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 font-bold flex items-center justify-between">
                   <span id="bonusSelectedUserLabel"></span>
                   <button type="button" onclick="clearBonusSelectedUser()" class="text-xs underline">Tozalash</button>
                 </div>
@@ -3016,7 +3472,8 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">Bonus turi</label>
-                  <select id="bonusTypeSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  <select id="bonusTypeSelect"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                     <option value="COIN">🪙 Coin</option>
                     <option value="XP">⚡ XP</option>
                     <option value="PRO_DAYS">👑 Pro kunlari</option>
@@ -3042,13 +3499,16 @@
           </div>
         </div>
 
-        <div id="financeCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+        <div id="financeCardModal"
+          class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
           <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900">🔒 Eganing kartasini yangilash</h4>
-              <button type="button" onclick="closeOwnerCardModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeOwnerCardModal()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
-            <p class="text-[11px] text-slate-500">To‘liq karta raqami va CVV bazada saqlanmaydi. Faqat oxirgi 4 raqam ko‘rinishida maskalanadi.</p>
+            <p class="text-[11px] text-slate-500">To‘liq karta raqami va CVV bazada saqlanmaydi. Faqat oxirgi 4 raqam
+              ko‘rinishida maskalanadi.</p>
             <div class="space-y-3 text-xs">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Yangi karta raqami (16 ta raqam)</label>
@@ -3063,7 +3523,8 @@
                 </div>
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">Tizim</label>
-                  <select id="ownerCardBrandInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  <select id="ownerCardBrandInput"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                     <option value="HUMO">HUMO</option>
                     <option value="UZCARD">UZCARD</option>
                     <option value="VISA">VISA</option>
@@ -3072,7 +3533,8 @@
                 </div>
               </div>
               <div>
-                <label class="block font-bold text-rose-700 mb-1">Administrator paroli (tasdiqlash uchun majburiy)</label>
+                <label class="block font-bold text-rose-700 mb-1">Administrator paroli (tasdiqlash uchun
+                  majburiy)</label>
                 <input type="password" id="ownerCardAdminPassInput" placeholder="Admin parolingizni kiriting"
                   class="w-full border border-rose-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
               </div>
@@ -3084,17 +3546,22 @@
           </div>
         </div>
 
-        <div id="financeCancelSubModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
-          <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 mc-modal-card">
+        <div id="financeCancelSubModal"
+          class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+          <div
+            class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 mc-modal-card">
             <div class="flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900">⚠️ Tarifni bekor qilish</h4>
-              <button type="button" onclick="closeCancelSubModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeCancelSubModal()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
-            <p class="text-xs text-slate-500" id="cancelSubTargetInfo">Foydalanuvchi bepul (FREE) tarifga o‘tkaziladi va amal tarixga yoziladi.</p>
+            <p class="text-xs text-slate-500" id="cancelSubTargetInfo">Foydalanuvchi bepul (FREE) tarifga o‘tkaziladi va
+              amal tarixga yoziladi.</p>
             <input type="hidden" id="cancelSubUserId">
             <div class="text-xs space-y-2">
               <label class="block font-bold text-slate-700">Bekor qilish sababi</label>
-              <textarea id="cancelSubReasonInput" rows="2" placeholder="Masalan: Foydalanuvchi so‘roviga ko‘ra bekor qilindi"
+              <textarea id="cancelSubReasonInput" rows="2"
+                placeholder="Masalan: Foydalanuvchi so‘roviga ko‘ra bekor qilindi"
                 class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium"></textarea>
             </div>
             <div class="flex items-center gap-2 pt-1">
@@ -3559,13 +4026,17 @@
 
           <!-- AI Safety Reports Queue -->
           <div class="bg-white rounded-2xl border border-rose-200 overflow-hidden shadow-sm">
-            <div class="p-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-50/40">
+            <div
+              class="p-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-rose-50/40">
               <div>
-                <h4 class="text-xs font-extrabold text-rose-900 uppercase tracking-wider">🚩 AI Javoblari Bo‘yicha Shikoyatlar</h4>
-                <p class="text-[11px] text-rose-700">Google Play AI Safety &amp; bolalar xavfsizligi moderation navbati</p>
+                <h4 class="text-xs font-extrabold text-rose-900 uppercase tracking-wider">🚩 AI Javoblari Bo‘yicha
+                  Shikoyatlar</h4>
+                <p class="text-[11px] text-rose-700">Google Play AI Safety &amp; bolalar xavfsizligi moderation navbati
+                </p>
               </div>
               <span id="aiReportsCountBadge"
-                class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-black self-start sm:self-auto">0 ta</span>
+                class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-black self-start sm:self-auto">0
+                ta</span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs mc-resp-table">
@@ -3967,7 +4438,8 @@
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
               <h3 class="text-sm font-extrabold text-slate-900 mb-1">Administrator Parolini O‘zgartirish</h3>
               <p class="text-xs text-slate-500">Admin paroli faqat Render Environment dagi
-                <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Qiymatni yangilab servisni qayta deploy qiling.</p>
+                <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Qiymatni yangilab servisni qayta deploy qiling.
+              </p>
             </div>
 
             <!-- 2FA & Brute Force Settings -->
@@ -4181,17 +4653,21 @@
           <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar Studio</h3>
+              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar
+                Studio</h3>
               <p class="text-xs mt-0.5" style="color: var(--mc-muted)">
-                Ilovada darhol chiquvchi popuplar, narxlar, taymer, 10 ta effekt, 15 ta animatsiya va jonli CTR statistikasi
+                Ilovada darhol chiquvchi popuplar, narxlar, taymer, 10 ta effekt, 15 ta animatsiya va jonli CTR
+                statistikasi
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex items-center p-1 rounded-xl border" style="background: var(--mc-panel); border-color: var(--mc-border)">
+              <div class="inline-flex items-center p-1 rounded-xl border"
+                style="background: var(--mc-panel); border-color: var(--mc-border)">
                 <button type="button" onclick="setAnnouncementsViewMode('cards')" id="btnAnnViewCards"
                   class="px-3 py-1.5 rounded-lg text-xs font-bold brand-purple text-white shadow-xs transition">Kartochkalar</button>
                 <button type="button" onclick="setAnnouncementsViewMode('table')" id="btnAnnViewTable"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition" style="color: var(--mc-muted)">Jadval</button>
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition"
+                  style="color: var(--mc-muted)">Jadval</button>
               </div>
               <button onclick="openAnnouncementModal()"
                 class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 min-h-[42px] rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
@@ -4209,17 +4685,22 @@
             <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Jami</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(91,76,240,0.14); color: #7c6bff">📢</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Jami</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(91,76,240,0.14); color: #7c6bff">📢</span>
                 </div>
                 <div id="adStatTotal" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
-                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol</div>
+                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol
+                </div>
               </div>
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Ko‘rishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(14,165,233,0.14); color: #0ea5e9">👁</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Ko‘rishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(14,165,233,0.14); color: #0ea5e9">👁</span>
                 </div>
                 <div id="adStatViews" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Jami impression</div>
@@ -4227,8 +4708,10 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Bosishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(124,58,237,0.14); color: #8b5cf6">👆</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Bosishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(124,58,237,0.14); color: #8b5cf6">👆</span>
                 </div>
                 <div id="adStatClicks" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Tugma bosilgan</div>
@@ -4236,8 +4719,10 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha CTR</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(245,158,11,0.16); color: #f59e0b">⚡</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha
+                    CTR</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(245,158,11,0.16); color: #f59e0b">⚡</span>
                 </div>
                 <div id="adStatCtr" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0.0%</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Samaradorlik</div>
@@ -4248,12 +4733,15 @@
             <div class="xl:col-span-5 mc-ad-stat flex flex-col justify-between">
               <div class="flex items-center justify-between mb-2">
                 <div>
-                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi</div>
+                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi
+                  </div>
                   <div class="text-[11px]" style="color: var(--mc-muted)">Eng ko‘p ko‘rilgan e‘lonlar taqqoslovi</div>
                 </div>
                 <div class="flex items-center gap-3 text-[10px] font-bold" style="color: var(--mc-muted)">
-                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
+                  <span class="inline-flex items-center gap-1"><span
+                      class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
+                  <span class="inline-flex items-center gap-1"><span
+                      class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
                 </div>
               </div>
               <div id="adStatsMiniChart" class="space-y-2 mt-1">
@@ -4265,24 +4753,35 @@
           <!-- Filter Tabs, Search & Sort Toolbar -->
           <div class="mc-ad-card p-3.5 space-y-3">
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL" class="mc-ad-filter-btn is-active">Barchasi</button>
-              <button type="button" onclick="filterAnnouncementsByType('ACTIVE')" id="btnAnnFilter-ACTIVE" class="mc-ad-filter-btn">🟢 Faol</button>
-              <button type="button" onclick="filterAnnouncementsByType('DRAFT')" id="btnAnnFilter-DRAFT" class="mc-ad-filter-btn">📝 Qoralama</button>
-              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')" id="btnAnnFilter-URGENT_ANNOUNCEMENT" class="mc-ad-filter-btn">🚨 Shoshilinch</button>
-              <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER" class="mc-ad-filter-btn">⚡ 30% Chegirma</button>
-              <button type="button" onclick="filterAnnouncementsByType('COMPETITION')" id="btnAnnFilter-COMPETITION" class="mc-ad-filter-btn">🏆 Musobaqa</button>
-              <button type="button" onclick="filterAnnouncementsByType('NEWS')" id="btnAnnFilter-NEWS" class="mc-ad-filter-btn">✨ Yangilik</button>
-              <button type="button" onclick="filterAnnouncementsByType('WARNING')" id="btnAnnFilter-WARNING" class="mc-ad-filter-btn">⚠️ Ogohlantirish</button>
-              <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD" class="mc-ad-filter-btn">🎯 Reklama</button>
+              <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL"
+                class="mc-ad-filter-btn is-active">Barchasi</button>
+              <button type="button" onclick="filterAnnouncementsByType('ACTIVE')" id="btnAnnFilter-ACTIVE"
+                class="mc-ad-filter-btn">🟢 Faol</button>
+              <button type="button" onclick="filterAnnouncementsByType('DRAFT')" id="btnAnnFilter-DRAFT"
+                class="mc-ad-filter-btn">📝 Qoralama</button>
+              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')"
+                id="btnAnnFilter-URGENT_ANNOUNCEMENT" class="mc-ad-filter-btn">🚨 Shoshilinch</button>
+              <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER"
+                class="mc-ad-filter-btn">⚡ 30% Chegirma</button>
+              <button type="button" onclick="filterAnnouncementsByType('COMPETITION')" id="btnAnnFilter-COMPETITION"
+                class="mc-ad-filter-btn">🏆 Musobaqa</button>
+              <button type="button" onclick="filterAnnouncementsByType('NEWS')" id="btnAnnFilter-NEWS"
+                class="mc-ad-filter-btn">✨ Yangilik</button>
+              <button type="button" onclick="filterAnnouncementsByType('WARNING')" id="btnAnnFilter-WARNING"
+                class="mc-ad-filter-btn">⚠️ Ogohlantirish</button>
+              <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD"
+                class="mc-ad-filter-btn">🎯 Reklama</button>
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <div class="relative flex-1">
-                <input type="text" id="annSearchInput" oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
+                <input type="text" id="annSearchInput"
+                  oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
                   placeholder="Nom, matn yoki yo‘nalish bo‘yicha qidirish..." class="mc-ad-input pl-3" />
               </div>
               <div class="flex items-center gap-2">
-                <select id="annSortSelect" onchange="filterAnnouncementsByType(currentAnnouncementTypeFilter)" class="mc-ad-input w-auto text-xs font-bold">
+                <select id="annSortSelect" onchange="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
+                  class="mc-ad-input w-auto text-xs font-bold">
                   <option value="priority">Saralash: Ustuvorlik (Drag & Drop)</option>
                   <option value="newest">Saralash: Eng yangi</option>
                   <option value="views">Saralash: Ko‘rishlar</option>
@@ -4309,7 +4808,8 @@
           <!-- Compact Table View -->
           <div id="announcementsTableWrap" class="hidden mc-ad-card overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="border-b text-[11px] uppercase font-bold" style="border-color: var(--mc-border); color: var(--mc-muted)">
+              <thead class="border-b text-[11px] uppercase font-bold"
+                style="border-color: var(--mc-border); color: var(--mc-muted)">
                 <tr>
                   <th class="px-4 py-3">E‘lon va Thumbnail</th>
                   <th class="px-4 py-3">Turi & Auditoriya</th>
@@ -4332,10 +4832,12 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2.5">
                 <h3 class="text-base sm:text-lg font-extrabold text-slate-900">3D Uy qurish o‘yini do‘koni</h3>
-                <span class="text-xs px-3 py-0.5 bg-purple-50 text-purple-700 font-bold rounded-full border border-purple-200"
+                <span
+                  class="text-xs px-3 py-0.5 bg-purple-50 text-purple-700 font-bold rounded-full border border-purple-200"
                   id="houseItemCountBadge">Jami: 83 ta buyum</span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Katalog, .glb/.gltf 3D modellar, bosqichlar (1–6), bog‘liqlik va narxlar (1–500 coin)</p>
+              <p class="text-xs text-slate-500 mt-0.5">Katalog, .glb/.gltf 3D modellar, bosqichlar (1–6), bog‘liqlik va
+                narxlar (1–500 coin)</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="openHouseItemDrawer()"
@@ -4427,7 +4929,8 @@
             </div>
 
             <!-- Bulk Actions Bar -->
-            <div id="houseBulkBar" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div id="houseBulkBar"
+              class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span id="houseBulkCount" class="font-extrabold text-indigo-700">0 ta buyum tanlandi</span>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="runHouseBulkAction('activate')"
@@ -4449,7 +4952,8 @@
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                   <tr>
                     <th class="px-3 py-3 w-12">
-                      <input type="checkbox" id="houseSelectAllCb" onchange="toggleHouseSelectAll(this.checked)" class="w-4 h-4 rounded">
+                      <input type="checkbox" id="houseSelectAllCb" onchange="toggleHouseSelectAll(this.checked)"
+                        class="w-4 h-4 rounded">
                     </th>
                     <th class="px-4 py-3">Buyum</th>
                     <th class="px-3 py-3">Kategoriya</th>
@@ -4474,23 +4978,29 @@
               <span id="housePageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="changeHousePage(-1)" id="housePrevBtn"
-                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">←
+                  Oldingi</button>
                 <button type="button" onclick="changeHousePage(1)" id="houseNextBtn"
-                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi
+                  →</button>
               </div>
             </div>
           </div>
         </section>
 
         <!-- House Item Create/Edit Drawer (Right Drawer on Desktop, Fullscreen on Mobile) -->
-        <div id="houseItemDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) closeHouseItemDrawer()">
+        <div id="houseItemDrawerBackdrop"
+          class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex justify-end"
+          onclick="if(event.target===this) closeHouseItemDrawer()">
           <div class="w-full lg:max-w-4xl bg-white h-full overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-200 pb-3 sticky top-0 bg-white z-20">
               <div>
                 <h4 id="houseDrawerTitle" class="text-base font-extrabold text-slate-900">Yangi 3D buyum qo‘shish</h4>
-                <p class="text-[11px] text-slate-500">3D model (.glb/.gltf), thumbnail, masshtab, narx va bog‘liqlik sozlamalari</p>
+                <p class="text-[11px] text-slate-500">3D model (.glb/.gltf), thumbnail, masshtab, narx va bog‘liqlik
+                  sozlamalari</p>
               </div>
-              <button type="button" onclick="closeHouseItemDrawer()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeHouseItemDrawer()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -4499,7 +5009,8 @@
                 <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-900 relative">
                   <div id="house3dPreviewCanvasHost" class="w-full h-64"></div>
                   <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                    <select id="house3dBgSelect" onchange="updateHousePreviewEnv()" class="text-[11px] font-bold bg-white/90 text-slate-900 rounded-lg px-2 py-1">
+                    <select id="house3dBgSelect" onchange="updateHousePreviewEnv()"
+                      class="text-[11px] font-bold bg-white/90 text-slate-900 rounded-lg px-2 py-1">
                       <option value="day">☀️ Kun</option>
                       <option value="night">🌙 Tun</option>
                       <option value="studio">🎨 Studiya</option>
@@ -4519,19 +5030,23 @@
                   <div class="grid grid-cols-2 gap-2">
                     <label class="block">
                       <span class="text-slate-500 font-semibold">Yorug‘lik: <b id="lbl3dLight">1.2</b></span>
-                      <input type="range" id="house3dLightSlider" min="0.2" max="3" step="0.1" value="1.2" oninput="updateHousePreviewEnv()" class="w-full">
+                      <input type="range" id="house3dLightSlider" min="0.2" max="3" step="0.1" value="1.2"
+                        oninput="updateHousePreviewEnv()" class="w-full">
                     </label>
                     <label class="block">
                       <span class="text-slate-500 font-semibold">Masshtab (Scale): <b id="lblScale">1.0</b></span>
-                      <input type="range" id="houseScaleInput" min="0.2" max="3" step="0.05" value="1.0" oninput="syncHousePreviewTransform()" class="w-full">
+                      <input type="range" id="houseScaleInput" min="0.2" max="3" step="0.05" value="1.0"
+                        oninput="syncHousePreviewTransform()" class="w-full">
                     </label>
                     <label class="block">
                       <span class="text-slate-500 font-semibold">Pos Y: <b id="lblPosY">0</b></span>
-                      <input type="range" id="housePosYInput" min="-3" max="3" step="0.05" value="0" oninput="syncHousePreviewTransform()" class="w-full">
+                      <input type="range" id="housePosYInput" min="-3" max="3" step="0.05" value="0"
+                        oninput="syncHousePreviewTransform()" class="w-full">
                     </label>
                     <label class="block">
                       <span class="text-slate-500 font-semibold">Rot Y (°): <b id="lblRotY">0</b></span>
-                      <input type="range" id="houseRotYInput" min="-180" max="180" step="5" value="0" oninput="syncHousePreviewTransform()" class="w-full">
+                      <input type="range" id="houseRotYInput" min="-180" max="180" step="5" value="0"
+                        oninput="syncHousePreviewTransform()" class="w-full">
                     </label>
                   </div>
                 </div>
@@ -4541,21 +5056,26 @@
                   class="border-2 border-dashed border-indigo-300 rounded-2xl p-4 text-center space-y-2 bg-indigo-50/40 cursor-pointer hover:bg-indigo-50 transition"
                   onclick="document.getElementById('houseModelFileInput').click()"
                   ondragover="event.preventDefault(); this.classList.add('border-indigo-600')"
-                  ondragleave="this.classList.remove('border-indigo-600')"
-                  ondrop="handleHouseModelDrop(event)">
-                  <input type="file" id="houseModelFileInput" accept=".glb,.gltf" class="hidden" onchange="uploadHouse3DModelFile(this.files[0])">
+                  ondragleave="this.classList.remove('border-indigo-600')" ondrop="handleHouseModelDrop(event)">
+                  <input type="file" id="houseModelFileInput" accept=".glb,.gltf" class="hidden"
+                    onchange="uploadHouse3DModelFile(this.files[0])">
                   <div class="text-xs font-extrabold text-indigo-800">🧊 .GLB / .GLTF 3D model yuklash</div>
-                  <div id="houseModelMaxNote" class="text-[11px] text-slate-500">Faylni shu yerga tashlang yoki tanlang (max 15 MB)</div>
+                  <div id="houseModelMaxNote" class="text-[11px] text-slate-500">Faylni shu yerga tashlang yoki tanlang
+                    (max 15 MB)</div>
                   <div id="houseModelUploadStatus" class="text-[11px] font-bold text-indigo-700 break-all"></div>
                 </div>
 
                 <!-- Thumbnail Upload / Preview -->
                 <div class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50">
-                  <img id="houseThumbPreviewImg" src="" alt="" class="w-16 h-16 rounded-xl object-cover bg-white border border-slate-200 hidden">
-                  <div id="houseThumbPlaceholder" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-2xl">🏠</div>
+                  <img id="houseThumbPreviewImg" src="" alt=""
+                    class="w-16 h-16 rounded-xl object-cover bg-white border border-slate-200 hidden">
+                  <div id="houseThumbPlaceholder"
+                    class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-2xl">
+                    🏠</div>
                   <div class="flex-1 min-w-0 text-xs space-y-1">
                     <div class="font-bold text-slate-800">Thumbnail rasmi</div>
-                    <input type="file" id="houseThumbFileInput" accept="image/png,image/jpeg,image/webp" class="text-[11px] w-full" onchange="uploadHouseThumbFile(this.files[0])">
+                    <input type="file" id="houseThumbFileInput" accept="image/png,image/jpeg,image/webp"
+                      class="text-[11px] w-full" onchange="uploadHouseThumbFile(this.files[0])">
                     <input type="hidden" id="houseModelUrlInput">
                     <input type="hidden" id="houseThumbUrlInput">
                     <input type="hidden" id="houseEditingIdInput">
@@ -4568,7 +5088,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block font-bold text-slate-700 mb-1">Nomi (o‘zbekcha) *</label>
-                    <input type="text" id="houseNameInput" oninput="autoFillHouseSlug()" placeholder="Masalan: Quyosh panelli villa tomi"
+                    <input type="text" id="houseNameInput" oninput="autoFillHouseSlug()"
+                      placeholder="Masalan: Quyosh panelli villa tomi"
                       class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                   </div>
                   <div>
@@ -4581,7 +5102,8 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div class="col-span-2">
                     <label class="block font-bold text-slate-700 mb-1">Kategoriya *</label>
-                    <select id="houseCategoryInput" onchange="autoLinkHouseStage()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <select id="houseCategoryInput" onchange="autoLinkHouseStage()"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                       <option value="foundation">🧱 Poydevor</option>
                       <option value="walls">🏠 Devorlar</option>
                       <option value="roofs">🛖 Tomlar</option>
@@ -4618,7 +5140,8 @@
                   </div>
                   <div>
                     <label class="block font-bold text-slate-700 mb-1">Tarif talabi</label>
-                    <select id="houseTierInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <select id="houseTierInput"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                       <option value="ALL">Barchaga (ALL)</option>
                       <option value="PRO">Faqat PRO / MAX</option>
                       <option value="MAX">Faqat MAX</option>
@@ -4626,7 +5149,8 @@
                   </div>
                   <div>
                     <label class="block font-bold text-slate-700 mb-1">Belgi (Badge)</label>
-                    <select id="houseBadgeInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <select id="houseBadgeInput"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                       <option value="">Yo‘q</option>
                       <option value="Yangi">Yangi</option>
                       <option value="Mashhur">Mashhur</option>
@@ -4637,7 +5161,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block font-bold text-slate-700 mb-1">Shart / bog‘liqlik (Talab)</label>
-                    <select id="housePrereqInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <select id="housePrereqInput"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
                       <option value="">Shartsiz (1-bosqich)</option>
                       <option value="requires_foundation">Talab: Poydevor (1-bosqich)</option>
                       <option value="requires_wall">Talab: Devorlar (2-bosqich)</option>
@@ -4681,14 +5206,17 @@
         </div>
 
         <!-- House Import Modal -->
-        <div id="houseImportModal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3">
+        <div id="houseImportModal"
+          class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3">
           <div class="w-full max-w-lg bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900">📤 Katalog Import (JSON / CSV)</h4>
-              <button type="button" onclick="closeHouseImportModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+              <button type="button" onclick="closeHouseImportModal()"
+                class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
             </div>
             <div class="space-y-3 text-xs">
-              <input type="file" id="houseImportFileInput" accept=".json,.csv" class="w-full border border-slate-300 rounded-xl p-2.5">
+              <input type="file" id="houseImportFileInput" accept=".json,.csv"
+                class="w-full border border-slate-300 rounded-xl p-2.5">
               <label class="inline-flex items-center gap-2 font-bold text-slate-700">
                 <input type="checkbox" id="houseImportOverwriteCb" checked class="w-4 h-4 rounded">
                 <span>Mavjud ID larni yangilash (Overwrite)</span>
@@ -4798,8 +5326,7 @@
               </div>
 
               <!-- Message Stream -->
-              <div id="supportMessagesContainer"
-                onscroll="handleSupportMessagesScroll(this)"
+              <div id="supportMessagesContainer" onscroll="handleSupportMessagesScroll(this)"
                 class="flex-1 px-4 sm:px-6 py-4 overflow-y-auto space-y-1 min-h-0 relative">
                 <div class="h-full flex items-center justify-center mc-text-muted text-xs font-medium">
                   Suhbatni ko‘rish uchun chapdagi ro‘yxatdan foydalanuvchini tanlang.
@@ -4810,7 +5337,8 @@
               <button type="button" id="supportScrollBottomBtn" onclick="scrollSupportToBottom(true)"
                 class="hidden absolute right-5 bottom-24 z-20 w-10 h-10 rounded-full mc-surface shadow-lg flex items-center justify-center hover:scale-105 transition"
                 title="Pastga tushish">
-                <svg class="w-4 h-4 mc-text-main" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 mc-text-main" fill="none" stroke="currentColor" stroke-width="2.4"
+                  viewBox="0 0 24 24">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
                 <span id="supportScrollNewBadge"
@@ -4827,9 +5355,11 @@
                   </div>
                 </div>
                 <button type="button" onclick="clearSupportReply()"
-                  class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition" title="Bekor qilish">
+                  class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition"
+                  title="Bekor qilish">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
                 </button>
               </div>
@@ -4856,25 +5386,32 @@
                     </svg>
                   </button>
                 </div>
-                <div id="supportUploadProgressWrap" class="hidden w-full h-1.5 rounded-full overflow-hidden" style="background: var(--mc-panel-muted);">
+                <div id="supportUploadProgressWrap" class="hidden w-full h-1.5 rounded-full overflow-hidden"
+                  style="background: var(--mc-panel-muted);">
                   <div id="supportUploadProgressBar" class="h-full brand-purple transition-all" style="width: 0%"></div>
                 </div>
               </div>
 
               <!-- Voice Recording Preview Banner (After stop, before send) -->
-              <div id="supportVoicePreviewBar" class="hidden px-4 py-2.5 border-t flex items-center justify-between gap-3"
+              <div id="supportVoicePreviewBar"
+                class="hidden px-4 py-2.5 border-t flex items-center justify-between gap-3"
                 style="background: var(--mc-panel); border-color: var(--mc-border);">
                 <button type="button" onclick="discardVoiceDraft()"
                   class="w-9 h-9 rounded-[12px] bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center shrink-0 transition"
                   title="O‘chirish">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
                   </svg>
                 </button>
                 <div class="flex-1 flex items-center gap-2.5 min-w-0 px-3 py-1.5 rounded-[14px] mc-surface-soft">
                   <button type="button" id="voiceDraftPlayBtn" onclick="toggleVoiceDraftPreview()"
                     class="w-8 h-8 rounded-full brand-purple text-white flex items-center justify-center shrink-0">
-                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
                   </button>
                   <div id="voiceDraftWaveBars" class="flex-1 flex items-center gap-[2px] h-6 overflow-hidden"></div>
                   <span id="voiceDraftDurationLabel" class="text-[11px] font-bold mc-text-main shrink-0">0:00</span>
@@ -4883,7 +5420,8 @@
                   class="brand-purple text-white px-4 h-9 rounded-[14px] text-xs font-bold flex items-center gap-1.5 shrink-0">
                   <span>Yuborish</span>
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
                   </svg>
                 </button>
               </div>
@@ -4902,25 +5440,31 @@
                     class="w-10 h-10 rounded-[14px] bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center shrink-0 transition"
                     title="Bekor qilish">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
                     </svg>
                   </button>
                   <div class="flex-1 flex items-center gap-2.5 px-3.5 h-10 rounded-[16px] mc-surface-soft min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
-                    <span id="supportRecTimer" class="text-xs font-extrabold text-rose-500 tabular-nums shrink-0">0:00</span>
+                    <span id="supportRecTimer"
+                      class="text-xs font-extrabold text-rose-500 tabular-nums shrink-0">0:00</span>
                     <div id="supportLiveWaveBars" class="flex-1 flex items-center gap-[2px] h-5 overflow-hidden"></div>
-                    <span class="hidden sm:inline text-[11px] mc-text-muted truncate">Bekor qilish uchun chapga suring</span>
+                    <span class="hidden sm:inline text-[11px] mc-text-muted truncate">Bekor qilish uchun chapga
+                      suring</span>
                   </div>
                   <button type="button" onclick="stopAdminVoiceRecording(false)"
                     class="w-10 h-10 rounded-[14px] mc-surface-soft mc-text-main hover:opacity-80 flex items-center justify-center shrink-0 transition"
                     title="To‘xtatish va eshitish">
-                    <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                    <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
                   </button>
                   <button type="button" onclick="stopAdminVoiceRecording(true)"
                     class="brand-purple text-white w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 shadow-md"
                     title="Ovozli xabarni yuborish">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
                     </svg>
                   </button>
                 </div>
@@ -4929,16 +5473,16 @@
                 <form id="supportComposerForm" onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2">
                   <input type="file" id="supportFileInput" accept="image/jpeg,image/png,image/webp" class="hidden"
                     onchange="handleAdminFileSelected(this.files)" />
-                  <button type="button" id="supportEmojiBtn" disabled
-                    onclick="toggleSupportEmojiPicker()" title="Emoji tanlash"
+                  <button type="button" id="supportEmojiBtn" disabled onclick="toggleSupportEmojiPicker()"
+                    title="Emoji tanlash"
                     class="w-10 h-10 rounded-[14px] mc-surface-soft flex items-center justify-center mc-text-muted hover:text-indigo-500 transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
                     <span class="text-base leading-none">😊</span>
                   </button>
                   <button type="button" id="supportAttachBtn" disabled
                     onclick="document.getElementById('supportFileInput').click()" title="Rasm biriktirish (max 5MB)"
                     class="w-10 h-10 rounded-[14px] mc-surface-soft flex items-center justify-center mc-text-muted hover:text-indigo-500 transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" viewBox="0 0 24 24">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                       <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
@@ -4952,8 +5496,8 @@
                   <button type="button" id="supportMicBtn" disabled
                     title="Ovozli xabar yozish (bosing yoki bosib turing)"
                     class="w-10 h-10 rounded-[16px] mc-surface-soft text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-                    <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" viewBox="0 0 24 24">
+                    <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                       <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                       <line x1="12" y1="19" x2="12" y2="22" />
@@ -5089,20 +5633,22 @@
             </div>
             <div class="space-y-3 text-xs">
               <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-medium">
-                Foydalanuvchi darhol <b>FREE</b> tarifiga tushiriladi, tugash sanasi tozalanadi, AI limiti Free qoidasiga qaytadi va Pro/Max imkoniyatlari o‘chiriladi.
+                Foydalanuvchi darhol <b>FREE</b> tarifiga tushiriladi, tugash sanasi tozalanadi, AI limiti Free
+                qoidasiga qaytadi va Pro/Max imkoniyatlari o‘chiriladi.
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Sabab / izoh (ixtiyoriy)</label>
-                <input id="revokeReasonInput" type="text"
-                  placeholder="Masalan: Admin tomonidan bekor qilindi"
+                <input id="revokeReasonInput" type="text" placeholder="Masalan: Admin tomonidan bekor qilindi"
                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
               </div>
             </div>
             <div class="flex items-center justify-end gap-2 pt-2">
               <button type="button" onclick="closeRevokePlanModal()"
-                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Yo‘q, qolsin</button>
+                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Yo‘q,
+                qolsin</button>
               <button type="button" id="revokeConfirmBtn" onclick="confirmRevokePlanModal()"
-                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition">Ha, bekor qilish</button>
+                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition">Ha,
+                bekor qilish</button>
             </div>
           </div>
         </div>
@@ -5173,12 +5719,17 @@
     class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-2 sm:p-4 backdrop-blur-md overflow-y-auto">
     <div class="mc-ad-modal-panel max-w-7xl w-full p-4 sm:p-6 my-4 text-left">
       <!-- Modal Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3" style="border-bottom: 1px solid var(--mc-border)">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3"
+        style="border-bottom: 1px solid var(--mc-border)">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">📢</div>
+          <div
+            class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
+            📢</div>
           <div>
-            <h3 id="annModalTitle" class="text-base sm:text-lg font-black" style="color: var(--mc-text)">Yangi reklama / e‘lon qo‘shish</h3>
-            <p class="text-[11px]" style="color: var(--mc-muted)">11 ta professional bo‘lim · Ilova bilan 1:1 jonli mobil preview</p>
+            <h3 id="annModalTitle" class="text-base sm:text-lg font-black" style="color: var(--mc-text)">Yangi reklama /
+              e‘lon qo‘shish</h3>
+            <p class="text-[11px]" style="color: var(--mc-muted)">11 ta professional bo‘lim · Ilova bilan 1:1 jonli
+              mobil preview</p>
           </div>
         </div>
         <button onclick="closeAnnouncementModal()" aria-label="Yopish"
@@ -5187,17 +5738,28 @@
       </div>
 
       <!-- Studio Section Tabs (1-10 Navigation) -->
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-3" style="border-bottom: 1px solid var(--mc-border)">
-        <button type="button" onclick="switchAnnStudioTab('basic')" id="annTab-basic" class="mc-sec-btn is-active">1. Asosiy</button>
-        <button type="button" onclick="switchAnnStudioTab('layout')" id="annTab-layout" class="mc-sec-btn">2. Dizayn & Joylashuv</button>
-        <button type="button" onclick="switchAnnStudioTab('bgimg')" id="annTab-bgimg" class="mc-sec-btn">3. Fon rasmi</button>
-        <button type="button" onclick="switchAnnStudioTab('colors')" id="annTab-colors" class="mc-sec-btn">4. Matn ranglari</button>
-        <button type="button" onclick="switchAnnStudioTab('effects')" id="annTab-effects" class="mc-sec-btn">5. Effektlar (10)</button>
-        <button type="button" onclick="switchAnnStudioTab('anims')" id="annTab-anims" class="mc-sec-btn">6. Animatsiya (15)</button>
-        <button type="button" onclick="switchAnnStudioTab('timer')" id="annTab-timer" class="mc-sec-btn">7. Taymer</button>
-        <button type="button" onclick="switchAnnStudioTab('pricing')" id="annTab-pricing" class="mc-sec-btn">8. Narx & Chegirma</button>
-        <button type="button" onclick="switchAnnStudioTab('buttons')" id="annTab-buttons" class="mc-sec-btn">9. Tugmalar</button>
-        <button type="button" onclick="switchAnnStudioTab('rules')" id="annTab-rules" class="mc-sec-btn">10. Qoidalar</button>
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-3"
+        style="border-bottom: 1px solid var(--mc-border)">
+        <button type="button" onclick="switchAnnStudioTab('basic')" id="annTab-basic" class="mc-sec-btn is-active">1.
+          Asosiy</button>
+        <button type="button" onclick="switchAnnStudioTab('layout')" id="annTab-layout" class="mc-sec-btn">2. Dizayn &
+          Joylashuv</button>
+        <button type="button" onclick="switchAnnStudioTab('bgimg')" id="annTab-bgimg" class="mc-sec-btn">3. Fon
+          rasmi</button>
+        <button type="button" onclick="switchAnnStudioTab('colors')" id="annTab-colors" class="mc-sec-btn">4. Matn
+          ranglari</button>
+        <button type="button" onclick="switchAnnStudioTab('effects')" id="annTab-effects" class="mc-sec-btn">5.
+          Effektlar (10)</button>
+        <button type="button" onclick="switchAnnStudioTab('anims')" id="annTab-anims" class="mc-sec-btn">6. Animatsiya
+          (15)</button>
+        <button type="button" onclick="switchAnnStudioTab('timer')" id="annTab-timer" class="mc-sec-btn">7.
+          Taymer</button>
+        <button type="button" onclick="switchAnnStudioTab('pricing')" id="annTab-pricing" class="mc-sec-btn">8. Narx &
+          Chegirma</button>
+        <button type="button" onclick="switchAnnStudioTab('buttons')" id="annTab-buttons" class="mc-sec-btn">9.
+          Tugmalar</button>
+        <button type="button" onclick="switchAnnStudioTab('rules')" id="annTab-rules" class="mc-sec-btn">10.
+          Qoidalar</button>
       </div>
 
       <input type="hidden" id="annEditId" value="" />
@@ -5209,19 +5771,26 @@
         <div class="lg:col-span-7 space-y-4 text-xs font-semibold max-h-[68vh] overflow-y-auto pr-1">
           <!-- SECTION 1: ASOSIY + SHABLONLAR -->
           <div id="annPane-basic" class="mc-ad-subbox p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid var(--mc-border)">
-              <span class="font-extrabold text-sm" style="color: var(--mc-text)">1. Asosiy ma‘lumotlar va Shablonlar</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2"
+              style="border-bottom: 1px solid var(--mc-border)">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">1. Asosiy ma‘lumotlar va
+                Shablonlar</span>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')" class="mc-ad-action-btn text-[11px]">⚡ 30% Chegirma</button>
-                <button type="button" onclick="applyAnnouncementPreset('COMPETITION')" class="mc-ad-action-btn text-[11px]">🏆 Musobaqa</button>
-                <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn text-[11px]">✨ Yangilik</button>
-                <button type="button" onclick="applyAnnouncementPreset('WARNING')" class="mc-ad-action-btn text-[11px]">⚠️ Ogohlantirish</button>
+                <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')"
+                  class="mc-ad-action-btn text-[11px]">⚡ 30% Chegirma</button>
+                <button type="button" onclick="applyAnnouncementPreset('COMPETITION')"
+                  class="mc-ad-action-btn text-[11px]">🏆 Musobaqa</button>
+                <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn text-[11px]">✨
+                  Yangilik</button>
+                <button type="button" onclick="applyAnnouncementPreset('WARNING')"
+                  class="mc-ad-action-btn text-[11px]">⚠️ Ogohlantirish</button>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-text)">E‘lon / Reklama nomi *</label>
-                <input type="text" id="annTitle" placeholder="Masalan: Maxsus 30% Chegirma" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="text" id="annTitle" placeholder="Masalan: Maxsus 30% Chegirma"
+                  oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-text)">Turi *</label>
@@ -5237,11 +5806,13 @@
             </div>
             <div>
               <label class="block mb-1" style="color: var(--mc-text)">Tavsif matni *</label>
-              <textarea id="annText" rows="3" placeholder="Ilovada ko‘rinadigan matn..." oninput="updateLivePreview()" class="mc-ad-input"></textarea>
+              <textarea id="annText" rows="3" placeholder="Ilovada ko‘rinadigan matn..." oninput="updateLivePreview()"
+                class="mc-ad-input"></textarea>
             </div>
             <div>
               <label class="block mb-1" style="color: var(--mc-muted)">Belgi / Badge matni (ixtiyoriy)</label>
-              <input type="text" id="annBadgeText" placeholder="Masalan: MAXSUS CHEGIRMA -30%" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              <input type="text" id="annBadgeText" placeholder="Masalan: MAXSUS CHEGIRMA -30%"
+                oninput="updateLivePreview()" class="mc-ad-input font-bold" />
             </div>
           </div>
 
@@ -5260,7 +5831,8 @@
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Fon uslubi</label>
-                <select id="annTheme" onchange="handleThemeChange(); updateLivePreview();" class="mc-ad-input font-bold">
+                <select id="annTheme" onchange="handleThemeChange(); updateLivePreview();"
+                  class="mc-ad-input font-bold">
                   <option value="theme-neon">MathCity Binafsha / Oltin Neon</option>
                   <option value="theme-light">Yorug‘ (Light Glass)</option>
                   <option value="theme-dark">Qorong‘u (Midnight Dark)</option>
@@ -5276,15 +5848,23 @@
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Maxsus fon rangi 1</label>
                 <div class="flex items-center gap-2">
-                  <input type="color" id="annCustomBg" value="#261245" oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()" class="w-9 h-9 rounded-lg cursor-pointer border-0">
-                  <input type="text" id="annCustomBgText" value="#261245" oninput="document.getElementById('annCustomBg').value=this.value; updateLivePreview()" class="mc-ad-input font-mono text-xs">
+                  <input type="color" id="annCustomBg" value="#261245"
+                    oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()"
+                    class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                  <input type="text" id="annCustomBgText" value="#261245"
+                    oninput="document.getElementById('annCustomBg').value=this.value; updateLivePreview()"
+                    class="mc-ad-input font-mono text-xs">
                 </div>
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Asosiy matn rangi (zaxira)</label>
                 <div class="flex items-center gap-2">
-                  <input type="color" id="annCustomText" value="#FFFFFF" oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()" class="w-9 h-9 rounded-lg cursor-pointer border-0">
-                  <input type="text" id="annCustomTextColor" value="#FFFFFF" oninput="document.getElementById('annCustomText').value=this.value; updateLivePreview()" class="mc-ad-input font-mono text-xs">
+                  <input type="color" id="annCustomText" value="#FFFFFF"
+                    oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()"
+                    class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                  <input type="text" id="annCustomTextColor" value="#FFFFFF"
+                    oninput="document.getElementById('annCustomText').value=this.value; updateLivePreview()"
+                    class="mc-ad-input font-mono text-xs">
                 </div>
               </div>
             </div>
@@ -5294,18 +5874,22 @@
           <div id="annPane-bgimg" class="hidden mc-ad-subbox p-4 space-y-3">
             <div class="font-extrabold text-sm" style="color: var(--mc-text)">3. Fon rasmi va Qoplama</div>
             <div id="annBgDropZone" ondragover="event.preventDefault(); this.classList.add('border-indigo-500')"
-              ondragleave="this.classList.remove('border-indigo-500')"
-              ondrop="handleAnnImageDrop(event)"
+              ondragleave="this.classList.remove('border-indigo-500')" ondrop="handleAnnImageDrop(event)"
               onclick="document.getElementById('annBgFileInput').click()"
               class="border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition hover:border-indigo-400"
               style="border-color: var(--mc-border); background: var(--mc-panel)">
-              <input type="file" id="annBgFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="uploadAnnBgImageFile(this.files[0])">
-              <div class="text-xs font-bold" style="color: var(--mc-text)">🖼 Rasmni shu yerga tashlang yoki tanlang (PNG/JPG/WebP)</div>
-              <div id="annBgUploadStatus" class="text-[11px] mt-1" style="color: var(--mc-muted)">Serverga doimiy saqlanadi</div>
+              <input type="file" id="annBgFileInput" accept="image/png,image/jpeg,image/webp" class="hidden"
+                onchange="uploadAnnBgImageFile(this.files[0])">
+              <div class="text-xs font-bold" style="color: var(--mc-text)">🖼 Rasmni shu yerga tashlang yoki tanlang
+                (PNG/JPG/WebP)</div>
+              <div id="annBgUploadStatus" class="text-[11px] mt-1" style="color: var(--mc-muted)">Serverga doimiy
+                saqlanadi</div>
             </div>
             <div class="flex items-center gap-2">
-              <input type="url" id="annImageUrl" placeholder="Yoki rasm URL kiriting: https://..." oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
-              <button type="button" onclick="document.getElementById('annImageUrl').value=''; updateLivePreview();" class="mc-ad-action-btn shrink-0">Tozalash</button>
+              <input type="url" id="annImageUrl" placeholder="Yoki rasm URL kiriting: https://..."
+                oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
+              <button type="button" onclick="document.getElementById('annImageUrl').value=''; updateLivePreview();"
+                class="mc-ad-action-btn shrink-0">Tozalash</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
@@ -5325,23 +5909,33 @@
               </div>
               <div class="flex items-end pb-1">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" id="annBgAutoOverlay" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                  <input type="checkbox" id="annBgAutoOverlay" checked onchange="updateLivePreview()"
+                    class="rounded text-indigo-600 w-4 h-4">
                   <span class="text-[11px] font-bold" style="color: var(--mc-text)">Avto o‘qish overlay</span>
                 </label>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Xiralik (Blur)</span><b id="annBgBlurVal">0 px</b></div>
-                <input type="range" id="annBgBlur" min="0" max="20" value="0" oninput="document.getElementById('annBgBlurVal').textContent=this.value+' px'; updateLivePreview()" class="w-full">
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Xiralik
+                    (Blur)</span><b id="annBgBlurVal">0 px</b></div>
+                <input type="range" id="annBgBlur" min="0" max="20" value="0"
+                  oninput="document.getElementById('annBgBlurVal').textContent=this.value+' px'; updateLivePreview()"
+                  class="w-full">
               </div>
               <div>
-                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Qoraytirish</span><b id="annBgOverlayVal">45%</b></div>
-                <input type="range" id="annBgOverlay" min="0" max="100" value="45" oninput="document.getElementById('annBgOverlayVal').textContent=this.value+'%'; updateLivePreview()" class="w-full">
+                <div class="flex justify-between text-[11px] mb-1"><span
+                    style="color: var(--mc-muted)">Qoraytirish</span><b id="annBgOverlayVal">45%</b></div>
+                <input type="range" id="annBgOverlay" min="0" max="100" value="45"
+                  oninput="document.getElementById('annBgOverlayVal').textContent=this.value+'%'; updateLivePreview()"
+                  class="w-full">
               </div>
               <div>
-                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Ko‘rinuvchanlik</span><b id="annBgVisVal">100%</b></div>
-                <input type="range" id="annBgVisibility" min="0" max="100" value="100" oninput="document.getElementById('annBgVisVal').textContent=this.value+'%'; updateLivePreview()" class="w-full">
+                <div class="flex justify-between text-[11px] mb-1"><span
+                    style="color: var(--mc-muted)">Ko‘rinuvchanlik</span><b id="annBgVisVal">100%</b></div>
+                <input type="range" id="annBgVisibility" min="0" max="100" value="100"
+                  oninput="document.getElementById('annBgVisVal').textContent=this.value+'%'; updateLivePreview()"
+                  class="w-full">
               </div>
             </div>
           </div>
@@ -5349,26 +5943,35 @@
           <!-- SECTION 4: MATN RANGLARI -->
           <div id="annPane-colors" class="hidden mc-ad-subbox p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm" style="color: var(--mc-text)">4. Har bir element matn rangi (11 element)</span>
-              <button type="button" onclick="resetAnnTextColors()" class="text-[11px] underline text-indigo-500">Standartga qaytarish</button>
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">4. Har bir element matn rangi (11
+                element)</span>
+              <button type="button" onclick="resetAnnTextColors()"
+                class="text-[11px] underline text-indigo-500">Standartga qaytarish</button>
             </div>
             <div id="annColorElementsTabs" class="flex flex-wrap gap-1.5"></div>
-            <div class="p-3 rounded-xl border space-y-2.5" style="background: var(--mc-panel); border-color: var(--mc-border)">
+            <div class="p-3 rounded-xl border space-y-2.5"
+              style="background: var(--mc-panel); border-color: var(--mc-border)">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold" style="color: var(--mc-text)">Tanlangan element: <span id="annActiveColorLabel" class="text-indigo-500">Sarlavha</span></span>
-                <span id="annActiveColorHexBadge" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">#FFFFFF</span>
+                <span class="text-xs font-extrabold" style="color: var(--mc-text)">Tanlangan element: <span
+                    id="annActiveColorLabel" class="text-indigo-500">Sarlavha</span></span>
+                <span id="annActiveColorHexBadge"
+                  class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">#FFFFFF</span>
               </div>
               <div id="annColorPaletteRow" class="flex flex-wrap items-center gap-2"></div>
               <div class="flex items-center gap-2 pt-1">
-                <input type="color" id="annElementColorPicker" value="#FFFFFF" oninput="applyActiveElementColor(this.value)" class="w-9 h-9 rounded-lg cursor-pointer border-0">
-                <input type="text" id="annElementColorHex" value="#FFFFFF" maxlength="9" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value.trim())) applyActiveElementColor(this.value.trim())" class="mc-ad-input font-mono text-xs" placeholder="#FFFFFF">
+                <input type="color" id="annElementColorPicker" value="#FFFFFF"
+                  oninput="applyActiveElementColor(this.value)" class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                <input type="text" id="annElementColorHex" value="#FFFFFF" maxlength="9"
+                  oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value.trim())) applyActiveElementColor(this.value.trim())"
+                  class="mc-ad-input font-mono text-xs" placeholder="#FFFFFF">
               </div>
             </div>
           </div>
 
           <!-- SECTION 5: EFFEKTLAR -->
           <div id="annPane-effects" class="hidden mc-ad-subbox p-4 space-y-2.5">
-            <div class="font-extrabold text-sm" style="color: var(--mc-text)">5. Vizual effektlar (10 ta · bir nechtasini tanlang)</div>
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">5. Vizual effektlar (10 ta · bir
+              nechtasini tanlang)</div>
             <div id="annEffectsListHost" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           </div>
 
@@ -5376,16 +5979,19 @@
           <div id="annPane-anims" class="hidden mc-ad-subbox p-4 space-y-3">
             <div class="flex items-center justify-between">
               <span class="font-extrabold text-sm" style="color: var(--mc-text)">6. Animatsiyalar (15 ta tur)</span>
-              <button type="button" onclick="replayAnnPreviewAnimation()" class="mc-ad-action-btn text-[11px]">▶ Qayta o‘ynatish</button>
+              <button type="button" onclick="replayAnnPreviewAnimation()" class="mc-ad-action-btn text-[11px]">▶ Qayta
+                o‘ynatish</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Kirish animatsiyasi</label>
-                <select id="annAnimEnter" onchange="syncLegacyAnimSelect(); replayAnnPreviewAnimation();" class="mc-ad-input font-bold"></select>
+                <select id="annAnimEnter" onchange="syncLegacyAnimSelect(); replayAnnPreviewAnimation();"
+                  class="mc-ad-input font-bold"></select>
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Tugma animatsiyasi</label>
-                <select id="annAnimButton" onchange="replayAnnPreviewAnimation();" class="mc-ad-input font-bold"></select>
+                <select id="annAnimButton" onchange="replayAnnPreviewAnimation();"
+                  class="mc-ad-input font-bold"></select>
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Fon animatsiyasi</label>
@@ -5401,12 +6007,18 @@
             <input type="hidden" id="annAnimationType" value="zoom_in" />
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Tezlik (ms)</span><b id="annAnimSpeedVal">450 ms</b></div>
-                <input type="range" id="annAnimSpeed" min="150" max="1500" step="50" value="450" oninput="document.getElementById('annAnimSpeedVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()" class="w-full">
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Tezlik
+                    (ms)</span><b id="annAnimSpeedVal">450 ms</b></div>
+                <input type="range" id="annAnimSpeed" min="150" max="1500" step="50" value="450"
+                  oninput="document.getElementById('annAnimSpeedVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()"
+                  class="w-full">
               </div>
               <div>
-                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Kechikish (ms)</span><b id="annAnimDelayVal">0 ms</b></div>
-                <input type="range" id="annAnimDelay" min="0" max="1000" step="50" value="0" oninput="document.getElementById('annAnimDelayVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()" class="w-full">
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Kechikish
+                    (ms)</span><b id="annAnimDelayVal">0 ms</b></div>
+                <input type="range" id="annAnimDelay" min="0" max="1000" step="50" value="0"
+                  oninput="document.getElementById('annAnimDelayVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()"
+                  class="w-full">
               </div>
             </div>
           </div>
@@ -5416,14 +6028,16 @@
             <div class="flex items-center justify-between">
               <span class="font-extrabold text-sm" style="color: var(--mc-text)">7. Aksiya taymeri</span>
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="annShowTimer" checked onchange="handleTimerModeChange(); updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <input type="checkbox" id="annShowTimer" checked onchange="handleTimerModeChange(); updateLivePreview()"
+                  class="rounded text-indigo-600 w-4 h-4">
                 <span class="font-bold text-xs" style="color: var(--mc-text)">Taymerni ko‘rsatish</span>
               </label>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Taymer turi</label>
-                <select id="annTimerMode" onchange="handleTimerModeChange(); updateLivePreview()" class="mc-ad-input font-bold">
+                <select id="annTimerMode" onchange="handleTimerModeChange(); updateLivePreview()"
+                  class="mc-ad-input font-bold">
                   <option value="user_duration">Har foydalanuvchiga "N kun" (birinchi ko‘rgandan)</option>
                   <option value="exact">Aniq tugash sanasi va soati</option>
                   <option value="daily_reset">Har kuni 23:59 da qayta boshlanuvchi</option>
@@ -5431,17 +6045,20 @@
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Taymer yozuvi</label>
-                <input type="text" id="annTimerLabel" value="Taklif tugashiga qoldi:" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="text" id="annTimerLabel" value="Taklif tugashiga qoldi:" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div id="annTimerDaysWrap">
                 <label class="block mb-1" style="color: var(--mc-muted)">Necha kun (N kun)</label>
-                <input type="number" id="annTimerDurationDays" value="7" min="1" max="365" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annTimerDurationDays" value="7" min="1" max="365" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
               <div id="annTimerExactWrap" class="hidden">
                 <label class="block mb-1" style="color: var(--mc-muted)">Aniq tugash sanasi / soati</label>
-                <input type="datetime-local" id="annTimerEndAt" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="datetime-local" id="annTimerEndAt" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
             </div>
           </div>
@@ -5451,7 +6068,8 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-extrabold text-sm" style="color: var(--mc-text)">8. Narx va chegirma bloki</span>
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="annLivePricing" checked onchange="handleTypeChange(); updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <input type="checkbox" id="annLivePricing" checked onchange="handleTypeChange(); updateLivePreview()"
+                  class="rounded text-indigo-600 w-4 h-4">
                 <span class="text-xs font-bold" style="color: var(--mc-text)">Narxni ko‘rsatish</span>
               </label>
             </div>
@@ -5459,20 +6077,24 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block mb-1 text-amber-500 font-bold">Chegirma foizi (%)</label>
-                  <input type="number" id="annDiscountPercent" value="30" min="0" max="100" oninput="autoCalcAnnDiscountPrice()" class="mc-ad-input font-bold" />
+                  <input type="number" id="annDiscountPercent" value="30" min="0" max="100"
+                    oninput="autoCalcAnnDiscountPrice()" class="mc-ad-input font-bold" />
                 </div>
                 <div>
                   <label class="block mb-1 text-amber-500 font-bold">Eski narx (chizilgan, so‘m)</label>
-                  <input type="number" id="annOriginalPrice" value="29000" min="0" oninput="autoCalcAnnDiscountPrice()" class="mc-ad-input font-bold" />
+                  <input type="number" id="annOriginalPrice" value="29000" min="0" oninput="autoCalcAnnDiscountPrice()"
+                    class="mc-ad-input font-bold" />
                 </div>
                 <div>
                   <label class="block mb-1 text-amber-500 font-bold">Yangi narx (so‘m)</label>
-                  <input type="number" id="annDiscountPrice" value="20300" min="0" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                  <input type="number" id="annDiscountPrice" value="20300" min="0" oninput="updateLivePreview()"
+                    class="mc-ad-input font-bold" />
                 </div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" id="annSyncServerPricing" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                  <input type="checkbox" id="annSyncServerPricing" checked onchange="updateLivePreview()"
+                    class="rounded text-indigo-600 w-4 h-4">
                   <span style="color: var(--mc-muted)">Jonli narx (/api/pricing) bilan bog‘lash</span>
                 </label>
                 <span id="annSavingsSummary" class="font-bold text-emerald-500">Tejaysiz: 8 700 so‘m</span>
@@ -5486,29 +6108,39 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-text)">Asosiy tugma matni *</label>
-                <input type="text" id="annButtonText" placeholder="PRO sotib olish" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="text" id="annButtonText" placeholder="PRO sotib olish" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-text)">Asosiy tugma yo‘nalishi</label>
-                <input type="text" id="annButtonRoute" placeholder="/kids/pro" oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
+                <input type="text" id="annButtonRoute" placeholder="/kids/pro" oninput="updateLivePreview()"
+                  class="mc-ad-input font-mono text-[11px]" />
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setAnnRoute('/kids/pro')" class="mc-ad-action-btn text-[10px]">/kids/pro</button>
-              <button type="button" onclick="setAnnRoute('/kids/leaderboard')" class="mc-ad-action-btn text-[10px]">/kids/leaderboard</button>
-              <button type="button" onclick="setAnnRoute('/kids/curriculum')" class="mc-ad-action-btn text-[10px]">/kids/curriculum</button>
-              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')" class="mc-ad-action-btn text-[10px]">/kids/ai-tutor</button>
-              <button type="button" onclick="setAnnRoute('/kids/house')" class="mc-ad-action-btn text-[10px]">/kids/house</button>
-              <button type="button" onclick="setAnnRoute('dismiss')" class="mc-ad-action-btn text-[10px]">dismiss</button>
+              <button type="button" onclick="setAnnRoute('/kids/pro')"
+                class="mc-ad-action-btn text-[10px]">/kids/pro</button>
+              <button type="button" onclick="setAnnRoute('/kids/leaderboard')"
+                class="mc-ad-action-btn text-[10px]">/kids/leaderboard</button>
+              <button type="button" onclick="setAnnRoute('/kids/curriculum')"
+                class="mc-ad-action-btn text-[10px]">/kids/curriculum</button>
+              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')"
+                class="mc-ad-action-btn text-[10px]">/kids/ai-tutor</button>
+              <button type="button" onclick="setAnnRoute('/kids/house')"
+                class="mc-ad-action-btn text-[10px]">/kids/house</button>
+              <button type="button" onclick="setAnnRoute('dismiss')"
+                class="mc-ad-action-btn text-[10px]">dismiss</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">2-tugma matni (ixtiyoriy)</label>
-                <input type="text" id="annButton2Text" placeholder="Keyinroq" oninput="updateLivePreview()" class="mc-ad-input" />
+                <input type="text" id="annButton2Text" placeholder="Keyinroq" oninput="updateLivePreview()"
+                  class="mc-ad-input" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">2-tugma yo‘nalishi</label>
-                <input type="text" id="annButton2Route" placeholder="dismiss" oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
+                <input type="text" id="annButton2Route" placeholder="dismiss" oninput="updateLivePreview()"
+                  class="mc-ad-input font-mono text-[11px]" />
               </div>
             </div>
           </div>
@@ -5531,25 +6163,30 @@
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Kechikish (soniya)</label>
-                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Avto-yopilish (soniya)</label>
-                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda"
+                  oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Sessiyada maks. (marta)</label>
-                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">2 reklama oralig‘i (soniya)</label>
-                <input type="number" id="annSessionGapSec" value="30" min="0" max="3600" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annSessionGapSec" value="30" min="0" max="3600" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Takrorlash (daq.)</label>
-                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440"
+                  oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Prioritet</label>
@@ -5576,7 +6213,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-4 pt-1">
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="annShowCloseButton" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <input type="checkbox" id="annShowCloseButton" checked onchange="updateLivePreview()"
+                  class="rounded text-indigo-600 w-4 h-4">
                 <span style="color: var(--mc-text)">Yopish (✕) bosilsa shu ochilishda qayta chiqmasin</span>
               </label>
               <label class="inline-flex items-center gap-2 cursor-pointer">
@@ -5588,34 +6226,48 @@
         </div>
 
         <!-- RIGHT COLUMN: Real-Time 1:1 Mobile Preview (5 cols) -->
-        <div class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner sticky top-4">
+        <div
+          class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner sticky top-4">
           <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
             <span class="text-xs font-black text-amber-400">📱 Jonli Mobil Preview</span>
             <div class="flex items-center gap-1">
-              <button type="button" onclick="replayAnnPreviewAnimation()" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">▶ Qayta</button>
-              <button type="button" onclick="setPreviewWidth(360)" id="pwBtn-360" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">360px</button>
-              <button type="button" onclick="setPreviewWidth(390)" id="pwBtn-390" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-indigo-600 text-white">390px</button>
-              <button type="button" onclick="setPreviewWidth(430)" id="pwBtn-430" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">430px</button>
+              <button type="button" onclick="replayAnnPreviewAnimation()"
+                class="px-2 py-1 text-[10px] rounded-lg font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">▶
+                Qayta</button>
+              <button type="button" onclick="setPreviewWidth(360)" id="pwBtn-360"
+                class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">360px</button>
+              <button type="button" onclick="setPreviewWidth(390)" id="pwBtn-390"
+                class="px-2 py-1 text-[10px] rounded-lg font-bold bg-indigo-600 text-white">390px</button>
+              <button type="button" onclick="setPreviewWidth(430)" id="pwBtn-430"
+                class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">430px</button>
             </div>
           </div>
 
-          <div id="phoneFrame" class="w-[310px] min-h-[480px] bg-slate-900 rounded-[34px] border-[5px] border-slate-700 shadow-2xl relative overflow-hidden flex flex-col justify-center p-3 text-center transition-all duration-200">
-            <div class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
+          <div id="phoneFrame"
+            class="w-[310px] min-h-[480px] bg-slate-900 rounded-[34px] border-[5px] border-slate-700 shadow-2xl relative overflow-hidden flex flex-col justify-center p-3 text-center transition-all duration-200">
+            <div
+              class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
               <div class="w-2 h-2 rounded-full bg-slate-800 mr-2"></div>
               <div class="w-1.5 h-1.5 rounded-full bg-indigo-950"></div>
             </div>
 
-            <div id="previewCard" class="w-full rounded-2xl p-4 text-white relative shadow-xl border border-amber-400/40 overflow-hidden">
+            <div id="previewCard"
+              class="w-full rounded-2xl p-4 text-white relative shadow-xl border border-amber-400/40 overflow-hidden">
               <div id="previewBgImageLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
               <div id="previewBgOverlayLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
               <div id="previewEffectsLayer" class="absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
 
               <div class="relative z-10">
-                <div id="previewCloseBtn" class="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white text-xs font-bold">✕</div>
+                <div id="previewCloseBtn"
+                  class="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white text-xs font-bold">
+                  ✕</div>
 
-                <div id="previewMascotWrap" class="w-12 h-12 mx-auto mb-2 rounded-full bg-white/15 border border-amber-300/60 flex items-center justify-center text-lg">✨</div>
+                <div id="previewMascotWrap"
+                  class="w-12 h-12 mx-auto mb-2 rounded-full bg-white/15 border border-amber-300/60 flex items-center justify-center text-lg">
+                  ✨</div>
 
-                <div id="previewBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2 shadow">
+                <div id="previewBadge"
+                  class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2 shadow">
                   MAXSUS CHEGIRMA -30%
                 </div>
 
@@ -5624,27 +6276,34 @@
 
                 <div id="previewTimerBox" class="bg-black/35 rounded-xl p-2 border border-white/10 mb-3">
                   <div id="previewTimerLabel" class="text-[9px] font-semibold mb-1">Taklif tugashiga qoldi:</div>
-                  <div id="previewTimerDigits" class="flex items-center justify-center gap-1 font-mono font-black text-xs">
-                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmD">07</span><span>:</span>
-                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmH">00</span><span>:</span>
-                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmM">00</span><span>:</span>
+                  <div id="previewTimerDigits"
+                    class="flex items-center justify-center gap-1 font-mono font-black text-xs">
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15"
+                      id="prevTmD">07</span><span>:</span>
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15"
+                      id="prevTmH">00</span><span>:</span>
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15"
+                      id="prevTmM">00</span><span>:</span>
                     <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmS">00</span>
                   </div>
                 </div>
 
                 <div id="previewPriceBox" class="mb-3">
                   <div class="flex items-baseline justify-center gap-2">
-                    <span id="previewOriginalPrice" class="text-xs line-through decoration-rose-500 decoration-2">29 000 so‘m</span>
+                    <span id="previewOriginalPrice" class="text-xs line-through decoration-rose-500 decoration-2">29 000
+                      so‘m</span>
                     <span id="previewDiscountPrice" class="text-lg font-black">20 300 so‘m</span>
                   </div>
                   <div id="previewSavings" class="text-[10px] font-bold mt-0.5">Siz 8 700 so‘m tejaysiz</div>
                 </div>
 
-                <div id="previewBtn1" class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 font-black text-xs shadow-md">
+                <div id="previewBtn1"
+                  class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 font-black text-xs shadow-md">
                   PRO sotib olish
                 </div>
 
-                <div id="previewBtn2" class="hidden w-full py-1.5 mt-2 rounded-xl border border-white/25 font-bold text-[11px]">
+                <div id="previewBtn2"
+                  class="hidden w-full py-1.5 mt-2 rounded-xl border border-white/25 font-bold text-[11px]">
                   Keyinroq
                 </div>
 
@@ -5667,8 +6326,10 @@
       </div>
 
       <!-- Modal Footer: Publish / Draft / Cancel -->
-      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 mt-4" style="border-top: 1px solid var(--mc-border)">
-        <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-4 py-2.5 min-h-[42px]">Bekor qilish</button>
+      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 mt-4"
+        style="border-top: 1px solid var(--mc-border)">
+        <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-4 py-2.5 min-h-[42px]">Bekor
+          qilish</button>
         <button type="button" onclick="saveAnnouncementSubmit(true)"
           class="mc-ad-action-btn px-5 py-2.5 min-h-[42px] text-amber-500 border-amber-400/40 font-extrabold">
           📝 Qoralama sifatida saqlash
@@ -6418,6 +7079,8 @@
         adminApp.classList.add('flex');
         adminApp.style.display = 'flex';
       }
+      mcModalScrollLock.resetAll();
+      syncModalScrollLock();
     }
 
     function showLoginModal() {
@@ -6433,6 +7096,7 @@
         loginModal.classList.add('flex');
         loginModal.style.display = 'flex';
       }
+      syncModalScrollLock();
     }
 
     function handleExpiredAdminSession() {
@@ -6595,7 +7259,7 @@
       sidebar.classList.toggle('mc-sidebar-collapsed', collapsed);
       const icon = document.getElementById('sidebarCollapseIcon');
       if (icon) icon.textContent = collapsed ? '»' : '«';
-      try { localStorage.setItem('mc_admin_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+      try { localStorage.setItem('mc_admin_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) { }
     }
 
     function initAdminSidebarCollapse() {
@@ -6606,7 +7270,7 @@
         if (label && !btn.dataset.tooltip) btn.dataset.tooltip = label.textContent.trim();
       });
       let saved = null;
-      try { saved = localStorage.getItem('mc_admin_sidebar_collapsed'); } catch (_) {}
+      try { saved = localStorage.getItem('mc_admin_sidebar_collapsed'); } catch (_) { }
       const initialCollapsed = window.innerWidth < 1024
         ? true
         : saved === '1';
@@ -6635,10 +7299,96 @@
       menu.classList.toggle('hidden', !open);
     }
 
+    const mcModalScrollLock = {
+      activeIds: new Set(),
+      sync() {
+        const anyOpen = this.activeIds.size > 0;
+        document.body.classList.toggle('mc-modal-open', anyOpen);
+        document.documentElement.classList.toggle('mc-modal-open', anyOpen);
+        document.body.style.overflow = anyOpen ? 'hidden' : '';
+      },
+      lock(id) {
+        if (id) this.activeIds.add(String(id));
+        this.sync();
+      },
+      unlock(id) {
+        if (id) this.activeIds.delete(String(id));
+        this.sync();
+      },
+      resetAll() {
+        this.activeIds.clear();
+        document.body.classList.remove('mc-modal-open', 'modal-open', 'no-scroll');
+        document.documentElement.classList.remove('mc-modal-open', 'modal-open', 'no-scroll');
+        document.body.style.overflow = '';
+      }
+    };
+
+    function isAdminOverlayVisible(el) {
+      if (!el) return false;
+      if (el.classList.contains('hidden')) return false;
+      if (el.style.display === 'none') return false;
+      return true;
+    }
+
+    function syncModalScrollLock() {
+      const overlays = document.querySelectorAll('[id$="Modal"], #studentDrawerBackdrop, #houseItemDrawerBackdrop');
+      mcModalScrollLock.activeIds.clear();
+      overlays.forEach(el => {
+        if (el.id && isAdminOverlayVisible(el)) {
+          mcModalScrollLock.activeIds.add(el.id);
+        }
+      });
+      mcModalScrollLock.sync();
+    }
+
+    function closeAllOpenAdminModals() {
+      const closeHandlers = [
+        typeof closeAnnouncementModal === 'function' ? closeAnnouncementModal : null,
+        typeof closeAnnouncementPreviewModal === 'function' ? closeAnnouncementPreviewModal : null,
+        typeof closeCreateQuestionModal === 'function' ? closeCreateQuestionModal : null,
+        typeof closeCsvImportModal === 'function' ? closeCsvImportModal : null,
+        typeof closeCreateLessonModal === 'function' ? closeCreateLessonModal : null,
+        typeof closeStudentDetailModal === 'function' ? closeStudentDetailModal : null,
+        typeof closeGrantBonusModal === 'function' ? closeGrantBonusModal : null,
+        typeof closeResetPasswordModal === 'function' ? closeResetPasswordModal : null,
+        typeof closeBonusGrantModal === 'function' ? closeBonusGrantModal : null,
+        typeof closeOwnerCardModal === 'function' ? closeOwnerCardModal : null,
+        typeof closeCancelSubModal === 'function' ? closeCancelSubModal : null,
+        typeof closeRagBulkModal === 'function' ? closeRagBulkModal : null,
+        typeof closeRagGenerateModal === 'function' ? closeRagGenerateModal : null,
+        typeof closeRagResolveModal === 'function' ? closeRagResolveModal : null,
+        typeof closeHouseImportModal === 'function' ? closeHouseImportModal : null,
+        typeof closeGiftPlanModal === 'function' ? closeGiftPlanModal : null,
+        typeof closeRevokePlanModal === 'function' ? closeRevokePlanModal : null,
+        typeof closeCoinActionModal === 'function' ? closeCoinActionModal : null,
+      ];
+      closeHandlers.forEach(fn => {
+        try { if (fn) fn(); } catch (_) { }
+      });
+      document.querySelectorAll('[id$="Modal"]').forEach(el => {
+        if (el.id === 'loginModal') return;
+        if (isAdminOverlayVisible(el)) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+          if (el.style.display === 'flex') el.style.display = 'none';
+        }
+      });
+      mcModalScrollLock.resetAll();
+      syncModalScrollLock();
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         toggleMobileSidebar(false);
         toggleMobileTopbarOverflow(false);
+        closeAllOpenAdminModals();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target && target.id && target.id !== 'loginModal' && target.id.endsWith('Modal')) {
+        closeAllOpenAdminModals();
       }
     });
 
@@ -6707,6 +7457,11 @@
       if (adminMain) {
         mcTableObserver.observe(adminMain, { childList: true, subtree: true });
       }
+      const modalObserver = new MutationObserver(() => syncModalScrollLock());
+      document.querySelectorAll('[id$="Modal"], #studentDrawerBackdrop, #houseItemDrawerBackdrop').forEach(el => {
+        modalObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+      });
+      syncModalScrollLock();
       syncResponsiveTables();
 
       // Enter key listeners
@@ -6907,6 +7662,10 @@
           window.location.hash = nextHash;
         }
       }
+
+      // Clear any leftover modal scroll locks and reset viewport scroll position
+      closeAllOpenAdminModals();
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
 
       // Close mobile drawer when selecting a route
       toggleMobileSidebar(false);
@@ -9481,7 +10240,7 @@
             `).join('');
           }
           box.classList.remove('hidden');
-        } catch (_) {}
+        } catch (_) { }
       }, 220);
     }
 
@@ -9670,6 +10429,35 @@
     function renderAiTrendSvg(series) {
       const box = document.getElementById('ai-trend-svg');
       if (!box) return;
+      if (!Array.isArray(series) || series.length === 0) {
+        box.innerHTML = '<span class="text-xs text-slate-400">Hozircha grafik ma’lumoti yo‘q</span>';
+        return;
+      }
+      const maxVal = Math.max(...series.map(s => s.count || 0), 1);
+      box.innerHTML = `<div class="flex items-end gap-1.5 w-full h-full overflow-x-auto px-1">${series.map(s => {
+        const hTot = Math.max(4, Math.round(((s.count || 0) / maxVal) * 86));
+        const hRag = Math.max(s.ragCount > 0 ? 4 : 0, Math.round(((s.ragCount || 0) / maxVal) * 86));
+        return `
+          <div class="flex-1 min-w-[18px] flex flex-col items-center justify-end h-full" title="${s.label}: Jami ${s.count}, RAG ${s.ragCount} (${s.ragRate}%)">
+            <div class="flex items-end gap-0.5 h-[90px] w-full justify-center">
+              <div class="w-2.5 rounded-t bg-indigo-500" style="height:${hTot}px"></div>
+              <div class="w-2 rounded-t bg-emerald-500" style="height:${hRag}px"></div>
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 truncate">${s.label}</span>
+          </div>
+        `;
+      }).join('')}</div>`;
+    }
+
+    async function loadAiAnalytics() {
+      try {
+        const res = await apiFetch(`/api/admin/ai/analytics?days=${aiChartDays}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (json.success && json.data) {
+          const s = json.data;
+          document.getElementById('ai-stat-total').textContent = s.totalQueries || 0;
           document.getElementById('ai-stat-today').textContent = s.todayQueries || 0;
           document.getElementById('ai-stat-latency').textContent = `${(s.avgLatencySeconds || 0).toFixed(1)}s`;
           document.getElementById('ai-stat-errors').textContent = s.totalErrors || 0;
@@ -9685,7 +10473,7 @@
 
         loadRagKnowledge();
         loadAiReviewQueue();
-        loadAiReports();
+        if (typeof loadAiReports === 'function') loadAiReports();
         loadAiLogs();
       } catch (err) {
         console.error('loadAiAnalytics error:', err);
@@ -10873,7 +11661,7 @@
         if (json.success && json.data) {
           cachedLivePricing = json.data;
         }
-      } catch (_) {}
+      } catch (_) { }
       return cachedLivePricing;
     }
 
@@ -11470,7 +12258,7 @@
           document.getElementById('annBgVisVal').textContent = `${vis}%`;
 
           const themeVal = d.theme || d.background?.value || 'theme-neon';
-          document.getElementById('annTheme').value = ['theme-neon','theme-light','theme-dark','theme-fire','theme-blue','theme-emerald','image','custom'].includes(themeVal) ? themeVal : 'custom';
+          document.getElementById('annTheme').value = ['theme-neon', 'theme-light', 'theme-dark', 'theme-fire', 'theme-blue', 'theme-emerald', 'image', 'custom'].includes(themeVal) ? themeVal : 'custom';
           if (document.getElementById('annTheme').value === 'custom') {
             const bgHex = d.background?.value || '#261245';
             document.getElementById('annCustomBg').value = bgHex;
@@ -12561,7 +13349,7 @@
         });
         showToast('Tartib saqlandi');
         loadHouseCatalog(true);
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function toggleHouseItemActive(id, currentActive) {
@@ -13737,7 +14525,7 @@
           targetUserId: supportActiveUserId,
           isTyping: Boolean(isTyping),
         }));
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function syncSupportSendOrMicButton() {
@@ -14368,7 +15156,7 @@
               c.scrollTop = c.scrollHeight - prevHeight;
             }
           }
-        } catch (_) {} finally {
+        } catch (_) { } finally {
           supportLoadingOlder = false;
         }
       }
@@ -14470,7 +15258,7 @@
       const el = document.getElementById('supportEmojiPicker');
       if (!el) return;
       if (!el.innerHTML.trim()) {
-        const emojis = ['😊','👍','👏','🎉','❤️','🙏','✅','🔥','🚀','💡','📚','🧮','✏️','💯','⭐','🏆','🤝','👋','🤔','😅','👌','🎯','🎁','👑'];
+        const emojis = ['😊', '👍', '👏', '🎉', '❤️', '🙏', '✅', '🔥', '🚀', '💡', '📚', '🧮', '✏️', '💯', '⭐', '🏆', '🤝', '👋', '🤔', '😅', '👌', '🎯', '🎁', '👑'];
         el.innerHTML = emojis.map(em => `<button type="button" onclick="insertSupportEmoji('${em}')" class="w-7 h-7 rounded-lg hover:bg-indigo-500/15 text-base flex items-center justify-center transition">${em}</button>`).join('');
       }
       el.classList.toggle('hidden');
@@ -14490,7 +15278,7 @@
 
     function stopAllSupportAudio(exceptMsgId = null) {
       if (supportActiveAudio && supportActiveAudioMsgId !== exceptMsgId) {
-        try { supportActiveAudio.pause(); } catch (_) {}
+        try { supportActiveAudio.pause(); } catch (_) { }
         const oldBtn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(supportActiveAudioMsgId || ''))}"]`);
         if (oldBtn) {
           oldBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
@@ -14507,7 +15295,7 @@
       const duration = Number(m.durationSec ?? m.duration ?? 0);
       const wave = Array.isArray(m.waveform) && m.waveform.length > 0
         ? m.waveform
-        : [0.3,0.55,0.8,0.45,0.9,0.7,0.35,0.65,0.85,0.5,0.75,0.95,0.6,0.4,0.8,0.55,0.7,0.5,0.85,0.6,0.4,0.65,0.45,0.3];
+        : [0.3, 0.55, 0.8, 0.45, 0.9, 0.7, 0.35, 0.65, 0.85, 0.5, 0.75, 0.95, 0.6, 0.4, 0.8, 0.55, 0.7, 0.5, 0.85, 0.6, 0.4, 0.65, 0.45, 0.3];
       const normalizedWave = Array.from({ length: 36 }, (_, i) =>
         wave.length ? wave[i % wave.length] : (0.35 + ((i * 17) % 10) / 18)
       );
@@ -14562,7 +15350,7 @@
       // Mark listened & remove blue dot
       if (!supportListenedVoiceIds.has(msgId)) {
         supportListenedVoiceIds.add(msgId);
-        try { localStorage.setItem('mc_listened_voices', JSON.stringify(Array.from(supportListenedVoiceIds).slice(-500))); } catch (_) {}
+        try { localStorage.setItem('mc_listened_voices', JSON.stringify(Array.from(supportListenedVoiceIds).slice(-500))); } catch (_) { }
         wrap.querySelector(`[data-voice-unread-dot="${CSS.escape(String(msgId))}"]`)?.remove();
       }
 
@@ -14570,7 +15358,7 @@
         const btn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(msgId))}"]`);
         if (supportActiveAudio.paused) {
           supportActiveAudio.playbackRate = supportAudioSpeed;
-          supportActiveAudio.play().catch(() => {});
+          supportActiveAudio.play().catch(() => { });
           if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
           btn?.classList.add('mc-is-playing');
         } else {
@@ -14607,7 +15395,7 @@
               audio.currentTime = 0;
               refreshDuration();
             }, { once: true });
-          } catch (_) {}
+          } catch (_) { }
         } else {
           refreshDuration();
         }
@@ -14632,7 +15420,7 @@
         if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
         if (btn) btn.classList.remove('mc-is-playing');
       };
-      audio.play().catch(() => {});
+      audio.play().catch(() => { });
     }
 
     function seekVoiceBubble(event, msgId, barIndex, totalBars) {
@@ -14990,7 +15778,7 @@
       for (const mime of candidates) {
         try {
           if (MediaRecorder.isTypeSupported(mime)) return mime;
-        } catch (_) {}
+        } catch (_) { }
       }
       return '';
     }
@@ -15024,7 +15812,7 @@
           supportRecAnalyser = supportRecAudioCtx.createAnalyser();
           supportRecAnalyser.fftSize = 64;
           src.connect(supportRecAnalyser);
-        } catch (_) {}
+        } catch (_) { }
 
         supportMediaRecorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) supportRecChunks.push(e.data);
@@ -15120,9 +15908,9 @@
     function cleanupRecordingMedia() {
       if (supportRecTimerId) { clearInterval(supportRecTimerId); supportRecTimerId = null; }
       if (supportRecAnimId) { cancelAnimationFrame(supportRecAnimId); supportRecAnimId = null; }
-      try { supportRecStream?.getTracks()?.forEach(t => t.stop()); } catch (_) {}
+      try { supportRecStream?.getTracks()?.forEach(t => t.stop()); } catch (_) { }
       supportRecStream = null;
-      try { supportRecAudioCtx?.close(); } catch (_) {}
+      try { supportRecAudioCtx?.close(); } catch (_) { }
       supportRecAudioCtx = null;
       supportRecAnalyser = null;
     }
@@ -15131,7 +15919,7 @@
       supportRecCancelled = false;
       supportRecAutoSend = autoSend;
       if (supportMediaRecorder && supportMediaRecorder.state === 'recording') {
-        try { supportMediaRecorder.stop(); } catch (_) {}
+        try { supportMediaRecorder.stop(); } catch (_) { }
       }
     }
 
@@ -15139,7 +15927,7 @@
       supportRecCancelled = true;
       supportRecAutoSend = false;
       if (supportMediaRecorder && supportMediaRecorder.state === 'recording') {
-        try { supportMediaRecorder.stop(); } catch (_) {}
+        try { supportMediaRecorder.stop(); } catch (_) { }
       } else {
         cleanupRecordingMedia();
         document.getElementById('supportRecordingStrip')?.classList.add('hidden');
@@ -15174,17 +15962,17 @@
           if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
         };
       }
-      supportVoiceDraftAudio.play().catch(() => {});
+      supportVoiceDraftAudio.play().catch(() => { });
       if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
     }
 
     function discardVoiceDraft() {
       if (supportVoiceDraftAudio) {
-        try { supportVoiceDraftAudio.pause(); } catch (_) {}
+        try { supportVoiceDraftAudio.pause(); } catch (_) { }
         supportVoiceDraftAudio = null;
       }
       if (supportVoiceDraft?.url) {
-        try { URL.revokeObjectURL(supportVoiceDraft.url); } catch (_) {}
+        try { URL.revokeObjectURL(supportVoiceDraft.url); } catch (_) { }
       }
       supportVoiceDraft = null;
       document.getElementById('supportVoicePreviewBar')?.classList.add('hidden');
