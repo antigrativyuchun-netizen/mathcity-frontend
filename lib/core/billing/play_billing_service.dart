@@ -129,19 +129,20 @@ abstract class PlayStoreGateway {
 }
 
 class InAppPurchasePlayStoreGateway implements PlayStoreGateway {
-  final InAppPurchase _iap;
-  InAppPurchasePlayStoreGateway([InAppPurchase? iap])
-      : _iap = iap ?? InAppPurchase.instance;
+  final InAppPurchase? _iap;
+  InAppPurchasePlayStoreGateway([this._iap]);
+
+  InAppPurchase get _resolvedIap => _iap ?? InAppPurchase.instance;
 
   @override
-  Stream<List<PurchaseDetails>> get purchaseStream => _iap.purchaseStream;
+  Stream<List<PurchaseDetails>> get purchaseStream => _resolvedIap.purchaseStream;
 
   @override
-  Future<bool> isAvailable() => _iap.isAvailable();
+  Future<bool> isAvailable() => _resolvedIap.isAvailable();
 
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) =>
-      _iap.queryProductDetails(identifiers);
+      _resolvedIap.queryProductDetails(identifiers);
 
   @override
   Future<bool> buySubscription({
@@ -162,16 +163,16 @@ class InAppPurchasePlayStoreGateway implements PlayStoreGateway {
             )
           : null,
     );
-    return _iap.buyNonConsumable(purchaseParam: param);
+    return _resolvedIap.buyNonConsumable(purchaseParam: param);
   }
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) =>
-      _iap.completePurchase(purchase);
+      _resolvedIap.completePurchase(purchase);
 
   @override
   Future<void> restorePurchases({String? applicationUserName}) =>
-      _iap.restorePurchases(applicationUserName: applicationUserName);
+      _resolvedIap.restorePurchases(applicationUserName: applicationUserName);
 
   @override
   Future<List<GooglePlayPurchaseDetails>> queryPastPurchases({
@@ -181,8 +182,8 @@ class InAppPurchasePlayStoreGateway implements PlayStoreGateway {
       return const [];
     }
     try {
-      final addition =
-          _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      final addition = _resolvedIap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
       final response = await addition.queryPastPurchases(
         applicationUserName: applicationUserName,
       );
