@@ -11,7 +11,12 @@ import '../settings/mathcity_pro_screen.dart';
 
 class AddPaymentScreen extends ConsumerStatefulWidget {
   final bool? googlePlayBuildOverride;
-  const AddPaymentScreen({super.key, this.googlePlayBuildOverride});
+  final String? externalPaymentsModeOverride;
+  const AddPaymentScreen({
+    super.key,
+    this.googlePlayBuildOverride,
+    this.externalPaymentsModeOverride,
+  });
 
   @override
   ConsumerState<AddPaymentScreen> createState() => _AddPaymentScreenState();
@@ -26,6 +31,19 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
   String? _errorMessage;
 
   void _initiatePayment() async {
+    if (!PaymentPolicy.allowsExternalPayments(
+      googlePlayOverride: widget.googlePlayBuildOverride,
+      modeOverride: widget.externalPaymentsModeOverride,
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Click va Payme tez kunda. Obunani rasmiy MathCity AI Android ilovasida (Google Play) sotib olish mumkin.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -242,6 +260,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
     )) {
       return MathCityProScreen(
         googlePlayBuildOverride: widget.googlePlayBuildOverride,
+        externalPaymentsModeOverride: widget.externalPaymentsModeOverride,
       );
     }
     final sub = ref.watch(studentProvider).student?.subscription;

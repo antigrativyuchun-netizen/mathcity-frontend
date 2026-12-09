@@ -19,10 +19,14 @@ import '../payment/widgets/subscription_checkout_sheet.dart';
 class MathCityProScreen extends ConsumerStatefulWidget {
   final String? initialPlan;
   final bool? googlePlayBuildOverride;
+  final String? externalPaymentsModeOverride;
+  final bool? playUiPreviewOverride;
   const MathCityProScreen({
     super.key,
     this.initialPlan,
     this.googlePlayBuildOverride,
+    this.externalPaymentsModeOverride,
+    this.playUiPreviewOverride,
   });
 
   @override
@@ -40,6 +44,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
   bool get _isGooglePlayBuild => PaymentPolicy.isGooglePlayDistribution(
         googlePlayOverride: widget.googlePlayBuildOverride,
+      );
+
+  bool get _allowsExternalPayments => PaymentPolicy.allowsExternalPayments(
+        googlePlayOverride: widget.googlePlayBuildOverride,
+        modeOverride: widget.externalPaymentsModeOverride,
       );
 
   String _formatNumber(int number) {
@@ -120,7 +129,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       );
       return;
     }
-    if (_isGooglePlayBuild) {
+    if (!_allowsExternalPayments ||
+        PaymentPolicy.isPlayUiPreview(
+          previewOverride: widget.playUiPreviewOverride,
+        )) {
       unawaited(_startGooglePlayPurchase());
       return;
     }
@@ -199,6 +211,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       planTitle: planTitle,
       isYearly: planId.endsWith('_yearly'),
       isUpgradeFromPro: isProUpgrade,
+      googlePlayBuildOverride: widget.googlePlayBuildOverride,
+      externalPaymentsModeOverride: widget.externalPaymentsModeOverride,
+      playUiPreviewOverride: widget.playUiPreviewOverride,
     );
     if (completed == true && mounted && context.canPop()) {
       context.pop(true);

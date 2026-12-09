@@ -3,6 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+enum ExternalPaymentsMode { comingSoon, enabled }
+
+const String kExternalPaymentsModeRaw = String.fromEnvironment(
+  'EXTERNAL_PAYMENTS_MODE',
+  defaultValue: 'coming_soon',
+);
+
+const bool kPlayUiPreviewRaw = bool.fromEnvironment(
+  'PLAY_UI_PREVIEW',
+  defaultValue: false,
+);
+
 /// Centralized distribution & payment routing policy.
 ///
 /// Enforces Google Play Payments Policy across every UI, deep-link, notification,
@@ -20,9 +32,61 @@ class PaymentPolicy {
         appFlavor == 'play';
   }
 
-  /// External Click/Payme payment flows are permitted only outside Google Play Android builds.
-  static bool allowsExternalPayments({bool? googlePlayOverride}) =>
-      !isGooglePlayDistribution(googlePlayOverride: googlePlayOverride);
+  /// Compile-time debug preview flag (`--dart-define=PLAY_UI_PREVIEW=true`).
+  /// Disabled at compile/runtime in all release builds (`!kDebugMode`).
+  static bool isPlayUiPreview({
+    bool? previewOverride,
+    bool? debugOverride,
+  }) {
+    final isDebug = debugOverride ?? kDebugMode;
+    if (!isDebug) return false;
+    return previewOverride ?? kPlayUiPreviewRaw;
+  }
+
+  /// Resolves `EXTERNAL_PAYMENTS_MODE` (`coming_soon` | `enabled`).
+  /// On `play` flavor, external payments are ALWAYS `comingSoon` and hidden.
+  static ExternalPaymentsMode resolveExternalPaymentsMode({
+    bool? googlePlayOverride,
+    String? modeOverride,
+  }) {
+    if (isGooglePlayDistribution(googlePlayOverride: googlePlayOverride)) {
+      return ExternalPaymentsMode.comingSoon;
+    }
+    final raw = (modeOverride ?? kExternalPaymentsModeRaw).trim().toLowerCase();
+    return raw == 'enabled'
+        ? ExternalPaymentsMode.enabled
+        : ExternalPaymentsMode.comingSoon;
+  }
+
+  /// Disabled "Payme — Tez kunda" & "Click — Tez kunda" cards appear ONLY
+  /// outside `play` flavor when mode is `coming_soon`.
+  /// In `play` flavor, Click/Payme UI elements remain completely hidden.
+  static bool shouldShowExternalComingSoon({
+    bool? googlePlayOverride,
+    String? modeOverride,
+  }) {
+    if (isGooglePlayDistribution(googlePlayOverride: googlePlayOverride)) {
+      return false;
+    }
+    return resolveExternalPaymentsMode(
+          googlePlayOverride: googlePlayOverride,
+          modeOverride: modeOverride,
+        ) ==
+        ExternalPaymentsMode.comingSoon;
+  }
+
+  /// External Click/Payme payment flows are permitted only outside Google Play Android builds
+  /// AND only when `EXTERNAL_PAYMENTS_MODE=enabled`.
+  static bool allowsExternalPayments({
+    bool? googlePlayOverride,
+    String? modeOverride,
+  }) =>
+      !isGooglePlayDistribution(googlePlayOverride: googlePlayOverride) &&
+      resolveExternalPaymentsMode(
+            googlePlayOverride: googlePlayOverride,
+            modeOverride: modeOverride,
+          ) ==
+          ExternalPaymentsMode.enabled;
 
   /// Sanitizes any internal route or deep link before navigation.
   /// Any attempt to open `/payment/add`, Click/Payme hosts, or external checkout links

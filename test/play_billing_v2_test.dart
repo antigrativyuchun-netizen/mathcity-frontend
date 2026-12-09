@@ -19,6 +19,7 @@ import 'package:mathcity_ai/shared/models/student_model.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
 
 List<GooglePlayProductDetails> _buildTestPlayProducts() {
+  
   final proProduct = ProductDetailsWrapper(
     productId: 'mathcity_pro',
     productType: ProductType.subs,
@@ -577,6 +578,7 @@ void main() {
                 planId: 'pro_monthly',
                 planTitle: 'MathCity Pro • 1 Oylik',
                 isYearly: false,
+                googlePlayBuildOverride: true,
               ),
             ),
           ),
@@ -597,6 +599,9 @@ void main() {
       expect(find.byType(TextFormField), findsNothing);
       expect(find.textContaining('Click'), findsNothing);
       expect(find.textContaining('Payme'), findsNothing);
+      expect(find.textContaining('Tez kunda'), findsNothing);
+      expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+      expect(find.text('Google Play orqali to‘lash'), findsOneWidget);
     });
 
     testWidgets('disables purchase CTA and shows Narx hozir mavjud emas when store price missing', (tester) async {
@@ -626,6 +631,7 @@ void main() {
                 planId: 'pro_monthly',
                 planTitle: 'MathCity Pro • 1 Oylik',
                 isYearly: false,
+                googlePlayBuildOverride: true,
               ),
             ),
           ),
@@ -633,7 +639,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Narx hozir mavjud emas'), findsNWidgets(2));
+      expect(find.text('Narx hozir mavjud emas'), findsWidgets);
+      expect(find.text('Google Play orqali to‘lash'), findsOneWidget);
       final ctaButton = tester.widget<FilledButton>(
         find.byType(FilledButton).first,
       );
@@ -706,6 +713,184 @@ void main() {
     test('defaults AppConfig.baseUrl to Render production without localhost dependency', () {
       expect(AppConfig.baseUrl, 'https://mathcity-ai-api.onrender.com/api');
       expect(AppConfig.baseUrl.contains('localhost'), isFalse);
+    });
+  });
+
+  group('Payment sheet EXTERNAL_PAYMENTS_MODE & Play/Standalone/Web matrix', () {
+    testWidgets('standalone/web coming_soon renders disabled Payme & Click Tez kunda and disabled Play CTA', (tester) async {
+      final events = <String>[];
+      final gateway = FakePlayStoreGateway(events)
+        ..productsToReturn = _buildTestPlayProducts();
+      final backend = FakePlayBillingBackendClient(events);
+      addTearDown(gateway.dispose);
+
+      final service = PlayBillingService(
+        gateway: gateway,
+        backend: backend,
+        googlePlayOverride: true,
+      );
+      await service.initialize(recoverPending: false);
+      events.clear();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentProvider.overrideWith(
+              (ref) => StudentNotifier()..setStudentForTest(_buildStudent()),
+            ),
+            playBillingProvider.overrideWith((ref) => service),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SubscriptionCheckoutSheet(
+                planId: 'max_monthly',
+                planTitle: 'MathCity Max • 1 Oylik',
+                isYearly: false,
+                googlePlayBuildOverride: false,
+                externalPaymentsModeOverride: 'coming_soon',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
+      expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+      expect(find.text('Payme — Tez kunda'), findsOneWidget);
+      expect(find.text('Click — Tez kunda'), findsOneWidget);
+      expect(find.text('Tezkor'), findsNothing);
+      expect(
+        find.text(
+          'Karta ma’lumotlari faqat Google’ning rasmiy oynasida kiritiladi, MathCity ularni ko‘rmaydi va saqlamaydi.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Obunani rasmiy MathCity AI Android ilovasida (Google Play) sotib olish mumkin.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+
+      // Tapping coming_soon cards does nothing
+      final paymeInk = tester.widget<InkWell>(
+        find.ancestor(
+          of: find.text('Payme — Tez kunda'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      final clickInk = tester.widget<InkWell>(
+        find.ancestor(
+          of: find.text('Click — Tez kunda'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(paymeInk.onTap, isNull);
+      expect(clickInk.onTap, isNull);
+      await tester.tap(find.text('Payme — Tez kunda'), warnIfMissed: false);
+      await tester.tap(find.text('Click — Tez kunda'), warnIfMissed: false);
+      await tester.pump();
+      expect(events, isEmpty);
+
+      // Primary button stays disabled on Web/Standalone
+      final ctaButton = tester.widget<FilledButton>(
+        find.byType(FilledButton).first,
+      );
+      expect(ctaButton.onPressed, isNull);
+    });
+
+    testWidgets('standalone with EXTERNAL_PAYMENTS_MODE=enabled keeps legacy active Click/Payme sheet', (tester) async {
+      tester.view.physicalSize = const Size(800, 1100);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentProvider.overrideWith(
+              (ref) => StudentNotifier()..setStudentForTest(_buildStudent()),
+            ),
+          ],
+          child: const MaterialApp(
+            home: MathCityProScreen(
+              googlePlayBuildOverride: false,
+              externalPaymentsModeOverride: 'enabled',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final purchaseBtn = find.byType(ElevatedButton).first;
+      await tester.ensureVisible(purchaseBtn);
+      await tester.tap(purchaseBtn);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
+      expect(find.text('Payme'), findsOneWidget);
+      expect(find.text('Click'), findsOneWidget);
+      expect(find.text('Tezkor'), findsOneWidget);
+      expect(find.text('Payme — Tez kunda'), findsNothing);
+    });
+
+    testWidgets('PLAY_UI_PREVIEW shows Preview badge in debug with disabled CTA and is off in release', (tester) async {
+      expect(
+        PaymentPolicy.isPlayUiPreview(previewOverride: true, debugOverride: true),
+        isTrue,
+      );
+      expect(
+        PaymentPolicy.isPlayUiPreview(previewOverride: true, debugOverride: false),
+        isFalse,
+      );
+
+      final events = <String>[];
+      final gateway = FakePlayStoreGateway(events)
+        ..productsToReturn = _buildTestPlayProducts();
+      final backend = FakePlayBillingBackendClient(events);
+      addTearDown(gateway.dispose);
+
+      final service = PlayBillingService(
+        gateway: gateway,
+        backend: backend,
+        googlePlayOverride: true,
+      );
+      await service.initialize(recoverPending: false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentProvider.overrideWith(
+              (ref) => StudentNotifier()..setStudentForTest(_buildStudent()),
+            ),
+            playBillingProvider.overrideWith((ref) => service),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SubscriptionCheckoutSheet(
+                planId: 'pro_monthly',
+                planTitle: 'MathCity Pro • 1 Oylik',
+                isYearly: false,
+                googlePlayBuildOverride: false,
+                externalPaymentsModeOverride: 'coming_soon',
+                playUiPreviewOverride: true,
+                debugOverride: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Preview'), findsOneWidget);
+      expect(find.text('Google Play orqali to‘lash (Preview)'), findsOneWidget);
+      final ctaButton = tester.widget<FilledButton>(
+        find.byType(FilledButton).first,
+      );
+      expect(ctaButton.onPressed, isNull);
     });
   });
 }
