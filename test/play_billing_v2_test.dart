@@ -550,7 +550,7 @@ void main() {
   });
 
   group('SubscriptionCheckoutSheet & Play flavor UI audit', () {
-    testWidgets('shows localized offer price, renewal price, parental notice, auto-renew, and zero card fields', (tester) async {
+    testWidgets('shows localized offer price, renewal price, auto-renew, no parental notice, and zero card fields', (tester) async {
       final events = <String>[];
       final gateway = FakePlayStoreGateway(events)
         ..productsToReturn = _buildTestPlayProducts();
@@ -590,8 +590,9 @@ void main() {
       expect(find.textContaining('29 000 UZS'), findsWidgets);
       expect(
         find.textContaining('Xarid qilish uchun ota-ona yoki vasiy roziligi kerak'),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.byIcon(Icons.family_restroom_rounded), findsNothing);
       expect(find.textContaining('avtomatik yangilanadi'), findsWidgets);
       expect(find.text('Maxfiylik siyosati'), findsOneWidget);
       expect(find.text('Foydalanish va obuna shartlari'), findsOneWidget);

@@ -80,6 +80,8 @@ void main() {
     expect(find.text('Payme — Tez kunda'), findsOneWidget);
     expect(find.text('Click — Tez kunda'), findsOneWidget);
     expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+    expect(find.textContaining('ota-ona'), findsNothing);
+    expect(find.textContaining('vasiy'), findsNothing);
   });
 
   group('PaymentPolicy centralized Play Billing guard', () {

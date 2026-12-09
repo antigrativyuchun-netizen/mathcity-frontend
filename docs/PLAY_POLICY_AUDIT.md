@@ -20,9 +20,9 @@
 
 | Talab | Amaldagi holat | Holat |
 |---|---|---|---|
-| Target Audience va yosh chegarasi | Ilova 5–16 yosh bolalar va o‘smirlar uchun saqlangan; 18+ ga o‘zgartirilmagan | **PASS** |
+| Target Audience va yosh chegarasi | Ilova 5–16 yosh bolalar va o‘smirlar uchun saqlangan; 18+ ga o‘zgartirilmagan. **Families Policy / Target audience Play Console'da to'g'ri tanlanishi kerak** | **PASS** |
 | Manipulyativ dizayn / Dark Patterns yo‘qligi | Xarid oynasida yolg‘on shoshilinchlik taymeri, `"faqat bugun"` bosimi, qo‘rqitish yoki bolani xaridga undovchi agresiv animatsiyalar yo‘q | **PASS** |
-| Ota-ona / vasiy roziligi xabari | Play checkout oynasida `"Xarid qilish uchun ota-ona yoki vasiy roziligi kerak"` ogohlantirishi aniq ko‘rsatilgan. **Eslatma:** oddiy UI checkbox yoki eslatma yuridik ma’nodagi to‘liq *verifiable parental consent* o‘rnini bosmaydi | **PARTIAL (yuridik/Console tekshiruv)** |
+| To‘lov oynasidagi ota-ona / vasiy ogohlantirishi | Mahsulot qaroriga ko‘ra `SubscriptionCheckoutSheet` dagi `"Xarid qilish uchun ota-ona yoki vasiy roziligi kerak"` UI banneri olib tashlandi; google/ota-ona xarid nazorati rasmiy Google Play Billing oqimi orqali ishlaydi. **Eslatma:** onboarding/auth (`CompleteProfileScreen`) dagi yosh/rozilik tekshiruvi saqlangan va *Families Policy / Target audience* Play Console'da to‘g‘ri tanlanishi kerak | **UPDATED (mahsulot qarori)** |
 | Uchinchi tomon reklama SDK’lari | Ilovada third-party ad network SDK’lari ishlatilmaydi | **PASS** |
 | AI xavfsizligi | Tashqi Gemini Developer API bolalar rejimi uchun o‘chirilgan (`CHILD_SAFE_AI_PROVIDER_APPROVED` tasdiqlanmaguncha lokal MathSolver + RAG ishlaydi) | **PASS** |
 

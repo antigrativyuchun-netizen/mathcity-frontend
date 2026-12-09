@@ -25,7 +25,7 @@
 - **`SubscriptionCheckoutSheet` (`lib/features/payment/widgets/subscription_checkout_sheet.dart`):**
   - Minimalistik, glassmorphic, Light/Dark mode va telefon/planshetga mos qayta dizayn qilindi.
   - Chegirmali birinchi to‘lov narxi VA keyingi avtomatik yangilanish narxi/sanasi xariddan oldin ko‘rsatiladi.
-  - Avtomatik yangilanish hamda `"Xarid qilish uchun ota-ona yoki vasiy roziligi kerak"` ogohlantirishi ko‘rsatildi.
+  - Avtomatik yangilanish va yuridik havolalar ko‘rsatiladi; mahsulot qaroriga ko‘ra to‘lov oynasidagi sariq ota-ona/vasiy ogohlantirish bloki olib tashlandi (*Families Policy / Target audience* Play Console'da to‘g‘ri tanlanishi kerak).
   - Yolgon shoshilinchlik taymerlari va manipulyativ elementlar yo‘q.
   - Play flavor’da Click/Payme UI va tashqi havolalar butunlay yashirilgan (`PaywallSheet`, `MathCityProScreen`, `PaymentPolicy`).
   - `ApiClient` barcha so‘rovlarga `X-App-Flavor` (`play`, `standalone`, `web`) sarlavhasini yuboradi.
