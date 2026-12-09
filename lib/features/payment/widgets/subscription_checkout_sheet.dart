@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -101,6 +102,13 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
         !isDuplicateSameTier &&
         !isDowngradeBlocked &&
         !playState.isLoading;
+
+    final String? unavailableReason = hasValidStorePrice
+        ? null
+        : playState.unavailableReasonForPlan(
+            planId,
+            googlePlayOverride: isPlayBuild,
+          );
 
     final tierLabel = planId.startsWith('max_') ? 'MAX' : 'PRO';
     final periodLabel = isYearly ? '1 yillik' : '1 oylik';
@@ -440,21 +448,92 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                       border: Border.all(color: borderColor),
                     ),
                     child: !hasValidStorePrice
-                        ? Row(
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.storefront_outlined,
-                                  color: muted, size: 22),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Narx hozir mavjud emas',
+                              Row(
+                                children: [
+                                  playState.isLoading
+                                      ? SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: accentYellow,
+                                          ),
+                                        )
+                                      : Icon(Icons.storefront_outlined,
+                                          color: muted, size: 22),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      playState.isLoading
+                                          ? 'Google Play narxlari yuklanmoqda...'
+                                          : 'Narx hozir mavjud emas',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: ink,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (!playState.isLoading &&
+                                  unavailableReason != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  unavailableReason,
                                   style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: ink,
+                                    fontSize: 12,
+                                    color: muted,
+                                    height: 1.35,
                                   ),
                                 ),
-                              ),
+                              ],
+                              if (isPlayBuild && !playState.isLoading) ...[
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () {
+                                      final notifier =
+                                          ref.read(playBillingProvider.notifier);
+                                      if (playState.isInitialized) {
+                                        notifier.refreshCatalogAndPrices();
+                                      } else {
+                                        notifier.initialize();
+                                      }
+                                    },
+                                    icon: Icon(
+                                      Icons.refresh_rounded,
+                                      size: 16,
+                                      color: isDark
+                                          ? accentYellow
+                                          : const Color(0xFF4F46E5),
+                                    ),
+                                    label: Text(
+                                      'Qayta urinish',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark
+                                            ? accentYellow
+                                            : const Color(0xFF4F46E5),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           )
                         : Column(
@@ -714,11 +793,161 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (kDebugMode) ...[
+                    const SizedBox(height: 12),
+                    _PlayBillingDiagnosticsCard(
+                      playState: playState,
+                      targetPlanId: planId,
+                      isPlayBuild: isPlayBuild,
+                      ink: ink,
+                      muted: muted,
+                      surface: surface,
+                      borderColor: borderColor,
+                      onRetry: () {
+                        final notifier =
+                            ref.read(playBillingProvider.notifier);
+                        if (playState.isInitialized) {
+                          notifier.refreshCatalogAndPrices();
+                        } else {
+                          notifier.initialize();
+                        }
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PlayBillingDiagnosticsCard extends StatelessWidget {
+  final PlayBillingState playState;
+  final String targetPlanId;
+  final bool isPlayBuild;
+  final Color ink;
+  final Color muted;
+  final Color surface;
+  final Color borderColor;
+  final VoidCallback onRetry;
+
+  const _PlayBillingDiagnosticsCard({
+    required this.playState,
+    required this.targetPlanId,
+    required this.isPlayBuild,
+    required this.ink,
+    required this.muted,
+    required this.surface,
+    required this.borderColor,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final offer = playState.offersByPlanId[targetPlanId];
+    return Material(
+      color: surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          dense: true,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          title: Text(
+            'Play Billing diagnostikasi (Debug)',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: ink,
+            ),
+          ),
+          children: [
+            _diagLine('Play distribution', '$isPlayBuild'),
+            _diagLine('Billing available', '${playState.isStoreAvailable}'),
+            _diagLine('Install source', playState.installSource ?? 'noma’lum'),
+            _diagLine(
+              'Requested productIds',
+              playState.requestedProductIds.isEmpty
+                  ? '—'
+                  : playState.requestedProductIds.join(', '),
+            ),
+            _diagLine(
+              'Found productIds',
+              playState.foundProductIds.isEmpty
+                  ? 'yo‘q'
+                  : playState.foundProductIds.join(', '),
+            ),
+            _diagLine(
+              'Not found IDs',
+              playState.notFoundProductIds.isEmpty
+                  ? 'yo‘q'
+                  : playState.notFoundProductIds.join(', '),
+            ),
+            _diagLine(
+              'Offers (basePlan/offerId)',
+              playState.foundOfferKeys.isEmpty
+                  ? 'topilmadi'
+                  : playState.foundOfferKeys.join(' | '),
+            ),
+            _diagLine(
+              'Target offer ($targetPlanId)',
+              offer != null
+                  ? '${offer.productId}/${offer.basePlanId} (offer: ${offer.offerId ?? 'base'})'
+                  : 'mavjud emas',
+            ),
+            _diagLine('Error type', playState.catalogErrorType.name),
+            if (playState.storeQueryError != null)
+              _diagLine('Store error', playState.storeQueryError!),
+            if (playState.errorMessage != null)
+              _diagLine('Message', playState.errorMessage!),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: playState.isLoading ? null : onRetry,
+                icon: const Icon(Icons.refresh_rounded, size: 15),
+                label: const Text('Katalogni qayta yuklash'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _diagLine(String key, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$key: ',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: muted,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

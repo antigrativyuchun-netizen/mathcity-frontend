@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/billing/play_billing_service.dart';
-import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
 import '../../core/pricing/pricing_model.dart';
@@ -44,11 +43,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
   bool get _isGooglePlayBuild => PaymentPolicy.isGooglePlayDistribution(
         googlePlayOverride: widget.googlePlayBuildOverride,
-      );
-
-  bool get _allowsExternalPayments => PaymentPolicy.allowsExternalPayments(
-        googlePlayOverride: widget.googlePlayBuildOverride,
-        modeOverride: widget.externalPaymentsModeOverride,
       );
 
   String _formatNumber(int number) {
@@ -129,14 +123,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       );
       return;
     }
-    if (!_allowsExternalPayments ||
-        PaymentPolicy.isPlayUiPreview(
-          previewOverride: widget.playUiPreviewOverride,
-        )) {
-      unawaited(_startGooglePlayPurchase());
-      return;
-    }
-    _showPaymentSheet(context);
+    unawaited(_startGooglePlayPurchase());
   }
 
   String _selectedGooglePlayPlanId() {
@@ -220,6 +207,194 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     }
   }
 
+  Widget _buildPlayPriceStatusNotice(bool isPro, bool isMax) {
+    if (!_isGooglePlayBuild || isMax) return const SizedBox.shrink();
+    if (isPro && _selectedPlanIndex < 2) return const SizedBox.shrink();
+    final playState = ref.watch(playBillingProvider);
+    final planId = _selectedGooglePlayPlanId();
+    if (!playState.isLoading && _hasPlayPrice(planId)) {
+      return const SizedBox.shrink();
+    }
+    final reason = playState.isLoading
+        ? 'Google Play narxlari yuklanmoqda...'
+        : (playState.unavailableReasonForPlan(
+              planId,
+              googlePlayOverride: _isGooglePlayBuild,
+            ) ??
+            'Obuna hozircha mavjud emas, keyinroq urinib ko‘ring');
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFFFD66B).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          if (playState.isLoading)
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Color(0xFFFFD66B),
+              ),
+            )
+          else
+            const Icon(
+              Icons.info_outline_rounded,
+              color: Color(0xFFFFD66B),
+              size: 18,
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              reason,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
+            ),
+          ),
+          if (!playState.isLoading)
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFFFD66B),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () {
+                final notifier = ref.read(playBillingProvider.notifier);
+                if (playState.isInitialized) {
+                  notifier.refreshCatalogAndPrices();
+                } else {
+                  notifier.initialize();
+                }
+              },
+              child: const Text(
+                'Qayta urinish',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDebugDiagnosticsSection() {
+    if (!kDebugMode) return const SizedBox.shrink();
+    final playState = ref.watch(playBillingProvider);
+    final planId = _selectedGooglePlayPlanId();
+    final offer = playState.offersByPlanId[planId];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.05),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+          dense: true,
+          collapsedIconColor: Colors.white70,
+          iconColor: const Color(0xFFFFD66B),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          title: const Text(
+            'Play Billing diagnostikasi',
+            style: TextStyle(
+              color: Color(0xFFFFD66B),
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          children: [
+            _diagRow('Distribution', _isGooglePlayBuild ? 'play' : 'non-play'),
+            _diagRow('Billing available', '${playState.isStoreAvailable}'),
+            _diagRow('Install source', playState.installSource ?? 'noma’lum'),
+            _diagRow(
+              'Requested IDs',
+              playState.requestedProductIds.isEmpty
+                  ? '—'
+                  : playState.requestedProductIds.join(', '),
+            ),
+            _diagRow(
+              'Found IDs',
+              playState.foundProductIds.isEmpty
+                  ? 'yo‘q'
+                  : playState.foundProductIds.join(', '),
+            ),
+            _diagRow(
+              'Not found IDs',
+              playState.notFoundProductIds.isEmpty
+                  ? 'yo‘q'
+                  : playState.notFoundProductIds.join(', '),
+            ),
+            _diagRow(
+              'Offers',
+              playState.foundOfferKeys.isEmpty
+                  ? 'topilmadi'
+                  : playState.foundOfferKeys.join(' | '),
+            ),
+            _diagRow(
+              'Selected ($planId)',
+              offer != null
+                  ? '${offer.productId}:${offer.basePlanId} (offer: ${offer.offerId ?? 'base'})'
+                  : 'narx yo‘q',
+            ),
+            _diagRow('Error type', playState.catalogErrorType.name),
+            if (playState.storeQueryError != null)
+              _diagRow('Store error', playState.storeQueryError!),
+            if (playState.errorMessage != null)
+              _diagRow('Message', playState.errorMessage!),
+          ],
+        ),
+      ),
+    ),
+    );
+  }
+
+  Widget _diagRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$label: ',
+            style: const TextStyle(
+              color: Color(0xFFA9A4CF),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _restoreGooglePlayPurchases() async {
     await ref.read(playBillingProvider.notifier).restorePurchases();
     if (!mounted) return;
@@ -229,626 +404,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(msg)),
       );
-    }
-  }
-
-  void _showPaymentSheet(BuildContext context) {
-    final isMaxTier = _selectedPlanIndex >= 2;
-    final isYearly = _selectedPlanIndex == 1 || _selectedPlanIndex == 3;
-    final planType = isYearly ? 'YEARLY' : 'MONTHLY';
-    final targetPlan = isMaxTier ? 'MAX' : 'PRO';
-    final pricing = ref.read(pricingProvider).data;
-    final hasDiscount = pricing.hasActiveDiscount;
-    final int amountUzs;
-    if (_selectedPlanIndex == 0) {
-      amountUzs = (hasDiscount && pricing.monthlyPlan.isDiscounted)
-          ? pricing.monthlyPlan.finalPrice
-          : pricing.monthlyPlan.basePrice;
-    } else if (_selectedPlanIndex == 1) {
-      amountUzs = (hasDiscount && pricing.yearlyPlan.isDiscounted)
-          ? pricing.yearlyPlan.finalPrice
-          : pricing.yearlyPlan.basePrice;
-    } else if (_selectedPlanIndex == 2) {
-      amountUzs = (hasDiscount && pricing.maxMonthlyPlan.isDiscounted)
-          ? pricing.maxMonthlyPlan.finalPrice
-          : pricing.maxMonthlyPlan.basePrice;
-    } else {
-      amountUzs = (hasDiscount && pricing.maxYearlyPlan.isDiscounted)
-          ? pricing.maxYearlyPlan.finalPrice
-          : pricing.maxYearlyPlan.basePrice;
-    }
-    final amountFormatted = '${_formatNumber(amountUzs)} so‘m';
-
-    String selectedProvider = 'PAYME';
-    bool isProcessing = false;
-    String? sheetError;
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (BuildContext sheetCtx) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final providerLogo = selectedProvider == 'PAYME'
-                ? 'assets/images/payme_logo.png'
-                : 'assets/images/click_logo.png';
-            final providerName =
-                selectedProvider == 'PAYME' ? 'Payme' : 'Click';
-
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(sheetCtx).size.height * 0.9,
-              ),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF261868),
-                    Color(0xFF160E42),
-                  ],
-                ),
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.12),
-                  width: 1.2,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black54,
-                    blurRadius: 30,
-                    offset: Offset(0, -8),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Handle bar
-                      Container(
-                        width: 44,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Sarlavha
-                      const Text(
-                        'To‘lov usulini tanlang',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Tarif ma'lumoti pilli
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFD66B).withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFFFD66B).withOpacity(0.35),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isYearly
-                                  ? Icons.stars_rounded
-                                  : Icons.calendar_today_rounded,
-                              size: 15,
-                              color: const Color(0xFFFFD66B),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              '$targetPlan • ${isYearly ? "1 Yillik" : "1 Oylik"} tarif • $amountFormatted',
-                              style: const TextStyle(
-                                color: Color(0xFFFFD66B),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            if (isYearly) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD66B),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: const Text(
-                                  'ENG TEJAMKOR',
-                                  style: TextStyle(
-                                    color: Color(0xFF1C1450),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Trust note
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 13,
-                            color: const Color(0xFFA9A4CF).withOpacity(0.8),
-                          ),
-                          const SizedBox(width: 5),
-                          const Text(
-                            '256-bit xavfsiz to‘lov shlyuzi orqali',
-                            style: TextStyle(
-                              color: Color(0xFFA9A4CF),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-
-                      // Payme Card
-                      _buildPaymentProviderCard(
-                        title: 'Payme',
-                        subtitle: 'Uzcard, Humo, Visa, Mastercard',
-                        logoAsset: 'assets/images/payme_logo.png',
-                        brandColor: const Color(0xFF00CCCC),
-                        fallbackIcon: Icons.credit_card_rounded,
-                        isSelected: selectedProvider == 'PAYME',
-                        onTap: isProcessing
-                            ? () {}
-                            : () => setSheetState(() {
-                                  selectedProvider = 'PAYME';
-                                  sheetError = null;
-                                }),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Click Card
-                      _buildPaymentProviderCard(
-                        title: 'Click',
-                        subtitle: 'Click Up, Uzcard, Humo',
-                        logoAsset: 'assets/images/click_logo.png',
-                        brandColor: const Color(0xFF0073FF),
-                        fallbackIcon: Icons.touch_app_rounded,
-                        isSelected: selectedProvider == 'CLICK',
-                        onTap: isProcessing
-                            ? () {}
-                            : () => setSheetState(() {
-                                  selectedProvider = 'CLICK';
-                                  sheetError = null;
-                                }),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Error message if any
-                      if (sheetError != null) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEF4444).withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFFEF4444).withOpacity(0.4),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                color: Color(0xFFEF4444),
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  sheetError!,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFCA5A5),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      // Action Button with selected provider logo & dynamic price
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(28),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFFD66B).withOpacity(0.4),
-                                blurRadius: 18,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(28),
-                              ),
-                            ),
-                            onPressed: isProcessing
-                                ? null
-                                : () async {
-                                    setSheetState(() {
-                                      isProcessing = true;
-                                      sheetError = null;
-                                    });
-
-                                    final success = await _executePayment(
-                                      selectedProvider,
-                                      planType,
-                                      targetPlan: targetPlan,
-                                    );
-
-                                    if (!sheetCtx.mounted) return;
-
-                                    if (success) {
-                                      Navigator.of(sheetCtx).pop();
-                                      if (mounted && context.canPop()) {
-                                        context.pop(true);
-                                      }
-                                    } else {
-                                      setSheetState(() {
-                                        isProcessing = false;
-                                        sheetError =
-                                            'To‘lov amalga oshmadi. Qayta urinib ko‘ring.';
-                                      });
-                                    }
-                                  },
-                            child: isProcessing
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Color(0xFF1C1450),
-                                      strokeWidth: 2.6,
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 26,
-                                        height: 26,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(7),
-                                        ),
-                                        padding: const EdgeInsets.all(3),
-                                        child: Image.asset(
-                                          providerLogo,
-                                          fit: BoxFit.contain,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            '$providerName orqali $amountFormatted to‘lash',
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w900,
-                                              color: Color(0xFF1C1450),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Xarid amalga oshirilgach, barcha Pro imkoniyatlar darhol faollashadi',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Color(0xFF9C96C8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildPaymentProviderCard({
-    required String title,
-    required String subtitle,
-    required String logoAsset,
-    required Color brandColor,
-    required IconData fallbackIcon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedScale(
-        scale: isSelected ? 1.02 : 1.0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFF2E2070).withOpacity(0.75)
-                : Colors.white.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFFFD66B)
-                  : Colors.white.withOpacity(0.12),
-              width: isSelected ? 2.0 : 1.2,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFFFD66B).withOpacity(0.24),
-                      blurRadius: 16,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              // 56x56 Container with radius 16 and light background
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(7),
-                child: Image.asset(
-                  logoAsset,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(
-                    fallbackIcon,
-                    color: brandColor,
-                    size: 28,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: brandColor.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            isSelected ? 'Tanlandi' : 'Tezkor',
-                            style: TextStyle(
-                              color: brandColor,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFFA9A4CF),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Animated selection indicator
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFFFFD66B)
-                        : Colors.white.withOpacity(0.25),
-                    width: 2,
-                  ),
-                  color:
-                      isSelected ? const Color(0xFFFFD66B) : Colors.transparent,
-                ),
-                child: isSelected
-                    ? const Icon(
-                        Icons.check_rounded,
-                        color: Color(0xFF1C1450),
-                        size: 17,
-                      )
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<bool> _executePayment(
-      String provider, String planType,
-      {String targetPlan = 'PRO'}) async {
-    setState(() => _isLoading = true);
-    try {
-      final orderRes =
-          await ApiClient().dio.post('/payments/create-order', data: {
-        'provider': provider,
-        'planType': planType,
-        'plan': targetPlan,
-      });
-
-      if (orderRes.data['success'] == true && orderRes.data['data'] != null) {
-        final data = orderRes.data['data'] as Map<String, dynamic>;
-        final orderId = data['orderId'] as String?;
-        final checkoutUrl = data['checkoutUrl'] as String?;
-        final uri = checkoutUrl == null ? null : Uri.tryParse(checkoutUrl);
-        final safeCheckoutHost = PaymentPolicy.isAllowedCheckoutUri(
-          uri,
-          googlePlayOverride: widget.googlePlayBuildOverride,
-        );
-        if (orderId == null || !safeCheckoutHost || uri == null) return false;
-
-        final controller = WebViewController()
-          ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..loadRequest(uri);
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (context) => Scaffold(
-              appBar: AppBar(
-                title: const Text('Xavfsiz to‘lov'),
-                leading: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-              body: WebViewWidget(controller: controller),
-            ),
-          ),
-        );
-
-        for (var attempt = 0; attempt < 15; attempt++) {
-          final statusRes =
-              await ApiClient().dio.get('/payments/status/$orderId');
-          final statusData = statusRes.data;
-          final nestedStatus = statusData is Map ? statusData['data'] : null;
-          final status = nestedStatus is Map
-              ? nestedStatus['status']?.toString()
-              : null;
-          if (status == 'PAID') {
-            await ref.read(studentProvider.notifier).refreshProfile();
-            await ref.read(pricingProvider.notifier).refreshPricing();
-            if (!mounted) return true;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('To‘lov tasdiqlandi va obuna faollashtirildi.'),
-                backgroundColor: Color(0xFF10B981),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-            return true;
-          }
-          if (status == 'CANCELED' || status == 'FAILED' || status == 'REFUNDED') {
-            return false;
-          }
-          await Future<void>.delayed(const Duration(seconds: 2));
-        }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('To‘lov tasdiqlanishi kutilmoqda. Profil keyinroq yangilanadi.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-      return false;
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('To‘lov sahifasini ochib bo‘lmadi. Keyinroq qayta urinib ko‘ring.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-      return false;
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -1701,7 +1256,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         ],
                       ),
                       const SizedBox(height: 20),
-                      if (_isGooglePlayBuild)
+                      if (_isGooglePlayBuild) ...[
+                        const SizedBox(height: 12),
+                        _buildPlayPriceStatusNotice(isPro, isMax),
                         Wrap(
                           alignment: WrapAlignment.center,
                           spacing: 8,
@@ -1726,6 +1283,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ],
                         ),
+                      ],
+                      if (kDebugMode && _isGooglePlayBuild)
+                        _buildDebugDiagnosticsSection(),
                     ],
                   ),
                 ),
@@ -2883,22 +2443,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                           SizedBox(height: 3),
-                          if (!_isGooglePlayBuild)
-                            const Text(
-                              'Payme va Click rasmiy shlyuzlari orqali xavfsiz himoyalangan to‘lov.',
-                              style: TextStyle(
-                                color: Color(0xFFA9A4CF),
-                                fontSize: 12,
-                              ),
-                            )
-                          else
-                            const Text(
-                              'Google Play rasmiy shlyuzi orqali xavfsiz himoyalangan to‘lov.',
-                              style: TextStyle(
-                                color: Color(0xFFA9A4CF),
-                                fontSize: 12,
-                              ),
+                          const Text(
+                            'Google Play rasmiy shlyuzi orqali xavfsiz himoyalangan to‘lov.',
+                            style: TextStyle(
+                              color: Color(0xFFA9A4CF),
+                              fontSize: 12,
                             ),
+                          ),
                         ],
                       ),
                     ),
@@ -3038,6 +2589,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             : 'Eng tejamkor',
                       ),
                       const SizedBox(height: 14),
+                      _buildMaxPlanSection(
+                        pricing,
+                        student,
+                        hasActiveDiscount,
+                        isPro,
+                      ),
+                      const SizedBox(height: 14),
 
                       // Transparent renewal disclosure
                       if (hasActiveDiscount) ...[
@@ -3064,7 +2622,8 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         ),
                         const SizedBox(height: 14),
                       ],
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
+                      _buildPlayPriceStatusNotice(isPro, isMax),
 
                       // CTA Button
                       SizedBox(
@@ -3098,7 +2657,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                     const SizedBox(width: 8),
                                     Flexible(
                                       child: Text(
-                                        'Pro obunaga o‘tish ($planPrice)',
+                                        isMax
+                                            ? 'Max faol ✓'
+                                            : (isPro
+                                                ? 'Max ga o‘tish • $planPrice'
+                                                : (_selectedPlanIndex >= 2
+                                                    ? 'Max ga ulanish • $planPrice'
+                                                    : 'Pro ga ulanish • $planPrice')),
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w900,
@@ -3149,7 +2714,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             Text(
                               _isGooglePlayBuild
                                   ? 'Google Play orqali xavfsiz to‘lov'
-                                  : 'Payme va Click orqali xavfsiz to‘lov',
+                                  : 'Google Play orqali rasmiy to‘lov (Android ilova)',
                               style: const TextStyle(
                                 color: Color(0xFF9C96C8),
                                 fontSize: 12,
@@ -3186,6 +2751,8 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           ],
                         ),
                       ),
+                      if (kDebugMode && _isGooglePlayBuild)
+                        _buildDebugDiagnosticsSection(),
                     ],
                   ),
           ),
@@ -3454,7 +3021,8 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             ),
             const SizedBox(height: 14),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          _buildPlayPriceStatusNotice(isPro, isMax),
 
           // Action button
           SizedBox(
@@ -3558,6 +3126,8 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
               ],
             ),
           ),
+          if (kDebugMode && _isGooglePlayBuild)
+            _buildDebugDiagnosticsSection(),
         ],
       ],
     );

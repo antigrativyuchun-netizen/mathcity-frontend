@@ -23,6 +23,7 @@ import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/repositories/exercise_repository.dart';
@@ -1712,7 +1713,11 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                   child: AnimatedMathBackground(isDark: isDark),
                 ),
                 Padding(
-                  padding: EdgeInsets.only(bottom: hasBottomGlass ? 88 : 0),
+                  padding: EdgeInsets.only(
+                    bottom: hasBottomGlass
+                        ? GlassBottomNav.floatingBarHeight(context) + 6
+                        : 0,
+                  ),
                   child: chatColumn,
                 ),
               ],
@@ -1748,7 +1753,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                     padding: EdgeInsets.only(
                       bottom: (KidsNavShellScope.of(context) &&
                               MediaQuery.of(context).viewInsets.bottom == 0)
-                          ? 88
+                          ? GlassBottomNav.floatingBarHeight(context) + 6
                           : 0,
                     ),
                     child: chatColumn,

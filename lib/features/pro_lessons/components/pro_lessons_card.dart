@@ -123,70 +123,80 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Bar: Crown Badge + "PRO" indicator
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('👑', style: TextStyle(fontSize: 12)),
-                                SizedBox(width: 5),
-                                Text(
-                                  'PREMIUM DARSLAR',
-                                  style: TextStyle(
-                                    color: Color(0xFF581C87),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          if (!widget.isPro)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    // Top Bar: Crown Badge + "Max talab qilinadi" indicator
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
                               child: const Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFD700)),
-                                  SizedBox(width: 4),
+                                  Text('👑', style: TextStyle(fontSize: 12)),
+                                  SizedBox(width: 5),
                                   Text(
-                                    'Max talab qilinadi',
+                                    'PREMIUM DARSLAR',
                                     style: TextStyle(
-                                      color: Color(0xFFFFE082),
+                                      color: Color(0xFF581C87),
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.6,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                          ),
+                        ),
+                        if (!widget.isPro) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFD700)),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Max talab qilinadi',
+                                      style: TextStyle(
+                                        color: Color(0xFFFFE082),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                     const SizedBox(height: 12),
 

@@ -27,8 +27,9 @@
   - Chegirmali birinchi to‘lov narxi VA keyingi avtomatik yangilanish narxi/sanasi xariddan oldin ko‘rsatiladi.
   - Avtomatik yangilanish va yuridik havolalar ko‘rsatiladi; mahsulot qaroriga ko‘ra to‘lov oynasidagi sariq ota-ona/vasiy ogohlantirish bloki olib tashlandi (*Families Policy / Target audience* Play Console'da to‘g‘ri tanlanishi kerak).
   - Yolgon shoshilinchlik taymerlari va manipulyativ elementlar yo‘q.
-  - Play flavor’da Click/Payme UI va tashqi havolalar butunlay yashirilgan (`PaywallSheet`, `MathCityProScreen`, `PaymentPolicy`).
-  - `ApiClient` barcha so‘rovlarga `X-App-Flavor` (`play`, `standalone`, `web`) sarlavhasini yuboradi.
+  - Play flavor’da Click/Payme UI va tashqi havolalar butunlay yashirilgan; eski qora to‘lov oynasi (`_showPaymentSheet` / `AddPaymentScreen`) barcha build’lardan olib tashlanib yagona `SubscriptionCheckoutSheet` ga ulandi (`Payme — Tez kunda` va `Click — Tez kunda` faqat non-Play UI’da disabled holatda ko‘rinadi).
+  - Narx mavjud bo‘lmaganda sabablar `(a)–(d)` (`web/desktop`, `Play Billing mavjud emas`, `mahsulot topilmadi`, `tarmoq xatosi + Qayta urinish`) aniq ko‘rsatiladi; faqat `kDebugMode` da **Play Billing diagnostikasi** paneli (`getInstallSource`, so‘ralgan/topilgan ID va offer’lar) mavjud.
+  - `ApiClient` faqat `play` flavor’da `X-App-Flavor: play` sarlavhasini yuboradi (Web/standalone CORS muammosisiz).
   - Hisobni o‘chirish oynasida (`SettingsScreen`) Google Play obunasi avtomatik bekor bo‘lmasligi haqida ogohlantirish qo‘shildi.
 - **Rasmiy Play emblemasi eslatmasi:** Rasmiy Google Play emblemasi aktivi loyiha tarkibida yo‘qligi sababli brending qoidalarini buzmaslik uchun matnli belgi (`"Google Play orqali xavfsiz to‘lov"`) ishlatildi.
 

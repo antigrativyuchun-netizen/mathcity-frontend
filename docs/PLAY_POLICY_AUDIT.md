@@ -9,7 +9,7 @@
 | Talab | Amaldagi holat (Kod) | Holat |
 |---|---|---|
 | Raqamli obunalar Play build’da faqat Google Play Billing orqali | `PaymentPolicy.isGooglePlayDistribution()` (`appFlavor == 'play'`) barcha router, AI Ustoz, paywall va checkout yo‘llarini Play Billing’ga yo‘naltiradi | **PASS (kod)** |
-| Tashqi to‘lov (Click/Payme/QR/sayt havola/steering) yo‘qligi | Play flavor’da Click va Payme UI butunlay yashirilgan (`test/play_standalone_flavor_test.dart`). Backend `X-App-Flavor: play` sarlavhasi bilan `/payments/*` checkout so‘rovlarini `403 EXTERNAL_PAYMENT_BLOCKED_ON_PLAY` bilan rad etadi | **PASS (kod)** |
+| Tashqi to‘lov (Click/Payme/QR/sayt havola/steering) yo‘qligi | Play flavor’da Click va Payme UI butunlay yashirilgan (`test/play_standalone_flavor_test.dart`); eski qora Click/Payme UI barcha kirish nuqtalaridan olib tashlangan (standalone/web build’larda faqat disabled `"Tez kunda"` kartochkasi ko‘rinadi). Backend `X-App-Flavor: play` sarlavhasi bilan `/payments/*` checkout so‘rovlarini `403 EXTERNAL_PAYMENT_BLOCKED_ON_PLAY` bilan rad etadi | **PASS (kod)** |
 | Hardcoded narx bilan to‘lov qilmaslik | Play flavor’da `ProductDetails` narxi kelmasa `"Narx hozir mavjud emas"` ko‘rsatiladi va xarid tugmasi o‘chiriladi | **PASS (kod)** |
 | Obuna shartlari va avtomatik yangilanish | `SubscriptionCheckoutSheet` ichida birinchi to‘lov narxi, keyingi yangilanish narxi, sana va `"Obuna har oy/yil avtomatik yangilanadi. Istalgan vaqtda Google Play'da bekor qilish mumkin."` matni ko‘rsatiladi | **PASS (kod)** |
 | Rasmiy Google Play logotipi / tugma | Rasmiy Google Play emblemasi aktivi paketga qo‘shilmagani uchun Play’ning brending qoidasini buzmaslik maqsadida **matnli yozuv** (`"Google Play orqali xavfsiz to‘lov"`) ishlatilgan | **PARTIAL / Eslatma** |

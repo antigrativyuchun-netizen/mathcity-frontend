@@ -171,10 +171,15 @@ void main() {
     });
   });
 
-  group('5. Apple-Style Payment Screen & Card Checkout Verification', () {
+  group('5. Unified Billing Screen & No Legacy Card Selector Regression', () {
     testWidgets(
-        'AddPaymentScreen renders title, methods, and 29 000 so‘m to‘lash button',
+        'AddPaymentScreen delegates to MathCityProScreen and never shows legacy Click/card checkout',
         (tester) async {
+      tester.view.physicalSize = const Size(800, 1100);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -184,15 +189,21 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('To‘lov usulini qo‘shish'), findsOneWidget);
-      expect(find.text('MathCity Pro'), findsOneWidget);
-      expect(find.text('Uzcard / Humo'), findsOneWidget);
-      expect(find.text('Visa / Mastercard'), findsOneWidget);
-      expect(find.text('Click Business'), findsOneWidget);
-      expect(find.text('29 000 so‘m to‘lash'), findsOneWidget);
-      expect(
-          find.text('Karta ma’lumotlari provayder tomonidan qayta ishlanadi'),
-          findsOneWidget);
+      expect(find.text('To‘lov usulini qo‘shish'), findsNothing);
+      expect(find.text('Uzcard / Humo'), findsNothing);
+      expect(find.text('Visa / Mastercard'), findsNothing);
+      expect(find.text('Click Business'), findsNothing);
+      expect(find.textContaining('Max ga ulanish'), findsWidgets);
+
+      final ctaBtn = find.byType(ElevatedButton).first;
+      await tester.ensureVisible(ctaBtn);
+      await tester.tap(ctaBtn);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+      expect(find.text('Payme — Tez kunda'), findsOneWidget);
+      expect(find.text('Click — Tez kunda'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
     });
   });
 }

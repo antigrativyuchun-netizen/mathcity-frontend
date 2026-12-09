@@ -58,35 +58,24 @@ class PaymentPolicy {
         : ExternalPaymentsMode.comingSoon;
   }
 
-  /// Disabled "Payme — Tez kunda" & "Click — Tez kunda" cards appear ONLY
-  /// outside `play` flavor when mode is `coming_soon`.
-  /// In `play` flavor, Click/Payme UI elements remain completely hidden.
+  /// Disabled "Payme — Tez kunda" & "Click — Tez kunda" cards appear
+  /// outside `play` flavor inside [SubscriptionCheckoutSheet] regardless of
+  /// legacy external payment flags. In `play` flavor, Click/Payme elements
+  /// remain completely hidden.
   static bool shouldShowExternalComingSoon({
     bool? googlePlayOverride,
     String? modeOverride,
-  }) {
-    if (isGooglePlayDistribution(googlePlayOverride: googlePlayOverride)) {
-      return false;
-    }
-    return resolveExternalPaymentsMode(
-          googlePlayOverride: googlePlayOverride,
-          modeOverride: modeOverride,
-        ) ==
-        ExternalPaymentsMode.comingSoon;
-  }
+  }) =>
+      !isGooglePlayDistribution(googlePlayOverride: googlePlayOverride);
 
-  /// External Click/Payme payment flows are permitted only outside Google Play Android builds
-  /// AND only when `EXTERNAL_PAYMENTS_MODE=enabled`.
+  /// Active external Click/Payme checkout sheets are retired across all UI
+  /// entry points; every payment action routes through the unified Google Play
+  /// [SubscriptionCheckoutSheet]. Backend Click/Payme endpoints remain intact.
   static bool allowsExternalPayments({
     bool? googlePlayOverride,
     String? modeOverride,
   }) =>
-      !isGooglePlayDistribution(googlePlayOverride: googlePlayOverride) &&
-      resolveExternalPaymentsMode(
-            googlePlayOverride: googlePlayOverride,
-            modeOverride: modeOverride,
-          ) ==
-          ExternalPaymentsMode.enabled;
+      false;
 
   /// Sanitizes any internal route or deep link before navigation.
   /// Any attempt to open `/payment/add`, Click/Payme hosts, or external checkout links

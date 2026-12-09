@@ -10,9 +10,11 @@ import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/animated_math_background.dart';
+import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/module_model.dart';
 import '../../shared/providers/student_provider.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 
 class LessonsScreen extends ConsumerStatefulWidget {
   const LessonsScreen({super.key});
@@ -342,6 +344,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           children: [
             const AnimatedMathBackground(),
             SafeArea(
+              bottom: !KidsNavShellScope.of(context),
               child: Column(
                 children: [
                   // Top Header Bar
@@ -560,7 +563,14 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
   Widget _buildModulesList(AppThemeColors colors, bool isDark) {
     if (context.isCompact) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          KidsNavShellScope.of(context)
+              ? GlassBottomNav.scrollBottomPadding(context, extra: 20)
+              : 24,
+        ),
         children: [
           // Section Header
           Padding(
@@ -619,7 +629,14 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     final int crossAxisCount = isExpanded ? 3 : 2;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 8, 24, isExpanded ? 32 : 108),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        8,
+        24,
+        isExpanded
+            ? 32
+            : GlassBottomNav.scrollBottomPadding(context, extra: 24),
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: isExpanded ? 1100 : 720),
@@ -918,7 +935,14 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        4,
+        16,
+        KidsNavShellScope.of(context)
+            ? GlassBottomNav.scrollBottomPadding(context, extra: 20)
+            : 24,
+      ),
       itemCount: _searchResults.length,
       itemBuilder: (context, index) {
         final item = _searchResults[index];

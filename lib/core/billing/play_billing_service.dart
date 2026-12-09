@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -53,14 +54,28 @@ enum PlayPurchaseFlowStatus {
   error,
 }
 
+enum PlayCatalogErrorType {
+  none,
+  storeUnavailable,
+  productNotFound,
+  network,
+}
+
 class PlayBillingState {
   final bool isPlayDistribution;
   final bool isStoreAvailable;
   final bool isInitialized;
   final bool isLoading;
   final PlayPurchaseFlowStatus flowStatus;
+  final PlayCatalogErrorType catalogErrorType;
   final String? applicationUserName;
   final Map<String, PlayPlanOffer> offersByPlanId;
+  final List<String> requestedProductIds;
+  final List<String> foundProductIds;
+  final List<String> notFoundProductIds;
+  final List<String> foundOfferKeys;
+  final String? storeQueryError;
+  final String? installSource;
   final String? statusMessage;
   final String? errorMessage;
   final String? lastVerifiedOrderId;
@@ -71,12 +86,52 @@ class PlayBillingState {
     this.isInitialized = false,
     this.isLoading = false,
     this.flowStatus = PlayPurchaseFlowStatus.idle,
+    this.catalogErrorType = PlayCatalogErrorType.none,
     this.applicationUserName,
     this.offersByPlanId = const {},
+    this.requestedProductIds = const [],
+    this.foundProductIds = const [],
+    this.notFoundProductIds = const [],
+    this.foundOfferKeys = const [],
+    this.storeQueryError,
+    this.installSource,
     this.statusMessage,
     this.errorMessage,
     this.lastVerifiedOrderId,
   });
+
+  /// Human-readable reason explaining why [planId] cannot currently be purchased.
+  /// Distinguishes: (a) non-Play/web/desktop, (b) Play Billing unavailable,
+  /// (c) product not found, (d) network/backend timeout error.
+  String? unavailableReasonForPlan(
+    String planId, {
+    bool? googlePlayOverride,
+  }) {
+    final play = googlePlayOverride ?? isPlayDistribution;
+    if (!play) {
+      return 'Obunani Android ilovasida (Google Play) sotib olish mumkin';
+    }
+    if (isLoading) return null;
+    if (catalogErrorType == PlayCatalogErrorType.storeUnavailable ||
+        (isInitialized && !isStoreAvailable)) {
+      return 'Google Play Billing hozircha mavjud emas. Google Play ilovasini tekshiring yoki yangilang.';
+    }
+    if (catalogErrorType == PlayCatalogErrorType.network) {
+      return errorMessage ??
+          'Internet yoki server bilan ulanishda xatolik. Qayta urinib ko‘ring.';
+    }
+    final offer = offersByPlanId[planId];
+    if (offer == null || !offer.canPurchase) {
+      return 'Obuna hozircha mavjud emas, keyinroq urinib ko‘ring';
+    }
+    return null;
+  }
+
+  bool get canRetryCatalog =>
+      isPlayDistribution &&
+      !isLoading &&
+      (catalogErrorType != PlayCatalogErrorType.none ||
+          offersByPlanId.isEmpty);
 
   PlayBillingState copyWith({
     bool? isPlayDistribution,
@@ -84,8 +139,16 @@ class PlayBillingState {
     bool? isInitialized,
     bool? isLoading,
     PlayPurchaseFlowStatus? flowStatus,
+    PlayCatalogErrorType? catalogErrorType,
     String? applicationUserName,
     Map<String, PlayPlanOffer>? offersByPlanId,
+    List<String>? requestedProductIds,
+    List<String>? foundProductIds,
+    List<String>? notFoundProductIds,
+    List<String>? foundOfferKeys,
+    String? storeQueryError,
+    bool clearStoreQueryError = false,
+    String? installSource,
     String? statusMessage,
     bool clearStatusMessage = false,
     String? errorMessage,
@@ -98,8 +161,16 @@ class PlayBillingState {
       isInitialized: isInitialized ?? this.isInitialized,
       isLoading: isLoading ?? this.isLoading,
       flowStatus: flowStatus ?? this.flowStatus,
+      catalogErrorType: catalogErrorType ?? this.catalogErrorType,
       applicationUserName: applicationUserName ?? this.applicationUserName,
       offersByPlanId: offersByPlanId ?? this.offersByPlanId,
+      requestedProductIds: requestedProductIds ?? this.requestedProductIds,
+      foundProductIds: foundProductIds ?? this.foundProductIds,
+      notFoundProductIds: notFoundProductIds ?? this.notFoundProductIds,
+      foundOfferKeys: foundOfferKeys ?? this.foundOfferKeys,
+      storeQueryError:
+          clearStoreQueryError ? null : (storeQueryError ?? this.storeQueryError),
+      installSource: installSource ?? this.installSource,
       statusMessage:
           clearStatusMessage ? null : (statusMessage ?? this.statusMessage),
       errorMessage:
@@ -329,9 +400,37 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
       );
     }
 
+    await _detectDebugInstallSource();
     await refreshCatalogAndPrices();
     if (recoverPending && state.isStoreAvailable) {
       await _recoverUnacknowledgedPastPurchases();
+    }
+  }
+
+  Future<void> _detectDebugInstallSource() async {
+    if (!kDebugMode || _disposed) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      state = state.copyWith(installSource: kIsWeb ? 'web' : defaultTargetPlatform.name);
+      return;
+    }
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      state = state.copyWith(installSource: 'flutter_test');
+      return;
+    }
+    try {
+      final src = await _linksChannel
+          .invokeMethod<String>('getInstallSource')
+          .timeout(const Duration(seconds: 2));
+      if (!_disposed && src != null && src.isNotEmpty) {
+        final friendly = src == 'com.android.vending'
+            ? 'Google Play (com.android.vending)'
+            : 'Sideload ($src)';
+        state = state.copyWith(installSource: friendly);
+      }
+    } catch (_) {
+      if (!_disposed && state.installSource == null) {
+        state = state.copyWith(installSource: 'unknown');
+      }
     }
   }
 
@@ -340,21 +439,24 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
   Future<void> refreshCatalogAndPrices() async {
     if (!isPlayDistribution || _disposed) return;
     state = state.copyWith(
+      isInitialized: true,
       isLoading: true,
       flowStatus: PlayPurchaseFlowStatus.loadingCatalog,
+      catalogErrorType: PlayCatalogErrorType.none,
+      clearStoreQueryError: true,
       clearErrorMessage: true,
     );
 
     try {
-      final available = state.isStoreAvailable
-          ? true
-          : await _gateway.isAvailable().timeout(_storeTimeout);
+      final available = await _gateway.isAvailable().timeout(_storeTimeout);
       if (_disposed) return;
       if (!available) {
         state = state.copyWith(
+          isInitialized: true,
           isStoreAvailable: false,
           isLoading: false,
           flowStatus: PlayPurchaseFlowStatus.idle,
+          catalogErrorType: PlayCatalogErrorType.storeUnavailable,
         );
         return;
       }
@@ -377,11 +479,17 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
           configuredPlans.map((p) => p['productId'].toString()).toSet();
       if (productIds.isEmpty) {
         state = state.copyWith(
+          isInitialized: true,
           isStoreAvailable: true,
           isLoading: false,
           applicationUserName: accountId,
           offersByPlanId: const {},
+          requestedProductIds: const [],
+          foundProductIds: const [],
+          notFoundProductIds: const [],
+          foundOfferKeys: const [],
           flowStatus: PlayPurchaseFlowStatus.idle,
+          catalogErrorType: PlayCatalogErrorType.productNotFound,
         );
         return;
       }
@@ -392,6 +500,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
       if (_disposed) return;
 
       final resolvedOffers = <String, PlayPlanOffer>{};
+      final foundOfferKeys = <String>[];
       for (final plan in configuredPlans) {
         final planId = plan['planId']?.toString();
         final productId = plan['productId']?.toString();
@@ -409,21 +518,55 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
         );
         if (offer != null) {
           resolvedOffers[planId] = offer;
+          foundOfferKeys.add(
+            '${offer.productId}:${offer.basePlanId}${offer.offerId != null ? ' (${offer.offerId})' : ''}',
+          );
         }
       }
 
+      final foundIds = storeResponse.productDetails.map((d) => d.id).toSet().toList()
+        ..sort();
+      final notFoundIds = List<String>.from(storeResponse.notFoundIDs)..sort();
+      final storeErr = storeResponse.error != null
+          ? '${storeResponse.error!.code}: ${storeResponse.error!.message}'
+          : null;
+
+      final PlayCatalogErrorType errorType;
+      if (storeResponse.error != null && resolvedOffers.isEmpty) {
+        errorType = PlayCatalogErrorType.network;
+      } else if (resolvedOffers.isEmpty) {
+        errorType = PlayCatalogErrorType.productNotFound;
+      } else {
+        errorType = PlayCatalogErrorType.none;
+      }
+
       state = state.copyWith(
+        isInitialized: true,
         isStoreAvailable: true,
         isLoading: false,
         applicationUserName: accountId,
         offersByPlanId: resolvedOffers,
-        flowStatus: PlayPurchaseFlowStatus.idle,
+        requestedProductIds: productIds.toList()..sort(),
+        foundProductIds: foundIds,
+        notFoundProductIds: notFoundIds,
+        foundOfferKeys: foundOfferKeys,
+        storeQueryError: storeErr,
+        catalogErrorType: errorType,
+        flowStatus: errorType == PlayCatalogErrorType.network
+            ? PlayPurchaseFlowStatus.error
+            : PlayPurchaseFlowStatus.idle,
+        errorMessage: errorType == PlayCatalogErrorType.network
+            ? 'Google Play do‘konidan narxlarni olishda tarmoq xatosi. Qayta urinib ko‘ring.'
+            : null,
       );
-    } catch (_) {
+    } catch (e) {
       if (_disposed) return;
       state = state.copyWith(
+        isInitialized: true,
         isLoading: false,
-        flowStatus: PlayPurchaseFlowStatus.idle,
+        catalogErrorType: PlayCatalogErrorType.network,
+        flowStatus: PlayPurchaseFlowStatus.error,
+        errorMessage: _friendlyError(e),
       );
     }
   }

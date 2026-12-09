@@ -117,17 +117,6 @@ class _ProfileSubscriptionCardState
     required bool isYearly,
     bool isUpgradeFromPro = false,
   }) {
-    if (PaymentPolicy.allowsExternalPayments(
-      googlePlayOverride: widget.googlePlayBuildOverride,
-      modeOverride: widget.externalPaymentsModeOverride,
-    )) {
-      PaymentPolicy.openBilling(
-        context,
-        plan: planId.startsWith('max_') ? 'MAX' : 'PRO',
-        googlePlayOverride: widget.googlePlayBuildOverride,
-      );
-      return;
-    }
     SubscriptionCheckoutSheet.show(
       context,
       planId: planId,
@@ -409,7 +398,9 @@ class _ProfileSubscriptionCardState
                 Text(
                   isPlay
                       ? ((isPro ? upgradePriceText : freeOfferPriceText) ??
-                          'Narx hozir mavjud emas')
+                          (playState.isLoading
+                              ? 'Google Play narxlari yuklanmoqda...'
+                              : 'Narx hozir mavjud emas'))
                       : 'Google Play orqali rasmiy obuna',
                   style: TextStyle(
                     color: (isPlay && !hasTargetPlayOffer)
@@ -419,6 +410,53 @@ class _ProfileSubscriptionCardState
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (isPlay && !hasTargetPlayOffer && !playState.isLoading) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          playState.unavailableReasonForPlan(
+                                isPro ? 'max_monthly' : 'pro_monthly',
+                                googlePlayOverride: isPlay,
+                              ) ??
+                              'Obuna hozircha mavjud emas, keyinroq urinib ko‘ring',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFFDE68A),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          final notifier =
+                              ref.read(playBillingProvider.notifier);
+                          if (playState.isInitialized) {
+                            notifier.refreshCatalogAndPrices();
+                          } else {
+                            notifier.initialize();
+                          }
+                        },
+                        icon: const Icon(Icons.refresh_rounded, size: 15),
+                        label: const Text(
+                          'Qayta urinish',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
 
               // Smooth loading / feedback pill

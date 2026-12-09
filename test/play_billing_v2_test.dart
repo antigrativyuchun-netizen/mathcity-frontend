@@ -803,7 +803,7 @@ void main() {
       expect(ctaButton.onPressed, isNull);
     });
 
-    testWidgets('standalone with EXTERNAL_PAYMENTS_MODE=enabled keeps legacy active Click/Payme sheet', (tester) async {
+    testWidgets('standalone with EXTERNAL_PAYMENTS_MODE=enabled also routes to unified SubscriptionCheckoutSheet without legacy active Click/Payme sheet', (tester) async {
       tester.view.physicalSize = const Size(800, 1100);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -832,10 +832,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
-      expect(find.text('Payme'), findsOneWidget);
-      expect(find.text('Click'), findsOneWidget);
-      expect(find.text('Tezkor'), findsOneWidget);
-      expect(find.text('Payme — Tez kunda'), findsNothing);
+      expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+      expect(find.text('Payme — Tez kunda'), findsOneWidget);
+      expect(find.text('Click — Tez kunda'), findsOneWidget);
+      expect(find.text('Tezkor'), findsNothing);
+      expect(find.textContaining('256-bit'), findsNothing);
     });
 
     testWidgets('PLAY_UI_PREVIEW shows Preview badge in debug with disabled CTA and is off in release', (tester) async {

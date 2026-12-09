@@ -4,6 +4,8 @@ import '../../../../core/billing/play_billing_service.dart';
 import '../../../../core/pricing/payment_policy.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
+import '../../../../shared/providers/student_provider.dart';
+import '../../payment/widgets/subscription_checkout_sheet.dart';
 
 /// Modal Paywall Bottom Sheet ("Pro kerak") when tapping a locked Pro Lesson
 class PaywallSheet extends ConsumerStatefulWidget {
@@ -189,8 +191,21 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               // "Max sotib olish" CTA Button
               ScaleTap(
                 onTap: () {
+                  final hostContext = Navigator.of(context).context;
+                  final isYearly = _selectedPlanIndex == 1;
+                  final student = ref.read(studentProvider).student;
+                  final isUpgradeFromPro =
+                      student?.isPro == true && student?.isMax != true;
                   Navigator.of(context).pop();
-                  PaymentPolicy.openBilling(context, plan: 'MAX');
+                  SubscriptionCheckoutSheet.show(
+                    hostContext,
+                    planId: isYearly ? 'max_yearly' : 'max_monthly',
+                    planTitle: isYearly
+                        ? 'MathCity Max • 1 Yillik'
+                        : 'MathCity Max • 1 Oylik',
+                    isYearly: isYearly,
+                    isUpgradeFromPro: isUpgradeFromPro,
+                  );
                 },
                 child: Container(
                   width: double.infinity,

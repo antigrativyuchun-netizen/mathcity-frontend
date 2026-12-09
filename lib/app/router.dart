@@ -49,7 +49,6 @@ import '../features/settings/settings_screen.dart';
 import '../features/settings/certificate_screen.dart';
 import '../core/pricing/payment_policy.dart';
 import '../features/settings/mathcity_pro_screen.dart';
-import '../features/payment/add_payment_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
 import '../features/legal/terms_of_service_screen.dart';
@@ -377,12 +376,9 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/payment/add',
       builder: (context, state) {
-        if (PaymentPolicy.isGooglePlayDistribution()) {
-          return MathCityProScreen(
-            initialPlan: state.uri.queryParameters['plan'],
-          );
-        }
-        return const AddPaymentScreen();
+        return MathCityProScreen(
+          initialPlan: state.uri.queryParameters['plan'],
+        );
       },
     ),
     // Public Legal & Compliance Routes (Unauthenticated access)

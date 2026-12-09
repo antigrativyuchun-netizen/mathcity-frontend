@@ -32,6 +32,31 @@ class GlassBottomNav extends StatefulWidget {
   final Map<int, int> badges;
   final bool lowPowerFallback;
 
+  static const double pillHeight = 68.0;
+  static const double pillBottomMargin = 10.0;
+  static const double _innerHorizontalPadding = 6.0;
+  static const double _innerVerticalPadding = 5.0;
+
+  /// Total vertical space occupied by the floating glass pill + safe area home indicator.
+  static double floatingBarHeight(BuildContext context) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    return pillHeight + pillBottomMargin + safeBottom;
+  }
+
+  /// Centralized bottom clearance for scrollable content rendered behind [GlassBottomNav].
+  /// On desktop (>= 1024 px) where the side rail replaces the bottom bar, returns only
+  /// safe-area bottom + [extra].
+  static double scrollBottomPadding(
+    BuildContext context, {
+    double extra = 24.0,
+  }) {
+    final media = MediaQuery.of(context);
+    if (media.size.width >= 1024) {
+      return media.padding.bottom + extra;
+    }
+    return floatingBarHeight(context) + extra;
+  }
+
   static const List<GlassNavItem> defaultItems = [
     GlassNavItem(label: 'Asosiy', icon: Icons.home_rounded, route: '/kids/home'),
     GlassNavItem(
@@ -178,283 +203,310 @@ class _GlassBottomNavState extends State<GlassBottomNav>
         ? const Color(0xFFC5C0EA).withValues(alpha: 0.82)
         : const Color(0xFF4C476B);
 
-    final Widget pill = RepaintBoundary(
-      child: Container(
-        height: 68,
-        margin: EdgeInsets.only(
-          left: isWide ? 0 : horizMargin,
-          right: isWide ? 0 : horizMargin,
-          bottom: 10,
-        ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.14),
-              blurRadius: 28,
-              offset: const Offset(0, 10),
-            ),
-            BoxShadow(
-              color: const Color(0xFF6C47FF).withValues(alpha: isDark ? 0.22 : 0.12),
-              blurRadius: 18,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            child: CustomPaint(
-              foregroundPainter: _SpecularGlassBorderPainter(
-                isDark: isDark,
-                radius: 32,
+    final Widget pill = MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: RepaintBoundary(
+        child: Container(
+          height: GlassBottomNav.pillHeight,
+          margin: EdgeInsets.only(
+            left: isWide ? 0 : horizMargin,
+            right: isWide ? 0 : horizMargin,
+            bottom: GlassBottomNav.pillBottomMargin,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(32),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.14),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
               ),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: glassFill,
-                  ),
+              BoxShadow(
+                color: const Color(0xFF6C47FF).withValues(alpha: isDark ? 0.22 : 0.12),
+                blurRadius: 18,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              child: CustomPaint(
+                foregroundPainter: _SpecularGlassBorderPainter(
+                  isDark: isDark,
+                  radius: 32,
                 ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Top subtle specular reflection bar
-                    Positioned(
-                      top: 1.5,
-                      left: 28,
-                      right: 28,
-                      height: 14,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: isDark ? 0.16 : 0.48),
-                                Colors.white.withValues(alpha: 0.0),
-                              ],
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(32),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: glassFill,
+                    ),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      // Top subtle specular reflection bar
+                      Positioned(
+                        top: 1.5,
+                        left: 28,
+                        right: 28,
+                        height: 14,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: isDark ? 0.16 : 0.48),
+                                  Colors.white.withValues(alpha: 0.0),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
 
-                    // Sliding Liquid Lens Bubble (spring physics + stretch/squash)
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final slotW = constraints.maxWidth / itemCount;
-                            return AnimatedBuilder(
-                              animation: _lensController,
-                              builder: (context, _) {
-                                final pos = _lensController.value
-                                    .clamp(0.0, (itemCount - 1).toDouble());
-                                final speed = reduceMotion
-                                    ? 0.0
-                                    : _lensController.velocity.abs();
-                                final stretch = (speed / 14.0).clamp(0.0, 0.20);
-                                final isPressedActive =
-                                    _pressedIndex != null && _pressedIndex == _activeTab;
-                                final liftScale =
-                                    (!reduceMotion && isPressedActive) ? 1.05 : 1.0;
+                      // Sliding Liquid Lens Bubble — exact same inner bounds as tab Row
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: GlassBottomNav._innerHorizontalPadding,
+                            vertical: GlassBottomNav._innerVerticalPadding,
+                          ),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final slotW = constraints.maxWidth / itemCount;
+                              return AnimatedBuilder(
+                                animation: _lensController,
+                                builder: (context, _) {
+                                  final pos = _lensController.value
+                                      .clamp(0.0, (itemCount - 1).toDouble());
+                                  final speed = reduceMotion
+                                      ? 0.0
+                                      : _lensController.velocity.abs();
+                                  final stretch = (speed / 16.0).clamp(0.0, 0.14);
+                                  final isPressedActive =
+                                      _pressedIndex != null && _pressedIndex == _activeTab;
+                                  final liftScale =
+                                      (!reduceMotion && isPressedActive) ? 1.03 : 1.0;
 
-                                final leftOffset = pos * slotW;
-                                return Stack(
-                                  children: [
-                                    Positioned(
-                                      left: leftOffset,
-                                      top: 0,
-                                      bottom: 0,
-                                      width: slotW,
-                                      child: Transform.scale(
-                                        scaleX: (1.0 + stretch) * liftScale,
-                                        scaleY: (1.0 - stretch * 0.35) * liftScale,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(27),
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                              colors: isDark
-                                                  ? [
-                                                      const Color(0xFF8B6BFF)
-                                                          .withValues(alpha: 0.38),
-                                                      const Color(0xFF6C47FF)
-                                                          .withValues(alpha: 0.20),
-                                                    ]
-                                                  : [
-                                                      Colors.white.withValues(alpha: 0.90),
-                                                      const Color(0xFFE9E2FF)
-                                                          .withValues(alpha: 0.72),
-                                                    ],
-                                            ),
-                                            border: Border.all(
-                                              color: isDark
-                                                  ? Colors.white.withValues(alpha: 0.28)
-                                                  : Colors.white.withValues(alpha: 0.95),
-                                              width: 1.1,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: const Color(0xFF6C47FF)
-                                                    .withValues(alpha: isDark ? 0.28 : 0.16),
-                                                blurRadius: isPressedActive ? 16 : 10,
-                                                offset: Offset(0, isPressedActive ? 1 : 3),
+                                  final leftOffset = pos * slotW;
+                                  return Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Positioned(
+                                        left: leftOffset,
+                                        top: 0,
+                                        bottom: 0,
+                                        width: slotW,
+                                        child: Transform.scale(
+                                          scaleX: (1.0 + stretch) * liftScale,
+                                          scaleY: (1.0 - stretch * 0.25) * liftScale,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(27),
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                                colors: isDark
+                                                    ? [
+                                                        const Color(0xFF8B6BFF)
+                                                            .withValues(alpha: 0.38),
+                                                        const Color(0xFF6C47FF)
+                                                            .withValues(alpha: 0.20),
+                                                      ]
+                                                    : [
+                                                        Colors.white.withValues(alpha: 0.90),
+                                                        const Color(0xFFE9E2FF)
+                                                            .withValues(alpha: 0.72),
+                                                      ],
                                               ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-
-                    // Interactive 5 Equal-Width Tabs (>=48x48 hit target + Semantics)
-                    Row(
-                      children: List.generate(itemCount, (index) {
-                        final item = GlassBottomNav.defaultItems[index];
-                        final isSelected = index == _activeTab;
-                        final isPressed = _pressedIndex == index;
-                        final badgeCount = widget.badges[index] ?? 0;
-
-                        return Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: isSelected,
-                            label: item.label,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
-                              ),
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTapDown: (_) =>
-                                    setState(() => _pressedIndex = index),
-                                onTapUp: (_) {
-                                  setState(() => _pressedIndex = null);
-                                  _handleTabTap(index);
-                                },
-                                onTapCancel: () =>
-                                    setState(() => _pressedIndex = null),
-                                child: AnimatedScale(
-                                  scale: (!reduceMotion && isPressed) ? 1.08 : 1.0,
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 130),
-                                  curve: Curves.easeOutCubic,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(end: isSelected ? 1.0 : 0.0),
-                                    duration: reduceMotion
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 220),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (context, t, _) {
-                                      final color = Color.lerp(
-                                        inactiveColor,
-                                        activeColor,
-                                        t,
-                                      )!;
-                                      final iconScale = 1.0 + (0.12 * t);
-                                      final yOffset = -1.5 * t;
-
-                                      return Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Transform.translate(
-                                            offset: Offset(0, yOffset),
-                                            child: Transform.scale(
-                                              scale: iconScale,
-                                              child: Stack(
-                                                clipBehavior: Clip.none,
-                                                children: [
-                                                  Icon(
-                                                    item.icon,
-                                                    size: 22,
-                                                    color: color,
-                                                  ),
-                                                  if (badgeCount > 0)
-                                                    Positioned(
-                                                      right: -6,
-                                                      top: -4,
-                                                      child: Container(
-                                                        padding: const EdgeInsets.symmetric(
-                                                          horizontal: 4,
-                                                          vertical: 1,
-                                                        ),
-                                                        decoration: BoxDecoration(
-                                                          color: const Color(0xFFEF4444),
-                                                          borderRadius:
-                                                              BorderRadius.circular(99),
-                                                        ),
-                                                        child: Text(
-                                                          badgeCount > 99
-                                                              ? '99+'
-                                                              : '$badgeCount',
-                                                          style: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 8.5,
-                                                            fontWeight: FontWeight.w900,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                ],
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? Colors.white.withValues(alpha: 0.28)
+                                                    : Colors.white.withValues(alpha: 0.95),
+                                                width: 1.1,
                                               ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2.5),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                                            child: Text(
-                                              item.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                              fontFamily: 'Nunito',
-                                              fontSize: 10.5,
-                                              fontWeight: t > 0.5
-                                                  ? FontWeight.w800
-                                                  : FontWeight.w600,
-                                              color: color,
-                                              shadows: [
-                                                Shadow(
-                                                  color: isDark
-                                                      ? Colors.black.withValues(alpha: 0.35)
-                                                      : Colors.white.withValues(alpha: 0.55),
-                                                  blurRadius: 2,
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: const Color(0xFF6C47FF)
+                                                      .withValues(alpha: isDark ? 0.28 : 0.16),
+                                                  blurRadius: isPressedActive ? 14 : 10,
+                                                  offset: Offset(0, isPressedActive ? 1 : 3),
                                                 ),
                                               ],
                                             ),
                                           ),
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+
+                      // Interactive 5 Equal-Width Tabs aligned identically over the lens slots
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: GlassBottomNav._innerHorizontalPadding,
+                            vertical: GlassBottomNav._innerVerticalPadding,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: List.generate(itemCount, (index) {
+                              final item = GlassBottomNav.defaultItems[index];
+                              final isSelected = index == _activeTab;
+                              final isPressed = _pressedIndex == index;
+                              final badgeCount = widget.badges[index] ?? 0;
+
+                              return Expanded(
+                                child: Semantics(
+                                  button: true,
+                                  selected: isSelected,
+                                  label: item.label,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTapDown: (_) =>
+                                          setState(() => _pressedIndex = index),
+                                      onTapUp: (_) {
+                                        setState(() => _pressedIndex = null);
+                                        _handleTabTap(index);
+                                      },
+                                      onTapCancel: () =>
+                                          setState(() => _pressedIndex = null),
+                                      child: AnimatedScale(
+                                        scale: (!reduceMotion && isPressed) ? 1.06 : 1.0,
+                                        duration: reduceMotion
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 130),
+                                        curve: Curves.easeOutCubic,
+                                        child: TweenAnimationBuilder<double>(
+                                          tween: Tween<double>(end: isSelected ? 1.0 : 0.0),
+                                          duration: reduceMotion
+                                              ? Duration.zero
+                                              : const Duration(milliseconds: 220),
+                                          curve: Curves.easeOutCubic,
+                                          builder: (context, t, _) {
+                                            final color = Color.lerp(
+                                              inactiveColor,
+                                              activeColor,
+                                              t,
+                                            )!;
+                                            final iconScale = 1.0 + (0.08 * t);
+
+                                            return Center(
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  SizedBox(
+                                                    height: 24,
+                                                    child: Center(
+                                                      child: Transform.scale(
+                                                        scale: iconScale,
+                                                        child: Stack(
+                                                          clipBehavior: Clip.none,
+                                                          children: [
+                                                            Icon(
+                                                              item.icon,
+                                                              size: 21,
+                                                              color: color,
+                                                            ),
+                                                            if (badgeCount > 0)
+                                                              Positioned(
+                                                                right: -6,
+                                                                top: -4,
+                                                                child: Container(
+                                                                  padding: const EdgeInsets.symmetric(
+                                                                    horizontal: 4,
+                                                                    vertical: 1,
+                                                                  ),
+                                                                  decoration: BoxDecoration(
+                                                                    color: const Color(0xFFEF4444),
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(99),
+                                                                  ),
+                                                                  child: Text(
+                                                                    badgeCount > 99
+                                                                        ? '99+'
+                                                                        : '$badgeCount',
+                                                                    style: const TextStyle(
+                                                                      color: Colors.white,
+                                                                      fontSize: 8.5,
+                                                                      fontWeight: FontWeight.w900,
+                                                                      height: 1.1,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Padding(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        item.label,
+                                                        maxLines: 1,
+                                                        softWrap: false,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        textAlign: TextAlign.center,
+                                                        style: TextStyle(
+                                                          fontFamily: 'Nunito',
+                                                          fontSize: 10.5,
+                                                          height: 1.15,
+                                                          fontWeight: t > 0.5
+                                                              ? FontWeight.w800
+                                                              : FontWeight.w600,
+                                                          color: color,
+                                                          shadows: [
+                                                            Shadow(
+                                                              color: isDark
+                                                                  ? Colors.black.withValues(alpha: 0.35)
+                                                                  : Colors.white.withValues(alpha: 0.55),
+                                                              blurRadius: 2,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
+                              );
+                            }),
                           ),
-                        );
-                      }),
-                    ),
-                  ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

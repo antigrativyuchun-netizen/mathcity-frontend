@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
-import '../../core/pricing/payment_policy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
@@ -429,20 +428,15 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
             ),
             onPressed: () {
               Navigator.of(ctx).pop();
-              if (PaymentPolicy.isGooglePlayDistribution() ||
-                  !PaymentPolicy.allowsExternalPayments()) {
-                SubscriptionCheckoutSheet.show(
-                  context,
-                  planId: 'max_monthly',
-                  planTitle: 'MathCity Max (1 oylik)',
-                  isYearly: false,
-                  isUpgradeFromPro: true,
-                ).then((_) {
-                  if (mounted) _loadOverview();
-                });
-              } else {
-                PaymentPolicy.openBilling(context, plan: 'MAX');
-              }
+              SubscriptionCheckoutSheet.show(
+                context,
+                planId: 'max_monthly',
+                planTitle: 'MathCity Max • 1 Oylik',
+                isYearly: false,
+                isUpgradeFromPro: true,
+              ).then((_) {
+                if (mounted) _loadOverview();
+              });
             },
             child: const Text(
               "Max'ga o'tish",

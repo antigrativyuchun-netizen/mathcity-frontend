@@ -13,6 +13,7 @@ import '../../core/pricing/pricing_provider.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
@@ -705,8 +706,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics()),
-                  padding: const EdgeInsets.only(
-                      left: 16, right: 16, top: 12, bottom: 110),
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: GlassBottomNav.scrollBottomPadding(
+                      context,
+                      extra: 28,
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

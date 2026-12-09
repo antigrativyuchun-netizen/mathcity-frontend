@@ -36,7 +36,7 @@ void main() {
     expect(find.textContaining('Google Play orqali xavfsiz to‘lov'), findsWidgets);
   });
 
-  testWidgets('Standalone flavor with EXTERNAL_PAYMENTS_MODE=enabled retains Click and Payme payment UI', (tester) async {
+  testWidgets('Standalone flavor with EXTERNAL_PAYMENTS_MODE=enabled retires legacy sheet and uses unified checkout sheet', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -53,7 +53,18 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.textContaining('Payme va Click orqali xavfsiz to‘lov'), findsWidgets);
+    expect(find.textContaining('Payme va Click orqali xavfsiz to‘lov'), findsNothing);
+    expect(find.textContaining('Google Play orqali rasmiy to‘lov'), findsWidgets);
+
+    final ctaBtn = find.byType(ElevatedButton).first;
+    await tester.ensureVisible(ctaBtn);
+    await tester.tap(ctaBtn);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
+    expect(find.text('Payme — Tez kunda'), findsOneWidget);
+    expect(find.text('Click — Tez kunda'), findsOneWidget);
+    expect(find.textContaining('256-bit'), findsNothing);
   });
 
   testWidgets('Standalone flavor in default coming_soon mode opens Google Play and coming soon sheet', (tester) async {

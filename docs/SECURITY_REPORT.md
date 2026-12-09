@@ -23,7 +23,7 @@
 5. **Play Flavor Tashqi To‘lov Blokirovkasi:**
    - Android `--flavor play` ilovasi barcha HTTP so‘rovlarga `X-App-Flavor: play` sarlavhasini qo‘shadi (`ApiClient`).
    - Backend `/api/payments/create-order` va `/api/payments/click/create-invoice` endpointlari `play` flavor’dan kelgan so‘rovni `403 EXTERNAL_PAYMENT_BLOCKED_ON_PLAY` bilan rad etadi (server-to-server Click/Payme webhook callback’lariga ta’sir qilmaydi).
-   - Flutter darajasida `PaymentPolicy` `/payment/add`, Click/Payme URI va deep link’larni `/kids/pro` ga yo‘naltiradi; Play UI’da birorta Click/Payme tugmasi va birorta bank karta formasi mavjud emas.
+   - Flutter darajasida `PaymentPolicy` `/payment/add`, `AddPaymentScreen`, Click/Payme URI va deep link’larni `MathCityProScreen` / yagona `SubscriptionCheckoutSheet` oqimiga yo‘naltiradi; eski qora Click/Payme to‘lov oynasi butunlay olib tashlangan va ilovada birorta bank karta formasi mavjud emas.
 
 6. **Rate Limiting va Maxfiy Kalitlar:**
    - Google Play `/intent`, `/verify`, `/restore` endpointlari persistent rate limiting bilan himoyalangan.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/billing/play_billing_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
+import '../payment/widgets/subscription_checkout_sheet.dart';
 
 class TariflarScreen extends ConsumerStatefulWidget {
   final bool? googlePlayBuildOverride;
@@ -26,10 +28,18 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         googlePlayOverride: widget.googlePlayBuildOverride,
       );
 
-  void _upgradeToPro() {
-    PaymentPolicy.openBilling(
+  void _upgradeToPro({
+    String planId = 'pro_monthly',
+    String planTitle = 'MathCity Pro • 1 Oylik',
+    bool isUpgradeFromPro = false,
+  }) {
+    SubscriptionCheckoutSheet.show(
       context,
-      googlePlayOverride: widget.googlePlayBuildOverride,
+      planId: planId,
+      planTitle: planTitle,
+      isYearly: planId.endsWith('_yearly'),
+      isUpgradeFromPro: isUpgradeFromPro,
+      googlePlayBuildOverride: widget.googlePlayBuildOverride,
     );
   }
 
@@ -98,6 +108,26 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
 
   void _restorePurchases() async {
     setState(() => _isLoading = true);
+    if (_isPlayBuild) {
+      await ref.read(playBillingProvider.notifier).restorePurchases();
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      final playState = ref.read(playBillingProvider);
+      final isErr = playState.flowStatus == PlayPurchaseFlowStatus.error ||
+          (playState.errorMessage?.isNotEmpty ?? false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            playState.errorMessage ??
+                playState.statusMessage ??
+                'Faol xaridlar topilmadi.',
+          ),
+          backgroundColor: isErr ? Colors.grey[800] : Colors.green,
+        ),
+      );
+      return;
+    }
+
     final success = await ref.read(studentProvider.notifier).restorePurchases();
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -496,7 +526,18 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                               color: Colors.white),
                           onPressed: _isLoading
                               ? null
-                              : () => context.push('/kids/pro?plan=MAX'),
+                              : () {
+                                  if (_isPlayBuild) {
+                                    ref
+                                        .read(playBillingProvider.notifier)
+                                        .openManageSubscriptions();
+                                  } else {
+                                    _upgradeToPro(
+                                      planId: 'max_monthly',
+                                      planTitle: 'MathCity Max • 1 Oylik',
+                                    );
+                                  }
+                                },
                         ),
                         const SizedBox(height: 10),
                         Center(
@@ -549,7 +590,11 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                               color: Colors.white),
                           onPressed: _isLoading
                               ? null
-                              : () => context.push('/kids/pro?plan=MAX'),
+                              : () => _upgradeToPro(
+                                    planId: 'max_monthly',
+                                    planTitle: 'MathCity Max • 1 Oylik',
+                                    isUpgradeFromPro: true,
+                                  ),
                         ),
                         const SizedBox(height: 12),
                         Center(
@@ -624,7 +669,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       Text(
                         _isPlayBuild
                             ? 'Obuna Google Play hisobingiz orqali rasmiylashtiriladi va Play Store shartlariga muvofiq boshqariladi.'
-                            : 'To‘lov usuli va karta ma’lumotlarini qayta ishlash tanlangan provayderga bog‘liq. Xaridni tasdiqlashdan oldin provayder ko‘rsatgan narx va shartlarni tekshiring.',
+                            : 'Obunani rasmiy MathCity AI Android ilovasida (Google Play) sotib olish mumkin. Payme va Click tez kunda.',
                         style: TextStyle(
                             fontSize: 11,
                             color: colors.muted,
