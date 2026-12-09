@@ -59,6 +59,14 @@ class StudentState {
   }
 }
 
+typedef PracticeSubmitTransport = Future<Map<String, dynamic>?> Function(
+  String questionId,
+  String answer,
+  String attemptId,
+  int? timeSpentMs,
+  String difficulty,
+);
+
 class StudentNotifier extends StateNotifier<StudentState>
     with WidgetsBindingObserver {
   final Ref? _ref;
@@ -66,6 +74,10 @@ class StudentNotifier extends StateNotifier<StudentState>
   StreamSubscription? _googleAccountSub;
   Timer? _planPollTimer;
   late final WidgetsBinding _widgetsBinding;
+  String? _lastPracticeErrorMessage;
+
+  @visibleForTesting
+  PracticeSubmitTransport? submitPracticeOverride;
 
   StudentNotifier([this._ref]) : super(StudentState()) {
     _widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -782,110 +794,180 @@ class StudentNotifier extends StateNotifier<StudentState>
     String? correctAnswer,
     String? explanation,
     String difficulty = 'EASY',
+    String? attemptId,
   }) async {
-    final bool alreadyAnswered = _answeredQuestionIds.contains(questionId);
-    if (!alreadyAnswered) {
-      _answeredQuestionIds.add(questionId);
-    }
+    final String resolvedAttemptId = attemptId ??
+        'att_${DateTime.now().microsecondsSinceEpoch}_${questionId.hashCode.abs()}';
 
     final s = state.student;
     final String planTier = s?.effectivePlan ?? 'FREE';
     final int coinMult = s?.coinMultiplier ?? 1;
     final int baseCoins = s?.baseCoinsPerCorrect ?? coinMult;
-    final int baseXp = s?.baseXpPerCorrect ?? (10 * (s?.xpMultiplier ?? coinMult));
+    final int baseXp =
+        s?.baseXpPerCorrect ?? (10 * (s?.xpMultiplier ?? coinMult));
     final double diffCoeff = _difficultyCoeff(difficulty);
 
-    // Optimistic preview matching backend policy:
-    // FREE: 1 coin / 10 XP, PRO: 2 coin / 20 XP, MAX: 5 coin / 50 XP, scaled by difficulty.
-    int coinsAwarded = (isCorrectLocally && !alreadyAnswered)
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final useServerPath = !isTestEnv || submitPracticeOverride != null;
+
+    if (useServerPath) {
+      _lastPracticeErrorMessage = null;
+      final serverData = submitPracticeOverride != null
+          ? await submitPracticeOverride!(
+              questionId,
+              answer,
+              resolvedAttemptId,
+              timeSpentMs,
+              difficulty,
+            )
+          : await _syncAnswerToServer(
+              questionId: questionId,
+              answer: answer,
+              attemptId: resolvedAttemptId,
+              timeSpentMs: timeSpentMs,
+              difficulty: difficulty,
+            );
+
+      if (serverData == null) {
+        return {
+          'isCorrect': isCorrectLocally,
+          'coinsAwarded': 0,
+          'xpAwarded': 0,
+          'planTier': planTier,
+          'coinMultiplier': coinMult,
+          'difficultyCoeff': diffCoeff,
+          'newCoinBalance': state.student?.coinBalance ?? 0,
+          'newTotalXP': state.student?.totalXP ?? 0,
+          'newLevel': state.student?.level ?? 1,
+          'correctAnswer': correctAnswer ?? answer,
+          'explanation': explanation ?? '',
+          'syncFailed': true,
+          'offline': true,
+          'attemptId': resolvedAttemptId,
+          'errorMessage': _lastPracticeErrorMessage ??
+              'Internet ulanmagan yoki server javob bermadi. Coinlar berilmadi.',
+        };
+      }
+
+      final resolvedCorrect = serverData['isCorrect'] == true;
+      final coinsAwarded =
+          resolvedCorrect ? ((serverData['coinsAwarded'] as num?)?.toInt() ?? 0) : 0;
+      final xpAwarded =
+          resolvedCorrect ? ((serverData['xpAwarded'] as num?)?.toInt() ?? 0) : 0;
+      final resolvedPlanTier =
+          (serverData['planTier'] ?? planTier).toString().toUpperCase();
+      final resolvedCoinMult =
+          (serverData['coinMultiplier'] as num?)?.toInt() ?? coinMult;
+      final resolvedDiffCoeff =
+          (serverData['difficultyCoeff'] as num?)?.toDouble() ?? diffCoeff;
+      final resolvedExplanation =
+          serverData['explanation']?.toString() ?? explanation;
+      final resolvedCorrectAnswer =
+          serverData['correctAnswer']?.toString() ?? correctAnswer;
+
+      if (mounted && state.student != null) {
+        final prevCoins = state.student!.coinBalance;
+        final prevXp = state.student!.totalXP;
+        final newCoins = (serverData['newCoinBalance'] as num?)?.toInt() ??
+            (prevCoins + coinsAwarded);
+        final newXP =
+            (serverData['newTotalXP'] as num?)?.toInt() ?? (prevXp + xpAwarded);
+        final newLevel =
+            (serverData['newLevel'] as num?)?.toInt() ?? ((newXP ~/ 200) + 1);
+        final newAttempted = state.student!.attemptedQuestionCount + 1;
+        final newCorrect =
+            state.student!.correctQuestionCount + (resolvedCorrect ? 1 : 0);
+
+        state = state.copyWith(
+          lastCoinsAwarded: coinsAwarded,
+          student: state.student!.copyWith(
+            coinBalance: newCoins,
+            totalXP: newXP,
+            level: newLevel,
+            attemptedQuestionCount: newAttempted,
+            correctQuestionCount: newCorrect,
+          ),
+        );
+        unawaited(_persistLocalCoinsAndXP(newCoins, newXP));
+        unawaited(_persistToCache(state.student!));
+
+        final ref = _ref;
+        if (resolvedCorrect && ref != null) {
+          try {
+            ref.read(weeklyActivityProvider.notifier).optimisticRecordAnswer();
+          } catch (_) {}
+        }
+      }
+
+      return {
+        'isCorrect': resolvedCorrect,
+        'coinsAwarded': coinsAwarded,
+        'xpAwarded': xpAwarded,
+        'planTier': resolvedPlanTier,
+        'coinMultiplier': resolvedCoinMult,
+        'difficultyCoeff': resolvedDiffCoeff,
+        'newCoinBalance': (serverData['newCoinBalance'] as num?)?.toInt() ??
+            (state.student?.coinBalance ?? 0),
+        'newTotalXP': (serverData['newTotalXP'] as num?)?.toInt() ??
+            (state.student?.totalXP ?? 0),
+        'newLevel': (serverData['newLevel'] as num?)?.toInt() ??
+            (state.student?.level ?? 1),
+        'correctAnswer': resolvedCorrectAnswer ?? answer,
+        'explanation': resolvedExplanation ??
+            (resolvedCorrect ? 'To‘g‘ri javob!' : 'Noto‘g‘ri javob.'),
+        'alreadyRewarded': serverData['alreadyRewarded'] == true,
+        'syncFailed': false,
+        'offline': false,
+        'attemptId': resolvedAttemptId,
+      };
+    }
+
+    // Legacy in-memory unit-test path when running without network override inside FLUTTER_TEST
+    final bool alreadyAnswered = _answeredQuestionIds.contains(questionId);
+    if (!alreadyAnswered) {
+      _answeredQuestionIds.add(questionId);
+    }
+    final int coinsAwarded = (isCorrectLocally && !alreadyAnswered)
         ? (baseCoins * diffCoeff).round()
         : 0;
-    int xpAwarded = (isCorrectLocally && !alreadyAnswered)
+    final int xpAwarded = (isCorrectLocally && !alreadyAnswered)
         ? (baseXp * diffCoeff).round()
         : 0;
 
-    final int prevCoins = state.student?.coinBalance ?? 0;
-    final int prevXP = state.student?.totalXP ?? 0;
-
     if (mounted && state.student != null) {
-      final newCoins = prevCoins + coinsAwarded;
-      final newXP = prevXP + xpAwarded;
+      final newCoins = state.student!.coinBalance + coinsAwarded;
+      final newXP = state.student!.totalXP + xpAwarded;
       final newLevel = (newXP ~/ 200) + 1;
-      final newAttempted = state.student!.attemptedQuestionCount + 1;
-      final newCorrect =
-          state.student!.correctQuestionCount + (isCorrectLocally ? 1 : 0);
-
       state = state.copyWith(
         lastCoinsAwarded: coinsAwarded,
         student: state.student!.copyWith(
           coinBalance: newCoins,
           totalXP: newXP,
           level: newLevel,
-          attemptedQuestionCount: newAttempted,
-          correctQuestionCount: newCorrect,
+          attemptedQuestionCount: state.student!.attemptedQuestionCount + 1,
+          correctQuestionCount:
+              state.student!.correctQuestionCount + (isCorrectLocally ? 1 : 0),
         ),
       );
-
-      unawaited(_persistLocalCoinsAndXP(newCoins, newXP));
-      unawaited(_persistToCache(state.student!));
-
-      final ref = _ref;
-      if (isCorrectLocally && ref != null) {
-        try {
-          ref.read(weeklyActivityProvider.notifier).optimisticRecordAnswer();
-        } catch (_) {}
-      }
-    }
-
-    String resolvedPlanTier = planTier;
-    int resolvedCoinMult = coinMult;
-    double resolvedDiffCoeff = diffCoeff;
-    bool resolvedCorrect = isCorrectLocally;
-    String? resolvedExplanation = explanation;
-    String? resolvedCorrectAnswer = correctAnswer;
-
-    // Authoritative server submission when running outside flutter_test
-    final isTestEnv =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    if (!isTestEnv) {
-      final serverData = await _syncAnswerToServer(
-        questionId: questionId,
-        answer: answer,
-        timeSpentMs: timeSpentMs,
-        difficulty: difficulty,
-        isCorrect: isCorrectLocally,
-        coinsAwarded: coinsAwarded,
-      );
-      if (serverData != null) {
-        resolvedCorrect = serverData['isCorrect'] == true;
-        coinsAwarded = (serverData['coinsAwarded'] as num?)?.toInt() ?? coinsAwarded;
-        xpAwarded = (serverData['xpAwarded'] as num?)?.toInt() ?? xpAwarded;
-        resolvedPlanTier =
-            (serverData['planTier'] ?? planTier).toString().toUpperCase();
-        resolvedCoinMult =
-            (serverData['coinMultiplier'] as num?)?.toInt() ?? coinMult;
-        resolvedDiffCoeff =
-            (serverData['difficultyCoeff'] as num?)?.toDouble() ?? diffCoeff;
-        resolvedExplanation =
-            serverData['explanation']?.toString() ?? resolvedExplanation;
-        resolvedCorrectAnswer =
-            serverData['correctAnswer']?.toString() ?? resolvedCorrectAnswer;
-      }
     }
 
     return {
-      'isCorrect': resolvedCorrect,
+      'isCorrect': isCorrectLocally,
       'coinsAwarded': coinsAwarded,
       'xpAwarded': xpAwarded,
-      'planTier': resolvedPlanTier,
-      'coinMultiplier': resolvedCoinMult,
-      'difficultyCoeff': resolvedDiffCoeff,
+      'planTier': planTier,
+      'coinMultiplier': coinMult,
+      'difficultyCoeff': diffCoeff,
       'newCoinBalance': state.student?.coinBalance ?? 0,
       'newTotalXP': state.student?.totalXP ?? 0,
       'newLevel': state.student?.level ?? 1,
-      'correctAnswer': resolvedCorrectAnswer ?? answer,
-      'explanation': resolvedExplanation ??
-          (resolvedCorrect ? 'To‘g‘ri javob!' : 'Noto‘g‘ri javob.'),
+      'correctAnswer': correctAnswer ?? answer,
+      'explanation': explanation ??
+          (isCorrectLocally ? 'To‘g‘ri javob!' : 'Noto‘g‘ri javob.'),
+      'syncFailed': false,
+      'offline': false,
+      'attemptId': resolvedAttemptId,
     };
   }
 
@@ -902,10 +984,9 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<Map<String, dynamic>?> _syncAnswerToServer({
     required String questionId,
     required String answer,
+    required String attemptId,
     int? timeSpentMs,
     String difficulty = 'EASY',
-    required bool isCorrect,
-    required int coinsAwarded,
   }) async {
     try {
       final res = await ApiClient().dio.post(
@@ -915,6 +996,7 @@ class StudentNotifier extends StateNotifier<StudentState>
               'selectedOption': answer,
               'answer': answer,
               'difficulty': difficulty,
+              'attemptId': attemptId,
               if (timeSpentMs != null) 'timeSpentMs': timeSpentMs,
             },
             options: Options(
@@ -926,31 +1008,33 @@ class StudentNotifier extends StateNotifier<StudentState>
       if (!mounted) return null;
 
       if (res.data['success'] == true && res.data['data'] != null) {
-        final data = Map<String, dynamic>.from(res.data['data'] as Map);
-        final int? serverCoins = (data['newCoinBalance'] as num?)?.toInt();
-        final int? serverXP = (data['newTotalXP'] as num?)?.toInt();
-        final int? serverLevel = (data['newLevel'] as num?)?.toInt();
-        final int serverAwarded = (data['coinsAwarded'] as num?)?.toInt() ?? 0;
-        if (mounted && state.student != null && serverCoins != null) {
-          state = state.copyWith(
-            lastCoinsAwarded: serverAwarded,
-            student: state.student!.copyWith(
-              coinBalance: serverCoins,
-              totalXP: serverXP ?? state.student!.totalXP,
-              level: serverLevel ?? state.student!.level,
-            ),
-          );
-          unawaited(
-            _persistLocalCoinsAndXP(serverCoins, serverXP ?? state.student!.totalXP),
-          );
-          unawaited(_persistToCache(state.student!));
-        }
-        return data;
+        return Map<String, dynamic>.from(res.data['data'] as Map);
       }
+      _lastPracticeErrorMessage =
+          res.data['message']?.toString() ?? 'Server javobi noto‘g‘ri qaytdi.';
+    } on DioException catch (e) {
+      final status = e.response?.statusCode ?? 0;
+      if (status == 429) {
+        _lastPracticeErrorMessage = e.response?.data?['message']?.toString() ??
+            'Juda tez javob berildi. Bir oz kuting.';
+        return null;
+      }
+      if (status >= 400 && status < 500) {
+        _lastPracticeErrorMessage = e.response?.data?['message']?.toString() ??
+            'Javobni tekshirib bo‘lmadi.';
+        return null;
+      }
+      _lastPracticeErrorMessage =
+          'Internet aloqasi uzilgan. Javob saqlandi, coinlar internet ulanganda hisoblanadi.';
+      await _queueOfflineAnswer(
+          questionId, answer, timeSpentMs, difficulty, attemptId);
     } catch (e) {
       debugPrint(
           'ℹ️ [StudentNotifier] Server sinxronizatsiyasi kechikmoqda, oflayn saqlandi: $e');
-      await _queueOfflineAnswer(questionId, answer, timeSpentMs, difficulty);
+      _lastPracticeErrorMessage =
+          'Internet aloqasi uzilgan. Javob saqlandi, coinlar internet ulanganda hisoblanadi.';
+      await _queueOfflineAnswer(
+          questionId, answer, timeSpentMs, difficulty, attemptId);
     }
     return null;
   }
@@ -960,6 +1044,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     String answer,
     int? timeSpentMs, [
     String difficulty = 'EASY',
+    String? attemptId,
   ]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -968,6 +1053,7 @@ class StudentNotifier extends StateNotifier<StudentState>
         'questionId': questionId,
         'answer': answer,
         'difficulty': difficulty,
+        if (attemptId != null) 'attemptId': attemptId,
         'timeSpentMs': timeSpentMs,
         'timestamp': DateTime.now().toIso8601String(),
       });
@@ -991,10 +1077,32 @@ class StudentNotifier extends StateNotifier<StudentState>
             'selectedOption': map['answer'],
             'answer': map['answer'],
             'difficulty': map['difficulty'] ?? 'EASY',
+            if (map['attemptId'] != null) 'attemptId': map['attemptId'],
             if (map['timeSpentMs'] != null) 'timeSpentMs': map['timeSpentMs'],
           });
           if (res.data['success'] != true) {
             remaining.add(raw);
+          } else if (mounted &&
+              state.student != null &&
+              res.data['data'] != null) {
+            final data = Map<String, dynamic>.from(res.data['data'] as Map);
+            final int? serverCoins = (data['newCoinBalance'] as num?)?.toInt();
+            final int? serverXP = (data['newTotalXP'] as num?)?.toInt();
+            final int? serverLevel = (data['newLevel'] as num?)?.toInt();
+            if (serverCoins != null) {
+              state = state.copyWith(
+                student: state.student!.copyWith(
+                  coinBalance: serverCoins,
+                  totalXP: serverXP ?? state.student!.totalXP,
+                  level: serverLevel ?? state.student!.level,
+                ),
+              );
+              unawaited(
+                _persistLocalCoinsAndXP(
+                    serverCoins, serverXP ?? state.student!.totalXP),
+              );
+              unawaited(_persistToCache(state.student!));
+            }
           }
         } catch (_) {
           remaining.add(raw);
