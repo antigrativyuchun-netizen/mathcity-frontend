@@ -845,6 +845,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _purchaseSub?.cancel();
     super.dispose();

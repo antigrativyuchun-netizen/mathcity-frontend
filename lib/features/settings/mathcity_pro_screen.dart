@@ -3473,24 +3473,52 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                       children: [
                         const Icon(Icons.bolt_rounded, size: 22),
                         const SizedBox(width: 8),
-                        Text(
-                          isMax
-                              ? 'Max faol ✓'
-                              : (isPro
-                                  ? 'Max ga o‘tish • $planPrice'
-                                  : (_selectedPlanIndex >= 2
-                                      ? 'Max ga ulanish • $planPrice'
-                                      : 'Pro ga ulanish • $planPrice')),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
+                        Flexible(
+                          child: Text(
+                            isMax
+                                ? 'Max faol ✓'
+                                : (isPro
+                                    ? 'Max ga o‘tish • $planPrice'
+                                    : (_selectedPlanIndex >= 2
+                                        ? 'Max ga ulanish • $planPrice'
+                                        : 'Pro ga ulanish • $planPrice')),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          if (_isGooglePlayBuild)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed:
+                      _isLoading ? null : _restoreGooglePlayPurchases,
+                  child: const Text(
+                    'Google Play xaridlarini tiklash',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => ref
+                      .read(playBillingProvider.notifier)
+                      .openManageSubscriptions(),
+                  child: const Text(
+                    'Obunani boshqarish',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 8),
 
           FittedBox(
             fit: BoxFit.scaleDown,
