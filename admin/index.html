@@ -2831,11 +2831,64 @@
             <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">Google Play tasdiqlangan obunalari</h4>
-                <p class="text-[11px] text-slate-500">Google Play server tekshiruvi; bu ro‘yxat naqd tushum yoki payout hisoblanmaydi.</p>
+                <p class="text-[11px] text-slate-500">Click va Payme tushumidan alohida yuritiladi. Taxminiy ko‘rsatkichlar Google Console CSV hisobotining o‘rnini bosmaydi.</p>
               </div>
-              <div class="flex gap-4 text-xs">
+              <div class="flex flex-wrap items-center gap-3 text-xs">
                 <span>Faol Play xaridlari: <b id="playBillingActiveCount">0</b></span>
                 <span>Tasdiqlangan xaridlar: <b id="playBillingPurchaseCount">0</b></span>
+                <a id="playConsoleFinanceLink" href="https://play.google.com/console/" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">
+                  Google Play Console’da moliyaviy hisoblarni ko‘rish ↗
+                </a>
+              </div>
+            </div>
+            <div class="p-4 border-b border-slate-200 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+              <div class="lg:col-span-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-extrabold text-amber-950">Taxminiy Google Play hisob-kitobi</span>
+                  <span id="playEstLabel" class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-bold">TAXMINIY (ilova narxlari asosida)</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div class="rounded-lg bg-white/90 p-2.5 border border-amber-100">
+                    <span class="text-slate-500 text-[11px]">Taxminiy brutto</span>
+                    <b id="playEstGrossUzs" class="block text-slate-900 text-sm">0 so‘m</b>
+                  </div>
+                  <div class="rounded-lg bg-white/90 p-2.5 border border-amber-100">
+                    <span id="playEstCommissionLabel" class="text-slate-500 text-[11px]">Taxminiy komissiya (15%)</span>
+                    <b id="playEstCommissionUzs" class="block text-amber-900 text-sm">0 so‘m</b>
+                  </div>
+                  <div class="rounded-lg bg-white/90 p-2.5 border border-amber-100">
+                    <span class="text-slate-500 text-[11px]">Taxminiy sof daromad</span>
+                    <b id="playEstNetUzs" class="block text-emerald-800 text-sm">0 so‘m</b>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] text-slate-700">
+                  <div class="rounded-lg bg-white/80 p-2 border border-amber-100">
+                    <span class="font-bold text-slate-500 block">Davr (bugun / hafta / oy / yil)</span>
+                    <b id="playPeriodCounts">0 / 0 / 0 / 0</b>
+                  </div>
+                  <div class="rounded-lg bg-white/80 p-2 border border-amber-100">
+                    <span class="font-bold text-slate-500 block">Holat (faol / grace / hold / bekor / refund)</span>
+                    <b id="playStateCounts">0 / 0 / 0 / 0 / 0</b>
+                  </div>
+                  <div class="rounded-lg bg-white/80 p-2 border border-amber-100">
+                    <span class="font-bold text-slate-500 block">Tarif (Pro oy/yil · Max oy/yil)</span>
+                    <b id="playTierCycleCounts">0 / 0 · 0 / 0</b>
+                  </div>
+                </div>
+                <p id="playEstDisclaimer" class="text-[11px] text-amber-900">Taxminiy hisob — Google Play Console rasmiy moliyaviy hisoboti emas.</p>
+              </div>
+              <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 flex flex-col justify-between gap-2">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-rose-950">Google bilan tasdiqlangan hisobot</span>
+                    <span id="playVerifiedStatus" class="px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 text-[10px] font-bold">BLOCKED</span>
+                  </div>
+                  <p id="playVerifiedReason" class="text-[11px] text-rose-900 leading-relaxed">Google Play Console hisoboti va Cloud Storage earnings CSV ulanmagan (Console akkaunti ochilmagan).</p>
+                </div>
+                <div class="rounded-lg bg-white/80 p-2 border border-rose-100 text-[11px] text-slate-600">
+                  Bank hisobiga pul chiqarish faqat Google Play Console → Payments profile orqali amalga oshiriladi (`docs/GOOGLE_PLAY_SETUP.md`).
+                </div>
               </div>
             </div>
             <div class="overflow-x-auto">
@@ -8592,6 +8645,40 @@
         const playData = data.googlePlay || {};
         setBillingValue('playBillingActiveCount', String(playData.activePurchaseCount || 0));
         setBillingValue('playBillingPurchaseCount', String(playData.verifiedPurchaseCount || 0));
+        const playEst = playData.estimated || {};
+        const playPeriods = playEst.periods || {};
+        const playStates = playEst.byState || {};
+        const playTiers = playEst.byTierCycle || {};
+        const playVerified = playData.googleVerifiedFinancialReport || {};
+        const commPct = Number.isFinite(Number(playEst.commissionPercent)) ? Number(playEst.commissionPercent) : 15;
+        setBillingValue('playEstLabel', playEst.label || 'TAXMINIY (ilova narxlari asosida)');
+        setBillingValue('playEstGrossUzs', formatUzsInt(playEst.estimatedGrossUzs || 0));
+        setBillingValue('playEstCommissionLabel', `Taxminiy komissiya (${commPct}%)`);
+        setBillingValue('playEstCommissionUzs', formatUzsInt(playEst.estimatedCommissionUzs || 0));
+        setBillingValue('playEstNetUzs', formatUzsInt(playEst.estimatedNetUzs || 0));
+        setBillingValue(
+          'playPeriodCounts',
+          `${playPeriods.todayCount || 0} / ${playPeriods.weekCount || 0} / ${playPeriods.monthCount || 0} / ${playPeriods.yearCount || 0}`
+        );
+        setBillingValue(
+          'playStateCounts',
+          `${playStates.active || 0} / ${playStates.inGracePeriod || 0} / ${playStates.onHold || 0} / ${playStates.canceled || 0} / ${playStates.revoked || 0}`
+        );
+        setBillingValue(
+          'playTierCycleCounts',
+          `${playTiers.proMonthly || 0} / ${playTiers.proYearly || 0} · ${playTiers.maxMonthly || 0} / ${playTiers.maxYearly || 0}`
+        );
+        if (playEst.disclaimer) {
+          setBillingValue('playEstDisclaimer', playEst.disclaimer);
+        }
+        setBillingValue('playVerifiedStatus', playVerified.status || 'BLOCKED');
+        if (playVerified.reason) {
+          setBillingValue('playVerifiedReason', playVerified.reason);
+        }
+        const playConsoleLink = document.getElementById('playConsoleFinanceLink');
+        if (playConsoleLink && playVerified.consoleUrl) {
+          playConsoleLink.setAttribute('href', playVerified.consoleUrl);
+        }
         const playTbody = document.getElementById('googlePlayBillingTableBody');
         if (playTbody) {
           const playPurchases = playData.purchases || [];
