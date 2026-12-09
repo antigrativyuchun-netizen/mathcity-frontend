@@ -101,33 +101,63 @@ final GoRouter appRouter = GoRouter(
       path: '/access-denied',
       builder: (context, state) => const AccessDeniedScreen(),
     ),
-    // Kids Primary 5-Tab Persistent Navigation Shell (No-flicker glassmorphic bottom bar)
-    ShellRoute(
-      builder: (context, state, child) => KidsShellLayout(child: child),
-      routes: [
-        GoRoute(
-          path: '/kids/home',
-          builder: (context, state) => const ResponsiveLayout(
-            mobile: KidsHomeScreen(),
-            tablet: KidsTabletScreen(),
-            desktop: KidsDesktopScreen(),
-          ),
+    // Kids Primary 5-Tab Persistent Navigation Shell (Stateful IndexedStack + Liquid Glass nav)
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          KidsShellLayout(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/home',
+              builder: (context, state) => const ResponsiveLayout(
+                key: PageStorageKey('tab_kids_home'),
+                mobile: KidsHomeScreen(),
+                tablet: KidsTabletScreen(),
+                desktop: KidsDesktopScreen(),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/lessons',
-          builder: (context, state) => const LessonsScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/lessons',
+              builder: (context, state) => const LessonsScreen(
+                key: PageStorageKey('tab_kids_lessons'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/ai-tutor',
-          builder: (context, state) => const ZiyoTutorScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/ai-tutor',
+              builder: (context, state) => const ZiyoTutorScreen(
+                key: PageStorageKey('tab_kids_ai_tutor'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/leaderboard',
-          builder: (context, state) => const LeaderboardScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/leaderboard',
+              builder: (context, state) => const LeaderboardScreen(
+                key: PageStorageKey('tab_kids_leaderboard'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/profile',
-          builder: (context, state) => const ProfileScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/profile',
+              builder: (context, state) => const ProfileScreen(
+                key: PageStorageKey('tab_kids_profile'),
+              ),
+            ),
+          ],
         ),
       ],
     ),

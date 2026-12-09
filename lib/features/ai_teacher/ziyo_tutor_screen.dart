@@ -1697,6 +1697,9 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         );
 
         if (screenWidth < 600) {
+          final hasBottomGlass =
+              KidsNavShellScope.of(context) &&
+              MediaQuery.of(context).viewInsets.bottom == 0;
           return Scaffold(
             backgroundColor: colors.bg,
             bottomNavigationBar: (KidsNavShellScope.of(context) ||
@@ -1708,7 +1711,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 Positioned.fill(
                   child: AnimatedMathBackground(isDark: isDark),
                 ),
-                chatColumn,
+                Padding(
+                  padding: EdgeInsets.only(bottom: hasBottomGlass ? 88 : 0),
+                  child: chatColumn,
+                ),
               ],
             ),
           );
@@ -1740,7 +1746,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: Padding(
                     padding: EdgeInsets.only(
-                      bottom: KidsNavShellScope.of(context) ? 84 : 0,
+                      bottom: (KidsNavShellScope.of(context) &&
+                              MediaQuery.of(context).viewInsets.bottom == 0)
+                          ? 88
+                          : 0,
                     ),
                     child: chatColumn,
                   ),

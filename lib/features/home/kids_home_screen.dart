@@ -206,6 +206,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
         children: [
           AnimatedMathBackground(isDark: isDark),
           SafeArea(
+            bottom: !KidsNavShellScope.of(context),
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
