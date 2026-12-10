@@ -345,12 +345,37 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/kids/pro',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final plan = state.uri.queryParameters['plan'] ??
             (state.extra is Map
                 ? (state.extra as Map)['selectedPlan']?.toString()
                 : null);
-        return MathCityProScreen(initialPlan: plan);
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        return CustomTransitionPage<bool?>(
+          key: state.pageKey,
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+          child: MathCityProScreen(initialPlan: plan),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (reduceMotion) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.06),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        );
       },
     ),
     GoRoute(

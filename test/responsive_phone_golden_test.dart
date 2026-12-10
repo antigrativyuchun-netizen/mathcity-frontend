@@ -108,6 +108,14 @@ void main() {
               ),
             ),
           );
+          if (screen.$1 == 'ai_tutor') {
+            await tester.runAsync(
+              () => precacheImage(
+                const AssetImage('assets/images/ai_ustoz_logo.png'),
+                tester.element(find.byType(MaterialApp)),
+              ),
+            );
+          }
           await tester.pump(const Duration(seconds: 1));
           container.read(studentProvider.notifier).stopHeartbeat();
 

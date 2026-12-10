@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/billing/play_billing_service.dart';
 import '../../../core/pricing/payment_policy.dart';
 import '../../../shared/models/student_model.dart';
 import '../../../shared/providers/student_provider.dart';
-import '../../payment/widgets/subscription_checkout_sheet.dart';
+import '../../settings/mathcity_pro_screen.dart';
 
 enum ProfileSubscriptionVisualState {
   free,
@@ -111,20 +112,20 @@ class _ProfileSubscriptionCardState
     await ref.read(playBillingProvider.notifier).openManageSubscriptions();
   }
 
-  void _openCheckoutSheet({
-    required String planId,
-    required String planTitle,
-    required bool isYearly,
-    bool isUpgradeFromPro = false,
-  }) {
-    SubscriptionCheckoutSheet.show(
-      context,
-      planId: planId,
-      planTitle: planTitle,
-      isYearly: isYearly,
-      isUpgradeFromPro: isUpgradeFromPro,
-      googlePlayBuildOverride: widget.googlePlayBuildOverride,
-      externalPaymentsModeOverride: widget.externalPaymentsModeOverride,
+  void _openPlanSelectionScreen({required String initialPlan}) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/kids/pro?plan=$initialPlan');
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MathCityProScreen(
+          initialPlan: initialPlan,
+          googlePlayBuildOverride: widget.googlePlayBuildOverride,
+          externalPaymentsModeOverride: widget.externalPaymentsModeOverride,
+        ),
+      ),
     );
   }
 
@@ -554,11 +555,7 @@ class _ProfileSubscriptionCardState
           icon: Icons.auto_awesome_rounded,
           onPressed: purchaseButtonDisabled
               ? null
-              : () => _openCheckoutSheet(
-                    planId: 'max_monthly',
-                    planTitle: 'MathCity Max (1 oylik)',
-                    isYearly: false,
-                  ),
+              : () => _openPlanSelectionScreen(initialPlan: 'MAX'),
         ),
       );
       buttons.add(const SizedBox(height: 8));
@@ -583,12 +580,8 @@ class _ProfileSubscriptionCardState
               ? _handleManageSubscriptions
               : (purchaseButtonDisabled
                   ? null
-                  : () => _openCheckoutSheet(
-                        planId: isMax ? 'max_monthly' : 'pro_monthly',
-                        planTitle: isMax
-                            ? 'MathCity Max (1 oylik)'
-                            : 'MathCity Pro (1 oylik)',
-                        isYearly: false,
+                  : () => _openPlanSelectionScreen(
+                        initialPlan: isMax ? 'MAX' : 'PRO',
                       )),
         ),
       );
@@ -611,12 +604,7 @@ class _ProfileSubscriptionCardState
           icon: Icons.workspace_premium_rounded,
           onPressed: purchaseButtonDisabled
               ? null
-              : () => _openCheckoutSheet(
-                    planId: 'max_monthly',
-                    planTitle: 'MathCity Max (1 oylik)',
-                    isYearly: false,
-                    isUpgradeFromPro: true,
-                  ),
+              : () => _openPlanSelectionScreen(initialPlan: 'MAX'),
         ),
       );
       buttons.add(const SizedBox(height: 10));

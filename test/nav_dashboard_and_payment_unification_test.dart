@@ -408,14 +408,19 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Select Pro 1 yillik card and verify CTA label updates
-      await tester.tap(find.text('1 yillik').first);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.textContaining('Pro ga ulanish'), findsWidgets);
+      // Select Yearly period & Pro card and verify CTA label updates
+      await tester.ensureVisible(find.text('Yillik').first);
+      await tester.tap(find.text('Yillik').first);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.ensureVisible(find.text('MathCity Pro').first);
+      await tester.tap(find.text('MathCity Pro').first);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.textContaining('Pro olish'), findsWidgets);
 
-      // Select Max 1 yil card and verify CTA label updates
-      await tester.tap(find.text('Max 1 yil').first);
-      await tester.pump(const Duration(milliseconds: 200));
+      // Select Max card and verify CTA label updates
+      await tester.ensureVisible(find.text('MathCity Max').first);
+      await tester.tap(find.text('MathCity Max').first);
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.textContaining('Max ga ulanish'), findsWidgets);
 
       // Tapping CTA opens SubscriptionCheckoutSheet with MAX 1 yillik
@@ -495,7 +500,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      final upgradeBtn = find.text('Pro tarifiga o‘tish (29 000 UZS)');
+      final upgradeBtn = find.text('Pro tarifiga o‘tish');
       await tester.ensureVisible(upgradeBtn);
       await tester.tap(upgradeBtn);
       await tester.pump(const Duration(milliseconds: 400));

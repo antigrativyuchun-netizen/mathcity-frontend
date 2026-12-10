@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/billing/play_billing_service.dart';
-import '../../../../core/pricing/payment_policy.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
 import '../../../../shared/providers/student_provider.dart';
@@ -19,6 +18,7 @@ class PaywallSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, {String? lessonTitle}) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => PaywallSheet(lessonTitle: lessonTitle),
@@ -36,16 +36,15 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
-    final isPlay = PaymentPolicy.isGooglePlayDistribution();
-    final playOffers = isPlay
-        ? ref.watch(playBillingProvider).offersByPlanId
-        : const <String, PlayPlanOffer>{};
-    final monthlyPriceText = isPlay
-        ? (playOffers['max_monthly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
-        : '56 000 so‘m';
-    final yearlyPriceText = isPlay
-        ? (playOffers['max_yearly']?.firstPaymentPrice ?? 'Narx hozir mavjud emas')
-        : '672 000 so‘m';
+    final playOffers = ref.watch(playBillingProvider).offersByPlanId;
+    final monthlyOffer = playOffers['max_monthly'];
+    final yearlyOffer = playOffers['max_yearly'];
+    final monthlyPriceText = (monthlyOffer != null && monthlyOffer.canPurchase)
+        ? monthlyOffer.firstPaymentPrice
+        : 'Narx hozir mavjud emas';
+    final yearlyPriceText = (yearlyOffer != null && yearlyOffer.canPurchase)
+        ? yearlyOffer.firstPaymentPrice
+        : 'Narx hozir mavjud emas';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -167,7 +166,9 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       index: 0,
                       title: 'Oylik',
                       price: monthlyPriceText,
-                      period: '/oy',
+                      period: (monthlyOffer != null && monthlyOffer.canPurchase)
+                          ? '/oy'
+                          : '',
                       isDark: isDark,
                     ),
                   ),
@@ -179,8 +180,10 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       index: 1,
                       title: 'Yillik',
                       price: yearlyPriceText,
-                      period: '/yil',
-                      badge: isPlay ? 'Tejamkor' : 'Eng foydali -30%',
+                      period: (yearlyOffer != null && yearlyOffer.canPurchase)
+                          ? '/yil'
+                          : '',
+                      badge: 'Tejamkor',
                       isDark: isDark,
                     ),
                   ),
@@ -191,7 +194,8 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               // "Max sotib olish" CTA Button
               ScaleTap(
                 onTap: () {
-                  final hostContext = Navigator.of(context).context;
+                  final hostContext =
+                      Navigator.of(context, rootNavigator: true).context;
                   final isYearly = _selectedPlanIndex == 1;
                   final student = ref.read(studentProvider).student;
                   final isUpgradeFromPro =

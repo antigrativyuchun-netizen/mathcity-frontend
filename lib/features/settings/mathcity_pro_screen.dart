@@ -11,7 +11,6 @@ import '../../core/pricing/pricing_provider.dart';
 import '../../core/pricing/pricing_model.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
-import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
 import '../payment/widgets/subscription_checkout_sheet.dart';
 
@@ -45,11 +44,30 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         googlePlayOverride: widget.googlePlayBuildOverride,
       );
 
-  String _formatNumber(int number) {
-    final str = number.toString();
-    final reg = RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))');
-    return str.replaceAllMapped(reg, (Match m) => '${m[1]} ');
+  void _setBillingCycle({required bool yearly}) {
+    final isMaxSelected = _selectedPlanIndex >= 2;
+    setState(() {
+      if (isMaxSelected) {
+        _selectedPlanIndex = yearly ? 3 : 2;
+      } else {
+        _selectedPlanIndex = yearly ? 1 : 0;
+      }
+    });
   }
+
+  void _selectTier({required bool isMaxTier}) {
+    final isYearly = _selectedPlanIndex == 1 || _selectedPlanIndex == 3;
+    setState(() {
+      if (isMaxTier) {
+        _selectedPlanIndex = isYearly ? 3 : 2;
+      } else {
+        _selectedPlanIndex = isYearly ? 1 : 0;
+      }
+    });
+  }
+
+  bool get _isYearlySelected =>
+      _selectedPlanIndex == 1 || _selectedPlanIndex == 3;
 
   @override
   void initState() {
@@ -65,11 +83,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
     if (widget.initialPlan != null) {
       final p = widget.initialPlan!.toUpperCase();
-      final isMax = p.contains('MAX');
-      if (p.contains('YEAR') || p.contains('YILLIK')) {
-        _selectedPlanIndex = isMax ? 3 : 1;
+      final isProExplicit = p.contains('PRO') && !p.contains('MAX');
+      final isYearly = p.contains('YEAR') || p.contains('YILLIK');
+      if (isProExplicit) {
+        _selectedPlanIndex = isYearly ? 1 : 0;
       } else {
-        _selectedPlanIndex = isMax ? 2 : 0;
+        _selectedPlanIndex = isYearly ? 3 : 2;
       }
     } else {
       _selectedPlanIndex = 2;
@@ -113,15 +132,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
   void _handlePurchase() {
     final student = ref.read(studentProvider).student;
-    if (student?.isMax == true && _selectedPlanIndex < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sizda Max faol, Pro kerak emas'),
-          backgroundColor: Color(0xFF7C3AED),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
+    if (student?.isMax == true) return;
+    if (student?.isPro == true && _selectedPlanIndex < 2) {
+      setState(() {
+        _selectedPlanIndex = _isYearlySelected ? 3 : 2;
+      });
     }
     unawaited(_startGooglePlayPurchase());
   }
@@ -140,38 +155,270 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   PlayPlanOffer? _playOffer(String planId) {
-    if (!_isGooglePlayBuild) return null;
     return ref.read(playBillingProvider).offersByPlanId[planId];
   }
 
   bool _hasPlayPrice(String planId) =>
-      _isGooglePlayBuild && (_playOffer(planId)?.canPurchase ?? false);
+      _playOffer(planId)?.canPurchase ?? false;
 
   bool _isCtaEnabled(bool isPro, bool isMax) {
     final playLoading =
         _isGooglePlayBuild && ref.read(playBillingProvider).isLoading;
     if (_isLoading || playLoading) return false;
+    if (isMax) return false;
     if (_isGooglePlayBuild) {
       if (!_hasPlayPrice(_selectedGooglePlayPlanId())) return false;
-      if (isMax) return false;
       if (isPro && _selectedPlanIndex < 2) return false;
     }
     return true;
   }
 
-  String _formatPlayAwarePrice(
-    String planId,
-    int fallbackUzs, {
-    String? rawFallback,
+  /// Builds the unified tariff flow shared by phone, tablet, and desktop layouts:
+  /// - Active Max banner (hides upgrade CTAs)
+  /// - Active Pro banner + Max upgrade note
+  /// - Discount header ribbon (free users only)
+  /// - Segmented Oylik / Yillik switch
+  /// - Pro & Max animated selection cards bound strictly to Google [ProductDetails]
+  Widget _buildTariffSelectionFlow({
+    required dynamic student,
+    required bool isPro,
+    required bool isMax,
+    required bool disableAnim,
+    required PricingData pricing,
+    required bool hasActiveDiscount,
   }) {
-    if (_isGooglePlayBuild) {
-      final offer = ref.watch(playBillingProvider).offersByPlanId[planId];
-      if (offer != null && offer.canPurchase) {
-        return offer.firstPaymentPrice;
-      }
-      return 'Narx hozir mavjud emas';
+    final planSuffix = _isYearlySelected ? 'yearly' : 'monthly';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isMax)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF381566), Color(0xFF1E0E36)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFFFD700), width: 1.5),
+            ),
+            child: Column(
+              children: [
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.stars_rounded,
+                        color: Color(0xFFFFD700), size: 24),
+                    SizedBox(width: 8),
+                    Text(
+                      'MathCity Max faol',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Tugash sanasi: ${_formatDate(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} kun qoldi)',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFFFFD66B),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Cheksiz AI Ustoz • Premium darslar • 5x Coinlar',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFA9A4CF), fontSize: 11.5),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          if (isPro) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF10B981), width: 1.2),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_rounded,
+                      color: Color(0xFF10B981), size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'MathCity Pro faol',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        Text(
+                          'Tugash sanasi: ${_formatDate(student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.subscription.proExpiresAt)} kun qoldi)',
+                          style: const TextStyle(
+                            color: Color(0xFFFFD66B),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6C47FF).withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF6C47FF).withValues(alpha: 0.4),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      color: Color(0xFFFFD66B), size: 15),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Max ga o‘tilganda Pro obuna Google Play orqali almashtiriladi va Premium darslar darhol ochiladi.',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (hasActiveDiscount) ...[
+            _buildDiscountHeaderRibbon(pricing),
+            const SizedBox(height: 14),
+          ],
+          _buildBillingPeriodSegmentedControl(disableAnim),
+          const SizedBox(height: 14),
+          if (!isPro) ...[
+            _buildAnimatedTierCard(
+              isMaxTier: false,
+              isSelected: _selectedPlanIndex < 2,
+              disableAnim: disableAnim,
+              planId: 'pro_$planSuffix',
+              onTap: () => _selectTier(isMaxTier: false),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _buildAnimatedTierCard(
+            isMaxTier: true,
+            isSelected: _selectedPlanIndex >= 2,
+            disableAnim: disableAnim,
+            planId: 'max_$planSuffix',
+            onTap: () => _selectTier(isMaxTier: true),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStickyMobileCtaBar({
+    required bool isPro,
+    required bool isMax,
+    required bool disableAnim,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0A26).withValues(alpha: 0.96),
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            if (!disableAnim && !isPro && _isCtaEnabled(isPro, isMax))
+              AnimatedBuilder(
+                animation: _pulseController,
+                builder: (context, child) {
+                  final pulseValue = _pulseController.value;
+                  final pulseScale = 1.0 + (pulseValue * 0.04);
+                  final pulseOpacity = (1.0 - pulseValue) * 0.4;
+                  return Positioned.fill(
+                    child: Transform.scale(
+                      scale: pulseScale,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: const Color(0xFFFFD66B)
+                                .withValues(alpha: pulseOpacity),
+                            width: 1.8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            _buildPrimaryCtaButton(
+              isPro: isPro,
+              isMax: isMax,
+              disableAnim: disableAnim,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _ctaLabel({required bool isPro, required bool isMax}) {
+    if (isMax) return 'Max faol ✓';
+    final planId = _selectedGooglePlayPlanId();
+    final offer = ref.watch(playBillingProvider).offersByPlanId[planId];
+    final String? price =
+        (offer != null && offer.canPurchase) ? offer.firstPaymentPrice : null;
+
+    if (isPro) {
+      return price != null ? 'Max ga o‘tish • $price' : 'Max ga o‘tish';
     }
-    return rawFallback ?? '${_formatNumber(fallbackUzs)} so‘m';
+    if (_selectedPlanIndex >= 2) {
+      return price != null ? 'Max ga ulanish • $price' : 'Max ga ulanish';
+    }
+    return price != null ? 'Pro olish • $price' : 'Pro olish';
   }
 
   Future<void> _startGooglePlayPurchase() async {
@@ -208,8 +455,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   Widget _buildPlayPriceStatusNotice(bool isPro, bool isMax) {
-    if (!_isGooglePlayBuild || isMax) return const SizedBox.shrink();
-    if (isPro && _selectedPlanIndex < 2) return const SizedBox.shrink();
+    if (isMax) return const SizedBox.shrink();
     final playState = ref.watch(playBillingProvider);
     final planId = _selectedGooglePlayPlanId();
     if (!playState.isLoading && _hasPlayPrice(planId)) {
@@ -263,7 +509,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
               ),
             ),
           ),
-          if (!playState.isLoading)
+          if (_isGooglePlayBuild && !playState.isLoading)
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: const Color(0xFFFFD66B),
@@ -285,6 +531,479 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBillingPeriodSegmentedControl(bool disableAnim) {
+    final isYearly = _isYearlySelected;
+    final dur =
+        disableAnim ? Duration.zero : const Duration(milliseconds: 220);
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            alignment: isYearly ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFFD66B).withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: !isYearly,
+                  label: 'Oylik tarif',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _setBillingCycle(yearly: false),
+                    child: Center(
+                      child: AnimatedDefaultTextStyle(
+                        duration: dur,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: !isYearly
+                              ? const Color(0xFF1C1450)
+                              : Colors.white70,
+                        ),
+                        child: const Text('Oylik'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: isYearly,
+                  label: 'Yillik tarif',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _setBillingCycle(yearly: true),
+                    child: Center(
+                      child: AnimatedDefaultTextStyle(
+                        duration: dur,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: isYearly
+                              ? const Color(0xFF1C1450)
+                              : Colors.white70,
+                        ),
+                        child: const Text('Yillik'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnimatedTierCard({
+    required bool isMaxTier,
+    required bool isSelected,
+    required bool disableAnim,
+    required String planId,
+    required VoidCallback onTap,
+  }) {
+    final dur =
+        disableAnim ? Duration.zero : const Duration(milliseconds: 220);
+    final playState = ref.watch(playBillingProvider);
+    final offer = playState.offersByPlanId[planId];
+    final hasPrice = offer != null && offer.canPurchase;
+    final priceText = hasPrice
+        ? offer.firstPaymentPrice
+        : (playState.isLoading
+            ? 'Yuklanmoqda...'
+            : 'Narx hozir mavjud emas');
+    final unavailableReason = !hasPrice && !playState.isLoading
+        ? playState.unavailableReasonForPlan(
+            planId,
+            googlePlayOverride: _isGooglePlayBuild,
+          )
+        : null;
+    final periodUnit = _isYearlySelected ? '/ yil' : '/ oy';
+
+    final cardGradient = isMaxTier
+        ? (isSelected
+            ? const [Color(0xFF4C1D95), Color(0xFF28105C)]
+            : const [Color(0xFF2A1550), Color(0xFF180B32)])
+        : (isSelected
+            ? const [Color(0xFF2E1C7A), Color(0xFF1E1452)]
+            : const [Color(0xFF211654), Color(0xFF150F38)]);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedScale(
+          scale: (!disableAnim && isSelected) ? 1.015 : 1.0,
+          duration: dur,
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: cardGradient,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFFFFD700)
+                    : (isMaxTier
+                        ? const Color(0xFF7C3AED).withValues(alpha: 0.5)
+                        : Colors.white.withValues(alpha: 0.18)),
+                width: isSelected ? 2.2 : 1.2,
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFFFFD66B).withValues(alpha: 0.25),
+                        blurRadius: 18,
+                        offset: const Offset(0, 5),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isMaxTier
+                              ? const [Color(0xFFFFB800), Color(0xFFFF8A00)]
+                              : const [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isMaxTier
+                            ? Icons.stars_rounded
+                            : Icons.workspace_premium_rounded,
+                        color: isMaxTier ? Colors.black : Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        isMaxTier ? 'MathCity Max' : 'MathCity Pro',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isMaxTier) ...[
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'ENG YAXSHI',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedContainer(
+                          duration: dur,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFFFD66B)
+                                : Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isSelected) ...[
+                                const Icon(Icons.check_circle_rounded,
+                                    size: 13, color: Color(0xFF1C1450)),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                isSelected ? 'Tanlandi' : 'Tanlash',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: isSelected
+                                      ? const Color(0xFF1C1450)
+                                      : Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isMaxTier
+                      ? '⚡ Cheksiz AI Ustoz • 📚 Premium darslar • 🪙 5x Coinlar'
+                      : '🤖 Kuniga 50 AI savol • 📖 1–11-sinf darslari • 🪙 2x Coinlar',
+                  style: TextStyle(
+                    color: isMaxTier
+                        ? const Color(0xFFFFD66B)
+                        : const Color(0xFFC7D2FE),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                AnimatedSwitcher(
+                  duration: dur,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: child,
+                  ),
+                  child: Column(
+                    key: ValueKey('$planId:$priceText'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (hasPrice &&
+                          offer.hasDiscountOffer &&
+                          offer.firstPaymentPrice != offer.recurringPrice) ...[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              offer.recurringPrice,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.lineThrough,
+                                decorationColor: const Color(0xFFEF4444),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFD700),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                '-30%',
+                                style: TextStyle(
+                                  color: Color(0xFF3B1700),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              priceText,
+                              style: TextStyle(
+                                color: hasPrice
+                                    ? (isSelected
+                                        ? const Color(0xFFFFD66B)
+                                        : Colors.white)
+                                    : const Color(0xFFFDE68A),
+                                fontSize: hasPrice ? 20 : 14.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          if (hasPrice) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              periodUnit,
+                              style: const TextStyle(
+                                color: Color(0xFFA9A4CF),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (unavailableReason != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          unavailableReason,
+                          style: const TextStyle(
+                            color: Color(0xFFA9A4CF),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrimaryCtaButton({
+    required bool isPro,
+    required bool isMax,
+    required bool disableAnim,
+  }) {
+    final enabled = _isCtaEnabled(isPro, isMax);
+    final label = _ctaLabel(isPro: isPro, isMax: isMax);
+    final dur =
+        disableAnim ? Duration.zero : const Duration(milliseconds: 200);
+
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: enabled
+              ? const LinearGradient(
+                  colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: enabled ? null : Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFFFD66B).withValues(alpha: 0.42),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            foregroundColor: const Color(0xFF1C1450),
+            disabledForegroundColor: Colors.white60,
+            shadowColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+          ),
+          onPressed: enabled ? _handlePurchase : null,
+          child: _isLoading
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    color: Color(0xFF1C1450),
+                    strokeWidth: 2.5,
+                  ),
+                )
+              : AnimatedSwitcher(
+                  duration: dur,
+                  child: FittedBox(
+                    key: ValueKey(label),
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt_rounded, size: 21),
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
       ),
     );
   }
@@ -446,13 +1165,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           ),
         ),
         child: SafeArea(
-          child: Stack(
+          bottom: false,
+          child: Column(
             children: [
-              // Scrollable Body
-              Positioned.fill(
+              // Scrollable Body (never overlapped by sticky CTA bar)
+              Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(
-                      left: 20, right: 20, top: 12, bottom: 120),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   child: Column(
                     children: [
                       // Top Bar
@@ -670,514 +1389,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
                       const SizedBox(height: 18),
 
-                      // Active Max / Pro banner OR Tariff cards
-                      if (isMax)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF381566), Color(0xFF1E0E36)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                                color: const Color(0xFFFFD700), width: 1.5),
-                          ),
-                          child: Column(
-                            children: [
-                              const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.stars_rounded,
-                                      color: Color(0xFFFFD700), size: 24),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'MathCity Max faol',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Tugash sanasi: ${_formatDate(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} kun qoldi)',
-                                style: const TextStyle(
-                                  color: Color(0xFFFFD66B),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Cheksiz AI Ustoz • 5x Coinlar • VIP nishon',
-                                style: TextStyle(
-                                    color: Color(0xFFA9A4CF), fontSize: 11.5),
-                              ),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        if (isPro) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            margin: const EdgeInsets.only(bottom: 14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                  color: const Color(0xFF10B981), width: 1.2),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.verified_rounded,
-                                    color: Color(0xFF10B981), size: 22),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'MathCity Pro faol',
-                                        style: TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 14.5),
-                                      ),
-                                      Text(
-                                        'Tugash sanasi: ${_formatDate(student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.subscription.proExpiresAt)} kun qoldi)',
-                                        style: const TextStyle(
-                                            color: Color(0xFFFFD66B),
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (hasActiveDiscount) ...[
-                          _buildDiscountHeaderRibbon(pricing),
-                          const SizedBox(height: 14),
-                        ],
-                        if (!isPro) ...[
-                          Row(
-                            children: const [
-                              Icon(Icons.workspace_premium_rounded,
-                                  color: Color(0xFFFFD66B), size: 18),
-                              SizedBox(width: 6),
-                              Text(
-                                'MathCity Pro',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          // Tariffs 2 columns (Flexible, responsive, zero RenderFlex overflow)
-                          Row(
-                          children: [
-                            // 1 oylik
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _selectedPlanIndex = 0),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  constraints:
-                                      const BoxConstraints(minHeight: 124),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    gradient: _selectedPlanIndex == 0
-                                        ? const LinearGradient(
-                                            colors: [
-                                              Color(0xFF2E1C7A),
-                                              Color(0xFF1E1452)
-                                            ],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          )
-                                        : null,
-                                    color: _selectedPlanIndex == 0
-                                        ? null
-                                        : Colors.white.withOpacity(0.04),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: _selectedPlanIndex == 0
-                                          ? const Color(0xFFFFD66B)
-                                          : Colors.white.withOpacity(0.2),
-                                      width:
-                                          _selectedPlanIndex == 0 ? 2.0 : 1.2,
-                                    ),
-                                    boxShadow: _selectedPlanIndex == 0
-                                        ? [
-                                            BoxShadow(
-                                              color: const Color(0xFFFFD66B)
-                                                  .withOpacity(0.25),
-                                              blurRadius: 14,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            const Text(
-                                              '1 oylik',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            if (_selectedPlanIndex == 0) ...[
-                                              const SizedBox(width: 8),
-                                              const Icon(
-                                                Icons.check_circle_rounded,
-                                                color: Color(0xFFFFD66B),
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      if (hasActiveDiscount) ...[
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                '${pricing.monthlyPlan.basePrice} so‘m',
-                                                style: TextStyle(
-                                                  color: Colors.white
-                                                      .withOpacity(0.45),
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w600,
-                                                  decoration: TextDecoration
-                                                      .lineThrough,
-                                                  decorationColor:
-                                                      const Color(0xFFEF4444),
-                                                  decorationThickness: 2,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 4,
-                                                        vertical: 1),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFFFD700),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: const Text(
-                                                  '-30%',
-                                                  style: TextStyle(
-                                                    color: Color(0xFF3B1700),
-                                                    fontSize: 8.5,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _formatPlayAwarePrice(
-                                              'pro_monthly',
-                                              pricing.monthlyPlan.finalPrice,
-                                              rawFallback:
-                                                  '${pricing.monthlyPlan.finalPrice} so‘m',
-                                            ),
-                                            style: const TextStyle(
-                                              color: Color(0xFFFFD700),
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          _hasPlayPrice('pro_monthly')
-                                              ? 'Har oyda to‘lanadi'
-                                              : 'Har oy (Tejov: 8 700 so‘m)',
-                                          style: const TextStyle(
-                                            color: Color(0xFFA9A4CF),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ] else ...[
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _formatPlayAwarePrice(
-                                              'pro_monthly',
-                                              29000,
-                                              rawFallback: '29 000 so‘m',
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 19,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        const Text(
-                                          'Har oyda to‘lanadi',
-                                          style: TextStyle(
-                                            color: Color(0xFFA9A4CF),
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            // 1 yillik (Eng tejamkor)
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _selectedPlanIndex = 1),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  constraints:
-                                      const BoxConstraints(minHeight: 124),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    gradient: _selectedPlanIndex == 1
-                                        ? const LinearGradient(
-                                            colors: [
-                                              Color(0xFF2E1C7A),
-                                              Color(0xFF1E1452)
-                                            ],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          )
-                                        : null,
-                                    color: _selectedPlanIndex == 1
-                                        ? null
-                                        : Colors.white.withOpacity(0.04),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: _selectedPlanIndex == 1
-                                          ? const Color(0xFFFFD66B)
-                                          : Colors.white.withOpacity(0.2),
-                                      width:
-                                          _selectedPlanIndex == 1 ? 2.0 : 1.2,
-                                    ),
-                                    boxShadow: _selectedPlanIndex == 1
-                                        ? [
-                                            BoxShadow(
-                                              color: const Color(0xFFFFD66B)
-                                                  .withOpacity(0.25),
-                                              blurRadius: 14,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFFD66B),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: const Text(
-                                                'Eng tejamkor',
-                                                style: TextStyle(
-                                                  color: Color(0xFF1C1450),
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w900,
-                                                ),
-                                              ),
-                                            ),
-                                            if (_selectedPlanIndex == 1) ...[
-                                              const SizedBox(width: 8),
-                                              const Icon(
-                                                Icons.check_circle_rounded,
-                                                color: Color(0xFFFFD66B),
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      const Text(
-                                        '1 yillik',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      if (hasActiveDiscount &&
-                                          pricing.yearlyPlan.isDiscounted) ...[
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m',
-                                                style: TextStyle(
-                                                  color: Colors.white
-                                                      .withOpacity(0.45),
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w600,
-                                                  decoration: TextDecoration
-                                                      .lineThrough,
-                                                  decorationColor:
-                                                      const Color(0xFFEF4444),
-                                                  decorationThickness: 2,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 4,
-                                                        vertical: 1),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFFFD700),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: const Text(
-                                                  '-30%',
-                                                  style: TextStyle(
-                                                    color: Color(0xFF3B1700),
-                                                    fontSize: 8.5,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _formatPlayAwarePrice(
-                                              'pro_yearly',
-                                              pricing.yearlyPlan.finalPrice,
-                                            ),
-                                            style: const TextStyle(
-                                              color: Color(0xFFFFD700),
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          _hasPlayPrice('pro_yearly')
-                                              ? '12 oylik obuna'
-                                              : '12 oy (Tejov: 104 400 so‘m)',
-                                          style: const TextStyle(
-                                            color: Color(0xFFA9A4CF),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ] else ...[
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            _formatPlayAwarePrice(
-                                              'pro_yearly',
-                                              348000,
-                                              rawFallback: '348 000 so‘m',
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 19,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _hasPlayPrice('pro_yearly')
-                                              ? '12 oylik obuna'
-                                              : '≈29 000 so‘m/oy (12 oy)',
-                                          style: const TextStyle(
-                                            color: Color(0xFFFFD66B),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                      ],
-                      _buildMaxPlanSection(
-                          pricing, student, hasActiveDiscount, isPro),
-                    ],
+                      // Active Max / Pro banner OR Tariff selection flow
+                      _buildTariffSelectionFlow(
+                        student: student,
+                        isPro: isPro,
+                        isMax: isMax,
+                        disableAnim: disableAnim,
+                        pricing: pricing,
+                        hasActiveDiscount: hasActiveDiscount,
+                      ),
 
                       const SizedBox(height: 18),
 
@@ -1208,17 +1428,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                       ],
 
                       // Footer disclaimer
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Flexible(
-                            child: Text(
-                              'Istalgan vaqtda bekor qilish mumkin · ',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF9C96C8),
-                              ),
+                          const Text(
+                            'Istalgan vaqtda bekor qilish mumkin · ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF9C96C8),
                             ),
                           ),
                           GestureDetector(
@@ -1255,10 +1474,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      if (_isGooglePlayBuild) ...[
-                        const SizedBox(height: 12),
-                        _buildPlayPriceStatusNotice(isPro, isMax),
+                      const SizedBox(height: 16),
+                      _buildPlayPriceStatusNotice(isPro, isMax),
+                      if (_isGooglePlayBuild)
                         Wrap(
                           alignment: WrapAlignment.center,
                           spacing: 8,
@@ -1283,7 +1501,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ],
                         ),
-                      ],
                       if (kDebugMode && _isGooglePlayBuild)
                         _buildDebugDiagnosticsSection(),
                     ],
@@ -1291,573 +1508,17 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 ),
               ),
 
-              // Docked Bottom Button with SafeArea
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: 16,
-                child: SafeArea(
-                  top: false,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
-                    children: [
-                      if (!disableAnim && !isPro)
-                        AnimatedBuilder(
-                          animation: _pulseController,
-                          builder: (context, child) {
-                            final pulseValue = _pulseController.value;
-                            final pulseScale = 1.0 + (pulseValue * 0.08);
-                            final pulseOpacity = (1.0 - pulseValue) * 0.5;
-                            return Positioned.fill(
-                              child: Transform.scale(
-                                scale: pulseScale,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(32),
-                                    border: Border.all(
-                                      color: const Color(0xFFFFD66B)
-                                          .withOpacity(pulseOpacity),
-                                      width: 2.0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(29),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    const Color(0xFFFFD66B).withOpacity(0.45),
-                                blurRadius: 20,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(29),
-                              ),
-                            ),
-                            onPressed: !_isCtaEnabled(isPro, isMax)
-                                ? null
-                                : (isMax
-                                    ? () => setState(() => _selectedPlanIndex = 2)
-                                    : _handlePurchase),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Color(0xFF1C1450),
-                                      strokeWidth: 2.5,
-                                    ),
-                                  )
-                                : FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      () {
-                                        if (isMax) return 'Max faol ✓';
-                                        if (isPro) {
-                                          if (_selectedPlanIndex == 2) {
-                                            final price = (hasActiveDiscount &&
-                                                    pricing.maxMonthlyPlan
-                                                        .isDiscounted)
-                                                ? pricing
-                                                    .maxMonthlyPlan.finalPrice
-                                                : pricing.maxMonthlyPlan.basePrice;
-                                            return 'Max ga o‘tish • ${_formatPlayAwarePrice('max_monthly', price)}';
-                                          } else if (_selectedPlanIndex == 3) {
-                                            final price = (hasActiveDiscount &&
-                                                    pricing.maxYearlyPlan
-                                                        .isDiscounted)
-                                                ? pricing
-                                                    .maxYearlyPlan.finalPrice
-                                                : pricing.maxYearlyPlan.basePrice;
-                                            return 'Max ga o‘tish • ${_formatPlayAwarePrice('max_yearly', price)}';
-                                          }
-                                          return 'Max ga o‘tish';
-                                        }
-                                        if (_selectedPlanIndex == 0) {
-                                          final price = (hasActiveDiscount &&
-                                                  pricing
-                                                      .monthlyPlan.isDiscounted)
-                                              ? pricing.monthlyPlan.finalPrice
-                                              : pricing.monthlyPlan.basePrice;
-                                          return 'Pro ga ulanish • ${_formatPlayAwarePrice('pro_monthly', price)}';
-                                        } else if (_selectedPlanIndex == 1) {
-                                          final price = (hasActiveDiscount &&
-                                                  pricing.yearlyPlan.isDiscounted)
-                                              ? pricing.yearlyPlan.finalPrice
-                                              : pricing.yearlyPlan.basePrice;
-                                          return 'Pro ga ulanish • ${_formatPlayAwarePrice('pro_yearly', price)}';
-                                        } else if (_selectedPlanIndex == 2) {
-                                          final price = (hasActiveDiscount &&
-                                                  pricing.maxMonthlyPlan
-                                                      .isDiscounted)
-                                              ? pricing
-                                                  .maxMonthlyPlan.finalPrice
-                                              : pricing.maxMonthlyPlan.basePrice;
-                                          return 'Max ga ulanish • ${_formatPlayAwarePrice('max_monthly', price)}';
-                                        } else {
-                                          final price = (hasActiveDiscount &&
-                                                  pricing
-                                                      .maxYearlyPlan.isDiscounted)
-                                              ? pricing
-                                                  .maxYearlyPlan.finalPrice
-                                              : pricing.maxYearlyPlan.basePrice;
-                                          return 'Max ga ulanish • ${_formatPlayAwarePrice('max_yearly', price)}';
-                                        }
-                                      }(),
-                                      style: const TextStyle(
-                                        fontSize: 16.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: Color(0xFF1C1450),
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              if (!isMax)
+                _buildStickyMobileCtaBar(
+                  isPro: isPro,
+                  isMax: isMax,
+                  disableAnim: disableAnim,
+                )
+              else
+                const SafeArea(top: false, child: SizedBox.shrink()),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildMaxPlanSection(PricingData pricing, StudentModel? student,
-      bool hasActiveDiscount, bool isPro) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2A1550), Color(0xFF180B32)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: (_selectedPlanIndex == 2 || _selectedPlanIndex == 3)
-              ? const Color(0xFFFFD700)
-              : const Color(0xFF7C3AED).withOpacity(0.5),
-          width:
-              (_selectedPlanIndex == 2 || _selectedPlanIndex == 3) ? 2.0 : 1.2,
-        ),
-        boxShadow: (_selectedPlanIndex == 2 || _selectedPlanIndex == 3)
-            ? [
-                BoxShadow(
-                  color: const Color(0xFFFFD700).withOpacity(0.25),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.stars_rounded,
-                          color: Colors.black, size: 16),
-                    ),
-                    const SizedBox(width: 8),
-                    const Flexible(
-                      child: Text(
-                        'MathCity Max',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'ENG YAXSHI',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '⚡ Cheksiz AI Ustoz • 🪙 5x Coinlar • 👑 VIP nishon',
-              style: TextStyle(
-                color: Color(0xFFFFD66B),
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (isPro) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6C47FF).withOpacity(0.2),
-                borderRadius: BorderRadius.circular(10),
-                border:
-                    Border.all(color: const Color(0xFF6C47FF).withOpacity(0.4)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline_rounded,
-                      color: Color(0xFFFFD66B), size: 14),
-                  SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Max ga o‘tilganda Pro obuna bekor qilinadi va Max muddati bugundan 30 kunga (yillikda 365 kunga) faollashadi.',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          // Max 2 columns
-          Row(
-            children: [
-              // Max 1 oylik
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedPlanIndex = 2),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    constraints: const BoxConstraints(minHeight: 124),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      gradient: _selectedPlanIndex == 2
-                          ? const LinearGradient(
-                              colors: [Color(0xFF4C1D95), Color(0xFF2E1065)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: _selectedPlanIndex == 2
-                          ? null
-                          : Colors.white.withOpacity(0.04),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _selectedPlanIndex == 2
-                            ? const Color(0xFFFFD700)
-                            : Colors.white.withOpacity(0.15),
-                        width: _selectedPlanIndex == 2 ? 2.0 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Flexible(
-                              child: Text(
-                                'Max 1 oy',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (_selectedPlanIndex == 2)
-                              const Icon(Icons.check_circle_rounded,
-                                  color: Color(0xFFFFD700), size: 17),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        if (hasActiveDiscount &&
-                            pricing.maxMonthlyPlan.isDiscounted) ...[
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '56 000 so‘m',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.45),
-                                    fontSize: 11,
-                                    decoration: TextDecoration.lineThrough,
-                                    decorationColor: const Color(0xFFEF4444),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFD700),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    '-30%',
-                                    style: TextStyle(
-                                        color: Color(0xFF3B1700),
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w900),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _formatPlayAwarePrice(
-                                'max_monthly',
-                                39200,
-                                rawFallback: '39 200 so‘m',
-                              ),
-                              style: const TextStyle(
-                                  color: Color(0xFFFFD700),
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Har oyda (30% chegirma)',
-                              style: TextStyle(
-                                  color: Color(0xFFA9A4CF), fontSize: 9.5),
-                            ),
-                          ),
-                        ] else ...[
-                          Text(
-                            _formatPlayAwarePrice(
-                              'max_monthly',
-                              56000,
-                              rawFallback: '56 000 so‘m',
-                            ),
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Har oyda to‘lanadi',
-                            style: TextStyle(
-                                color: Color(0xFFA9A4CF), fontSize: 9.5),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Max 1 yillik
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedPlanIndex = 3),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    constraints: const BoxConstraints(minHeight: 124),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      gradient: _selectedPlanIndex == 3
-                          ? const LinearGradient(
-                              colors: [Color(0xFF4C1D95), Color(0xFF2E1065)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: _selectedPlanIndex == 3
-                          ? null
-                          : Colors.white.withOpacity(0.04),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _selectedPlanIndex == 3
-                            ? const Color(0xFFFFD700)
-                            : Colors.white.withOpacity(0.15),
-                        width: _selectedPlanIndex == 3 ? 2.0 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Flexible(
-                              child: Text(
-                                'Max 1 yil',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (_selectedPlanIndex == 3)
-                              const Icon(Icons.check_circle_rounded,
-                                  color: Color(0xFFFFD700), size: 17),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        if (hasActiveDiscount &&
-                            pricing.maxYearlyPlan.isDiscounted) ...[
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '672 000 so‘m',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.45),
-                                    fontSize: 11,
-                                    decoration: TextDecoration.lineThrough,
-                                    decorationColor: const Color(0xFFEF4444),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFD700),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    '-30%',
-                                    style: TextStyle(
-                                        color: Color(0xFF3B1700),
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w900),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _formatPlayAwarePrice(
-                                'max_yearly',
-                                470400,
-                                rawFallback: '470 400 so‘m',
-                              ),
-                              style: const TextStyle(
-                                  color: Color(0xFFFFD700),
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              '12 oy (30% chegirma)',
-                              style: TextStyle(
-                                  color: Color(0xFFA9A4CF), fontSize: 9.5),
-                            ),
-                          ),
-                        ] else ...[
-                          Text(
-                            _formatPlayAwarePrice(
-                              'max_yearly',
-                              672000,
-                              rawFallback: '672 000 so‘m',
-                            ),
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _hasPlayPrice('max_yearly')
-                                ? '12 oylik VIP obuna'
-                                : '≈56 000 so‘m/oy (12 oy)',
-                            style: const TextStyle(
-                                color: Color(0xFFFFD66B),
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -2172,28 +1833,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     required double screenWidth,
   }) {
     final isDesktop = screenWidth >= 1024;
-    final String planPrice;
-    if (_selectedPlanIndex == 0) {
-      final p = (hasActiveDiscount && pricing.monthlyPlan.isDiscounted)
-          ? pricing.monthlyPlan.finalPrice
-          : 29000;
-      planPrice = _formatPlayAwarePrice('pro_monthly', p);
-    } else if (_selectedPlanIndex == 1) {
-      final p = (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-          ? pricing.yearlyPlan.finalPrice
-          : 348000;
-      planPrice = _formatPlayAwarePrice('pro_yearly', p);
-    } else if (_selectedPlanIndex == 2) {
-      final p = (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
-          ? pricing.maxMonthlyPlan.finalPrice
-          : 56000;
-      planPrice = _formatPlayAwarePrice('max_monthly', p);
-    } else {
-      final p = (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-          ? pricing.maxYearlyPlan.finalPrice
-          : 672000;
-      planPrice = _formatPlayAwarePrice('max_yearly', p);
-    }
 
     return Scaffold(
       body: Container(
@@ -2289,15 +1928,14 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                               disableAnim: disableAnim,
                               pricing: pricing,
                               hasActiveDiscount: hasActiveDiscount,
-                              planPrice: planPrice,
                             )
                           : _buildTabletProLayout(
                               student: student,
                               isPro: isPro,
+                              isMax: isMax,
                               disableAnim: disableAnim,
                               pricing: pricing,
                               hasActiveDiscount: hasActiveDiscount,
-                              planPrice: planPrice,
                             ),
                     ),
                   ),
@@ -2317,7 +1955,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     required bool disableAnim,
     required PricingData pricing,
     required bool hasActiveDiscount,
-    required String planPrice,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2484,277 +2121,136 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 ),
               ],
             ),
-            child: isPro
-                ? Column(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!isMax) ...[
+                  const Text(
+                    'Obuna rejasini tanlang',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                _buildTariffSelectionFlow(
+                  student: student,
+                  isPro: isPro,
+                  isMax: isMax,
+                  disableAnim: disableAnim,
+                  pricing: pricing,
+                  hasActiveDiscount: hasActiveDiscount,
+                ),
+                if (hasActiveDiscount && !isMax) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.04),
+                      borderRadius: BorderRadius.circular(12),
+                      border:
+                          Border.all(color: Colors.white.withOpacity(0.08)),
+                    ),
+                    child: const Text(
+                      'Chegirma birinchi to‘lov davri uchun amal qiladi. Keyingi davrlarda standart tarif narxida yangilanadi. Istalgan vaqtda bekor qilish mumkin.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFFA9A4CF),
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                _buildPlayPriceStatusNotice(isPro, isMax),
+                if (!isMax) ...[
+                  _buildPrimaryCtaButton(
+                    isPro: isPro,
+                    isMax: isMax,
+                    disableAnim: disableAnim,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (_isGooglePlayBuild)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
                     children: [
-                      const Icon(Icons.verified_rounded,
-                          color: Color(0xFF10B981), size: 48),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'MathCity Pro faol',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                      TextButton(
+                        onPressed:
+                            _isLoading ? null : _restoreGooglePlayPurchases,
+                        child: const Text(
+                          'Google Play xaridlarini tiklash',
+                          style: TextStyle(color: Colors.white70),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Tugash sanasi: ${_formatDate(student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.subscription.proExpiresAt)} kun qoldi)',
-                        style: const TextStyle(
-                          color: Color(0xFFFFD66B),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                      TextButton(
+                        onPressed: () => ref
+                            .read(playBillingProvider.notifier)
+                            .openManageSubscriptions(),
+                        child: const Text(
+                          'Obunani boshqarish',
+                          style: TextStyle(color: Colors.white70),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Siz barcha Pro imkoniyatlaridan to‘liq foydalanmoqdasiz.',
-                        textAlign: TextAlign.center,
-                        style:
-                            TextStyle(color: Color(0xFFA9A4CF), fontSize: 13),
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Obuna rejasini tanlang',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      if (hasActiveDiscount) ...[
-                        _buildDiscountHeaderRibbon(pricing),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Tariff 0: Monthly
-                      _buildWideTariffCard(
-                        index: 0,
-                        title: '1 oylik obuna',
-                        price: hasActiveDiscount
-                            ? _formatPlayAwarePrice(
-                                'pro_monthly',
-                                pricing.monthlyPlan.finalPrice,
-                                rawFallback:
-                                    '${pricing.monthlyPlan.finalPrice} so‘m',
-                              )
-                            : _formatPlayAwarePrice(
-                                'pro_monthly',
-                                29000,
-                                rawFallback: '29 000 so‘m',
-                              ),
-                        originalPrice: !_isGooglePlayBuild && hasActiveDiscount
-                            ? '${pricing.monthlyPlan.basePrice} so‘m'
-                            : null,
-                        subtitle: _isGooglePlayBuild
-                            ? 'Har oyda to‘lanadi'
-                            : (hasActiveDiscount
-                                ? 'Har oy (Tejov: 8 700 so‘m)'
-                                : 'Har oyda to‘lanadi'),
-                        badge: hasActiveDiscount ? '-30%' : null,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Tariff 1: Yearly
-                      _buildWideTariffCard(
-                        index: 1,
-                        title: '1 yillik obuna',
-                        price: (hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted)
-                            ? _formatPlayAwarePrice(
-                                'pro_yearly', pricing.yearlyPlan.finalPrice)
-                            : _formatPlayAwarePrice('pro_yearly', 348000,
-                                rawFallback: '348 000 so‘m'),
-                        originalPrice: (!_isGooglePlayBuild &&
-                                hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted)
-                            ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
-                            : null,
-                        subtitle: _isGooglePlayBuild
-                            ? '12 oylik obuna'
-                            : ((hasActiveDiscount &&
-                                    pricing.yearlyPlan.isDiscounted)
-                                ? '12 oylik obuna (Tejov: 104 400 so‘m)'
-                                : '≈29 000 so‘m/oy (12 oy)'),
-                        badge: (hasActiveDiscount &&
-                                pricing.yearlyPlan.isDiscounted)
-                            ? 'Eng tejamkor • -30%'
-                            : 'Eng tejamkor',
-                      ),
-                      const SizedBox(height: 14),
-                      _buildMaxPlanSection(
-                        pricing,
-                        student,
-                        hasActiveDiscount,
-                        isPro,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Transparent renewal disclosure
-                      if (hasActiveDiscount) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.04),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: Colors.white.withOpacity(0.08)),
-                          ),
-                          child: const Text(
-                            'Chegirma birinchi to‘lov davri uchun amal qiladi. Keyingi davrlarda standart tarif narxida yangilanadi. Istalgan vaqtda bekor qilish mumkin.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFFA9A4CF),
-                              fontWeight: FontWeight.w500,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                      const SizedBox(height: 18),
-                      _buildPlayPriceStatusNotice(isPro, isMax),
-
-                      // CTA Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFFD66B),
-                            foregroundColor: const Color(0xFF1C1450),
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                          ),
-                          onPressed: _isCtaEnabled(isPro, isMax)
-                              ? _handlePurchase
-                              : null,
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    color: Color(0xFF1C1450),
-                                    strokeWidth: 2.6,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.bolt_rounded, size: 22),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        isMax
-                                            ? 'Max faol ✓'
-                                            : (isPro
-                                                ? 'Max ga o‘tish • $planPrice'
-                                                : (_selectedPlanIndex >= 2
-                                                    ? 'Max ga ulanish • $planPrice'
-                                                    : 'Pro ga ulanish • $planPrice')),
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (_isGooglePlayBuild)
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          children: [
-                            TextButton(
-                              onPressed: _isLoading
-                                  ? null
-                                  : _restoreGooglePlayPurchases,
-                              child: const Text(
-                                'Google Play xaridlarini tiklash',
-                                style: TextStyle(color: Colors.white70),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => ref
-                                  .read(playBillingProvider.notifier)
-                                  .openManageSubscriptions(),
-                              child: const Text(
-                                'Obunani boshqarish',
-                                style: TextStyle(color: Colors.white70),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                      // Providers info
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.lock_outline_rounded,
-                                color: Color(0xFF9C96C8), size: 14),
-                            const SizedBox(width: 6),
-                            Text(
-                              _isGooglePlayBuild
-                                  ? 'Google Play orqali xavfsiz to‘lov'
-                                  : 'Google Play orqali rasmiy to‘lov (Android ilova)',
-                              style: const TextStyle(
-                                color: Color(0xFF9C96C8),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Terms
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'Istalgan vaqtda bekor qilish mumkin · ',
-                              style: TextStyle(
-                                  fontSize: 11, color: Color(0xFF9C96C8)),
-                            ),
-                            GestureDetector(
-                              onTap: () => context.push('/privacy-policy'),
-                              child: const Text(
-                                'Maxfiylik',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.white,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (kDebugMode && _isGooglePlayBuild)
-                        _buildDebugDiagnosticsSection(),
                     ],
                   ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded,
+                          color: Color(0xFF9C96C8), size: 14),
+                      const SizedBox(width: 6),
+                      Text(
+                        _isGooglePlayBuild
+                            ? 'Google Play orqali xavfsiz to‘lov'
+                            : 'Google Play orqali rasmiy to‘lov (Android ilova)',
+                        style: const TextStyle(
+                          color: Color(0xFF9C96C8),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Istalgan vaqtda bekor qilish mumkin · ',
+                        style:
+                            TextStyle(fontSize: 11, color: Color(0xFF9C96C8)),
+                      ),
+                      GestureDetector(
+                        onTap: () => context.push('/privacy-policy'),
+                        child: const Text(
+                          'Maxfiylik',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (kDebugMode && _isGooglePlayBuild)
+                  _buildDebugDiagnosticsSection(),
+              ],
+            ),
           ),
         ),
       ],
@@ -2764,12 +2260,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   Widget _buildTabletProLayout({
     required dynamic student,
     required bool isPro,
+    required bool isMax,
     required bool disableAnim,
     required PricingData pricing,
     required bool hasActiveDiscount,
-    required String planPrice,
   }) {
-    final isMax = student?.isMax == true;
     return Column(
       children: [
         // Mascot
@@ -2843,451 +2338,98 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         _buildAllBenefitCards(isWide: false),
         const SizedBox(height: 24),
 
-        if (isPro)
+        _buildTariffSelectionFlow(
+          student: student,
+          isPro: isPro,
+          isMax: isMax,
+          disableAnim: disableAnim,
+          pricing: pricing,
+          hasActiveDiscount: hasActiveDiscount,
+        ),
+        const SizedBox(height: 14),
+
+        if (hasActiveDiscount && !isMax) ...[
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withOpacity(0.15),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF10B981), width: 1.5),
+              color: Colors.white.withOpacity(0.04),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withOpacity(0.08)),
             ),
-            child: Column(
-              children: [
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.verified_rounded,
-                        color: Color(0xFF10B981), size: 24),
-                    SizedBox(width: 8),
-                    Text(
-                      'MathCity Pro faol',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Tugash sanasi: ${_formatDate(student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.subscription.proExpiresAt)} kun qoldi)',
-                  style: const TextStyle(
-                    color: Color(0xFFFFD66B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+            child: const Text(
+              'Chegirma birinchi to‘lov davri uchun amal qiladi. Keyingi davrlarda standart tarif narxida yangilanadi. Istalgan vaqtda bekor qilish mumkin.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                color: Color(0xFFA9A4CF),
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+              ),
             ),
-          )
-        else ...[
-          if (hasActiveDiscount) ...[
-            _buildDiscountHeaderRibbon(pricing),
-            const SizedBox(height: 16),
-          ],
-
-          if (!isPro) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: _buildWideTariffCard(
-                    index: 0,
-                    title: '1 oylik',
-                    price: hasActiveDiscount
-                        ? _formatPlayAwarePrice(
-                            'pro_monthly',
-                            pricing.monthlyPlan.finalPrice,
-                            rawFallback:
-                                '${pricing.monthlyPlan.finalPrice} so‘m',
-                          )
-                        : _formatPlayAwarePrice(
-                            'pro_monthly',
-                            29000,
-                            rawFallback: '29 000 so‘m',
-                          ),
-                    originalPrice: hasActiveDiscount && !_hasPlayPrice('pro_monthly')
-                        ? '${pricing.monthlyPlan.basePrice} so‘m'
-                        : null,
-                    subtitle: _hasPlayPrice('pro_monthly')
-                        ? 'Har oyda to‘lanadi'
-                        : (hasActiveDiscount
-                            ? 'Har oy (Tejov: 8 700 so‘m)'
-                            : 'Har oyda to‘lanadi'),
-                    badge: hasActiveDiscount ? '-30%' : null,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _buildWideTariffCard(
-                    index: 1,
-                    title: '1 yillik',
-                    price: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-                        ? _formatPlayAwarePrice(
-                            'pro_yearly', pricing.yearlyPlan.finalPrice)
-                        : _formatPlayAwarePrice('pro_yearly', 348000,
-                            rawFallback: '348 000 so‘m'),
-                    originalPrice: (hasActiveDiscount &&
-                            pricing.yearlyPlan.isDiscounted &&
-                            !_hasPlayPrice('pro_yearly'))
-                        ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
-                        : null,
-                    subtitle: _hasPlayPrice('pro_yearly')
-                        ? '12 oylik obuna'
-                        : ((hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-                            ? '12 oylik obuna (Tejov: 104 400 so‘m)'
-                            : '≈29 000 so‘m/oy (12 oy)'),
-                    badge: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-                        ? 'Eng tejamkor • -30%'
-                        : 'Eng tejamkor',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-          ],
-
-          // Max tariffs row
-          Row(
+          ),
+          const SizedBox(height: 14),
+        ],
+        _buildPlayPriceStatusNotice(isPro, isMax),
+        if (!isMax) ...[
+          _buildPrimaryCtaButton(
+            isPro: isPro,
+            isMax: isMax,
+            disableAnim: disableAnim,
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_isGooglePlayBuild)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
             children: [
-              Expanded(
-                child: _buildWideTariffCard(
-                  index: 2,
-                  title: 'Max 1 oy',
-                  price: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
-                      ? _formatPlayAwarePrice(
-                          'max_monthly', pricing.maxMonthlyPlan.finalPrice)
-                      : _formatPlayAwarePrice('max_monthly', 56000,
-                          rawFallback: '56 000 so‘m'),
-                  originalPrice: (!_isGooglePlayBuild &&
-                          hasActiveDiscount &&
-                          pricing.maxMonthlyPlan.isDiscounted)
-                      ? '${_formatNumber(pricing.maxMonthlyPlan.basePrice)} so‘m'
-                      : null,
-                  subtitle: (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
-                      ? 'Har oy (30% chegirma)'
-                      : 'Har oyda to‘lanadi',
-                  badge: 'Premium darslar • 5x Coin',
+              TextButton(
+                onPressed: _isLoading ? null : _restoreGooglePlayPurchases,
+                child: const Text(
+                  'Google Play xaridlarini tiklash',
+                  style: TextStyle(color: Colors.white70),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: _buildWideTariffCard(
-                  index: 3,
-                  title: 'Max 1 yil',
-                  price: (hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-                      ? _formatPlayAwarePrice(
-                          'max_yearly', pricing.maxYearlyPlan.finalPrice)
-                      : _formatPlayAwarePrice('max_yearly', 672000,
-                          rawFallback: '672 000 so‘m'),
-                  originalPrice: (!_isGooglePlayBuild &&
-                          hasActiveDiscount &&
-                          pricing.maxYearlyPlan.isDiscounted)
-                      ? '${_formatNumber(pricing.maxYearlyPlan.basePrice)} so‘m'
-                      : null,
-                  subtitle: _isGooglePlayBuild
-                      ? '12 oylik VIP obuna'
-                      : ((hasActiveDiscount && pricing.maxYearlyPlan.isDiscounted)
-                          ? '12 oy (30% chegirma)'
-                          : '≈56 000 so‘m/oy (12 oy)'),
-                  badge: 'Eng yaxshi • VIP',
+              TextButton(
+                onPressed: () => ref
+                    .read(playBillingProvider.notifier)
+                    .openManageSubscriptions(),
+                child: const Text(
+                  'Obunani boshqarish',
+                  style: TextStyle(color: Colors.white70),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+        const SizedBox(height: 8),
 
-          // Transparent renewal disclosure
-          if (hasActiveDiscount) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.04),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
-              ),
-              child: const Text(
-                'Chegirma birinchi to‘lov davri uchun amal qiladi. Keyingi davrlarda standart tarif narxida yangilanadi. Istalgan vaqtda bekor qilish mumkin.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFFA9A4CF),
-                  fontWeight: FontWeight.w500,
-                  height: 1.35,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-          const SizedBox(height: 16),
-          _buildPlayPriceStatusNotice(isPro, isMax),
-
-          // Action button
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFD66B),
-                foregroundColor: const Color(0xFF1C1450),
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-              ),
-              onPressed: !_isCtaEnabled(isPro, isMax)
-                  ? null
-                  : (isMax
-                      ? () => context.pop()
-                      : _handlePurchase),
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF1C1450),
-                        strokeWidth: 2.6,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.bolt_rounded, size: 22),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            isMax
-                                ? 'Max faol ✓'
-                                : (isPro
-                                    ? 'Max ga o‘tish • $planPrice'
-                                    : (_selectedPlanIndex >= 2
-                                        ? 'Max ga ulanish • $planPrice'
-                                        : 'Pro ga ulanish • $planPrice')),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_isGooglePlayBuild)
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed:
-                      _isLoading ? null : _restoreGooglePlayPurchases,
-                  child: const Text(
-                    'Google Play xaridlarini tiklash',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => ref
-                      .read(playBillingProvider.notifier)
-                      .openManageSubscriptions(),
-                  child: const Text(
-                    'Obunani boshqarish',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: 8),
-
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Istalgan vaqtda bekor qilish mumkin · ',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF9C96C8)),
-                ),
-                GestureDetector(
-                  onTap: () => context.push('/privacy-policy'),
-                  child: const Text(
-                    'Maxfiylik',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (kDebugMode && _isGooglePlayBuild)
-            _buildDebugDiagnosticsSection(),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildWideTariffCard({
-    required int index,
-    required String title,
-    required String price,
-    String? originalPrice,
-    required String subtitle,
-    String? badge,
-  }) {
-    final isSelected = _selectedPlanIndex == index;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedPlanIndex = index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            gradient: isSelected
-                ? const LinearGradient(
-                    colors: [Color(0xFF2E1C7A), Color(0xFF1E1452)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: isSelected ? null : Colors.white.withOpacity(0.04),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFFFD66B)
-                  : Colors.white.withOpacity(0.2),
-              width: isSelected ? 2.0 : 1.2,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFFFD66B).withOpacity(0.22),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Radio selection indicator
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color:
-                        isSelected ? const Color(0xFFFFD66B) : Colors.white38,
-                    width: 2,
-                  ),
-                  color:
-                      isSelected ? const Color(0xFFFFD66B) : Colors.transparent,
-                ),
-                child: isSelected
-                    ? const Icon(Icons.check,
-                        size: 14, color: Color(0xFF1C1450))
-                    : null,
+              const Text(
+                'Istalgan vaqtda bekor qilish mumkin · ',
+                style: TextStyle(fontSize: 12, color: Color(0xFF9C96C8)),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          if (badge != null) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFD66B),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                badge,
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1450),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (originalPrice != null) ...[
-                            Text(
-                              originalPrice,
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.4),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                decoration: TextDecoration.lineThrough,
-                                decorationColor: const Color(0xFFEF4444),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          Text(
-                            price,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? const Color(0xFFFFD66B)
-                                  : Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFFA9A4CF),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+              GestureDetector(
+                onTap: () => context.push('/privacy-policy'),
+                child: const Text(
+                  'Maxfiylik',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-      ),
+        if (kDebugMode && _isGooglePlayBuild)
+          _buildDebugDiagnosticsSection(),
+      ],
     );
   }
 }

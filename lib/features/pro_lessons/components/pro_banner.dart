@@ -39,8 +39,7 @@ class _ProBannerState extends State<ProBanner>
 
   @override
   Widget build(BuildContext context) {
-    final effectivePrice = widget.discountPrice ??
-        (widget.hasDiscount ? '39 200 so‘m (-30%)' : '56 000 so‘m');
+    final effectivePrice = widget.discountPrice ?? 'Google Play Max';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

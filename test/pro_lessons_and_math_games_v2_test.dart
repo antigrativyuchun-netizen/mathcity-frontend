@@ -62,18 +62,19 @@ void main() {
 
       // Test PaywallSheet
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+            ),
           ),
         ),
       );
 
       expect(find.text('MathCity Max ga ulaning'), findsOneWidget);
       expect(find.textContaining('Heart of Algebra'), findsOneWidget);
-      expect(find.text('56 000 so‘m'), findsOneWidget);
-      expect(find.text('672 000 so‘m'), findsOneWidget);
-      expect(find.text('Eng foydali -30%'), findsOneWidget);
+      expect(find.text('Narx hozir mavjud emas'), findsNWidgets(2));
+      expect(find.text('Tejamkor'), findsOneWidget);
       expect(find.text('Max sotib olish'), findsOneWidget);
     });
 

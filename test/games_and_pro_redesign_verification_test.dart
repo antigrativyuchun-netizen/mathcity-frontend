@@ -191,17 +191,18 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+            ),
           ),
         ),
       );
 
       expect(tester.takeException(), isNull);
       expect(find.text('MathCity Max ga ulaning'), findsOneWidget);
-      expect(find.text('56 000 so‘m'), findsOneWidget);
-      expect(find.text('672 000 so‘m'), findsOneWidget);
+      expect(find.text('Narx hozir mavjud emas'), findsNWidgets(2));
       expect(find.text('Max sotib olish'), findsOneWidget);
     });
   });

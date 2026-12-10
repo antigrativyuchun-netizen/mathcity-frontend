@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -13,7 +14,7 @@ import '../../../shared/providers/student_provider.dart';
 /// - Play flavor: shows Google Play card payment ONLY (localized Store `ProductDetails` price or
 ///   `"Narx hozir mavjud emas"`). Click/Payme elements (even `"Tez kunda"`) are completely hidden.
 /// - Standalone / Web (`EXTERNAL_PAYMENTS_MODE=coming_soon`, default): shows the Google Play card
-///   notice plus disabled `"Payme — Tez kunda"` and `"Click — Tez kunda"` cards with zero tap actions.
+///   notice plus two side-by-side disabled `"Tez kunda"` cards (`Payme` & `Click` logos) with zero tap actions.
 ///   The primary button stays disabled with an Android Google Play notice.
 /// - Never collects card numbers, expiry dates, or CVC inside MathCity AI.
 class SubscriptionCheckoutSheet extends ConsumerWidget {
@@ -50,16 +51,19 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
   }) {
     return showModalBottomSheet<bool>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => SubscriptionCheckoutSheet(
-        planId: planId,
-        planTitle: planTitle,
-        isYearly: isYearly,
-        isUpgradeFromPro: isUpgradeFromPro,
-        googlePlayBuildOverride: googlePlayBuildOverride,
-        externalPaymentsModeOverride: externalPaymentsModeOverride,
-        playUiPreviewOverride: playUiPreviewOverride,
+      builder: (_) => _SpringCheckoutEntrance(
+        child: SubscriptionCheckoutSheet(
+          planId: planId,
+          planTitle: planTitle,
+          isYearly: isYearly,
+          isUpgradeFromPro: isUpgradeFromPro,
+          googlePlayBuildOverride: googlePlayBuildOverride,
+          externalPaymentsModeOverride: externalPaymentsModeOverride,
+          playUiPreviewOverride: playUiPreviewOverride,
+        ),
       ),
     );
   }
@@ -302,39 +306,39 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 56,
-                          height: 56,
+                          width: 72,
+                          height: 52,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 6),
                           decoration: BoxDecoration(
                             color: isDark
                                 ? const Color(0xFF1A1146)
                                 : const Color(0xFFEEF2FF),
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: accentYellow.withValues(alpha: 0.55),
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.credit_card_rounded,
-                                size: 22,
-                                color: isDark
-                                    ? accentYellow
-                                    : const Color(0xFF1C1450),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Play',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: isDark
-                                      ? accentYellow
-                                      : const Color(0xFF1C1450),
+                          child: Center(
+                            child: Image.asset(
+                              'assets/images/payments/google_play.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Google\nPlay',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDark
+                                        ? accentYellow
+                                        : const Color(0xFF1C1450),
+                                  ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -411,29 +415,40 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                     ),
                   ),
 
-                  // 3. Disabled external provider cards (ONLY outside Play flavor in coming_soon mode)
+                  // 3. Side-by-side disabled external provider cards (ONLY outside Play flavor in coming_soon mode)
                   if (showComingSoonExternalCards) ...[
                     const SizedBox(height: 12),
-                    _DisabledExternalProviderCard(
-                      title: 'Payme — Tez kunda',
-                      subtitle: 'Uzcard, Humo, Visa, Mastercard',
-                      logoAsset: 'assets/images/payme_logo.png',
-                      fallbackIcon: Icons.credit_card_rounded,
-                      ink: ink,
-                      muted: muted,
-                      surface: surface,
-                      borderColor: borderColor,
-                    ),
-                    const SizedBox(height: 10),
-                    _DisabledExternalProviderCard(
-                      title: 'Click — Tez kunda',
-                      subtitle: 'Click Up, Uzcard, Humo',
-                      logoAsset: 'assets/images/click_logo.png',
-                      fallbackIcon: Icons.touch_app_rounded,
-                      ink: ink,
-                      muted: muted,
-                      surface: surface,
-                      borderColor: borderColor,
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _DisabledExternalProviderCard(
+                              semanticsLabel: 'Payme — Tez kunda',
+                              fallbackBrandText: 'Payme',
+                              logoAsset: 'assets/images/payments/payme_logo.png',
+                              ink: ink,
+                              muted: muted,
+                              surface: surface,
+                              borderColor: borderColor,
+                              isDark: isDark,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _DisabledExternalProviderCard(
+                              semanticsLabel: 'Click — Tez kunda',
+                              fallbackBrandText: 'Click',
+                              logoAsset: 'assets/images/payments/click_logo.png',
+                              ink: ink,
+                              muted: muted,
+                              surface: surface,
+                              borderColor: borderColor,
+                              isDark: isDark,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
 
@@ -595,125 +610,108 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // Animated feedback banner (pending / success / error)
+                  // Animated feedback banner (pending / success checkmark / error shake)
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: const Duration(milliseconds: 240),
                     child: (playState.errorMessage != null ||
                             playState.statusMessage != null)
-                        ? Container(
+                        ? _CheckoutFeedbackBanner(
                             key: ValueKey(
                               playState.errorMessage ?? playState.statusMessage,
                             ),
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: (playState.errorMessage != null
-                                      ? const Color(0xFFEF4444)
-                                      : const Color(0xFF10B981))
-                                  .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: (playState.errorMessage != null
-                                        ? const Color(0xFFEF4444)
-                                        : const Color(0xFF10B981))
-                                    .withValues(alpha: 0.45),
-                              ),
-                            ),
-                            child: Text(
-                              playState.errorMessage ??
-                                  playState.statusMessage!,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: playState.errorMessage != null
-                                    ? (isDark
-                                        ? const Color(0xFFFCA5A5)
-                                        : const Color(0xFFB91C1C))
-                                    : (isDark
-                                        ? const Color(0xFF6EE7B7)
-                                        : const Color(0xFF047857)),
-                              ),
-                            ),
+                            isError: playState.errorMessage != null,
+                            message: playState.errorMessage ??
+                                playState.statusMessage!,
+                            isDark: isDark,
                           )
                         : const SizedBox.shrink(),
                   ),
 
                   // 6. Primary Checkout Button (Gold gradient when enabled; disabled on Web/Standalone/Preview/Missing price)
-                  SizedBox(
-                    height: 56,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: canCheckout
-                            ? const LinearGradient(
-                                colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
-                        color: canCheckout
-                            ? null
-                            : muted.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: canCheckout
-                            ? [
-                                BoxShadow(
-                                  color: accentYellow.withValues(alpha: 0.35),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          disabledBackgroundColor: Colors.transparent,
-                          foregroundColor: const Color(0xFF1C1450),
-                          disabledForegroundColor:
-                              isDark ? Colors.white60 : const Color(0xFF475569),
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
+                  _TactileCheckoutScale(
+                    enabled: canCheckout,
+                    child: SizedBox(
+                      height: 56,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: canCheckout
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFFD66B),
+                                    Color(0xFFF5A623)
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
+                              : null,
+                          color: canCheckout
+                              ? null
+                              : muted.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: canCheckout
+                              ? [
+                                  BoxShadow(
+                                    color: accentYellow.withValues(alpha: 0.35),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ]
+                              : null,
                         ),
-                        onPressed: canCheckout
-                            ? () async {
-                                final started = await ref
-                                    .read(playBillingProvider.notifier)
-                                    .purchasePlan(
-                                      planId: planId,
-                                      currentUserPlan: currentPlan,
-                                      hasActivePaidSubscription: hasPaidSub,
-                                    );
-                                if (started &&
-                                    context.mounted &&
-                                    ref.read(playBillingProvider).flowStatus ==
-                                        PlayPurchaseFlowStatus.purchased) {
-                                  Navigator.of(context).pop(true);
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            disabledBackgroundColor: Colors.transparent,
+                            foregroundColor: const Color(0xFF1C1450),
+                            disabledForegroundColor: isDark
+                                ? Colors.white60
+                                : const Color(0xFF475569),
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                          ),
+                          onPressed: canCheckout
+                              ? () async {
+                                  final started = await ref
+                                      .read(playBillingProvider.notifier)
+                                      .purchasePlan(
+                                        planId: planId,
+                                        currentUserPlan: currentPlan,
+                                        hasActivePaidSubscription: hasPaidSub,
+                                      );
+                                  if (started &&
+                                      context.mounted &&
+                                      ref
+                                              .read(playBillingProvider)
+                                              .flowStatus ==
+                                          PlayPurchaseFlowStatus.purchased) {
+                                    Navigator.of(context).pop(true);
+                                  }
                                 }
-                              }
-                            : null,
-                        child: playState.isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  color: Color(0xFF1C1450),
+                              : null,
+                          child: playState.isLoading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: Color(0xFF1C1450),
+                                  ),
+                                )
+                              : Text(
+                                  isDuplicateSameTier
+                                      ? 'Faol obuna mavjud'
+                                      : (isPreview
+                                          ? 'Google Play orqali to‘lash (Preview)'
+                                          : 'Google Play orqali to‘lash'),
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
-                              )
-                            : Text(
-                                isDuplicateSameTier
-                                    ? 'Faol obuna mavjud'
-                                    : (isPreview
-                                        ? 'Google Play orqali to‘lash (Preview)'
-                                        : 'Google Play orqali to‘lash'),
-                                style: const TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
+                        ),
                       ),
                     ),
                   ),
@@ -954,24 +952,24 @@ class _PlayBillingDiagnosticsCard extends StatelessWidget {
 }
 
 class _DisabledExternalProviderCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
+  final String semanticsLabel;
+  final String fallbackBrandText;
   final String logoAsset;
-  final IconData fallbackIcon;
   final Color ink;
   final Color muted;
   final Color surface;
   final Color borderColor;
+  final bool isDark;
 
   const _DisabledExternalProviderCard({
-    required this.title,
-    required this.subtitle,
+    required this.semanticsLabel,
+    required this.fallbackBrandText,
     required this.logoAsset,
-    required this.fallbackIcon,
     required this.ink,
     required this.muted,
     required this.surface,
     required this.borderColor,
+    required this.isDark,
   });
 
   @override
@@ -979,69 +977,73 @@ class _DisabledExternalProviderCard extends StatelessWidget {
     return Semantics(
       enabled: false,
       button: false,
-      label: title,
+      label: semanticsLabel,
       child: Opacity(
-        opacity: 0.52,
+        opacity: 0.56,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: null,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              constraints: const BoxConstraints(minHeight: 84),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               decoration: BoxDecoration(
                 color: surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: borderColor, width: 1.1),
               ),
-              child: Row(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    child: Image.asset(
-                      logoAsset,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Icon(
-                        fallbackIcon,
-                        color: muted,
-                        size: 24,
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: muted.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: borderColor,
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        'Tez kunda',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: muted,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: ink,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.92)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Image.asset(
+                        logoAsset,
+                        height: 28,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Text(
+                          fallbackBrandText,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF1C1450),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            color: muted,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -1049,6 +1051,198 @@ class _DisabledExternalProviderCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SpringCheckoutEntrance extends StatefulWidget {
+  final Widget child;
+  const _SpringCheckoutEntrance({required this.child});
+
+  @override
+  State<_SpringCheckoutEntrance> createState() =>
+      _SpringCheckoutEntranceState();
+}
+
+class _SpringCheckoutEntranceState extends State<_SpringCheckoutEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController.unbounded(vsync: this, value: 0.0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final reduceMotion =
+          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      if (reduceMotion) {
+        _controller.value = 1.0;
+      } else {
+        const spring =
+            SpringDescription(mass: 1.0, stiffness: 300.0, damping: 24.0);
+        _controller.animateWith(SpringSimulation(spring, 0.0, 1.0, 0.0));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value.clamp(0.0, 1.05);
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - t) * 28),
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _CheckoutFeedbackBanner extends StatefulWidget {
+  final bool isError;
+  final String message;
+  final bool isDark;
+
+  const _CheckoutFeedbackBanner({
+    super.key,
+    required this.isError,
+    required this.message,
+    required this.isDark,
+  });
+
+  @override
+  State<_CheckoutFeedbackBanner> createState() =>
+      _CheckoutFeedbackBannerState();
+}
+
+class _CheckoutFeedbackBannerState extends State<_CheckoutFeedbackBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final accent =
+        widget.isError ? const Color(0xFFEF4444) : const Color(0xFF10B981);
+    final textColor = widget.isError
+        ? (widget.isDark
+            ? const Color(0xFFFCA5A5)
+            : const Color(0xFFB91C1C))
+        : (widget.isDark
+            ? const Color(0xFF6EE7B7)
+            : const Color(0xFF047857));
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        final v = reduceMotion ? 1.0 : _ctrl.value;
+        final shakeX = (!reduceMotion && widget.isError && v < 1.0)
+            ? ((v * 6).floor().isEven ? 4.0 : -4.0) * (1.0 - v)
+            : 0.0;
+        final iconScale =
+            (!reduceMotion && !widget.isError) ? (0.7 + 0.3 * v) : 1.0;
+
+        return Transform.translate(
+          offset: Offset(shakeX, 0),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: accent.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              children: [
+                Transform.scale(
+                  scale: iconScale,
+                  child: Icon(
+                    widget.isError
+                        ? Icons.error_outline_rounded
+                        : Icons.check_circle_rounded,
+                    color: accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.message,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TactileCheckoutScale extends StatefulWidget {
+  final bool enabled;
+  final Widget child;
+  const _TactileCheckoutScale({
+    required this.enabled,
+    required this.child,
+  });
+
+  @override
+  State<_TactileCheckoutScale> createState() => _TactileCheckoutScaleState();
+}
+
+class _TactileCheckoutScaleState extends State<_TactileCheckoutScale> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Listener(
+      onPointerDown: widget.enabled
+          ? (_) => setState(() => _pressed = true)
+          : null,
+      onPointerUp: (_) => setState(() => _pressed = false),
+      onPointerCancel: (_) => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: (!reduceMotion && _pressed) ? 0.97 : 1.0,
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
       ),
     );
   }

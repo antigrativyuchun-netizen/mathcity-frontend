@@ -43,6 +43,22 @@ class GlassBottomNav extends StatefulWidget {
     return pillHeight + pillBottomMargin + safeBottom;
   }
 
+  /// Exact bottom bar height when rendered inside a `Scaffold(extendBody: true)`
+  /// shell (where [MediaQuery.paddingOf(context).bottom] may already include the
+  /// bottom navigation bar height). Prevents double-counting in docked composers.
+  static double resolvedBarHeight(
+    BuildContext context, {
+    bool inExtendBodyShell = false,
+  }) {
+    final media = MediaQuery.of(context);
+    if (media.size.width >= 1024) return 0.0;
+    final padBottom = media.padding.bottom;
+    if (inExtendBodyShell && padBottom >= pillHeight + pillBottomMargin) {
+      return padBottom;
+    }
+    return pillHeight + pillBottomMargin + padBottom;
+  }
+
   /// Centralized bottom clearance for scrollable content rendered behind [GlassBottomNav].
   /// On desktop (>= 1024 px) where the side rail replaces the bottom bar, returns only
   /// safe-area bottom + [extra].

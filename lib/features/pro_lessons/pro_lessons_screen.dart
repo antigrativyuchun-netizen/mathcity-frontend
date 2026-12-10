@@ -7,7 +7,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
-import '../payment/widgets/subscription_checkout_sheet.dart';
+import '../settings/mathcity_pro_screen.dart';
 import 'components/module_card.dart';
 import 'components/pro_banner.dart';
 
@@ -427,16 +427,23 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
               ),
             ),
             onPressed: () {
+              final router = GoRouter.maybeOf(context);
               Navigator.of(ctx).pop();
-              SubscriptionCheckoutSheet.show(
-                context,
-                planId: 'max_monthly',
-                planTitle: 'MathCity Max • 1 Oylik',
-                isYearly: false,
-                isUpgradeFromPro: true,
-              ).then((_) {
-                if (mounted) _loadOverview();
-              });
+              if (router != null) {
+                router.push('/kids/pro?plan=MAX').then((_) {
+                  if (mounted) _loadOverview();
+                });
+              } else {
+                Navigator.of(context, rootNavigator: true)
+                    .push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MathCityProScreen(initialPlan: 'MAX'),
+                      ),
+                    )
+                    .then((_) {
+                  if (mounted) _loadOverview();
+                });
+              }
             },
             child: const Text(
               "Max'ga o'tish",

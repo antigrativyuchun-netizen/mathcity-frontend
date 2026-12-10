@@ -758,8 +758,19 @@ void main() {
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
       expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
-      expect(find.text('Payme — Tez kunda'), findsOneWidget);
-      expect(find.text('Click — Tez kunda'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda' && w.properties.enabled == false,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Click — Tez kunda' && w.properties.enabled == false,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Tez kunda'), findsNWidgets(2));
       expect(find.text('Tezkor'), findsNothing);
       expect(
         find.text(
@@ -777,22 +788,32 @@ void main() {
       expect(find.byType(TextFormField), findsNothing);
 
       // Tapping coming_soon cards does nothing
+      final paymeCardFinder = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda',
+      );
+      final clickCardFinder = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Click — Tez kunda',
+      );
       final paymeInk = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.text('Payme — Tez kunda'),
+        find.descendant(
+          of: paymeCardFinder,
           matching: find.byType(InkWell),
         ),
       );
       final clickInk = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.text('Click — Tez kunda'),
+        find.descendant(
+          of: clickCardFinder,
           matching: find.byType(InkWell),
         ),
       );
       expect(paymeInk.onTap, isNull);
       expect(clickInk.onTap, isNull);
-      await tester.tap(find.text('Payme — Tez kunda'), warnIfMissed: false);
-      await tester.tap(find.text('Click — Tez kunda'), warnIfMissed: false);
+      final paymeSemantics = tester.widget<Semantics>(paymeCardFinder);
+      final clickSemantics = tester.widget<Semantics>(clickCardFinder);
+      expect(paymeSemantics.properties.enabled, isFalse);
+      expect(clickSemantics.properties.enabled, isFalse);
+      await tester.tap(paymeCardFinder, warnIfMissed: false);
+      await tester.tap(clickCardFinder, warnIfMissed: false);
       await tester.pump();
       expect(events, isEmpty);
 
@@ -833,8 +854,19 @@ void main() {
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
       expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
-      expect(find.text('Payme — Tez kunda'), findsOneWidget);
-      expect(find.text('Click — Tez kunda'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda' && w.properties.enabled == false,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Click — Tez kunda' && w.properties.enabled == false,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Tez kunda'), findsNWidgets(2));
       expect(find.text('Tezkor'), findsNothing);
       expect(find.textContaining('256-bit'), findsNothing);
     });

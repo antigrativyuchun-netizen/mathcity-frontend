@@ -9,10 +9,12 @@ import 'mathcity_bottom_nav.dart';
 /// When true, child screens omit their individual bottom bars to prevent duplicates.
 class KidsNavShellScope extends InheritedWidget {
   final bool hasShell;
+  final bool hasBottomBar;
 
   const KidsNavShellScope({
     super.key,
     required this.hasShell,
+    this.hasBottomBar = false,
     required super.child,
   });
 
@@ -23,9 +25,16 @@ class KidsNavShellScope extends InheritedWidget {
         false;
   }
 
+  static bool hasBottomBarOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<KidsNavShellScope>();
+    if (scope == null) return false;
+    return scope.hasShell && scope.hasBottomBar;
+  }
+
   @override
   bool updateShouldNotify(KidsNavShellScope oldWidget) =>
-      hasShell != oldWidget.hasShell;
+      hasShell != oldWidget.hasShell ||
+      hasBottomBar != oldWidget.hasBottomBar;
 }
 
 /// Persistent Layout Shell for MathCity AI primary navigation tabs:
@@ -106,6 +115,7 @@ class KidsShellLayout extends StatelessWidget {
         extendBody: true,
         body: KidsNavShellScope(
           hasShell: true,
+          hasBottomBar: !isKeyboardOpen,
           child: animatedContent,
         ),
         bottomNavigationBar: isKeyboardOpen
@@ -129,6 +139,7 @@ class KidsShellLayout extends StatelessWidget {
             showWideBackdrop: false,
             child: KidsNavShellScope(
               hasShell: true,
+              hasBottomBar: !isKeyboardOpen,
               child: animatedContent,
             ),
           ),
@@ -156,6 +167,7 @@ class KidsShellLayout extends StatelessWidget {
       currentNavIndex: currentIndex,
       body: KidsNavShellScope(
         hasShell: true,
+        hasBottomBar: false,
         child: animatedContent,
       ),
     );

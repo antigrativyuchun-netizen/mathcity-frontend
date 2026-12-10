@@ -62,8 +62,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
-    expect(find.text('Payme — Tez kunda'), findsOneWidget);
-    expect(find.text('Click — Tez kunda'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda' && w.properties.enabled == false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Click — Tez kunda' && w.properties.enabled == false,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tez kunda'), findsNWidgets(2));
     expect(find.textContaining('256-bit'), findsNothing);
   });
 
@@ -88,8 +99,19 @@ void main() {
     await tester.tap(ctaBtn);
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Payme — Tez kunda'), findsOneWidget);
-    expect(find.text('Click — Tez kunda'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda' && w.properties.enabled == false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Click — Tez kunda' && w.properties.enabled == false,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tez kunda'), findsNWidgets(2));
     expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
     expect(find.textContaining('ota-ona'), findsNothing);
     expect(find.textContaining('vasiy'), findsNothing);

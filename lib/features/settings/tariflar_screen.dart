@@ -427,25 +427,20 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            _isPlayBuild ? 'Google Play tarifi' : '29 000 so‘m',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF6C5CE7),
-                            ),
-                          ),
-                          if (!_isPlayBuild) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '/ oyiga',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: colors.muted,
+                          Flexible(
+                            child: Text(
+                              ref
+                                      .watch(playBillingProvider)
+                                      .offersByPlanId['pro_monthly']
+                                      ?.firstPaymentPrice ??
+                                  'Narx hozir mavjud emas',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF6C5CE7),
                               ),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),
@@ -614,9 +609,15 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         CustomButton(
                           text: _isLoading
                               ? 'Yuklanmoqda...'
-                              : (_isPlayBuild
-                                  ? 'Pro tarifiga o‘tish'
-                                  : 'Pro tarifiga o‘tish (29 000 UZS)'),
+                              : (() {
+                                  final offer = ref
+                                      .watch(playBillingProvider)
+                                      .offersByPlanId['pro_monthly'];
+                                  if (offer != null && offer.canPurchase) {
+                                    return 'Pro tarifiga o‘tish (${offer.firstPaymentPrice})';
+                                  }
+                                  return 'Pro tarifiga o‘tish';
+                                })(),
                           backgroundColor: const Color(0xFF6C5CE7),
                           borderRadius: 18,
                           icon: const Icon(Icons.flash_on_rounded,
