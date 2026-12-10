@@ -1247,9 +1247,13 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<bool> restorePurchases() => restoreSubscription();
 
   // --- Google Sign-In Integration ---
-  Future<AuthResult> signInWithGoogle() async {
+  Future<AuthResult> signInWithGoogle({
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
-    final result = await _authService.signInWithGoogle();
+    final result = await _authService.signInWithGoogle(
+      onWarmUpStatus: onWarmUpStatus,
+    );
 
     if (result.success && result.student != null) {
       state = state.copyWith(student: result.student, isLoading: false);
@@ -1269,11 +1273,13 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<AuthResult> loginWithCredentials({
     required String identifier,
     required String password,
+    void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.login(
       identifier: identifier,
       password: password,
+      onWarmUpStatus: onWarmUpStatus,
     );
 
     if (result.success && result.student != null) {
@@ -1282,7 +1288,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     } else {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: result.errorMessage ?? 'Login yoki parol noto‘g‘ri.',
+        errorMessage: result.errorMessage ??
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
       );
     }
     return result;
@@ -1308,6 +1315,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     String? confirmPassword,
     DateTime? dob,
     bool acceptedTerms = true,
+    void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.register(
@@ -1317,6 +1325,7 @@ class StudentNotifier extends StateNotifier<StudentState>
       confirmPassword: confirmPassword,
       dob: dob,
       acceptedTerms: acceptedTerms,
+      onWarmUpStatus: onWarmUpStatus,
     );
 
     if (result.success && result.student != null) {

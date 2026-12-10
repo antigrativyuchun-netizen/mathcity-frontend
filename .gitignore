@@ -49,6 +49,9 @@ uploads/
 key.properties
 *.db
 *.sqlite
+*.dump
+*.sql.gz
+backups/
 *.apk
 *.aab
 

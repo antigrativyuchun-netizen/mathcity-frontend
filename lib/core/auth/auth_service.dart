@@ -20,6 +20,8 @@ class AuthResult {
   final bool isNewUser;
   final bool profileCompleted;
   final bool requiresParentalConsent;
+  final bool isServerUnavailable;
+  final bool isCredentialError;
 
   const AuthResult({
     required this.success,
@@ -30,6 +32,8 @@ class AuthResult {
     this.isNewUser = false,
     this.profileCompleted = true,
     this.requiresParentalConsent = false,
+    this.isServerUnavailable = false,
+    this.isCredentialError = false,
   });
 }
 
@@ -37,6 +41,23 @@ class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
+
+  static Dio? _testDioOverride;
+  static List<Duration>? _testAuthRetryDelays;
+
+  @visibleForTesting
+  static void configureForTest({
+    Dio? dio,
+    List<Duration>? authRetryDelays,
+  }) {
+    _testDioOverride = dio;
+    _testAuthRetryDelays = authRetryDelays;
+  }
+
+  Dio get _dio => _testDioOverride ?? ApiClient().dio;
+
+  List<Duration> get _effectiveAuthRetryDelays =>
+      _testAuthRetryDelays ?? ApiClient.defaultAuthRetryDelays;
 
   static GoogleSignIn? _sharedGoogleSignIn;
   static bool _isGoogleSignInInitialized = false;
@@ -124,18 +145,25 @@ class AuthService {
 
   /// Authenticate Google User with Backend (Single-flight in-flight guard)
   Future<AuthResult> authenticateGoogleUser(
-      GoogleSignInAccount googleUser) async {
+    GoogleSignInAccount googleUser, {
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     if (_ongoingGoogleAuth != null) {
       return _ongoingGoogleAuth!;
     }
-    _ongoingGoogleAuth = _doAuthenticateGoogleUser(googleUser).whenComplete(() {
+    _ongoingGoogleAuth = _doAuthenticateGoogleUser(
+      googleUser,
+      onWarmUpStatus: onWarmUpStatus,
+    ).whenComplete(() {
       _ongoingGoogleAuth = null;
     });
     return _ongoingGoogleAuth!;
   }
 
   Future<AuthResult> _doAuthenticateGoogleUser(
-      GoogleSignInAccount googleUser) async {
+    GoogleSignInAccount googleUser, {
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     _isAuthenticating = true;
     try {
       final GoogleSignInAuthentication googleAuth =
@@ -171,7 +199,18 @@ class AuthService {
         );
       }
 
-      final res = await ApiClient().dio.post('/auth/google', data: requestBody);
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio.post(
+          '/auth/google',
+          data: requestBody,
+          options: Options(
+            sendTimeout: const Duration(seconds: 65),
+            receiveTimeout: const Duration(seconds: 65),
+          ),
+        ),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
 
       if (res.data['success'] == true) {
         final data = res.data['data'];
@@ -211,25 +250,11 @@ class AuthService {
       }
     } catch (e) {
       debugPrint('ℹ️ Google orqali kirish backend natijasi: $e');
-      if (e is DioException) {
-        if (e.response?.data != null &&
-            e.response?.data is Map &&
-            e.response?.data['error'] != null) {
-          return AuthResult(
-            success: false,
-            errorMessage: e.response!.data['error'].toString(),
-          );
-        }
-        if (e.response?.statusCode == 400 || e.response?.statusCode == 401) {
-          return const AuthResult(
-            success: false,
-            errorMessage: 'Google orqali kirib bo‘lmadi, qayta urinib ko‘ring.',
-          );
-        }
-      }
-      return const AuthResult(
-        success: false,
-        errorMessage:
+      return classifyAuthError(
+        e,
+        fallbackCredentialMsg:
+            'Google orqali kirib bo‘lmadi, qayta urinib ko‘ring.',
+        genericNetworkMsg:
             'Google orqali tizimga kirishda server bilan aloqa uzildi.',
       );
     } finally {
@@ -241,7 +266,9 @@ class AuthService {
   bool get isGoogleSignInAvailable => !_googleSignInInitFailed;
 
   /// Sign In With Google with graceful fallback and no startup crash
-  Future<AuthResult> signInWithGoogle() async {
+  Future<AuthResult> signInWithGoogle({
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     final googleSignIn = _getGoogleSignIn();
     if (googleSignIn == null) {
       return const AuthResult(
@@ -269,7 +296,10 @@ class AuthService {
         );
       }
 
-      return await authenticateGoogleUser(googleUser);
+      return await authenticateGoogleUser(
+        googleUser,
+        onWarmUpStatus: onWarmUpStatus,
+      );
     } catch (e) {
       debugPrint('ℹ️ [AuthService/Google] Kirish xatoligi: $e');
       final errStr = e.toString().toLowerCase();
@@ -368,19 +398,26 @@ class AuthService {
   Future<AuthResult> login({
     required String identifier,
     required String password,
+    void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     try {
-      final res = await ApiClient().dio.post(
-        '/auth/login',
-        data: {
-          'identifier': identifier.trim(),
-          'password': password,
-        },
-        options: Options(
-          sendTimeout: const Duration(seconds: 65),
-          receiveTimeout: const Duration(seconds: 65),
-        ),
-      ).timeout(const Duration(seconds: 75));
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio
+            .post(
+              '/auth/login',
+              data: {
+                'identifier': identifier.trim(),
+                'password': password,
+              },
+              options: Options(
+                sendTimeout: const Duration(seconds: 65),
+                receiveTimeout: const Duration(seconds: 65),
+              ),
+            )
+            .timeout(const Duration(seconds: 75)),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
@@ -407,20 +444,16 @@ class AuthService {
       } else {
         return AuthResult(
           success: false,
-          errorMessage: res.data['error'] ?? 'Login yoki parol noto‘g‘ri.',
+          isCredentialError: true,
+          errorMessage: res.data['error']?.toString() ?? 'Login yoki parol noto‘g‘ri.',
         );
       }
-    } on TimeoutException {
-      return const AuthResult(
-        success: false,
-        errorMessage:
-            'Server uyg‘onmoqda, 1 daqiqagacha kuting. Birozdan so‘ng qayta urinib ko‘ring.',
-      );
     } catch (e) {
-      final serverMsg = _parseDioErrorMessage(e);
-      return AuthResult(
-        success: false,
-        errorMessage: serverMsg ?? 'Login yoki parol noto‘g‘ri.',
+      return classifyAuthError(
+        e,
+        fallbackCredentialMsg: 'Login yoki parol noto‘g‘ri.',
+        genericNetworkMsg:
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
       );
     }
   }
@@ -442,6 +475,7 @@ class AuthService {
     DateTime? dob,
     bool acceptedTerms = true,
     String acceptedTermsVersion = '2026-12-06',
+    void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     if (confirmPassword != null && password != confirmPassword) {
       return const AuthResult(
@@ -475,32 +509,29 @@ class AuthService {
     }
 
     try {
-      final res = await ApiClient()
-          .dio
-          .post(
-            '/auth/register',
-            data: {
-              'displayName': name.trim(),
-              'loginOrEmail': loginOrEmail.trim(),
-              'password': password,
-              'confirmPassword': confirmPassword ?? password,
-              'dateOfBirth': birthDate.toIso8601String(),
-              'grade': (age - 5).clamp(1, 11),
-              'acceptedTerms': acceptedTerms,
-              'acceptedTermsVersion': acceptedTermsVersion,
-            },
-            options: Options(
-              sendTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 20),
-            ),
-          )
-          .timeout(const Duration(seconds: 15), onTimeout: () {
-        throw DioException(
-          requestOptions: RequestOptions(path: '/auth/register'),
-          type: DioExceptionType.receiveTimeout,
-          error: 'Server javob berish vaqti tugadi (15 soniya).',
-        );
-      });
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio
+            .post(
+              '/auth/register',
+              data: {
+                'displayName': name.trim(),
+                'loginOrEmail': loginOrEmail.trim(),
+                'password': password,
+                'confirmPassword': confirmPassword ?? password,
+                'dateOfBirth': birthDate.toIso8601String(),
+                'grade': (age - 5).clamp(1, 11),
+                'acceptedTerms': acceptedTerms,
+                'acceptedTermsVersion': acceptedTermsVersion,
+              },
+              options: Options(
+                sendTimeout: const Duration(seconds: 65),
+                receiveTimeout: const Duration(seconds: 65),
+              ),
+            )
+            .timeout(const Duration(seconds: 75)),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
@@ -527,21 +558,15 @@ class AuthService {
       } else {
         return AuthResult(
           success: false,
-          errorMessage: res.data['error'] ?? 'Ro‘yxatdan o‘tishda xatolik.',
+          errorMessage: res.data['error']?.toString() ?? 'Ro‘yxatdan o‘tishda xatolik.',
         );
       }
     } catch (e) {
-      final serverMsg = _parseDioErrorMessage(e);
-      if (serverMsg != null) {
-        return AuthResult(
-          success: false,
-          errorMessage: serverMsg,
-        );
-      }
-      return const AuthResult(
-        success: false,
-        errorMessage:
-            'Server bilan aloqa o‘rnatib bo‘lmadi. Qayta urinib ko‘ring.',
+      return classifyAuthError(
+        e,
+        fallbackCredentialMsg: 'Ro‘yxatdan o‘tish ma’lumotlari noto‘g‘ri.',
+        genericNetworkMsg:
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
       );
     }
   }
@@ -643,22 +668,39 @@ class AuthService {
 
   /// Request password reset code
   Future<Map<String, dynamic>> requestPasswordReset(
-      String emailOrUsername) async {
+    String emailOrUsername, {
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     try {
-      final res = await ApiClient().dio.post('/auth/forgot-password', data: {
-        'email': emailOrUsername.trim(),
-      });
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio.post(
+          '/auth/forgot-password',
+          data: {'email': emailOrUsername.trim()},
+          options: Options(
+            sendTimeout: const Duration(seconds: 65),
+            receiveTimeout: const Duration(seconds: 65),
+          ),
+        ),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
       return {
         'success': res.data['success'] == true,
         'message': res.data['message'] ?? 'Tiklash kodi yuborildi.',
         'debugCode': res.data['debugCode'],
+        'isServerUnavailable': false,
       };
     } catch (e) {
-      final serverMsg = _parseDioErrorMessage(e);
+      final classified = classifyAuthError(
+        e,
+        fallbackCredentialMsg: 'Email yoki login noto‘g‘ri.',
+        genericNetworkMsg:
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
+      );
       return {
         'success': false,
-        'message':
-            serverMsg ?? 'Server bilan aloqa uzildi. Qayta urinib ko‘ring.',
+        'message': classified.errorMessage,
+        'isServerUnavailable': classified.isServerUnavailable,
       };
     }
   }
@@ -668,28 +710,49 @@ class AuthService {
     required String emailOrUsername,
     required String resetToken,
     required String newPassword,
+    void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     try {
-      final res = await ApiClient().dio.post('/auth/reset-password', data: {
-        'email': emailOrUsername.trim(),
-        'resetToken': resetToken.trim(),
-        'newPassword': newPassword,
-      });
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio.post(
+          '/auth/reset-password',
+          data: {
+            'email': emailOrUsername.trim(),
+            'resetToken': resetToken.trim(),
+            'newPassword': newPassword,
+          },
+          options: Options(
+            sendTimeout: const Duration(seconds: 65),
+            receiveTimeout: const Duration(seconds: 65),
+          ),
+        ),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
       return {
         'success': res.data['success'] == true,
         'message': res.data['message'] ?? 'Parol yangilandi.',
+        'isServerUnavailable': false,
       };
     } catch (e) {
-      final serverMsg = _parseDioErrorMessage(e);
+      final classified = classifyAuthError(
+        e,
+        fallbackCredentialMsg: 'Tiklash kodi noto‘g‘ri yoki muddati o‘tgan.',
+        genericNetworkMsg:
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
+      );
       return {
         'success': false,
-        'message': serverMsg ?? 'Parolni yangilashda xatolik yuz berdi.',
+        'message': classified.errorMessage,
+        'isServerUnavailable': classified.isServerUnavailable,
       };
     }
   }
 
   /// Sign In With Apple (Native iOS/macOS & Web flow)
-  Future<AuthResult> signInWithApple() async {
+  Future<AuthResult> signInWithApple({
+    void Function(String statusMessage)? onWarmUpStatus,
+  }) async {
     // Apple Sign-In requires secure HTTPS origin on web
     if (kIsWeb) {
       final originScheme = Uri.base.scheme;
@@ -724,20 +787,31 @@ class AuthService {
       );
 
       // 3. Post authoritative tokens to backend for server-side JWKS validation
-      final res = await ApiClient().dio.post('/auth/apple', data: {
-        'identityToken': credential.identityToken,
-        'authorizationCode': credential.authorizationCode,
-        'nonce': rawNonce,
-        'appleUserId': credential.userIdentifier,
-        'email': credential.email,
-        'fullName':
-            credential.givenName != null || credential.familyName != null
-                ? {
-                    'givenName': credential.givenName,
-                    'familyName': credential.familyName,
-                  }
-                : null,
-      });
+      final res = await ApiClient().runIdempotentAuthRequest(
+        () => _dio.post(
+          '/auth/apple',
+          data: {
+            'identityToken': credential.identityToken,
+            'authorizationCode': credential.authorizationCode,
+            'nonce': rawNonce,
+            'appleUserId': credential.userIdentifier,
+            'email': credential.email,
+            'fullName':
+                credential.givenName != null || credential.familyName != null
+                    ? {
+                        'givenName': credential.givenName,
+                        'familyName': credential.familyName,
+                      }
+                    : null,
+          },
+          options: Options(
+            sendTimeout: const Duration(seconds: 65),
+            receiveTimeout: const Duration(seconds: 65),
+          ),
+        ),
+        onStatus: onWarmUpStatus,
+        retryDelays: _effectiveAuthRetryDelays,
+      );
 
       if (res.data['success'] == true) {
         final token = res.data['data']['token'] as String;
@@ -792,8 +866,17 @@ class AuthService {
               'Ushbu qurilmada Apple orqali kirish qo‘llab-quvvatlanmaydi. Login va parol yoki Google orqali kiring.',
         );
       }
+      if (e is DioException) {
+        return classifyAuthError(
+          e,
+          fallbackCredentialMsg: 'Apple orqali kirib bo‘lmadi, qayta urinib ko‘ring.',
+          genericNetworkMsg:
+              'Apple orqali ulanishda server bilan aloqa uzildi. Internet aloqasini tekshiring.',
+        );
+      }
       return const AuthResult(
         success: false,
+        isServerUnavailable: true,
         errorMessage:
             'Apple orqali ulanishda xatolik yuz berdi. Internet aloqasini tekshiring.',
       );
@@ -942,9 +1025,66 @@ class AuthService {
     }
   }
 
+  /// Strict centralized auth failure classifier:
+  /// ONLY explicit 400/401 non-DB_UNAVAILABLE responses can surface credential errors.
+  /// Timeouts, HTTP null, connectionError (incl. Web CORS on 502 HTML), and 5xx NEVER blame password.
+  static AuthResult classifyAuthError(
+    dynamic e, {
+    required String fallbackCredentialMsg,
+    required String genericNetworkMsg,
+  }) {
+    if (ApiClient.isTransientColdStartError(e)) {
+      return const AuthResult(
+        success: false,
+        isServerUnavailable: true,
+        errorMessage:
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
+      );
+    }
+
+    if (e is DioException) {
+      final status = e.response?.statusCode;
+      final parsed = _parseDioErrorMessage(e);
+
+      if (ApiClient.isCredentialRejection(e)) {
+        return AuthResult(
+          success: false,
+          isCredentialError: true,
+          errorMessage: parsed ?? fallbackCredentialMsg,
+        );
+      }
+
+      if (status == 403 &&
+          e.response?.data is Map &&
+          e.response?.data['errorCode'] == 'ELIGIBILITY_FAILED') {
+        return AuthResult(
+          success: false,
+          isAgeDenied: true,
+          errorMessage: parsed ?? genericNetworkMsg,
+        );
+      }
+
+      if (status != null && status >= 400 && status < 500) {
+        return AuthResult(
+          success: false,
+          errorMessage: parsed ?? genericNetworkMsg,
+        );
+      }
+    }
+
+    return AuthResult(
+      success: false,
+      isServerUnavailable: true,
+      errorMessage: genericNetworkMsg,
+    );
+  }
+
   /// Helper to safely extract error message from DioException across web & mobile
   static String? _parseDioErrorMessage(dynamic e) {
     if (e is! DioException) return null;
+    if (ApiClient.isTransientColdStartError(e)) {
+      return null;
+    }
     final res = e.response;
     if (res != null && res.data != null) {
       final data = res.data;
@@ -974,19 +1114,13 @@ class AuthService {
             }
           }
         } catch (_) {
-          if (data.isNotEmpty && data.length < 150 && !data.contains('<html')) {
+          if (data.isNotEmpty &&
+              data.length < 150 &&
+              !data.toLowerCase().contains('<html')) {
             return data;
           }
         }
       }
-    }
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.sendTimeout ||
-        e.type == DioExceptionType.receiveTimeout) {
-      return 'Server uyg‘onmoqda, 1 daqiqagacha kuting. Qayta urinib ko‘ring.';
-    }
-    if (e.type == DioExceptionType.connectionError) {
-      return 'Server bilan aloqa o‘rnatib bo‘lmadi. Internet aloqasini tekshiring.';
     }
     return null;
   }

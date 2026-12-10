@@ -2,10 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/auth_design_tokens.dart';
 import '../../core/widgets/google_sign_in_button.dart';
 import '../../core/widgets/responsive_auth_shell.dart';
 import '../../shared/providers/student_provider.dart';
+
+enum _PendingAuthKind { credentials, google }
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -27,6 +30,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   bool _isSuccess = false;
+  bool _isServerUnavailable = false;
+  _PendingAuthKind? _lastFailedAuthKind;
   String? _errorMessage;
   String? _coldStartNotice;
   Timer? _coldStartTimer;
@@ -39,6 +44,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.initState();
     _identifierFocusNode.addListener(() => setState(() {}));
     _passwordFocusNode.addListener(() => setState(() {}));
+    ApiClient().warmUpStatus.addListener(_handleWarmUpUpdate);
+    ApiClient().warmUpProgress.addListener(_handleWarmUpUpdate);
+    ApiClient().warmUp().ignore();
 
     _shakeCtrl = AnimationController(
       vsync: this,
@@ -53,8 +61,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     ]).animate(CurvedAnimation(parent: _shakeCtrl, curve: Curves.easeInOut));
   }
 
+  void _handleWarmUpUpdate() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    ApiClient().warmUpStatus.removeListener(_handleWarmUpUpdate);
+    ApiClient().warmUpProgress.removeListener(_handleWarmUpUpdate);
     _coldStartTimer?.cancel();
     _identifierController.dispose();
     _passwordController.dispose();
@@ -73,7 +88,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _coldStartTimer = Timer(const Duration(seconds: 4), () {
       if (mounted && (_isLoading || _isGoogleLoading)) {
         setState(() {
-          _coldStartNotice = 'Server uyg‘onmoqda, 1 daqiqagacha kuting...';
+          _coldStartNotice ??= 'Server uyg‘onmoqda, taxminan 1 daqiqa...';
         });
       }
     });
@@ -113,7 +128,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isLoading = true;
       _errorMessage = null;
-      _coldStartNotice = null;
+      _isServerUnavailable = false;
+      _lastFailedAuthKind = null;
+      _coldStartNotice = ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming
+          ? 'Server uyg‘onmoqda, so‘rov navbatga qo‘yildi va avtomatik yuboriladi...'
+          : null;
     });
     _startColdStartTimer();
 
@@ -122,6 +141,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           await ref.read(studentProvider.notifier).loginWithCredentials(
                 identifier: identifier,
                 password: password,
+                onWarmUpStatus: (statusMsg) {
+                  if (mounted) {
+                    setState(() => _coldStartNotice = statusMsg);
+                  }
+                },
               );
 
       if (!mounted) return;
@@ -138,17 +162,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         }
       } else {
         setState(() {
-          _errorMessage = result.errorMessage ?? 'Login yoki parol noto‘g‘ri.';
+          _isServerUnavailable = result.isServerUnavailable;
+          _lastFailedAuthKind =
+              result.isServerUnavailable ? _PendingAuthKind.credentials : null;
+          _errorMessage = result.errorMessage ??
+              'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.';
         });
-        _triggerShake();
+        if (!result.isServerUnavailable) {
+          _triggerShake();
+        }
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _isServerUnavailable = true;
+        _lastFailedAuthKind = _PendingAuthKind.credentials;
         _errorMessage =
-            'Server bilan aloqa o‘rnatib bo‘lmadi. Qayta urinib ko‘ring.';
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Bir ozdan keyin avtomatik qayta uriniladi';
       });
-      _triggerShake();
     } finally {
       _stopColdStartTimer();
       if (mounted) setState(() => _isLoading = false);
@@ -160,13 +191,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() {
       _isGoogleLoading = true;
       _errorMessage = null;
-      _coldStartNotice = null;
+      _isServerUnavailable = false;
+      _lastFailedAuthKind = null;
+      _coldStartNotice = ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming
+          ? 'Server uyg‘onmoqda, Google kirish navbatga qo‘yildi...'
+          : null;
     });
     _startColdStartTimer();
 
     try {
-      final result =
-          await ref.read(studentProvider.notifier).signInWithGoogle();
+      final result = await ref.read(studentProvider.notifier).signInWithGoogle(
+            onWarmUpStatus: (statusMsg) {
+              if (mounted) {
+                setState(() => _coldStartNotice = statusMsg);
+              }
+            },
+          );
 
       if (!mounted) return;
 
@@ -181,19 +221,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       } else if (result.errorMessage != null &&
           !result.errorMessage!.contains('bekor')) {
         setState(() {
+          _isServerUnavailable = result.isServerUnavailable;
+          _lastFailedAuthKind =
+              result.isServerUnavailable ? _PendingAuthKind.google : null;
           _errorMessage = result.errorMessage;
         });
-        _triggerShake();
+        if (!result.isServerUnavailable) {
+          _triggerShake();
+        }
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Google tizimiga ulanib bo‘lmadi.';
+        _isServerUnavailable = true;
+        _lastFailedAuthKind = _PendingAuthKind.google;
+        _errorMessage =
+            'Google tizimiga ulanishda server uyg‘onmoqda. Qayta urinib ko‘ring.';
       });
-      _triggerShake();
     } finally {
       _stopColdStartTimer();
       if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
+
+  void _retryLastAction() {
+    if (_isLoading || _isGoogleLoading) return;
+    if (_lastFailedAuthKind == _PendingAuthKind.google) {
+      _handleGoogleSignIn();
+    } else {
+      _handleLogin();
     }
   }
 
@@ -234,8 +290,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Cold-start waking banner
-              if (_coldStartNotice != null) ...[
+              // Cold-start / Warm-up status banner (background warm-up + active retry progress)
+              if (_coldStartNotice != null ||
+                  ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming) ...[
                 Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 16),
@@ -249,34 +306,53 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       width: 1.2,
                     ),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: AuthTokens.brand(context),
-                        ),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: AuthTokens.brand(context),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _coldStartNotice ??
+                                  'Server uyg‘onmoqda, taxminan 1 daqiqa',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AuthTokens.ink(context),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _coldStartNotice!,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AuthTokens.ink(context),
+                      if (ApiClient().warmUpProgress.value != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: ApiClient().warmUpProgress.value,
+                            minHeight: 4,
+                            backgroundColor:
+                                AuthTokens.brand(context).withOpacity(0.15),
+                            color: AuthTokens.brand(context),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
               ],
 
-              // Error banner
+              // Error or Server-Unavailable banner
               if (_errorMessage != null) ...[
                 Container(
                   width: double.infinity,
@@ -284,32 +360,71 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   decoration: BoxDecoration(
-                    color: AuthTokens.errorLight.withOpacity(0.12),
+                    color: (_isServerUnavailable
+                            ? const Color(0xFFF59E0B)
+                            : AuthTokens.errorLight)
+                        .withOpacity(0.12),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AuthTokens.errorLight.withOpacity(0.35),
+                      color: (_isServerUnavailable
+                              ? const Color(0xFFF59E0B)
+                              : AuthTokens.errorLight)
+                          .withOpacity(0.40),
                       width: 1.2,
                     ),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.error_outline_rounded,
-                        color: AuthTokens.errorLight,
-                        size: 20,
+                      Row(
+                        children: [
+                          Icon(
+                            _isServerUnavailable
+                                ? Icons.cloud_sync_rounded
+                                : Icons.error_outline_rounded,
+                            color: _isServerUnavailable
+                                ? const Color(0xFFD97706)
+                                : AuthTokens.errorLight,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _isServerUnavailable
+                                    ? (isDark
+                                        ? const Color(0xFFFDE68A)
+                                        : const Color(0xFF92400E))
+                                    : AuthTokens.errorLight,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AuthTokens.errorLight,
+                      if (_isServerUnavailable) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: (_isLoading || _isGoogleLoading)
+                                ? null
+                                : _retryLastAction,
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: const Text(
+                              'Qayta urinish',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

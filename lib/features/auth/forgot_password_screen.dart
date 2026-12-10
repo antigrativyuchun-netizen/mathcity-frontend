@@ -46,7 +46,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _successMessage = null;
     });
 
-    final res = await AuthService().requestPasswordReset(email);
+    final res = await AuthService().requestPasswordReset(
+      email,
+      onWarmUpStatus: (statusMsg) {
+        if (mounted) setState(() => _errorMessage = statusMsg);
+      },
+    );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -99,6 +104,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       emailOrUsername: email,
       resetToken: code,
       newPassword: newPassword,
+      onWarmUpStatus: (statusMsg) {
+        if (mounted) setState(() => _errorMessage = statusMsg);
+      },
     );
 
     if (!mounted) return;

@@ -33,6 +33,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   bool _isLoading = false;
   bool _isSuccess = false;
   String? _errorMessage;
+  String? _coldStartNotice;
 
   Timer? _loginDebounceTimer;
   bool _isCheckingLogin = false;
@@ -289,6 +290,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _coldStartNotice = null;
     });
 
     try {
@@ -298,6 +300,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             password: password,
             confirmPassword: confirmPassword,
             acceptedTerms: _acceptedTerms,
+            onWarmUpStatus: (statusMsg) {
+              if (mounted) {
+                setState(() => _coldStartNotice = statusMsg);
+              }
+            },
           );
 
       if (!mounted) return;
@@ -308,8 +315,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         if (!mounted) return;
         context.go('/onboarding/intro');
       } else {
-        final msg =
-            result.errorMessage ?? 'Ro‘yxatdan o‘tishda xatolik yuz berdi.';
+        final msg = result.errorMessage ??
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.';
         final isConflict = msg.toLowerCase().contains('band') ||
             msg.toLowerCase().contains('avval ro‘yxatdan');
         setState(() {
@@ -322,7 +329,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             }
           }
         });
-        _triggerShake();
+        if (!result.isServerUnavailable) {
+          _triggerShake();
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -332,7 +341,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       });
       _triggerShake();
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _coldStartNotice = null;
+        });
+      }
     }
   }
 
@@ -379,6 +393,48 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Cold-start banner if retrying/waking up
+              if (_coldStartNotice != null) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: AuthTokens.brand(context).withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AuthTokens.brand(context).withOpacity(0.32),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AuthTokens.brand(context),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _coldStartNotice!,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AuthTokens.ink(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               // Error banner if any
               if (_errorMessage != null) ...[
                 Container(
