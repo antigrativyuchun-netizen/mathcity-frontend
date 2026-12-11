@@ -4,11 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mathcity_ai/core/widgets/mathcity_bottom_nav.dart';
 import 'package:mathcity_ai/core/widgets/kids_shell_layout.dart';
+import 'package:mathcity_ai/shared/widgets/glass_bottom_nav.dart';
+
+class _StatefulTabCounter extends StatefulWidget {
+  final String label;
+  const _StatefulTabCounter({super.key, required this.label});
+
+  @override
+  State<_StatefulTabCounter> createState() => _StatefulTabCounterState();
+}
+
+class _StatefulTabCounterState extends State<_StatefulTabCounter> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('${widget.label}: $_count'),
+        ElevatedButton(
+          onPressed: () => setState(() => _count++),
+          child: const Text('Increment'),
+        ),
+      ],
+    );
+  }
+}
 
 void main() {
-  group('MathCity AI — Glassmorphic Bottom Navigation & Shell Tests', () {
+  group('MathCity AI — Liquid Glass Bottom Navigation & Shell Tests', () {
     testWidgets(
-        '1. MathCityBottomNav renders all 5 primary tabs with equal width',
+        '1. MathCityBottomNav (GlassBottomNav) renders all 5 primary tabs, localized BackdropFilter, RepaintBoundary, and >=48x48 targets',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -23,22 +50,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Check all 5 labels
-      expect(find.text('Asosiy'), findsOneWidget);
-      expect(find.text('Darslar'), findsOneWidget);
-      expect(find.text('AI Ustoz'), findsOneWidget);
-      expect(find.text('Reyting'), findsOneWidget);
-      expect(find.text('Profil'), findsOneWidget);
+      expect(find.byType(GlassBottomNav), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(RepaintBoundary), findsWidgets);
 
-      // Check all 5 icons
+      for (final label in ['Asosiy', 'Darslar', 'AI Ustoz', 'Reyting', 'Profil']) {
+        final tabFinder = find.text(label);
+        expect(tabFinder, findsOneWidget);
+        final tabSize = tester.getSize(find.ancestor(of: tabFinder, matching: find.byType(Expanded)).first);
+        expect(tabSize.width, greaterThanOrEqualTo(48));
+        expect(tabSize.height, greaterThanOrEqualTo(48));
+      }
+
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
       expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
       expect(find.byIcon(Icons.smart_toy_rounded), findsOneWidget);
       expect(find.byIcon(Icons.leaderboard_rounded), findsOneWidget);
       expect(find.byIcon(Icons.person_rounded), findsOneWidget);
-
-      // Check BackdropFilter glassmorphism
-      expect(find.byType(BackdropFilter), findsOneWidget);
     });
 
     testWidgets(
@@ -88,59 +116,178 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Initial tab: Asosiy
       expect(find.text('CONTENT_ASOSIY'), findsOneWidget);
       expect(find.byType(MathCityBottomNav), findsOneWidget);
 
-      // 2. Switch to Darslar
       await tester.tap(find.text('Darslar'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_DARSLAR'), findsOneWidget);
-      expect(find.byType(MathCityBottomNav), findsOneWidget);
 
-      // 3. Switch to AI Ustoz
       await tester.tap(find.text('AI Ustoz'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_AI_USTOZ'), findsOneWidget);
-      expect(find.byType(MathCityBottomNav), findsOneWidget);
 
-      // 4. Switch to Reyting
       await tester.tap(find.text('Reyting'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_RETYING'), findsOneWidget);
-      expect(find.byType(MathCityBottomNav), findsOneWidget);
 
-      // 5. Switch to Profil
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_PROFIL'), findsOneWidget);
-      expect(find.byType(MathCityBottomNav), findsOneWidget);
 
-      // 6. Switch back to Asosiy
       await tester.tap(find.text('Asosiy'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_ASOSIY'), findsOneWidget);
-      expect(find.byType(MathCityBottomNav), findsOneWidget);
     });
 
     testWidgets(
-        '3. Responsive behavior: 360px and 390px widths render without overflow',
+        '3. StatefulShellRoute.indexedStack with KidsShellLayout preserves tab state across switches',
         (WidgetTester tester) async {
-      for (final width in [360.0, 390.0, 430.0]) {
-        tester.view.physicalSize = Size(width, 700);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final router = GoRouter(
+        initialLocation: '/kids/ai-tutor',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, navigationShell) =>
+                KidsShellLayout(navigationShell: navigationShell),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/kids/home',
+                    builder: (_, __) => const Center(child: Text('HOME_TAB')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/kids/lessons',
+                    builder: (_, __) => const Center(child: Text('LESSONS_TAB')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/kids/ai-tutor',
+                    builder: (_, __) => const Center(
+                      child: _StatefulTabCounter(
+                        key: PageStorageKey('ai_state_counter'),
+                        label: 'AI_CHAT_MSG',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/kids/leaderboard',
+                    builder: (_, __) => const Center(child: Text('RANK_TAB')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/kids/profile',
+                    builder: (_, __) => const Center(child: Text('PROFILE_TAB')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('AI_CHAT_MSG: 0'), findsOneWidget);
+      await tester.tap(find.text('Increment'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI_CHAT_MSG: 1'), findsOneWidget);
+
+      // Switch to Darslar, then return to AI Ustoz -> state must persist!
+      await tester.tap(find.text('Darslar'));
+      await tester.pumpAndSettle();
+      expect(find.text('LESSONS_TAB'), findsOneWidget);
+
+      await tester.tap(find.text('AI Ustoz'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI_CHAT_MSG: 1'), findsOneWidget);
+    });
+
+    testWidgets(
+        '4. Responsive Light/Dark, lowPowerFallback, and reduce-motion work cleanly without overflow',
+        (WidgetTester tester) async {
+      for (final width in [360.0, 390.0, 430.0, 768.0]) {
+        tester.view.physicalSize = Size(width, 720);
         tester.view.devicePixelRatio = 1.0;
 
         await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              bottomNavigationBar: MathCityBottomNav(currentIndex: 2),
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: ThemeData.dark(),
+              home: Scaffold(
+                bottomNavigationBar: GlassBottomNav(
+                  currentIndex: 2,
+                  lowPowerFallback: true,
+                  badges: const {2: 3},
+                  onTap: (_) {},
+                ),
+              ),
             ),
           ),
         );
-        await tester.pumpAndSettle();
-
+        await tester.pump();
         expect(tester.takeException(), isNull);
+        expect(find.text('3'), findsOneWidget);
       }
+      tester.view.resetPhysicalSize();
+    });
+
+    testWidgets('5. Hides GlassBottomNav automatically when keyboard is open in KidsShellLayout',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final router = GoRouter(
+        initialLocation: '/kids/ai-tutor',
+        routes: [
+          ShellRoute(
+            builder: (context, state, child) => MediaQuery(
+              data: const MediaQueryData(
+                size: Size(390, 844),
+                viewInsets: EdgeInsets.only(bottom: 300),
+              ),
+              child: KidsShellLayout(child: child),
+            ),
+            routes: [
+              GoRoute(
+                path: '/kids/ai-tutor',
+                builder: (_, __) => const Center(child: Text('AI_KEYBOARD_OPEN')),
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      );
+      await tester.pump();
+
+      expect(find.text('AI_KEYBOARD_OPEN'), findsOneWidget);
+      expect(find.byType(GlassBottomNav), findsNothing);
     });
   });
 }

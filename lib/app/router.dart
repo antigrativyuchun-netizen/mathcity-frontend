@@ -47,13 +47,22 @@ import '../features/profile/profile_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/certificate_screen.dart';
+import '../core/pricing/payment_policy.dart';
 import '../features/settings/mathcity_pro_screen.dart';
-import '../features/payment/add_payment_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
+import '../features/legal/terms_of_service_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
+  redirect: (context, state) {
+    final fullUri = state.uri.toString();
+    final sanitized = PaymentPolicy.sanitizeRoute(fullUri);
+    if (sanitized != fullUri) {
+      return sanitized;
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/',
@@ -91,33 +100,63 @@ final GoRouter appRouter = GoRouter(
       path: '/access-denied',
       builder: (context, state) => const AccessDeniedScreen(),
     ),
-    // Kids Primary 5-Tab Persistent Navigation Shell (No-flicker glassmorphic bottom bar)
-    ShellRoute(
-      builder: (context, state, child) => KidsShellLayout(child: child),
-      routes: [
-        GoRoute(
-          path: '/kids/home',
-          builder: (context, state) => const ResponsiveLayout(
-            mobile: KidsHomeScreen(),
-            tablet: KidsTabletScreen(),
-            desktop: KidsDesktopScreen(),
-          ),
+    // Kids Primary 5-Tab Persistent Navigation Shell (Stateful IndexedStack + Liquid Glass nav)
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          KidsShellLayout(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/home',
+              builder: (context, state) => const ResponsiveLayout(
+                key: PageStorageKey('tab_kids_home'),
+                mobile: KidsHomeScreen(),
+                tablet: KidsTabletScreen(),
+                desktop: KidsDesktopScreen(),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/lessons',
-          builder: (context, state) => const LessonsScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/lessons',
+              builder: (context, state) => const LessonsScreen(
+                key: PageStorageKey('tab_kids_lessons'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/ai-tutor',
-          builder: (context, state) => const ZiyoTutorScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/ai-tutor',
+              builder: (context, state) => const ZiyoTutorScreen(
+                key: PageStorageKey('tab_kids_ai_tutor'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/leaderboard',
-          builder: (context, state) => const LeaderboardScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/leaderboard',
+              builder: (context, state) => const LeaderboardScreen(
+                key: PageStorageKey('tab_kids_leaderboard'),
+              ),
+            ),
+          ],
         ),
-        GoRoute(
-          path: '/kids/profile',
-          builder: (context, state) => const ProfileScreen(),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kids/profile',
+              builder: (context, state) => const ProfileScreen(
+                key: PageStorageKey('tab_kids_profile'),
+              ),
+            ),
+          ],
         ),
       ],
     ),
@@ -278,12 +317,10 @@ final GoRouter appRouter = GoRouter(
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return CustomTransitionPage<void>(
           key: state.pageKey,
-          transitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 360),
-          reverseTransitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 280),
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 360),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
           child: const SupportScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             if (reduceMotion) return child;
@@ -308,12 +345,37 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/kids/pro',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final plan = state.uri.queryParameters['plan'] ??
             (state.extra is Map
                 ? (state.extra as Map)['selectedPlan']?.toString()
                 : null);
-        return MathCityProScreen(initialPlan: plan);
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        return CustomTransitionPage<bool?>(
+          key: state.pageKey,
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+          child: MathCityProScreen(initialPlan: plan),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (reduceMotion) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.06),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        );
       },
     ),
     GoRoute(
@@ -338,7 +400,11 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/payment/add',
-      builder: (context, state) => const AddPaymentScreen(),
+      builder: (context, state) {
+        return MathCityProScreen(
+          initialPlan: state.uri.queryParameters['plan'],
+        );
+      },
     ),
     // Public Legal & Compliance Routes (Unauthenticated access)
     GoRoute(
@@ -348,6 +414,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/privacy',
       builder: (context, state) => const PrivacyPolicyScreen(),
+    ),
+    GoRoute(
+      path: '/terms',
+      builder: (context, state) => const TermsOfServiceScreen(),
     ),
   ],
 );

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/billing/play_billing_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
+import '../../../../shared/providers/student_provider.dart';
+import '../../payment/widgets/subscription_checkout_sheet.dart';
 
 /// Modal Paywall Bottom Sheet ("Pro kerak") when tapping a locked Pro Lesson
-class PaywallSheet extends StatefulWidget {
+class PaywallSheet extends ConsumerStatefulWidget {
   final String? lessonTitle;
 
   const PaywallSheet({
@@ -15,6 +18,7 @@ class PaywallSheet extends StatefulWidget {
   static Future<void> show(BuildContext context, {String? lessonTitle}) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => PaywallSheet(lessonTitle: lessonTitle),
@@ -22,16 +26,25 @@ class PaywallSheet extends StatefulWidget {
   }
 
   @override
-  State<PaywallSheet> createState() => _PaywallSheetState();
+  ConsumerState<PaywallSheet> createState() => _PaywallSheetState();
 }
 
-class _PaywallSheetState extends State<PaywallSheet> {
+class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   int _selectedPlanIndex = 1; // 0: monthly, 1: yearly (recommended)
 
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
+    final playOffers = ref.watch(playBillingProvider).offersByPlanId;
+    final monthlyOffer = playOffers['max_monthly'];
+    final yearlyOffer = playOffers['max_yearly'];
+    final monthlyPriceText = (monthlyOffer != null && monthlyOffer.canPurchase)
+        ? monthlyOffer.firstPaymentPrice
+        : 'Narx hozir mavjud emas';
+    final yearlyPriceText = (yearlyOffer != null && yearlyOffer.canPurchase)
+        ? yearlyOffer.firstPaymentPrice
+        : 'Narx hozir mavjud emas';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -93,7 +106,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
 
               // Title & Subtitle
               Text(
-                'MathCity Pro ga ulaning',
+                'MathCity Max ga ulaning',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
@@ -106,8 +119,8 @@ class _PaywallSheetState extends State<PaywallSheet> {
               const SizedBox(height: 4),
               Text(
                 widget.lessonTitle != null
-                    ? '«${widget.lessonTitle}» va barcha Pro darslarni to‘liq ochish uchun obunani faollashtiring.'
-                    : 'Barcha maxsus darslar, SAT testlari va cheksiz o‘yinlar siz uchun ochiladi.',
+                    ? '«${widget.lessonTitle}» va barcha Premium darslarni to‘liq ochish uchun Max tarifiga ulaning.'
+                    : 'Barcha Premium darslar (SAT va Mental arifmetika), cheksiz AI Ustoz va 5x Coin siz uchun ochiladi.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -152,8 +165,10 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     child: _buildPlanCard(
                       index: 0,
                       title: 'Oylik',
-                      price: '29 000 so‘m',
-                      period: '/oy',
+                      price: monthlyPriceText,
+                      period: (monthlyOffer != null && monthlyOffer.canPurchase)
+                          ? '/oy'
+                          : '',
                       isDark: isDark,
                     ),
                   ),
@@ -164,9 +179,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     child: _buildPlanCard(
                       index: 1,
                       title: 'Yillik',
-                      price: '250 000 so‘m',
-                      period: '/yil',
-                      badge: 'Eng foydali -30%',
+                      price: yearlyPriceText,
+                      period: (yearlyOffer != null && yearlyOffer.canPurchase)
+                          ? '/yil'
+                          : '',
+                      badge: 'Tejamkor',
                       isDark: isDark,
                     ),
                   ),
@@ -174,11 +191,25 @@ class _PaywallSheetState extends State<PaywallSheet> {
               ),
               const SizedBox(height: 18),
 
-              // "Pro sotib olish" CTA Button
+              // "Max sotib olish" CTA Button
               ScaleTap(
                 onTap: () {
+                  final hostContext =
+                      Navigator.of(context, rootNavigator: true).context;
+                  final isYearly = _selectedPlanIndex == 1;
+                  final student = ref.read(studentProvider).student;
+                  final isUpgradeFromPro =
+                      student?.isPro == true && student?.isMax != true;
                   Navigator.of(context).pop();
-                  context.push('/kids/pro');
+                  SubscriptionCheckoutSheet.show(
+                    hostContext,
+                    planId: isYearly ? 'max_yearly' : 'max_monthly',
+                    planTitle: isYearly
+                        ? 'MathCity Max • 1 Yillik'
+                        : 'MathCity Max • 1 Oylik',
+                    isYearly: isYearly,
+                    isUpgradeFromPro: isUpgradeFromPro,
+                  );
                 },
                 child: Container(
                   width: double.infinity,
@@ -199,7 +230,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                       Icon(Icons.bolt_rounded, color: Color(0xFF4C1D95), size: 20),
                       SizedBox(width: 6),
                       Text(
-                        'Pro sotib olish',
+                        'Max sotib olish',
                         style: TextStyle(
                           color: Color(0xFF4C1D95),
                           fontSize: 15,

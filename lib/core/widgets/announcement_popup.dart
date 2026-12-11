@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
+import '../pricing/payment_policy.dart';
 import '../pricing/pricing_provider.dart';
 import '../../shared/providers/student_provider.dart';
 import 'ad_effects_renderer.dart';
@@ -1481,9 +1482,10 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     widget.onClicked?.call();
     _closeSelf(clicked: true);
     if (target.isEmpty || target == 'dismiss') return;
-    if (target.startsWith('/')) {
+    final safeTarget = PaymentPolicy.sanitizeRoute(target);
+    if (safeTarget.startsWith('/')) {
       try {
-        context.push(target);
+        context.push(safeTarget);
       } catch (_) {}
     }
   }

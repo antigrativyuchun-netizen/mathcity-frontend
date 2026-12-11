@@ -66,7 +66,7 @@ class WeeklyActivityNotifier extends StateNotifier<WeeklyActivityState> {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('WeeklyActivityNotifier cache read error: $e');
+        debugPrint('WeeklyActivityNotifier cache read error: $e');
       }
     }
 

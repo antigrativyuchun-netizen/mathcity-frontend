@@ -233,21 +233,29 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(
-                          alpha: statusText == 'Har kuni' ? 0.10 : 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      statusText,
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: statusColor,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(
+                              alpha: statusText == 'Har kuni' ? 0.10 : 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          statusText,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: statusColor,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -287,15 +295,20 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
         mainAxisSize: MainAxisSize.min,
         children: [
           // Weekday label
-          Text(
-            day.weekday,
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 9,
-              fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
-              color: isToday
-                  ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6C47FF))
-                  : colors.muted,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              day.weekday,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 9,
+                fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
+                color: isToday
+                    ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6C47FF))
+                    : colors.muted,
+              ),
             ),
           ),
           const SizedBox(height: 3),

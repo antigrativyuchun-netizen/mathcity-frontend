@@ -461,58 +461,66 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
                           ),
                         ),
                         // Pulsing Green Online Indicator
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (disableAnim)
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFF22C55E),
-                                ),
-                              )
-                            else
-                              AnimatedBuilder(
-                                animation: _onlinePulseController,
-                                builder: (context, _) {
-                                  final glow =
-                                      0.25 + (_onlinePulseController.value * 0.45);
-                                  final scale =
-                                      0.92 + (_onlinePulseController.value * 0.22);
-                                  return Transform.scale(
-                                    scale: scale,
-                                    child: Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: const Color(0xFF36D98A),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFF36D98A)
-                                                .withValues(alpha: glow),
-                                            blurRadius: 7,
-                                            spreadRadius: 1.5,
-                                          ),
-                                        ],
-                                      ),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (disableAnim)
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFF22C55E),
                                     ),
-                                  );
-                                },
-                              ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'Onlayn',
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF22C55E),
-                              ),
+                                  )
+                                else
+                                  AnimatedBuilder(
+                                    animation: _onlinePulseController,
+                                    builder: (context, _) {
+                                      final glow =
+                                          0.25 + (_onlinePulseController.value * 0.45);
+                                      final scale =
+                                          0.92 + (_onlinePulseController.value * 0.22);
+                                      return Transform.scale(
+                                        scale: scale,
+                                        child: Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: const Color(0xFF36D98A),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFF36D98A)
+                                                    .withValues(alpha: glow),
+                                                blurRadius: 7,
+                                                spreadRadius: 1.5,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'Onlayn',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF22C55E),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),

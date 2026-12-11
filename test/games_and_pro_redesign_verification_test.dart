@@ -100,7 +100,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Pro darslar'), findsOneWidget);
+        expect(find.text('Premium darslar'), findsOneWidget);
         expect(find.text('SAT Tayyorlov'), findsWidgets);
         expect(find.text('Mental Arifmetika'), findsWidgets);
       });
@@ -127,7 +127,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Pro darslar'), findsOneWidget);
+        expect(find.text('Premium darslar'), findsOneWidget);
       });
     }
 
@@ -191,18 +191,19 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: PaywallSheet(lessonTitle: 'Heart of Algebra'),
+            ),
           ),
         ),
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('MathCity Pro ga ulaning'), findsOneWidget);
-      expect(find.text('29 000 so‘m'), findsOneWidget);
-      expect(find.text('250 000 so‘m'), findsOneWidget);
-      expect(find.text('Pro sotib olish'), findsOneWidget);
+      expect(find.text('MathCity Max ga ulaning'), findsOneWidget);
+      expect(find.text('Narx hozir mavjud emas'), findsNWidgets(2));
+      expect(find.text('Max sotib olish'), findsOneWidget);
     });
   });
 }

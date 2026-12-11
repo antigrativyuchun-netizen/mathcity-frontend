@@ -1,8 +1,17 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import '../config/app_config.dart';
+import '../pricing/payment_policy.dart';
 import '../storage/storage_service.dart';
+
+enum ServerWarmUpStatus {
+  idle,
+  warming,
+  ready,
+  unavailable,
+}
 
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
@@ -11,10 +20,40 @@ class ApiClient {
   late final Dio dio;
   String? _authToken;
 
-  /// Global notifier when server is sleeping/waking up on Render free tier
+  /// Global notifiers when server is sleeping/waking up on Render free tier
   final ValueNotifier<bool> isServerWakingUp = ValueNotifier<bool>(false);
   final ValueNotifier<String?> serverStatusMessage =
       ValueNotifier<String?>(null);
+  final ValueNotifier<ServerWarmUpStatus> warmUpStatus =
+      ValueNotifier<ServerWarmUpStatus>(ServerWarmUpStatus.idle);
+  final ValueNotifier<double?> warmUpProgress = ValueNotifier<double?>(null);
+
+  static const List<Duration> defaultAuthRetryDelays = [
+    Duration(seconds: 3),
+    Duration(seconds: 6),
+    Duration(seconds: 12),
+    Duration(seconds: 24),
+    Duration(seconds: 30),
+  ];
+
+  @visibleForTesting
+  static Map<String, String> buildDefaultHeaders({
+    bool? googlePlayOverride,
+    bool? debugOverride,
+  }) {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final isDebug = debugOverride ?? kDebugMode;
+    if (PaymentPolicy.isGooglePlayDistribution(
+          googlePlayOverride: googlePlayOverride,
+        ) &&
+        !isDebug) {
+      headers['X-App-Flavor'] = 'play';
+    }
+    return headers;
+  }
 
   ApiClient._internal() {
     dio = Dio(
@@ -24,10 +63,7 @@ class ApiClient {
         connectTimeout: const Duration(seconds: 65),
         receiveTimeout: const Duration(seconds: 65),
         sendTimeout: const Duration(seconds: 40),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+        headers: buildDefaultHeaders(),
       ),
     );
 
@@ -92,48 +128,33 @@ class ApiClient {
             }
           }
 
-          // Cold Start Retry Logic:
-          // Faqat timeout yoki haqiqiy Render gateway HTML/empty 5xx xatolarida qayta uriniladi.
-          // Agar server structured JSON qaytargan bo'lsa (masalan: {"success":false,"error":...}) yoki bu to'lov bo'lsa,
-          // server uyg'oq hisoblanadi va "Server uyg'onmoqda" deb kutmasdan darhol xato foydalanuvchiga uzatiladi!
-          final is4xxClientError =
-              statusCode != null && statusCode >= 400 && statusCode < 500;
-          final is5xxServerError =
-              statusCode != null && statusCode >= 500 && statusCode < 600;
-          final isTimeout = error.type == DioExceptionType.connectionTimeout ||
-              error.type == DioExceptionType.receiveTimeout ||
-              error.type == DioExceptionType.sendTimeout;
-
-          final hasStructuredJsonBody =
-              error.response?.data is Map<String, dynamic>;
-          final isPaymentEndpoint = reqOptions.path.contains('payment') ||
-              reqOptions.path.contains('click') ||
-              reqOptions.path.contains('payme');
-          final isLessonTestRequest = reqOptions.path.contains('/test/save') ||
-              reqOptions.path.contains('/test/submit');
-
-          final isColdStartError = !isLessonTestRequest &&
-              !is4xxClientError &&
-              !hasStructuredJsonBody &&
-              !isPaymentEndpoint &&
-              (is5xxServerError || isTimeout);
+          // Cold Start Retry Logic (STRICTLY idempotent GET requests only):
+          // Mutating requests (payments, coins, test submissions) are NEVER blindly retried here.
+          // Auth POST requests use explicit runIdempotentAuthRequest() with warm-up & backoff.
+          final isIdempotentGet =
+              reqOptions.method.toUpperCase() == 'GET';
+          final isAuthRoute = reqOptions.path.contains('/auth/');
+          final isColdStartError = isIdempotentGet &&
+              !isAuthRoute &&
+              isTransientColdStartError(error);
           final retryCount = (reqOptions.extra['retryCount'] as int?) ?? 0;
+          const maxRetries = 3;
 
-          if (isColdStartError && retryCount < 3) {
+          if (isColdStartError && retryCount < maxRetries) {
             final nextRetry = retryCount + 1;
             reqOptions.extra['retryCount'] = nextRetry;
 
             isServerWakingUp.value = true;
             serverStatusMessage.value =
-                'Server uyg‘onmoqda, iltimos kuting... ($nextRetry/3)';
+                'Server uyg‘onmoqda, 1 daqiqagacha kuting... ($nextRetry/$maxRetries)';
             if (kDebugMode) {
               debugPrint(
-                '⏳ [API Client] Server uyg‘onmoqda... Qayta urinish: $nextRetry/3',
+                '⏳ [API Client] Server uyg‘onmoqda... GET qayta urinish: $nextRetry/$maxRetries',
               );
             }
 
             // Exponential backoff: 2s, 4s, 8s
-            final delaySeconds = 2 * (1 << (retryCount));
+            final delaySeconds = 2 * (1 << retryCount);
             await Future.delayed(Duration(seconds: delaySeconds));
 
             try {
@@ -146,7 +167,7 @@ class ApiClient {
                 return handler.next(retryErr);
               }
             }
-          } else {
+          } else if (!isAuthRoute) {
             isServerWakingUp.value = false;
             serverStatusMessage.value = null;
           }
@@ -226,39 +247,246 @@ class ApiClient {
   static bool _hasWarmedUp = false;
   static Future<void>? _inFlightWarmUp;
 
-  /// Sends a background warm-up request to the health endpoint when the app starts (deduplicated & cached)
-  Future<void> warmUp() async {
-    if (_hasWarmedUp) return;
+  @visibleForTesting
+  void resetWarmUpForTest() {
+    _hasWarmedUp = false;
+    _inFlightWarmUp = null;
+    isServerWakingUp.value = false;
+    serverStatusMessage.value = null;
+    warmUpStatus.value = ServerWarmUpStatus.idle;
+    warmUpProgress.value = null;
+  }
+
+  /// Strict classifier: true ONLY when backend explicitly rejected credentials
+  /// or returned a structured 400/401 validation response (never 5xx/timeout/HTML/null/DB_UNAVAILABLE).
+  static bool isCredentialRejection(dynamic error) {
+    if (error is! DioException) return false;
+    if (error.type != DioExceptionType.badResponse) return false;
+    final status = error.response?.statusCode;
+    if (status != 400 && status != 401) return false;
+    final data = error.response?.data;
+    if (data is String && data.toLowerCase().contains('<html')) return false;
+    if (data is Map) {
+      final code = data['code']?.toString().toUpperCase() ?? '';
+      if (code == 'DB_UNAVAILABLE' || code == 'SERVICE_UNAVAILABLE') {
+        return false;
+      }
+      return true;
+    }
+    return data == null;
+  }
+
+  /// Strict classifier: true for Render cold-start, DB unavailable, gateway 5xx,
+  /// CORS/preflight network drops (`connectionError`/`statusCode == null`), HTML proxy pages, and timeouts.
+  static bool isTransientColdStartError(dynamic error) {
+    if (error is TimeoutException) return true;
+    if (error is! DioException) return false;
+
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.connectionError) {
+      return true;
+    }
+
+    final status = error.response?.statusCode;
+    if (status == null) {
+      return error.type != DioExceptionType.cancel;
+    }
+    if (status >= 500 && status < 600) {
+      return true;
+    }
+
+    final data = error.response?.data;
+    if (data is String && data.toLowerCase().contains('<html')) {
+      return true;
+    }
+    if (data is Map) {
+      final code = data['code']?.toString().toUpperCase() ?? '';
+      if (code == 'DB_UNAVAILABLE' || code == 'SERVICE_UNAVAILABLE') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Waits for an already running warm-up ping before issuing user-triggered auth requests.
+  Future<void> awaitWarmUpIfActive({
+    Duration timeout = const Duration(seconds: 95),
+  }) async {
+    final active = _inFlightWarmUp;
+    if (active == null) return;
+    try {
+      await active.timeout(timeout);
+    } catch (_) {}
+  }
+
+  /// Sends background warm-up pings to `/health` and `/health/db` (up to 95s)
+  /// so Render + PostgreSQL finish waking before/during login.
+  Future<void> warmUp({
+    bool force = false,
+    Duration maxWait = const Duration(seconds: 95),
+    List<Duration> pollDelays = const [
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+      Duration(seconds: 6),
+      Duration(seconds: 8),
+      Duration(seconds: 10),
+    ],
+    Dio? probeDio,
+  }) async {
     if (_inFlightWarmUp != null) {
       await _inFlightWarmUp;
       return;
     }
-    _inFlightWarmUp = _performWarmUp();
+    final isTestBinding = probeDio == null &&
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    if (isTestBinding) {
+      _hasWarmedUp = true;
+      warmUpStatus.value = ServerWarmUpStatus.ready;
+      return;
+    }
+    if (_hasWarmedUp && !force) return;
+    _inFlightWarmUp = _performWarmUp(
+      maxWait: maxWait,
+      pollDelays: pollDelays,
+      probeDio: probeDio,
+    ).whenComplete(() {
+      _inFlightWarmUp = null;
+    });
     await _inFlightWarmUp;
   }
 
-  Future<void> _performWarmUp() async {
-    try {
-      final warmupDio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
-          validateStatus: (status) => true,
-        ),
-      );
+  Future<void> _performWarmUp({
+    required Duration maxWait,
+    required List<Duration> pollDelays,
+    Dio? probeDio,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    warmUpStatus.value = ServerWarmUpStatus.warming;
+    isServerWakingUp.value = true;
+    serverStatusMessage.value = 'Server uyg‘onmoqda, taxminan 1 daqiqa...';
+    warmUpProgress.value = 0.12;
 
-      final rootUrl = AppConfig.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
-      await warmupDio.get('$rootUrl/health');
-      _hasWarmedUp = true;
-      if (kDebugMode) {
-        debugPrint('☀️ [API Client] Server uyg‘oq va faol: $rootUrl/health');
+    final client = probeDio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 25),
+            receiveTimeout: const Duration(seconds: 25),
+            validateStatus: (status) => status != null && status < 500,
+          ),
+        );
+    final rootUrl = AppConfig.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    int attempt = 0;
+
+    while (stopwatch.elapsed < maxWait) {
+      attempt += 1;
+      final elapsedRatio =
+          (stopwatch.elapsedMilliseconds / maxWait.inMilliseconds).clamp(0.12, 0.92);
+      warmUpProgress.value = elapsedRatio;
+
+      try {
+        final healthRes = await client.get(
+          probeDio != null ? '/health' : '$rootUrl/health',
+        );
+        if (healthRes.statusCode == 200) {
+          // Verify /health/db readiness too if available (404 falls back gracefully on older builds)
+          try {
+            final dbRes = await client.get(
+              probeDio != null ? '/health/db' : '$rootUrl/health/db',
+            );
+            final dbReady = dbRes.statusCode == 200 || dbRes.statusCode == 404;
+            if (dbReady) {
+              _hasWarmedUp = true;
+              warmUpStatus.value = ServerWarmUpStatus.ready;
+              isServerWakingUp.value = false;
+              serverStatusMessage.value = null;
+              warmUpProgress.value = 1.0;
+              if (kDebugMode) {
+                debugPrint('☀️ [API Client] Server va DB tayyor ($attempt-urinish).');
+              }
+              return;
+            }
+          } catch (_) {
+            // /health was 200 but DB probe transiently failed — continue polling
+          }
+        }
+      } catch (_) {}
+
+      final delay = pollDelays[(attempt - 1).clamp(0, pollDelays.length - 1)];
+      final remaining = maxWait - stopwatch.elapsed;
+      if (remaining <= Duration.zero) break;
+      await Future.delayed(delay < remaining ? delay : remaining);
+    }
+
+    warmUpStatus.value = ServerWarmUpStatus.unavailable;
+    isServerWakingUp.value = false;
+    serverStatusMessage.value =
+        'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.';
+    warmUpProgress.value = null;
+    if (kDebugMode) {
+      debugPrint('ℹ️ [API Client] Serverni isitish limiti tugadi.');
+    }
+  }
+
+  /// Runs an idempotent auth request with optional warm-up wait and exponential backoff
+  /// (~2 min total) strictly on transient network / cold-start / 5xx / DB_UNAVAILABLE errors.
+  Future<Response<T>> runIdempotentAuthRequest<T>(
+    Future<Response<T>> Function() execute, {
+    void Function(String statusMessage)? onStatus,
+    Duration maxTotalDuration = const Duration(seconds: 120),
+    List<Duration> retryDelays = defaultAuthRetryDelays,
+    bool waitForWarmUp = true,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+
+    if (waitForWarmUp && _inFlightWarmUp != null) {
+      const queuedMsg =
+          'Server uyg‘onmoqda, so‘rov navbatga qo‘yildi va avtomatik yuboriladi...';
+      isServerWakingUp.value = true;
+      serverStatusMessage.value = queuedMsg;
+      onStatus?.call(queuedMsg);
+      await awaitWarmUpIfActive();
+    }
+
+    int attempt = 0;
+    final totalAttempts = retryDelays.length + 1;
+
+    while (true) {
+      try {
+        final response = await execute();
+        _hasWarmedUp = true;
+        warmUpStatus.value = ServerWarmUpStatus.ready;
+        isServerWakingUp.value = false;
+        serverStatusMessage.value = null;
+        return response;
+      } catch (err) {
+        if (!isTransientColdStartError(err) || attempt >= retryDelays.length) {
+          isServerWakingUp.value = false;
+          if (!isTransientColdStartError(err)) {
+            serverStatusMessage.value = null;
+          }
+          rethrow;
+        }
+
+        final delay = retryDelays[attempt];
+        final remaining = maxTotalDuration - stopwatch.elapsed;
+        if (remaining <= Duration.zero) {
+          isServerWakingUp.value = false;
+          rethrow;
+        }
+
+        attempt += 1;
+        final waitDuration = delay < remaining ? delay : remaining;
+        final msg =
+            'Server hozir uyg‘onmoqda yoki mavjud emas. Avtomatik qayta urinilmoqda ($attempt/${totalAttempts - 1})...';
+        warmUpStatus.value = ServerWarmUpStatus.warming;
+        isServerWakingUp.value = true;
+        serverStatusMessage.value = msg;
+        onStatus?.call(msg);
+
+        await Future.delayed(waitDuration);
       }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('ℹ️ [API Client] Serverni isitish so‘rovi yakunlandi.');
-      }
-    } finally {
-      _inFlightWarmUp = null;
     }
   }
 
@@ -269,9 +497,9 @@ class ApiClient {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          return 'Server javob berishga ulgurmadi yoki uyg‘onmoqda. Iltimos, yana bir bor urinib ko‘ring.';
+          return 'Server uyg‘onmoqda, 1 daqiqagacha kuting. Iltimos, yana bir bor urinib ko‘ring.';
         case DioExceptionType.connectionError:
-          return 'Internet aloqasi yo‘q yoki serverga ulanib bo‘lmadi. Tarmoqni tekshiring.';
+          return 'Server hozir uyg‘onmoqda yoki tarmoqqa ulanib bo‘lmadi. Bir ozdan keyin qayta urinib ko‘ring.';
         case DioExceptionType.badResponse:
           final status = error.response?.statusCode;
           final data = error.response?.data;
