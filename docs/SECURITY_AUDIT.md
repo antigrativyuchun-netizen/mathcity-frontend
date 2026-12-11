@@ -5,6 +5,7 @@
 - **PASS** — Edge origin allowlist, request ID, no-store va RPC timeout bilan ishlaydi. Anonim profil so‘rovi 401. Backend production dependency audit 0 advisory qaytardi.
 - **FAIL** — Backend remote main tarixini to‘liq skanerlashda 11 ta generic-api-key nomzodi chiqdi. Ayrimlari test yoki demo backup’larida. Mavjud credential ekanini aniqlash va haqiqiy qiymatlar bo‘lsa rotatsiya qilish kerak. Migratsiya diff skanida nomzod topilmadi.
 - **FAIL** — Legacy parol tekshiruvi bcrypt bo‘lmagan qiymatga literal taqqoslash fallback’ini saqlaydi. Source’da shunday yozuv borligi **NOT TESTED**. Variantlarni qiymatlarni chiqarmasdan sanang. Bcrypt’ni format/cost va qo‘llab-quvvatlanadigan Auth import orqali tekshiring. Qolgan hisoblar uchun verified recovery talab qiling.
+- **PASS** — Backend migratsiya branchida OAuth test yo‘llari test muhitiga cheklangan. Google/Apple login provayder imzosini, Apple audience va jo‘natilgan nonce’ni tekshiradi. Production Render’da bu commit joylashtirilmagan.
 - **BLOCKED** — Auth import, Google/Apple subject mapping, mavjud sessiyalarni bekor qilish yoki almashish, Android SHA va OAuth redirectlar. Tasdiqlanmagan email bo‘yicha avtomatik bog‘lashga yo‘l qo‘yilmaydi.
 - **BLOCKED** — Admin MFA va role parity. Admin login legacy muhitida server-side konfiguratsiyaga bog‘liq. Admin hisobini o‘quvchi Auth roli bilan birlashtirmang.
 - **NOT TESTED** — Hosted Auth isolation end-to-end, Realtime kanal siyosati, Storage signed URL, age/consent deletion, AI data retention va production webhook tekshiruvlari.

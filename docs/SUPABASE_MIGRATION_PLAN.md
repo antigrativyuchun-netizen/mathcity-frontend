@@ -15,9 +15,9 @@
 | Darslar, modullar, mavzular, pro dars, savollar, test, practice va exercises | Savol javoblari mijozdan yopiq qoladi. Serverdagi grade/score va reward mantiqi, XP, mission va tarix bir tranzaksiya bilan ko‘chirilishi kerak. |
 | Natijalar, analytics, stats, leaderboard, streak, activity, XP, daily tasks, achievement | Privacy filter, actor authorization, bir martalik reward va vaqt zonasi parity testlari kerak. |
 | Mening shahrim, uylar, drift, avtomobillar, game sessions | Buyum sotib olish, wallet debit va purchase ledger bir RPC tranzaksiyasida amalga oshirilishi kerak. |
-| AI Ustoz, Gemini, RAG, lokal math engine, matn/rasm/ovoz, kvota va tarix | Backend secret, safety nazorati, atomic usage reservation, model timeout, mavjud tarixni saqlash. SQL/RPC + Edge; og‘ir math/RAG uchun Edge CPU o‘lchovi kerak. |
+| AI Ustoz, Gemini, RAG, lokal math engine, matn/rasm/ovoz, kvota va tarix | Backend secret, safety nazorati, atomic usage reservation, model timeout, mavjud tarixni saqlash. SQL/RPC va Edge ishlatiladi. Og‘ir math/RAG uchun Edge CPU o‘lchovi kerak. |
 | Tariff, 7 kunlik eligibility, Google Play, Click, Payme | Audit PR’dagi kod va narx saqlanadi. Webhook replay/idempotency, status sync, refund, expiry va test account bilan tasdiqlash kerak. |
-| Admin tahlili, savollar, Kids, O‘smirlar, darslar, foydalanuvchilar, moliya, karta konfiguratsiyasi, ads, bonus, sozlamalar va support | Vercel static build tayyor. Serverda alohida admin identity, MFA va permission; RLS orqali moliya, consent va PII yopiq. |
+| Admin tahlili, savollar, Kids, O‘smirlar, darslar, foydalanuvchilar, moliya, karta konfiguratsiyasi, ads, bonus, sozlamalar va support | Vercel static build tayyor. Serverda alohida admin identity, MFA va permission tekshiriladi. RLS orqali moliya, consent va PII yopiq. |
 | Media Blob, local disk, object store, Telegram voice, avatar, support | Manba DB, disk va object keys independently inventarizatsiya. Hashlar va MIME sarlavhalari, short-lived signed URLs. |
 | SMS reminder, support SMS, interval ishlari va deploy-time Prisma | Cron + idempotent ishlar. Auditdan so‘ng bir vaqtning o‘zida ikki scheduler yozmasligini ta’minlash. |
 | WebSocket `/ws` va lessons SSE | Private Realtime kanallari, kanalga a’zolik va JWT. Eski klientlarga mos yoki talab etiladigan yangilanish sinovdan o‘tishi kerak. |

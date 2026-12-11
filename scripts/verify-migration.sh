@@ -19,10 +19,20 @@ SET LOCAL intervalstyle = 'iso_8601';
 SET LOCAL extra_float_digits = 3;
 SET LOCAL bytea_output = 'hex';
 SET LOCAL row_security = off;
-SELECT format(
-  'SELECT jsonb_build_array(%L, %L, count(*), encode(sha256(convert_to(coalesce(string_agg(digest, %L ORDER BY digest COLLATE "C"), %L), %L)), %L)) FROM (SELECT encode(sha256(convert_to(to_jsonb(t)::text, %L)), %L) AS digest FROM ONLY %I.%I t)',
-  'table', c.relname, '', '', 'UTF8', 'hex', 'UTF8', 'hex', n.nspname, c.relname
-)
+SELECT format($query$
+  WITH row_digests AS (
+    SELECT encode(sha256(convert_to(to_jsonb(t)::text, 'UTF8')), 'hex') AS digest
+    FROM ONLY %I.%I t
+  ), buckets AS (
+    SELECT left(digest, 3) AS prefix, count(*) AS row_count,
+           encode(sha256(convert_to(string_agg(digest, '' ORDER BY digest COLLATE "C"), 'UTF8')), 'hex') AS digest
+    FROM row_digests
+    GROUP BY 1
+  )
+  SELECT jsonb_build_array('table', %L, coalesce(sum(row_count), 0),
+    encode(sha256(convert_to(coalesce(string_agg(prefix || digest, '' ORDER BY prefix COLLATE "C"), ''), 'UTF8')), 'hex'))
+  FROM buckets
+$query$, n.nspname, c.relname, c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r','m')
 ORDER BY c.relname COLLATE "C"
