@@ -11,3 +11,11 @@
 7. Monitoring bilan HTTP 5xx, login, quiz/coins, Gemini, billing va admin orqali yakuniy tekshiruv. Queue lag yoki ma’lumot farqi xavfsiz chegaradan chiqsa rollback.
 
 Rollback paytida Supabase’da yozuvlarni bloklang. Cutover’dan keyingi o‘zgargan rekordlar, payment event va tokenlar, coin ledger va media deltani alohida shifrlangan snapshotga oling. Replay’dan avval event idempotency va maqsad DB holatini solishtiring. Source yozuvlari buzilmagan va ikki tomon reconciliation tasdiqlangan bo‘lsa, API routing va provider hook manzillarini avvalgi qiymatga qaytaring. Bitta authoritative writer tamoyilini saqlang.
+
+## Yakuniy ma’lumot solishtiruvi
+
+Yozuvlar va DDL ikkala tomonda ham muzlatilgan oynada `scripts/verify-sync.sh mathcity-render-ro mathcity-supabase-ro` buyrug‘ini ishga tushiring. Pg service nomlari uchun parollarni himoyalangan `PGPASSFILE` orqali bering. Tekshiruv Render’ning har bir public jadvalidagi eski ustunlardan SHA-256 hisoblaydi va sequence holatini solishtiradi. Supabase’dagi qo‘shimcha jadval va ustunlar taqqoslovga kirmaydi. Farq yoki yetishmagan ustun xato kodi qaytaradi. `scripts/verify-migration.sh` bir xil sxemali backup va restore’ni tekshirish uchun ishlatiladi.
+
+Yakuniy snapshotni avval izolyatsiyalangan bazaga tiklang. Boshlang‘ich snapshot, yakuniy Render snapshoti va Supabase holatini primary key bo‘yicha solishtiring. Insert, update va delete’larni hamda target’dagi parallel o‘zgarishlarni ajrating. Qarama-qarshi o‘zgarishlar, payment event yoki wallet farqi aniqlansa, replay’ni to‘xtating va tranzaksiyalarni solishtiring. Tasdiqlangan delta qo‘llangach checksum, coin ledger, obunalar, webhook backlog va media obyektlari solishtiruvi cutover mezoniga kiradi.
+
+Auth tayyorgarligi uchun `psql -Xw 'service=mathcity-render-ro' -f scripts/inspect-auth-migration.sql` buyrug‘i credential turlari va normalizatsiya qilingan email to‘qnashuvlarini yig‘ma ko‘rinishda sanaydi. Supabase’da shu skript Auth foydalanuvchilari, bog‘langan legacy ID’lar va bog‘lanmagan akkauntlar sonini chiqaradi. Google akkauntini bog‘lashdan oldin eski OAuth subject’ni tasdiqlang.

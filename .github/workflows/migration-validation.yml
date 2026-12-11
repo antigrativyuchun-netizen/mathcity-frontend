@@ -29,6 +29,7 @@ jobs:
           bash -n scripts/backup-db.sh
           bash -n scripts/restore-db.sh
           bash -n scripts/verify-migration.sh
+          bash -n scripts/verify-sync.sh
       - run: flutter test --no-pub
       - name: Upload golden diffs on test failure
         if: failure()

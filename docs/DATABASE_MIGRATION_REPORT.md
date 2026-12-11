@@ -20,6 +20,10 @@ Read-only PostgreSQL login `mathcity_migration_ro` Render’ning amaldagi applic
 
 Render bosh credential rotatsiyasi uchun Dashboard → bazaning **Info → Credential Rotation** bo‘limida **New default credential** yaratiladi. Bu amaldagi credential’ni bekor qilmaydi, lekin keyingi Blueprint sync’da bazaga bog‘langan `DATABASE_URL` yangilanishi mumkin. Avval backend va boshqa writer’larni inventarizatsiya qiling. Yangi credential’ni TLS bilan alohida sinab, boshqariladigan deploy’dan keyin readiness va xavfsiz writer flow’ni tekshiring. Rollback uchun old credential’ni faol saqlang. Eski credential bekor qilinishi alohida tasdiqdan keyin. [Render credential rotation](https://render.com/docs/postgresql-credentials)
 
+Rotatsiya davomida API, worker, schedule, migratsiya va monitoring ulanishlarining qaysi biri Blueprint orqali va qaysi biri qo‘lda boshqarilishini yozib chiqing. Oldingi deploy identifikatori va amaldagi secret versiyasini vakolatli vault’da belgilang. Yangi credential bilan baza ulanishi, jadval va sequence grantlari hamda kerakli tranzaksiyani rollback bilan sinang. Har bir servisni boshqariladigan tartibda redeploy qiling va `/health/ready`, login, coin, billing hamda fon vazifalarini kuzating.
+
+Readiness yoki biznes operatsiyasi xato bersa, oldingi secret versiyasini tiklang va ishlagan deploy’ga qayting. Yangi credential’ga o‘tgan servislar ro‘yxati, tekshiruv dalillari va eski login bilan qolgan sessiyalar sonini qayd eting. Eski login bo‘yicha faol sessiyalar tugagach, uni bekor qilish uchun alohida tasdiq oling.
+
 ## Manbaga ulanish va taqqoslash
 
 Render Dashboard → PostgreSQL `mathcity-ai-db` → **Connect → External**. Vakolatli operator kuchli TLS tekshiruvli ulanishni `PGSERVICEFILE` orqali `mathcity-render-ro` xizmatiga sozlaydi va parolni 0600 `PGPASSFILE` yoki vakolatli vault’da saqlaydi. Ulanish satri va parolni chatga yoki repozitoriyga yubormang. Agar Render external access IP allowlist bilan yopilgan bo‘lsa, tasdiqlangan operator ishlayotgan tarmoqni vaqt bilan cheklab ruxsat bering.
