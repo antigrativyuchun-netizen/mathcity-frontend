@@ -25,7 +25,7 @@ jobs:
           MATHCITY_ADMIN_API_BASE_URL: https://api.example.invalid
       - run: |
           test -f admin/dist/assets/logos/mathcity_logo.png
-          rg 'content="https://api.example.invalid"' admin/dist/index.html
+          node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); assert.match(fs.readFileSync("admin/dist/index.html", "utf8"), /<meta name="api-base-url" content="https:\/\/api\.example\.invalid">/);'
           bash -n scripts/backup-db.sh
           bash -n scripts/restore-db.sh
           bash -n scripts/verify-migration.sh
