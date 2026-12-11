@@ -14,7 +14,7 @@
 
 ## Manbaga ulanish va taqqoslash
 
-Render Dashboard → PostgreSQL `mathcity-ai-db` → **Info / Connections**. Vakolatli operator kuchli TLS tekshiruvli ulanishni `PGSERVICEFILE` orqali `mathcity-render-ro` xizmatiga sozlaydi va parolni 0600 `PGPASSFILE` yoki vakolatli vault’da saqlaydi. Ulanish satri va parolni chatga yoki repozitoriyga yubormang. Agar Render external access IP allowlist bilan yopilgan bo‘lsa, tasdiqlangan operator ishlayotgan tarmoqni vaqt bilan cheklab ruxsat bering.
+Render Dashboard → PostgreSQL `mathcity-ai-db` → **Connect → External**. Vakolatli operator kuchli TLS tekshiruvli ulanishni `PGSERVICEFILE` orqali `mathcity-render-ro` xizmatiga sozlaydi va parolni 0600 `PGPASSFILE` yoki vakolatli vault’da saqlaydi. Ulanish satri va parolni chatga yoki repozitoriyga yubormang. Agar Render external access IP allowlist bilan yopilgan bo‘lsa, tasdiqlangan operator ishlayotgan tarmoqni vaqt bilan cheklab ruxsat bering.
 
 Read-only inventar uchun `psql -Xw "service=mathcity-render-ro" -f scripts/inspect-db.sql` buyrug‘ini vakolatli terminalda ishlating. Buyruq credential va shaxsiy yozuvlarni chop etmaydi. Source’da PostgreSQL major, `pg_database_size`, `pg_total_relation_size`, `pg_class`, `pg_constraint`, `pg_indexes`, `pg_extension`, `pg_trigger`, `pg_proc`, `pg_sequence`, `information_schema.views` va `public._prisma_migrations` tekshiriladi. Parol hashlarini chiqarmasdan algoritm bo‘yicha agregat sanaladi. Disk/object Storage va DB media alohida jami hajm va checksum bilan tekshiriladi.
 

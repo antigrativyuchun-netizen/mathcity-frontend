@@ -32,7 +32,7 @@ Supabase’da alohida xavfsiz boshlang‘ich muhit ishlayapti. Ishlab chiqarish 
 
 - Backend main baseline 44 to‘plam, 1 263 test. Audit PR bilan migratsiya bazasi 49 to‘plam, 1 284 test, 6 opt-in test skipped. Alohida test yugurishida PostgreSQL billing va Google Play testlari 7/7.
 - OAuth hardening’dan keyingi to‘liq backend suite’da 1 285 test o‘tdi. TypeScript build muvaffaqiyatli. Deno typecheck va 5/5 test muvaffaqiyatli. PostgreSQL RLS’da student, anon, unlinked, disabled, wallet yozuvi, moliyaviy rekordlar va AI xabar egasi tekshirildi.
-- Production npm audit 0 ta advisory qaytardi. Migratsiya staged diff’ida secret candidate yo‘q. Dastlabki Ubuntu CI’da 48 ta Flutter golden piksel testi farq qildi. Golden bazasi yaratilgan macOS runner tanlandi. Netlify va Vercel avtomatik preview check’lari xato berdi. Backend remote main tarixida 11 ta generic candidate topildi. [Audit tafsilotlari](SECURITY_AUDIT.md)
+- Production npm audit 0 ta advisory qaytardi. Migratsiya staged diff’ida secret candidate yo‘q. Dastlabki Ubuntu CI’da 48 ta Flutter golden piksel testi farq qildi. macOS 26 runner’da ham 48 ta golden farqi qoldi, eng kattasi 53 piksel. Baseline bilan bir major OS’dagi macOS 27 runner’da qat’iy taqqoslash saqlandi. Netlify va Vercel avtomatik preview check’lari xato berdi. Backend remote main tarixida 11 ta generic candidate topildi. [Audit tafsilotlari](SECURITY_AUDIT.md)
 
 ## Havolalar, xarajat va davom ettirish
 

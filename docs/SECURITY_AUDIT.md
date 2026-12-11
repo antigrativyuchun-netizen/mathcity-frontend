@@ -1,6 +1,7 @@
 # Xavfsizlik auditi
 
 - **PASS** — Supabase SQL public jadvallarda RLS’ni yoqadi. Anonymous va authenticated rollardan direct table, sequence va routine ruxsatlari olib tashlangan. Bitta maxsus profil RPC cheklangan `search_path` va authenticated grant bilan ishlaydi.
+- **PASS** — Hosted Security Advisor critical topilma chiqarmadi. Profil va AI tarixini o‘qish RPC’lari uchun authenticated SECURITY DEFINER warning qaytdi. Ikkala funksiya aniq egani tekshiradi va anonymous role’da execute huquqi yopiq.
 - **PASS** — Mahalliy fixture sinovida boshqa o‘quvchining profili, bevosita coin o‘zgartirish, payment jadvallarini va identity map’ni o‘qish bloklandi. RPC private email, telefon, tug‘ilgan sana va password hash’ni chiqarmaydi.
 - **PASS** — Edge origin allowlist, request ID, no-store va RPC timeout bilan ishlaydi. Anonim profil so‘rovi 401. Backend production dependency audit 0 advisory qaytardi.
 - **FAIL** — Backend remote main tarixini to‘liq skanerlashda 11 ta generic-api-key nomzodi chiqdi. Ayrimlari test yoki demo backup’larida. Mavjud credential ekanini aniqlash va haqiqiy qiymatlar bo‘lsa rotatsiya qilish kerak. Migratsiya diff skanida nomzod topilmadi.
