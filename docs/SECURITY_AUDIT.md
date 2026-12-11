@@ -1,0 +1,16 @@
+# Xavfsizlik auditi
+
+- **PASS** — Supabase SQL public jadvallarda RLS’ni yoqadi. Anonymous va authenticated rollardan direct table, sequence va routine ruxsatlari olib tashlangan. Bitta maxsus profil RPC cheklangan `search_path` va authenticated grant bilan ishlaydi.
+- **PASS** — Mahalliy fixture sinovida boshqa o‘quvchining profili, bevosita coin o‘zgartirish, payment jadvallarini va identity map’ni o‘qish bloklandi. RPC private email, telefon, tug‘ilgan sana va password hash’ni chiqarmaydi.
+- **PASS** — Edge origin allowlist, request ID, no-store va RPC timeout bilan ishlaydi. Anonim profil so‘rovi 401. Backend production dependency audit 0 advisory qaytardi.
+- **FAIL** — Backend remote main tarixini to‘liq skanerlashda 11 ta generic-api-key nomzodi chiqdi. Ayrimlari test yoki demo backup’larida. Mavjud credential ekanini aniqlash va haqiqiy qiymatlar bo‘lsa rotatsiya qilish kerak. Migratsiya diff skanida nomzod topilmadi.
+- **FAIL** — Legacy parol tekshiruvi bcrypt bo‘lmagan qiymatga literal taqqoslash fallback’ini saqlaydi. Source’da shunday yozuv borligi **NOT TESTED**. Variantlarni qiymatlarni chiqarmasdan sanang. Bcrypt’ni format/cost va qo‘llab-quvvatlanadigan Auth import orqali tekshiring. Qolgan hisoblar uchun verified recovery talab qiling.
+- **BLOCKED** — Auth import, Google/Apple subject mapping, mavjud sessiyalarni bekor qilish yoki almashish, Android SHA va OAuth redirectlar. Tasdiqlanmagan email bo‘yicha avtomatik bog‘lashga yo‘l qo‘yilmaydi.
+- **BLOCKED** — Admin MFA va role parity. Admin login legacy muhitida server-side konfiguratsiyaga bog‘liq. Admin hisobini o‘quvchi Auth roli bilan birlashtirmang.
+- **NOT TESTED** — Hosted Auth isolation end-to-end, Realtime kanal siyosati, Storage signed URL, age/consent deletion, AI data retention va production webhook tekshiruvlari.
+
+Privacy/terms/account deletion public sahifalarining amaldagi manzillari saqlanadi. AI tarixiga ega foydalanuvchi uchun o‘chirish, export va retention bo‘yicha mavjud talablarni qamrab oluvchi alohida, tasdiqlangan siyosat kerak. Migratsiya jarayonida mavjud AI tarixini avtomatik o‘chirish rejalashtirilmagan.
+
+## AI tarixini saqlash
+
+Migratsiya nusxasi mavjud suhbat va xabar vaqtlarini saqlaydi. Private bucket va tarixga faqat egasi yoki tekshirilgan server operatsiyasi kira oladi. Media retention va backup lifecycle’ni amaldagi maxfiylik siyosati, consent, hisob o‘chirish talablari va qonuniy moliya saqlov muddati bilan kelishtiring. Production AI yozuvlarini o‘chirish yoki muddati tugagan obyektlarni tozalash jarayoni saqlash jadvali tasdiqlangandan keyin yoqiladi.

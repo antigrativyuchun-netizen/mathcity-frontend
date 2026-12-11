@@ -1,0 +1,43 @@
+name: Migration validation
+on:
+  pull_request:
+  push:
+    branches: [feature/supabase-full-migration]
+permissions:
+  contents: read
+jobs:
+  flutter-and-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node admin/build.mjs
+        env:
+          MATHCITY_ADMIN_API_BASE_URL: https://api.example.invalid
+      - run: |
+          test -f admin/dist/assets/logos/mathcity_logo.png
+          rg 'content="https://api.example.invalid"' admin/dist/index.html
+          bash -n scripts/backup-db.sh
+          bash -n scripts/restore-db.sh
+          bash -n scripts/verify-migration.sh
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan changes for secrets
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="${PR_BASE:-$(git merge-base HEAD origin/main)}"
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.2 git --redact --log-opts="$base..HEAD" /repo

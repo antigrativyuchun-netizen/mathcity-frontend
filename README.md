@@ -1,17 +1,16 @@
-# mathcity_ai
+# MathCity AI
 
-A new Flutter project.
+Flutter o‘quv ilovasining faol kodi `lib/` katalogida. Mavjud statik admin paneli `admin/` katalogida. Express, Prisma, PostgreSQL sxemasi va Supabase migratsiyalari [backend repozitoriysida](https://github.com/antigrativyuchun-netizen/mathcity-backend).
 
-## Getting Started
+```sh
+flutter pub get
+flutter analyze
+flutter test
+```
 
-This project is a starting point for a Flutter application.
+Sinovli, to‘liq mos REST API uchun Flutter’da `--dart-define=API_BASE_URL=https://api.example.invalid`, admin build’da esa `MATHCITY_ADMIN_API_BASE_URL` ishlatiladi. Supabase `mathcity-v1` funksiyasi health, o‘quvchi profili, coin balansi va AI suhbat tarixini o‘qish yo‘llarini beradi.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- [Migratsiya rejasi](docs/SUPABASE_MIGRATION_PLAN.md)
+- [Supabase sozlamalari](docs/SUPABASE_SETUP.md)
+- [API inventari va shartnomasi](docs/API_REFERENCE.md)
+- [Sinovlar, bajarilgan ishlar va bloklovchilar](docs/FINAL_MIGRATION_REPORT.md)
