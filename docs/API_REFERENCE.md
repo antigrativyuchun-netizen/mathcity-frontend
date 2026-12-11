@@ -1,5 +1,12 @@
 # API va xizmatlar inventari
 
+## Hozirgi Supabase Edge qamrovi (2026-12-11)
+
+`mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hozir mavjud endpoint’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. Client endpoint’lar Bearer Auth talab qiladi; profile va AI history legacy identity mapping’ni tekshiradi. Anon profil/coin/AI history so‘rovlari 401 qaytardi; `/health` 200 qaytardi.
+
+Express inventarida 359 ta legacy marshrut/alias qayd etilgan. Supabase implementatsiyasi ularga API yoki business logic parity bermaydi. Flutter ilovasi, admin, lessons, reward yozuvlari, games, AI generation, payment, notification va Google Play webhook migratsiya qilinmagan. Quyidagi Express ro‘yxati source of truth va bajariladigan migration scope’idir; Supabase’da bor deb talqin qilinmasin. Production traffic Render’da qolmoqda.
+
+
 ## MathCity Edge v1
 
 Asosiy manzil `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1`.

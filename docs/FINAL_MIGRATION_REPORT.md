@@ -1,44 +1,72 @@
-# MathCity AI migratsiya hisoboti
+# MathCity AI — Supabase migratsiyasi holat hisoboti
 
-Supabase’da alohida xavfsiz boshlang‘ich muhit ishlayapti. Ishlab chiqarish trafikini o‘tkazish mezonlari bajarilmagan. Release’lar 1.0.1+2 versiyasida joriy Flutter kodidan yig‘ildi va legacy API’ga ulangan.
+**Hisobot sanasi:** 2026-12-11 (Asia/Samarkand)
+**Holat:** migratsiya qisman bajarilgan; production cutover qilinmagan.
 
-| Talab | Holat | Dalil |
+## Muhim natija
+
+Render production backend va database faol qolmoqda. Supabase’ga production snapshot ko‘chirilib, legacy Auth’dagi 16 bcrypt akkaunt Auth’ga import qilindi. Bu production cutover yoki to‘liq backend parity degani emas. Flutter, admin, 359 legacy API route, AI generation va billing flow’lari Supabase’da to‘liq tayyor emas. Render ma’lumotlari va xizmatlari o‘chirilmagan; production traffic o‘zgartirilmagan.
+
+## Talablar holati
+
+| Talab | Holat | Dalil / cheklov |
 | --- | --- | --- |
-| Supabase Free loyiha | PASS | `MathCity AI`, Frankfurt `eu-central-1`, loyiha `jorlwvnjbbzxtvhqcggo`, `ACTIVE_HEALTHY`. |
-| SQL schema deployment | PASS | To‘rtta Supabase migration, 67 public jadval, 67 RLS. Postgres 17.12, TLS majburiy. |
-| Supabase Edge deployment va smoke | PASS | `mathcity-v1` health 200, profil/coin/AI history anonim so‘rov 401, yaroqsiz Bearer 401. |
-| To‘liq backend parity | BLOCKED | Health, student profile, coin balance va AI history reads bor. 359 ta legacy marshrut va transportlar bo‘yicha barcha funksiyalar talab qilinadi. |
-| Original Render DB hajmi, record count va user count | PASS | PostgreSQL 18.7. Snapshot oldida 11 605 695 bayt. 42 jadval, 487 yozuv va 17 foydalanuvchi. |
-| Supabase DB hajmi va hisoblari | PASS | Dastlabki snapshot importidan keyin 15 619 763 bayt. 17 legacy user, 17 wallet, 1 616 coin, 17 purchase event, 0 Auth user. |
-| Production backup, restore va dastlabki import | PASS | Age backup 512 739 bayt. Shifrlangan lokal PG18 restore, PG17 compatibility va transactional Supabase import tekshirildi. 42 ta jadvaldagi 487 yozuv saqlandi. |
-| Yakuniy sync va Render credential rotation | BLOCKED | Render writer’lari eski credential bilan qolgan. Read-only rol alohida ishlaydi. Yakuniy write-freeze va rollback oynasi kelishiladi. |
-| Mahalliy backup/restore | PASS | Test ma’lumotlarida va barcha Prisma jadvalli lokal rehearsal’da age zaxirasi tiklandi. Noto‘g‘ri balans count o‘zgarmaganda aniqlandi. |
-| Auth migratsiya | BLOCKED | Birga-bir identity mapping va profil RLS tayyor. Signup yopiq. Legacy credential/subject provenance, OAuth, parol recovery, MFA va sessiya almashinuvi tasdiqlanmagan. |
-| AI Ustoz | BLOCKED | History list/detail isolation SQL sinovdan o‘tdi. Gemini, kamera, voice, kvota va offline assistant porti yakunlanmagan. |
-| Subscriptions va Google Play/Click/Payme | BLOCKED | Legacy billing regressiya va PostgreSQL sinovi o‘tdi. Hosted verifier, RTDN, reconciliation hamda provider sandbox bilan real integration sinovi talab qilinadi. |
-| Admin panel | PASS | Mavjud HTML/UI’dan environment-specific statik build yaratildi. Production parity alohida BLOCKED. |
-| Vercel production URL va dashboard parity | BLOCKED | Hobby tijoriy foydalanish cheklovi. Ruxsat etilgan tarif yoki yozma loyiha tasdig‘i kerak. |
-| Flutter analyze va test | PASS | 499 ta test. Analyzer xatosi yo‘q. |
-| Android qurilma E2E | NOT TESTED | ADB test qurilmasi yoki emulator topmadi. |
-| Flutter Supabase ulanishi va deployed app E2E | BLOCKED | Legacy API va Auth mosligi tugallanmaguncha default endpoint o‘zgarmaydi. |
-| Play APK, AAB va Web | PASS | `build/app/outputs/flutter-apk/app-play-release.apk`, `build/app/outputs/bundle/playRelease/app-play-release.aab`, `build/web/`. APK va AAB imzolari mahalliy vositalar bilan tekshirildi. |
-| iOS release | BLOCKED | Active developer directory’da faqat Apple Command Line Tools mavjud. To‘liq Xcode va signing talab qilinadi. |
-| Render public smoke | FAIL | Ikki `/health` so‘rovi 20 s timeout. `/health/ready` va Render admin 200 qaytardi. |
-| Mahalliy Supabase native full stack | FAIL | Rasmiy CLI stack owner javobida timeout. SQL fixture test va hosted smoke alohida o‘tdi. |
-| Jarayon xavfsizligi | PASS | Secret values stage qilinmadi. Hosted anonymous access va moliya grantlari tekshirildi. |
-| To‘liq xavfsizlik release gate | BLOCKED | Legacy history secret candidates, source credential provenance, provider sandbox, consent va admin MFA bo‘yicha tekshiruvlar qolgan. |
-| Production cutover, Play publish va Render decommission | BLOCKED | Mavjud trafik, release kanali va Render resurslari o‘zgarishsiz. Alohida tasdiqlar talab qilinadi. |
+| Supabase Free project | **PASS** | `MathCity AI`, Frankfurt `eu-central-1`, project ref `jorlwvnjbbzxtvhqcggo`, `ACTIVE_HEALTHY`; Free org. |
+| Supabase project URL | **PASS** | `https://jorlwvnjbbzxtvhqcggo.supabase.co` |
+| Render source va writer rotation | **PASS** | Yangi default writer credential qo‘llanib deploy Live; old credential rollback uchun faol. |
+| Render read-only ulanish | **PASS** | `mathcity-render-ro`, verify-full TLS, `transaction_read_only=on`, 42 jadval SELECT, 0 write grant; credential fayllari 0600, katalog 0700. |
+| Shifrlangan production DB backup/restore | **PASS** | Age arxiv 512,739 bayt; Keychain kaliti; PostgreSQL 18 restore va PG18→17 rehearsal tekshirilgan. Backup repo tashqarisida. |
+| Source snapshot | **PASS** | PostgreSQL 18.7, 42 jadval, 39 FK, 9 Prisma migration yozuvi; snapshot hajmi 11,605,695 bayt. |
+| Supabase schema/data import | **PASS** | PostgreSQL 17.12; 42 legacy jadval/487 row; checksum’da 42 shared table bo‘yicha 0 farq. Destination’da 67 public jadval, 15,775,411 bayt. |
+| Record count va asosiy balanslar | **PASS** | 17 legacy student, 17 wallet, 1,616 coin, 17 purchase event. Snapshot’da legacy `payments` jadvali bo‘sh. |
+| Authentication identities | **BLOCKED** | 16 bcrypt user import/mapping 16/16 ID/email/hash bilan mos. Email tasdiqlanmagan; bitta Google-only user xavfsiz subject verification’siz bog‘lanmagan. |
+| Auth login/refresh/logout | **PASS** | Vaqtinchalik sintetik user flow o‘tdi; signup yopiq; temp user o‘chirildi. Real account recovery va Google OAuth test qilinmadi. |
+| Edge Function deploy | **PASS** | `mathcity-v1` ACTIVE; `/health` 200; protected routes anon uchun 401. |
+| Backend API parity | **BLOCKED** | Amaldagi Edge’da 5 route pattern; Express inventory’da 359 route/alias. Dars, quiz, coin reward write, subscription, admin, notification va billing parity yo‘q. |
+| RLS / client isolation | **PASS** | 67/67 public table RLS; anon/authenticated direct grants yo‘q; local policy/RPC tests va hosted protected route auth checks o‘tdi. |
+| Admin backend va authorization | **BLOCKED** | Barcha admin endpoint’lar, MFA, server-side role enforcement Supabase’da mavjud emas. |
+| Admin production hosting | **BLOCKED** | Vercel preview check fail/metadata 403; Netlify preview check fail. Muvofiq bepul production host tasdiqlanmagan. |
+| Flutter Supabase migration | **BLOCKED** | 499/499 mavjud Flutter testlari PASS va analyze toza (amaldagi Render kodi). Supabase Auth/API/repository parity va yangi release build yo‘q. |
+| AI Ustoz Gemini | **BLOCKED** | History saqlangan, ammo Gemini Edge function, camera/voice upload, entitlement, quota va abuse controls to‘liq ko‘chmagan. |
+| Google Play billing | **BLOCKED** | Billing kodi saqlanadi, ammo Supabase verifier/RTDN/renewal/refund parity va real sandbox E2E tugallanmagan. |
+| Click/Payme | **BLOCKED** | Live flow yoqilmagan; server verification/webhook cutover yo‘q. |
+| Free plan sig‘imi | **PASS** | Database taxminan 15.8 MB / 500 MB (~3.2%); Storage object 0. Boshqa joriy usage metrikalari dashboard’dan olinmagan. |
+| Supabase Free pause/recovery | **PASS** | Free project bir hafta past faollikdan keyin pauza bo‘lishi mumkin; manual dashboard resume runbook talab qilinadi. |
+| CI / test natijalari | **BLOCKED** | Flutter 499/499 pass; backend 1,285 pass, 6 skip, 49/50 suite (1 suite skip); migration-auth SQL synthetic PG test pass. Billing opt-in testlarning 6 tasi `BILLING_TEST_DATABASE_URL` yo‘qligi sabab skip. |
+| Mobile release artifact | **NOT TESTED** | Mavjud APK: `build/app/outputs/flutter-apk/app-play-release.apk` (81 MB); AAB: `build/app/outputs/bundle/playRelease/app-play-release.aab` (78 MB); web: `build/web/`. Bular Supabase-ga ulangan release emas. Yangi Supabase APK/AAB chiqarilmadi. Android real device/emulator va iOS Xcode tekshirilmagan. |
+| Prod final sync, switch va smoke | **BLOCKED** | Cutover approval olinmagan va parity gate’lar yopilmagan. |
+| Render decommission | **BLOCKED** | Render service/database saqlangan; traffic dependency cutover vaqtida qayta tasdiqlanishi kerak. |
+| Xarid/paid service | **PASS** | Supabase Free ishlatilgan. Vercel paid upgrade yoki boshqa purchase bajarilmagan. |
 
-## Haqiqiy test natijalari
+## Test va resurs tafsiloti
 
-- Backend main baseline 44 to‘plam, 1 263 test. Audit PR bilan migratsiya bazasi 49 to‘plam, 1 284 test, 6 opt-in test skipped. Alohida test yugurishida PostgreSQL billing va Google Play testlari 7/7.
-- OAuth hardening’dan keyingi to‘liq backend suite’da 1 285 test o‘tdi. TypeScript build muvaffaqiyatli. Deno typecheck va 5/5 test muvaffaqiyatli. PostgreSQL RLS’da student, anon, unlinked, disabled, wallet yozuvi, moliyaviy rekordlar va AI xabar egasi tekshirildi.
-- Production npm audit 0 ta advisory qaytardi. Migratsiya staged diff’ida secret candidate yo‘q. Dastlabki Ubuntu CI’da 48 ta Flutter golden piksel testi farq qildi. macOS 26 runner’da ham 48 ta golden farqi qoldi, eng kattasi 53 piksel. Baseline bilan bir major OS’dagi macOS 27 runner’da qat’iy taqqoslash saqlandi. Netlify va Vercel avtomatik preview check’lari xato berdi. Backend remote main tarixida 11 ta generic candidate topildi. [Audit tafsilotlari](SECURITY_AUDIT.md)
+- Flutter: `flutter test` 499/499; `flutter analyze` muammosiz. Bular amaldagi Render integratsiyali frontend testlari, Supabase E2E emas.
+- Backend: Jest 1,285 passed, 6 skipped, 49/50 suites; TypeScript build pass. 6 opt-in billing case `BILLING_TEST_DATABASE_URL` yo‘qligi sabab skip. Izolyatsiyalangan PostgreSQL billing/Google Play DB testida 7/7 o‘tgan.
+- Auth identity SQL: PostgreSQL 18 synthetic test pass; Python import script syntax/dry-run pass; production import aggregate tekshiruvi 16/16 mos.
+- Deno Edge testlari: 6/6 pass.
+- Frontend GitHub workflow `flutter-and-admin` va secret scan oldingi run’da pass; provider preview check’lari fail. Backend CI yangi migration test bilan remote’da qayta ishlashi kerak.
+- Database: taxminan 15.8 MB / Free 500 MB. Storage object 0. Hozirgi bandwidth, function invocation, MAU va Realtime usage dashboard o‘lchovi olinmagan.
+- Operating cost: Supabase Free hozir $0; migration uchun paid service olinmagan. AI/payment usage cost forecast qilinmagan.
 
-## Havolalar, xarajat va davom ettirish
+## Branch va pull request
 
-- Supabase API `https://jorlwvnjbbzxtvhqcggo.supabase.co`. [Dashboard](https://supabase.com/dashboard/project/jorlwvnjbbzxtvhqcggo) · [Edge health](https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1/health)
-- Branch har ikkala ruxsatli repoda `feature/supabase-full-migration`. [Backend draft PR #2](https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/2) · [Frontend draft PR #2](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/2)
-- Snapshot importidan keyin Supabase bazasi 500 MB limitning taxminan 3,12%ini ishlatdi. Storage obyektlari va Auth foydalanuvchilari 0. Dashboard egress, invocations va Realtime sarfi bu hisobotda **NOT TESTED**. Supabase Free $0/oy. Gemini, SMS, payment provider va kelajak hosting sarfi integratsiya va tarif tanlanganidan keyin aniqlanadi.
-- Render `mathcity-render-ro` service sozlandi. Inventar, shifrlangan backup va restore yakunlandi. Application credential rotatsiyasi uchun Render Dashboard’dagi boshqariladigan credential almashtirish tartibiga amal qilinadi. [DB hisoboti](DATABASE_MIGRATION_REPORT.md) · [Tiklash](DISASTER_RECOVERY.md)
-- Vercel Hobby bo‘yicha yozma tasdiq yoki boshqacha ruxsatli reja kerak. Mahalliy Vercel seansi project metadata so‘roviga HTTP 403 qaytardi. Rollback uchun birinchi navbatda destination yozuvlarini muzlatish, post-cutover delta zaxirasini olish va manba bilan reconciliation qilish kerak. [Admin deploy](ADMIN_DEPLOYMENT.md) · [Cutover/rollback](PRODUCTION_CUTOVER.md)
+- Frontend branch: `feature/supabase-full-migration`; draft PR: https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/2
+- Backend branch: `feature/supabase-full-migration`; draft PR: https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/2
+- `main` ga merge va force push qilinmagan. CI Auth migration test bilan remote’da tasdiqlanmaguncha PR draft qoladi.
+
+## Kerakli keyingi ishlar
+
+1. 16 user uchun email tasdiqlanganini ishonchli belgilaydigan recovery/confirmation oqimi va SMTP’ni tanlash; tasdiqlanmagan manzilga avtomatik link yubormaslik.
+2. Google-only user bilan provider subject’ini xavfsiz tasdiqlab link qilish; email bo‘yicha avtomatik bog‘lamaslik. OAuth redirect/package/SHA sozlamalarini tekshirish.
+3. 359 route’ni funksiya bo‘yicha ko‘chirish; API contract, RLS/RPC, validation, rate limit, admin role, billing/AI security va bolalar maxfiyligi testlarini yakunlash.
+4. Mos admin host va API access control parity’ni aniqlash; Vercel Hobby production eligibility tasdiqlanmagan.
+5. Eski versiyadagi hardcoded Render URL, OAuth, Google Play RTDN va boshqa webhook compatibility’ni sinash.
+6. Critical gates hamda rollback dalillarini jamlab, cutover rejasini alohida tasdiqqa tayyorlash. Hozir production traffic’ni almashtirmang.
+
+## Rollback va cutover
+
+Cutover hali bajarilmagan: API traffic va DB write Render’da qoladi. Hozirgi amaliy rollback — Render konfiguratsiyasida davom etish. Render’dagi old writer credential rollback uchun faol. Supabase import snapshot’i production write source emas. Keyingi cutover’da write freeze/maintenance, yakuniy delta, count/checksum/financial reconciliation, sequence tekshiruvi, smoke test va rollback qaror nuqtasi talab etiladi. Delta tasdiqlanmaguncha Supabase’dan Render’ga re-write yoki ikki tomonlama write qilmang.
+
+### Rasmiy hujjatlar
+
+Supabase Free limits va inactivity pause: [pricing](https://supabase.com/pricing), [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing). Edge Functions: [guide](https://supabase.com/docs/guides/functions), [limits](https://supabase.com/docs/guides/functions/limits). PostgreSQL migration: [guide](https://supabase.com/kb/guides/migrate-from-postgres). Vercel: [plans](https://vercel.com/docs/plans), [terms](https://vercel.com/legal/terms).

@@ -68,3 +68,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local Supabase CLI project metadata
+supabase/.temp/
