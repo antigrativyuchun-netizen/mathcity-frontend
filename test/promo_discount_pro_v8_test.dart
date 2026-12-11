@@ -28,8 +28,8 @@ void main() {
                     discountPercent: 30,
                     monthlyOriginalPrice: 29000,
                     monthlyDiscountedPrice: 20300,
-                    yearlyOriginalPrice: 250000,
-                    yearlyDiscountedPrice: 175000,
+                    yearlyOriginalPrice: 348000,
+                    yearlyDiscountedPrice: 243600,
                     autoCloseDuration: null, // disabled in test
                     onClaimWithPlan: (plan) {
                       claimedPlan = plan;
@@ -52,8 +52,8 @@ void main() {
       expect(find.text('Oylik'), findsOneWidget);
       expect(find.text('Yillik'), findsOneWidget);
 
-      // Default selection is 'yearly' -> dynamic CTA shows 175 000 so‘m
-      expect(find.textContaining('175 000 so‘m'), findsWidgets);
+      // Default selection is 'yearly' -> dynamic CTA shows 243 600 so‘m
+      expect(find.textContaining('243 600 so‘m'), findsWidgets);
 
       // Tap 'Oylik' card
       await tester.tap(find.text('Oylik'));

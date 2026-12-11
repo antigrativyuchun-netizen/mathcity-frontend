@@ -47,13 +47,23 @@ import '../features/profile/profile_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/certificate_screen.dart';
+import '../core/pricing/payment_policy.dart';
 import '../features/settings/mathcity_pro_screen.dart';
 import '../features/payment/add_payment_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
+import '../features/legal/terms_of_service_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
+  redirect: (context, state) {
+    final fullUri = state.uri.toString();
+    final sanitized = PaymentPolicy.sanitizeRoute(fullUri);
+    if (sanitized != fullUri) {
+      return sanitized;
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/',
@@ -278,12 +288,10 @@ final GoRouter appRouter = GoRouter(
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return CustomTransitionPage<void>(
           key: state.pageKey,
-          transitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 360),
-          reverseTransitionDuration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 280),
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 360),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
           child: const SupportScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             if (reduceMotion) return child;
@@ -338,7 +346,14 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/payment/add',
-      builder: (context, state) => const AddPaymentScreen(),
+      builder: (context, state) {
+        if (PaymentPolicy.isGooglePlayDistribution()) {
+          return MathCityProScreen(
+            initialPlan: state.uri.queryParameters['plan'],
+          );
+        }
+        return const AddPaymentScreen();
+      },
     ),
     // Public Legal & Compliance Routes (Unauthenticated access)
     GoRoute(
@@ -348,6 +363,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/privacy',
       builder: (context, state) => const PrivacyPolicyScreen(),
+    ),
+    GoRoute(
+      path: '/terms',
+      builder: (context, state) => const TermsOfServiceScreen(),
     ),
   ],
 );

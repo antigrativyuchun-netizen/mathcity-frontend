@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
+import '../settings/mathcity_pro_screen.dart';
 
 class AddPaymentScreen extends ConsumerStatefulWidget {
-  const AddPaymentScreen({super.key});
+  final bool? googlePlayBuildOverride;
+  const AddPaymentScreen({super.key, this.googlePlayBuildOverride});
 
   @override
   ConsumerState<AddPaymentScreen> createState() => _AddPaymentScreenState();
@@ -142,9 +145,9 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              _simulateSuccessfulPaymentVerification(orderId);
+              _checkPaymentStatus(orderId);
             },
-            child: const Text('To‘lovni tasdiqlash',
+            child: const Text('To‘lov holatini tekshirish',
                 style: TextStyle(
                     color: Colors.white, fontWeight: FontWeight.bold)),
           ),
@@ -153,20 +156,13 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
     );
   }
 
-  void _simulateSuccessfulPaymentVerification(String orderId) async {
+  void _checkPaymentStatus(String orderId) async {
     setState(() => _isLoading = true);
 
     try {
-      // 1. Authoritative Store purchase & Pro activation call
-      final purchaseRes =
-          await ApiClient().dio.post('/subscriptions/purchase', data: {
-        'platform': 'web',
-        'orderId': orderId,
-        'productId': 'mathcity_pro_monthly',
-      });
-
-      if (purchaseRes.data['success'] == true) {
-        // Refresh authenticated student profile
+      final statusRes = await ApiClient().dio.get('/payments/status/$orderId');
+      final data = statusRes.data['data'];
+      if (statusRes.data['success'] == true && data?['status'] == 'PAID') {
         await ref.read(studentProvider.notifier).refreshProfile();
 
         if (!mounted) return;
@@ -176,10 +172,10 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
         if (!mounted) return;
         setState(() {
           _isLoading = false;
-          _errorMessage = purchaseRes.data['error'] ?? 'To‘lov tasdiqlanmadi.';
+          _errorMessage = 'To‘lov hali provayder tomonidan tasdiqlanmagan.';
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -241,6 +237,13 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PaymentPolicy.isGooglePlayDistribution(
+      googlePlayOverride: widget.googlePlayBuildOverride,
+    )) {
+      return MathCityProScreen(
+        googlePlayBuildOverride: widget.googlePlayBuildOverride,
+      );
+    }
     final sub = ref.watch(studentProvider).student?.subscription;
     final hasDiscount = sub?.hasNewUserDiscount == true;
     final priceFormatted = hasDiscount ? '20 300 so‘m' : '29 000 so‘m';
@@ -445,7 +448,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          '256-bit SSL va PCI-DSS xavfsiz to‘lov shifrlanishi',
+                          'Karta ma’lumotlari provayder tomonidan qayta ishlanadi',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,

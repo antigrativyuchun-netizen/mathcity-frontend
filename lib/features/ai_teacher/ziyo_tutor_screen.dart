@@ -17,6 +17,7 @@ import 'package:uuid/uuid.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/animated_math_background.dart';
@@ -1411,6 +1412,80 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     } catch (_) {}
   }
 
+  Future<void> _reportAiMessage(MessageItem msg) async {
+    if (msg.logId == null || msg.logId!.isEmpty) return;
+    const reasons = [
+      'Noo‘rin yoki bolalarga mos bo‘lmagan kontent',
+      'Noto‘g‘ri matematik javob',
+      'Shaxsiy ma’lumot yoki xavfsizlik muammosi',
+      'Boshqa sabab',
+    ];
+    String selectedReason = reasons.first;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('AI javobi bo‘yicha shikoyat'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: reasons
+                .map(
+                  (r) => RadioListTile<String>(
+                    value: r,
+                    groupValue: selectedReason,
+                    dense: true,
+                    title: Text(r, style: const TextStyle(fontSize: 13)),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => selectedReason = v);
+                    },
+                  ),
+                )
+                .toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Bekor qilish'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yuborish'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final idx = _messages.indexWhere((m) => m.id == msg.id);
+    if (idx >= 0) {
+      setState(() {
+        _messages[idx] = _messages[idx].copyWith(feedback: 'REPORTED');
+      });
+    }
+    try {
+      await ApiClient().dio.post('/ai/report', data: {
+        'logId': msg.logId,
+        'reason': selectedReason,
+      });
+    } catch (_) {
+      try {
+        await ApiClient().dio.post('/ai/feedback', data: {
+          'logId': msg.logId,
+          'rating': 'REPORT',
+          'reason': selectedReason,
+        });
+      } catch (_) {}
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Shikoyat qabul qilindi va ko‘rib chiqishga yuborildi.'),
+        ),
+      );
+    }
+  }
+
   void _handleTextSendError(
     dynamic e, {
     required String customText,
@@ -2479,6 +2554,29 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                     ),
                     onPressed: () => _submitFeedback(msg, 'DOWN'),
                   ),
+                  ActionChip(
+                    backgroundColor: msg.feedback == 'REPORTED'
+                        ? const Color(0xFFFEF3C7)
+                        : (isDark ? Colors.white.withOpacity(0.08) : colors.field),
+                    side: BorderSide(
+                        color: msg.feedback == 'REPORTED'
+                            ? const Color(0xFFD97706)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.14)
+                                : colors.border)),
+                    label: Text(
+                      msg.feedback == 'REPORTED' ? '⚑ Shikoyat yuborildi' : '⚑ Shikoyat',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        color: msg.feedback == 'REPORTED'
+                            ? const Color(0xFF92400E)
+                            : (isDark ? Colors.white : colors.ink),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => _reportAiMessage(msg),
+                  ),
                 ],
                 if (msg.suggestedActions != null)
                   ...msg.suggestedActions!.map((act) {
@@ -2495,8 +2593,11 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         ),
                       ),
                       onPressed: () {
-                        if (act.contains('Pro')) {
-                          context.push('/payment/add');
+                        if (act.contains('Pro') || act.contains('Max')) {
+                          PaymentPolicy.openBilling(
+                            context,
+                            plan: act.contains('Max') ? 'MAX' : 'PRO',
+                          );
                         } else {
                           _sendMessage(customText: act);
                         }

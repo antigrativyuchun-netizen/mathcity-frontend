@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/network/api_client.dart';
@@ -56,17 +58,46 @@ class StudentState {
   }
 }
 
-class StudentNotifier extends StateNotifier<StudentState> {
+class StudentNotifier extends StateNotifier<StudentState>
+    with WidgetsBindingObserver {
   final Ref? _ref;
   final AuthService _authService = AuthService();
   StreamSubscription? _googleAccountSub;
   Timer? _planPollTimer;
+  late final WidgetsBinding _widgetsBinding;
 
   StudentNotifier([this._ref]) : super(StudentState()) {
+    _widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+    _widgetsBinding.addObserver(this);
     _loadFromCacheFirst();
     initializeSession();
     _initGoogleAuthListener();
     _startPlanPolling();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed ||
+        kIsWeb ||
+        !Platform.isAndroid ||
+        appFlavor != 'play' ||
+        ApiClient().authToken == null) {
+      return;
+    }
+    unawaited(_syncGooglePlayEntitlement());
+  }
+
+  Future<void> _syncGooglePlayEntitlement() async {
+    try {
+      await ApiClient().dio.post('/subscriptions/google-play/sync');
+      await refreshProfile();
+    } catch (_) {
+      if (mounted) {
+        state = state.copyWith(
+          errorMessage: 'Google Play obuna holatini yangilab bo‘lmadi.',
+        );
+      }
+    }
   }
 
   int _planRank(String plan) {
@@ -196,6 +227,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
 
   @override
   void dispose() {
+    _widgetsBinding.removeObserver(this);
     _googleAccountSub?.cancel();
     _heartbeatTimer?.cancel();
     _planPollTimer?.cancel();
@@ -271,148 +303,9 @@ class StudentNotifier extends StateNotifier<StudentState> {
     String provider = 'CLICK',
     String targetPlan = 'PRO',
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    final normalizedTarget = targetPlan.toUpperCase() == 'MAX' ? 'MAX' : 'PRO';
-    final prevPlan = state.student?.effectivePlan;
-    if (prevPlan == 'MAX' && normalizedTarget == 'PRO') {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Sizda Max faol, Pro kerak emas',
-      );
-      return {
-        'success': false,
-        'error': 'Sizda Max faol, Pro kerak emas',
-      };
-    }
-
-    final isMax = normalizedTarget == 'MAX';
-    try {
-      final res = await ApiClient().dio.post(
-            '/subscriptions/purchase',
-            data: {
-              'platform': 'web',
-              'productId': isMax
-                  ? (planType == 'YEARLY'
-                      ? 'mathcity_max_yearly'
-                      : 'mathcity_max_monthly')
-                  : (planType == 'YEARLY'
-                      ? 'mathcity_pro_yearly'
-                      : 'mathcity_pro_monthly'),
-              'planType': planType,
-              'plan': normalizedTarget,
-            },
-            options: Options(validateStatus: (_) => true),
-          );
-      if (res.statusCode != null &&
-          res.statusCode! >= 400 &&
-          res.data is Map &&
-          res.data['success'] != true) {
-        final err = res.data['error']?.toString() ??
-            'Obunani faollashtirib bo‘lmadi.';
-        state = state.copyWith(isLoading: false, errorMessage: err);
-        return {'success': false, 'error': err};
-      }
-      if (res.data['success'] == true && res.data['data'] != null) {
-        final data = res.data['data'];
-        final proExpiresAt =
-            (data['proExpiresAt'] ?? data['planExpiresAt']) as String?;
-        final resolvedPlan =
-            (data['plan'] ?? normalizedTarget).toString().toUpperCase();
-        final resolvedMax = resolvedPlan == 'MAX';
-        final upgraded = _detectUpgradedPlan(prevPlan, resolvedPlan);
-        final price = (data['priceMonthlyUzs'] as num?)?.toInt() ??
-            (resolvedMax
-                ? (planType == 'YEARLY' ? 672000 : 56000)
-                : (planType == 'YEARLY' ? 250000 : 29000));
-        if (state.student != null) {
-          final updated = state.student!.copyWith(
-            plan: resolvedPlan,
-            planExpiresAt: proExpiresAt,
-            subscription: SubscriptionModel(
-              status: 'PRO_ACTIVE',
-              isProActive: true,
-              isMaxActive: resolvedMax,
-              plan: resolvedPlan,
-              planName: resolvedMax
-                  ? (planType == 'YEARLY'
-                      ? 'MathCity Max 1 Yillik'
-                      : 'MathCity Max 1 Oylik')
-                  : (planType == 'YEARLY'
-                      ? 'MathCity Pro 1 Yillik'
-                      : 'MathCity Pro 1 Oylik'),
-              priceMonthlyUzs: price,
-              trialDaysRemaining: 0,
-              proExpiresAt: proExpiresAt ??
-                  DateTime.now()
-                      .add(Duration(days: planType == 'YEARLY' ? 365 : 30))
-                      .toIso8601String(),
-              coinMultiplier: resolvedMax ? 5 : 2,
-              xpMultiplier: resolvedMax ? 5 : 2,
-              rewardBaseCoins: resolvedMax ? 5 : 2,
-              rewardBaseXp: resolvedMax ? 50 : 20,
-              proDaysRemaining: planType == 'YEARLY' ? 365 : 30,
-            ),
-          );
-          state = state.copyWith(
-            isLoading: false,
-            student: updated,
-            upgradedToPlan: upgraded ?? state.upgradedToPlan,
-            upgradeEventSeq: upgraded != null
-                ? state.upgradeEventSeq + 1
-                : state.upgradeEventSeq,
-          );
-          unawaited(_persistToCache(updated));
-        }
-        unawaited(refreshProfile());
-        return {'success': true, 'data': data};
-      }
-    } catch (_) {
-      if (state.student != null) {
-        final durationDays = planType == 'YEARLY' ? 365 : 30;
-        final expiry = DateTime.now().add(Duration(days: durationDays));
-        final upgraded = _detectUpgradedPlan(prevPlan, normalizedTarget);
-        final updated = state.student!.copyWith(
-          plan: isMax ? 'MAX' : 'PRO',
-          planExpiresAt: expiry.toIso8601String(),
-          subscription: SubscriptionModel(
-            status: 'PRO_ACTIVE',
-            isProActive: true,
-            isMaxActive: isMax,
-            plan: isMax ? 'MAX' : 'PRO',
-            planName: isMax
-                ? (planType == 'YEARLY'
-                    ? 'MathCity Max 1 Yillik'
-                    : 'MathCity Max 1 Oylik')
-                : (planType == 'YEARLY'
-                    ? 'MathCity Pro 1 Yillik'
-                    : 'MathCity Pro 1 Oylik'),
-            priceMonthlyUzs: isMax
-                ? (planType == 'YEARLY' ? 672000 : 56000)
-                : (planType == 'YEARLY' ? 250000 : 29000),
-            trialDaysRemaining: 0,
-            proExpiresAt: expiry.toIso8601String(),
-            coinMultiplier: isMax ? 5 : 2,
-            xpMultiplier: isMax ? 5 : 2,
-            rewardBaseCoins: isMax ? 5 : 2,
-            rewardBaseXp: isMax ? 50 : 20,
-            proDaysRemaining: durationDays,
-          ),
-        );
-        state = state.copyWith(
-          isLoading: false,
-          student: updated,
-          upgradedToPlan: upgraded ?? state.upgradedToPlan,
-          upgradeEventSeq: upgraded != null
-              ? state.upgradeEventSeq + 1
-              : state.upgradeEventSeq,
-        );
-        unawaited(_persistToCache(updated));
-        return {'success': true};
-      }
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
-    return {'success': false, 'error': 'Obuna faollashtirilmadi.'};
+    const error = 'Obuna faqat provayder tasdiqlagan xariddan keyin faollashadi.';
+    state = state.copyWith(isLoading: false, errorMessage: error);
+    return {'success': false, 'error': error};
   }
 
   /// Initialize authenticated session from storage or backend session
@@ -1225,63 +1118,21 @@ class StudentNotifier extends StateNotifier<StudentState> {
     } catch (_) {}
   }
 
-  // --- Subscription: Activate Pro & Restore ---
-  Future<bool> purchasePro() async {
-    state = state.copyWith(isLoading: true);
-    try {
-      final res = await ApiClient().dio.post('/subscriptions/purchase', data: {
-        'platform': kIsWeb ? 'web' : 'mobile',
-        'productId': 'mathcity_pro_monthly',
-      });
-
-      if (res.data['success'] == true) {
-        if (state.student != null) {
-          final updatedSub = state.student!.subscription.copyWith(
-            status: 'PRO_ACTIVE',
-            isProActive: true,
-            planName: 'MathCity Pro',
-          );
-          state = state.copyWith(
-            isLoading: false,
-            student: state.student!.copyWith(subscription: updatedSub),
-          );
-        }
-        return true;
-      }
-    } catch (e) {
-      debugPrint('⚠️ purchasePro API xatoligi: $e');
-    }
-
-    // Graceful fallback during trial
-    if (state.student != null) {
-      final updatedSub = state.student!.subscription.copyWith(
-        status: 'PRO_ACTIVE',
-        isProActive: true,
-        planName: 'MathCity Pro',
-      );
-      state = state.copyWith(
-        isLoading: false,
-        student: state.student!.copyWith(subscription: updatedSub),
-      );
-      return true;
-    }
-    state = state.copyWith(isLoading: false);
-    return false;
-  }
-
+  // --- Subscription restore ---
   Future<bool> restoreSubscription() async {
     state = state.copyWith(isLoading: true);
     try {
       final res = await ApiClient().dio.post('/subscriptions/restore');
       if (res.data['success'] == true) {
         state = state.copyWith(isLoading: false);
-        return true;
+        await refreshProfile();
+        return res.data['data']?['subscription']?['isProActive'] == true;
       }
     } catch (e) {
       debugPrint('⚠️ restoreSubscription API xatoligi: $e');
     }
     state = state.copyWith(isLoading: false);
-    return true;
+    return false;
   }
 
   Future<bool> restorePurchases() => restoreSubscription();
@@ -1347,6 +1198,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
     required String password,
     String? confirmPassword,
     DateTime? dob,
+    bool acceptedTerms = true,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.register(
@@ -1355,6 +1207,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
       password: password,
       confirmPassword: confirmPassword,
       dob: dob,
+      acceptedTerms: acceptedTerms,
     );
 
     if (result.success && result.student != null) {
@@ -1392,6 +1245,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
     required int day,
     required int month,
     required int year,
+    bool parentalConsent = false,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.completeProfile(
@@ -1399,6 +1253,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
       day: day,
       month: month,
       year: year,
+      parentalConsent: parentalConsent,
     );
     if (result.success && result.student != null) {
       state = state.copyWith(student: result.student, isLoading: false);

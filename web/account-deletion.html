@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MathCity AI hisobini o‘chirish va ma’lumotlarni o‘chirish so‘rovi.">
+  <title>Hisobni o‘chirish — MathCity AI</title>
+  <style>
+    :root { color-scheme:light dark; --bg:#f8f9fe; --card:#fff; --ink:#1f1d2b; --muted:#64748b; --brand:#6c5ce7; --line:#e2e8f0; --ok:#15803d; --err:#b91c1c; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#0f172a; --card:#1e293b; --ink:#f1f5f9; --muted:#94a3b8; --brand:#a99cff; --line:#334155; --ok:#4ade80; --err:#f87171; } }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 16px; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+    main { max-width:720px; margin:auto; }
+    section { margin-bottom:16px; padding:24px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+    h1,h2 { line-height:1.25; } a { color:var(--brand); } .notice { color:var(--muted); font-size:14px; }
+    label { display:block; font-weight:700; margin:12px 0 6px; font-size:14px; }
+    input, textarea, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); font:inherit; }
+    button { margin-top:14px; padding:12px 20px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-weight:700; cursor:pointer; font-size:15px; }
+    button:disabled { opacity:0.6; cursor:not-allowed; }
+    #statusMsg { margin-top:12px; font-weight:700; font-size:14px; }
+    .ok { color:var(--ok); } .err { color:var(--err); }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>MathCity AI hisobini o‘chirish</h1>
+    <p>Hisobingizga kira olsangiz, ilovadagi <strong>Sozlamalar → Hisobni o‘chirish</strong> bo‘limidan hisobingizni darhol o‘chirishingiz mumkin.</p>
+    <p>Hisob o‘chirilganda profil ma’lumotlari, sessiya tokenlari, AI suhbatlari, AI so‘rov loglari va ilova ichidagi media biriktirmalari o‘chiriladi. Qonunchilik talabiga ko‘ra moliyaviy tranzaksiya hisoboti shaxsiy identifikatorlardan ajratilgan (anonim) shaklda saqlanishi mumkin.</p>
+    <p><a href="/privacy.html">Maxfiylik siyosati</a> · <a href="/terms.html">Foydalanish shartlari</a></p>
+  </section>
+
+  <section>
+    <h2>Veb orqali hisobni o‘chirish so‘rovini yuborish</h2>
+    <p class="notice">Ilova o‘chirilgan bo‘lsa, quyidagi shakl orqali so‘rov yuboring. Begona hisobni o‘chirishning oldini olish uchun hisob egasi ekaningiz tasdiqlanadi.</p>
+    <form id="deletionForm">
+      <label for="identifier">Email yoki Username</label>
+      <input id="identifier" name="identifier" required placeholder="masalan: oquvchi@mail.uz yoki username">
+
+      <label for="requesterRole">So‘rov yuboruvchi</label>
+      <select id="requesterRole" name="requesterRole">
+        <option value="USER">Hisob egasi (O‘quvchi)</option>
+        <option value="PARENT_GUARDIAN">Ota-ona / Qonuniy vasiy</option>
+      </select>
+
+      <label for="reason">Sabab yoki izoh (ixtiyoriy)</label>
+      <textarea id="reason" name="reason" rows="3" placeholder="Izoh (parol yoki karta raqamini kiritmang)"></textarea>
+
+      <button type="submit" id="submitBtn">O‘chirish so‘rovini yuborish</button>
+      <div id="statusMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Email orqali murojaat</h2>
+    <p><a href="mailto:support@mathcity.ai?subject=MathCity%20AI%20hisobini%20o%27chirish&body=Foydalanuvchi%20nomi%3A%20%0ABog%27langan%20email%3A%20%0A">support@mathcity.ai manziliga email yuborish</a></p>
+    <p class="notice">Xavfsizlik uchun parolingizni yoki karta ma’lumotlarini hech qachon yozmang.</p>
+  </section>
+</main>
+<script>
+  const form = document.getElementById('deletionForm');
+  const statusEl = document.getElementById('statusMsg');
+  const submitBtn = document.getElementById('submitBtn');
+  const apiBase = window.location.hostname.includes('mathcity-ai-api.onrender.com')
+    ? ''
+    : 'https://mathcity-ai-api.onrender.com';
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    statusEl.textContent = '';
+    statusEl.className = '';
+    submitBtn.disabled = true;
+    try {
+      const payload = {
+        identifier: document.getElementById('identifier').value.trim(),
+        requesterRole: document.getElementById('requesterRole').value,
+        reason: document.getElementById('reason').value.trim(),
+      };
+      const res = await fetch(`${apiBase}/api/settings/account-deletion-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        statusEl.className = 'ok';
+        statusEl.textContent = json.message || 'So‘rov qabul qilindi. Tasdiqlangandan so‘ng hisob o‘chiriladi.';
+        form.reset();
+      } else {
+        statusEl.className = 'err';
+        statusEl.textContent = json.error || 'So‘rov yuborishda xatolik yuz berdi. Iltimos, support@mathcity.ai ga yozing.';
+      }
+    } catch (_) {
+      statusEl.className = 'err';
+      statusEl.textContent = 'Server bilan bog‘lanib bo‘lmadi. Iltimos, support@mathcity.ai manziliga email yuboring.';
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

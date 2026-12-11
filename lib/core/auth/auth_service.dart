@@ -426,6 +426,8 @@ class AuthService {
     required String password,
     String? confirmPassword,
     DateTime? dob,
+    bool acceptedTerms = true,
+    String acceptedTermsVersion = '2026-12-06',
   }) async {
     if (confirmPassword != null && password != confirmPassword) {
       return const AuthResult(
@@ -470,6 +472,8 @@ class AuthService {
               'confirmPassword': confirmPassword ?? password,
               'dateOfBirth': birthDate.toIso8601String(),
               'grade': (age - 5).clamp(1, 11),
+              'acceptedTerms': acceptedTerms,
+              'acceptedTermsVersion': acceptedTermsVersion,
             },
             options: Options(
               sendTimeout: const Duration(seconds: 10),
@@ -884,6 +888,8 @@ class AuthService {
     required int day,
     required int month,
     required int year,
+    bool parentalConsent = false,
+    String parentalConsentVersion = '2026-12-06',
   }) async {
     try {
       final res = await ApiClient().dio.post('/auth/complete-profile', data: {
@@ -891,6 +897,8 @@ class AuthService {
         'birthDay': day,
         'birthMonth': month,
         'birthYear': year,
+        'parentalConsent': parentalConsent,
+        'parentalConsentVersion': parentalConsentVersion,
       });
 
       if (res.data['success'] == true) {
@@ -995,8 +1003,23 @@ class AuthService {
     }
   }
 
-  /// Sign Out
+  /// Sign Out (revokes active refresh token server-side when reachable)
   Future<void> signOut() async {
+    try {
+      final refreshToken = await StorageService.getRefreshToken();
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await ApiClient().dio.post(
+          '/auth/logout',
+          data: {'refreshToken': refreshToken},
+          options: Options(
+            sendTimeout: const Duration(seconds: 3),
+            receiveTimeout: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (_) {
+      // Never block local logout when offline or when test has no network.
+    }
     ApiClient().clearAuthToken();
     await StorageService.clear();
     final googleSignIn = _getGoogleSignIn();
