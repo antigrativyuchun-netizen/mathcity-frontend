@@ -17,12 +17,13 @@ Render production backend va database faol qolmoqda. Supabase’ga production sn
 | Render read-only ulanish | **PASS** | `mathcity-render-ro`, verify-full TLS, `transaction_read_only=on`, 42 jadval SELECT, 0 write grant; credential fayllari 0600, katalog 0700. |
 | Shifrlangan production DB backup/restore | **PASS** | Age arxiv 512,739 bayt; Keychain kaliti; PostgreSQL 18 restore va PG18→17 rehearsal tekshirilgan. Backup repo tashqarisida. |
 | Source snapshot | **PASS** | PostgreSQL 18.7, 42 jadval, 39 FK, 9 Prisma migration yozuvi; snapshot hajmi 11,605,695 bayt. |
-| Supabase schema/data import | **PASS** | PostgreSQL 17.12; 42 legacy jadval/487 row; checksum’da 42 shared table bo‘yicha 0 farq. Destination’da 67 public jadval, 15,775,411 bayt. |
-| Record count va asosiy balanslar | **PASS** | 17 legacy student, 17 wallet, 1,616 coin, 17 purchase event. Snapshot’da legacy `payments` jadvali bo‘sh. |
+| Supabase schema/data import | **PASS** | PostgreSQL 17.12; 42 legacy jadval/487 row; checksum’da 42 shared table bo‘yicha 0 farq. Boshlang‘ich importda 67 public jadval va 15,775,411 bayt; curriculum sync’dan keyingi DB 18,626,227 bayt. |
+| Record count va asosiy balanslar | **PASS** | 17 legacy student, 17 wallet, 1,616 coin, 17 purchase event. Snapshot’da legacy `payments` jadvali bo‘sh. Static content alohida additive sync qilindi. |
+| Static curriculum sync | **PASS** | 16/26/411/638/6,179 source ID’lari mavjud; 7,184 yangi row INSERT-only qo‘shildi va checksum bilan tekshirildi. Jami hosted jadval soni 17/26/411/650/6,299; source’da bo‘lmagan 1 course, 12 section, 120 question saqlandi. 15 old darsdagi 151 farqli maydon o‘zgartirilmadi. |
 | Authentication identities | **BLOCKED** | 16 bcrypt user import/mapping 16/16 ID/email/hash bilan mos. Email tasdiqlanmagan; bitta Google-only user xavfsiz subject verification’siz bog‘lanmagan. |
 | Auth login/refresh/logout | **PASS** | Vaqtinchalik sintetik user flow o‘tdi; signup yopiq; temp user o‘chirildi. Real account recovery va Google OAuth test qilinmadi. |
-| Edge Function deploy | **PASS** | `mathcity-v1` ACTIVE; `/health` 200; protected routes anon uchun 401. `GET /lessons` katalog endpoint’i ham deploy qilindi. |
-| Backend API parity | **BLOCKED** | Amaldagi Edge’da 6 route pattern; Express inventory’da 359 route/alias. `GET /lessons` 15 hosted qator qaytardi, kanonik kodda 411 dars bor; static import hali login talab qilgani uchun bajarilmadi. Dars progress/quiz, coin reward write, subscription, admin, notification va billing parity yo‘q. |
+| Edge Function deploy | **PASS** | `mathcity-v1` ACTIVE. `/health` 200; module catalog RPC va function deploy qilindi; `/modules` 26, grade 1 4 modul, module lesson list 56, `/lessons` total 411. Invalid grade 400, missing module 404, javob kalitlari chiqmaydi. |
+| Backend API parity | **BLOCKED** | Amaldagi Edge’da 11 route pattern; Express inventory’da 359 route/alias. Static dars va module catalog ishlaydi, lekin dars progress/quiz, coin reward write, subscription, admin, notification va billing parity yo‘q. |
 | RLS / client isolation | **PASS** | 67/67 public table RLS; anon/authenticated direct grants yo‘q; local policy/RPC tests va hosted protected route auth checks o‘tdi. |
 | Admin backend va authorization | **BLOCKED** | Barcha admin endpoint’lar, MFA, server-side role enforcement Supabase’da mavjud emas. |
 | Admin production hosting | **BLOCKED** | Vercel preview check fail/metadata 403; Netlify preview check fail. Muvofiq bepul production host tasdiqlanmagan. |
@@ -30,7 +31,7 @@ Render production backend va database faol qolmoqda. Supabase’ga production sn
 | AI Ustoz Gemini | **BLOCKED** | History saqlangan, ammo Gemini Edge function, camera/voice upload, entitlement, quota va abuse controls to‘liq ko‘chmagan. |
 | Google Play billing | **BLOCKED** | Billing kodi saqlanadi, ammo Supabase verifier/RTDN/renewal/refund parity va real sandbox E2E tugallanmagan. |
 | Click/Payme | **BLOCKED** | Live flow yoqilmagan; server verification/webhook cutover yo‘q. |
-| Free plan sig‘imi | **PASS** | Database taxminan 15.8 MB / 500 MB (~3.2%); Storage object 0. Boshqa joriy usage metrikalari dashboard’dan olinmagan. |
+| Free plan sig‘imi | **PASS** | Read-only SQL o‘lchovi 18,626,227 bayt (~18.6 MB, 500 MB limitining ~3.7%); Storage object 0. Bandwidth, function invocation, MAU va Realtime usage dashboard’dan o‘lchanmagan. |
 | Supabase Free pause/recovery | **PASS** | Free project bir hafta past faollikdan keyin pauza bo‘lishi mumkin; manual dashboard resume runbook talab qilinadi. |
 | CI / test natijalari | **PASS** | Backend migration commit `c25fb04` uchun GitHub Actions push va PR tekshiruvlari ikkalasi ham PASS. Bu CI natijasi hosted deploy, API parity yoki production cutover tayyorligini anglatmaydi. |
 | Mobile release artifact | **NOT TESTED** | Mavjud APK: `build/app/outputs/flutter-apk/app-play-release.apk` (81 MB); AAB: `build/app/outputs/bundle/playRelease/app-play-release.aab` (78 MB); web: `build/web/`. Bular Supabase-ga ulangan release emas. Yangi Supabase APK/AAB chiqarilmadi. Android real device/emulator va iOS Xcode tekshirilmagan. |
@@ -43,29 +44,29 @@ Render production backend va database faol qolmoqda. Supabase’ga production sn
 - Flutter: `flutter test` 499/499; `flutter analyze` muammosiz. Bular amaldagi Render integratsiyali frontend testlari, Supabase E2E emas.
 - Backend: `npm run build` PASS. Oxirgi to‘liq `npm test`: 50 suite PASS, 1 suite skip; 1,291 test PASS, 6 skip. Olti billing DB testi `BILLING_TEST_DATABASE_URL` talab qiladi; CI workflow alohida Postgres service bilan billing testlarini bajaradi. Yangi curriculum importer uchun focused Jest 7/7 PASS.
 - Auth identity SQL: PostgreSQL 18 synthetic test PASS; Python import script syntax/dry-run PASS; production import aggregate tekshiruvi 16/16 mos.
-- Static curriculum importer: izolyatsiyalangan PostgreSQL 18’da 12 ta INSERT chunk ikki marta qo‘llandi; 16 kurs, 26 modul, 411 dars, 638 bo‘lim, 6,179 savol checksum bilan mos va ikkinchi apply idempotent. Bu hosted Supabase import emas.
-- Hosted curriculum dry-run: **BLOCKED**; joriy sessiyada Supabase CLI token yo‘q. `supabase login` tugagach `npm run supabase:sync-curriculum`, natijani tekshirib, keyin `--apply` bajarish kerak. Render yozuvlari va production trafik o‘zgartirilmagan.
+- Static curriculum: isolated PostgreSQL rehearsal 12 INSERT chunk uchun idempotent PASS; hosted Supabase’da 7,184 missing ID INSERT qilindi, source count/ID/content checksum verification **PASS**. 15 old darsdagi 151 field disagreement va source’da yo‘q 133 row saqlandi.
+- Module catalog migration: `20261211000800_module_catalog_read.sql` remote dry-run’da bitta migration ko‘rsatdi; apply PASS, function deploy PASS. Hosted smoke: `/health` 200; modules 26; grade 1 modules 4; `module-g1-p1` lessons 56; lesson total 411; invalid grade 400; missing module 404; answer-key exposure yo‘q. Render DB yozilmagan, production traffic o‘zgartirilmagan.
 - Deno Edge: format va type-check PASS; 10/10 test PASS. `npm run build` PASS.
 - Frontend GitHub Actions run **PASS**: Flutter analyze/test, admin build va secret scan; [run 48811557824](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/48811557824). Provider preview deploy check’lari alohida **FAIL**.
-- Backend GitHub Actions `c25fb04` uchun push run [48829153917](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48829153917) va PR validation [48829163688](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48829163688) — ikkalasi ham **PASS**. Oldingi curriculum importer run’lari [48825072686](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48825072686) va [48825080518](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48825080518) ham PASS.
-- Database: taxminan 15.8 MB / Free 500 MB. Storage object 0. Hozirgi bandwidth, function invocation, MAU va Realtime usage dashboard o‘lchovi olinmagan.
+- Backend GitHub Actions `c25fb04` uchun push [48829153917](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48829153917) va PR [48829163688](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48829163688) **PASS**. Hosted sync natijasini hujjatlashtirgan backend commit `2afb3b5` push qilingach yangi CI ishga tushdi; natijani yakunlanmaguncha PASS deb hisoblamang.
+- Database: 18,626,227 bayt / 500 MB Free limit (~3.7%). Storage object 0. Bandwidth, function invocation, MAU va Realtime metrikalari dashboard’dan olinmagan.
 - Operating cost: Supabase Free hozir $0; migration uchun paid service olinmagan. AI/payment usage cost forecast qilinmagan.
 
 ## Branch va pull request
 
 - Frontend branch: `feature/supabase-full-migration`; draft PR: https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/2
-- Backend branch: `feature/supabase-full-migration`, current module catalog commit `c25fb04`; draft PR: https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/2
+- Backend branch: `feature/supabase-full-migration`, latest hosted curriculum report commit `2afb3b5`; draft PR: https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/2
 - `main` ga merge va force push qilinmagan. CI Auth migration test bilan remote’da tasdiqlanmaguncha PR draft qoladi.
 
 ## Kerakli keyingi ishlar
 
-1. Supabase CLI’da owner login’ini yakunlab, module catalog migration uchun dry-run/deploy, so‘ng statik curriculum dry-run natijasini tekshirish; `preservedExistingDifferences` soni ko‘rib chiqilgandan keyin 16 kurs/26 modul/411 dars/638 bo‘lim/6,179 savolni additive sync qilish.
-2. 16 user uchun email tasdiqlanganini ishonchli belgilaydigan recovery/confirmation oqimi va SMTP’ni tanlash; tasdiqlanmagan manzilga avtomatik link yubormaslik.
-3. Google-only user bilan provider subject’ini xavfsiz tasdiqlab link qilish; email bo‘yicha avtomatik bog‘lamaslik. OAuth redirect/package/SHA sozlamalarini tekshirish.
-4. 359 route’ni funksiya bo‘yicha ko‘chirish; API contract, RLS/RPC, validation, rate limit, admin role, billing/AI security va bolalar maxfiyligi testlarini yakunlash.
-5. Mos admin host va API access control parity’ni aniqlash; Vercel Hobby production eligibility tasdiqlanmagan.
-6. Eski versiyadagi hardcoded Render URL, OAuth, Google Play RTDN va boshqa webhook compatibility’ni sinash.
-7. Critical gates hamda rollback dalillarini jamlab, cutover rejasini alohida tasdiqqa tayyorlash. Hozir production traffic’ni almashtirmang.
+1. 16 legacy account uchun tasdiqlangan email recovery/confirmation jarayoni va SMTP’ni sozlash; tasdiqlanmagan manzilni avtomatik tasdiqlamaslik, real login/recovery’ni tekshirish.
+2. Google-only user’ning provider subject’ini xavfsiz tekshirib bog‘lash; OAuth redirect, Android SHA fingerprints va package/bundle identifikatorlarini tasdiqlash.
+3. Qolgan 359 Express route’ni funksiya bo‘yicha ko‘chirish; progress/quiz/reward, admin, AI, subscription, notification va payment security testlarini yakunlash.
+4. Admin frontend’ni Vercel’da mos va ruxsatli deployment qilish; server-side admin authorization, CSP/CORS, analytics parity’ni tekshirish.
+5. Release Flutter client, old hardcoded Render URL compatibility, OAuth va Google Play RTDN/webhook flow’larini sinash.
+6. Yangi app va admin release’ni productionga chiqarish uchun parity, rollback, maintenance window va final delta reconciliation gate’larini yopish; traffic switch alohida approval talab qiladi.
+7. Render xizmatlari productionda qoladi. Cutover’dan keyin traffic va rollback shartlari mustaqil tasdiqlanmaguncha Render resurslarini o‘chirmaslik.
 
 ## Rollback va cutover
 

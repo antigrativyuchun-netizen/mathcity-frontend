@@ -5,7 +5,9 @@
 | Render source access, versiya va hajm | PASS | TLS 1.3 va `verify-full`, PostgreSQL 18.7. Snapshot ishida bazaning kuzatilgan hajmi 11 605 695 bayt. |
 | Source metadata va destination drift | PASS | Source’da 42 ta jadval, 39 FK va 9 ta Prisma migration yozuvi. Destination’da 67 ta jadval. Shared table qo‘shimchalari va nullability farqlari alohida tekshirildi. |
 | Prisma tarixidan bo‘sh DB yaratish | PASS | Audit PR bilan `prisma migrate deploy`, mahalliy izolyatsiyalangan PostgreSQL. |
-| Hosted Supabase sxemasi | PASS | PostgreSQL 17.12. Oltita migratsiya, 67 public jadval; barchasida RLS, client direct grant va public policy yo‘q (deny-by-default). Joriy hajm 15 775 411 bayt. |
+| Hosted Supabase sxemasi | PASS | PostgreSQL 17.12. Sakkizta migratsiya, 67 public jadval; barchasida RLS, client direct grant va public policy yo‘q (deny-by-default). Static curriculum sync’dan keyingi hajm 18 626 227 bayt. |
+| Hosted module catalog migration | PASS | `20261211000800_module_catalog_read.sql` additive RPC migration qo‘llandi; migration history’da mavjud. `mathcity-v1` deploy va public read smoke tests PASS. |
+| Hosted static curriculum supplement | PASS | 7,184 source yozuvi INSERT-only qo‘shildi; source ID/content checksum tasdiqlandi. 15 mavjud darsdagi 151 farq, shuningdek 1 course/12 section/120 question source’da bo‘lmagan qatorlar o‘zgartirilmay saqlandi. |
 | Supabase SQL va RLS rehearsal | PASS | Mahalliy PostgreSQL’da Auth/Storage struktura fixture’lari bilan 67 ta public jadval RLS’i va profil izolatsiyasi. |
 | Shifrlangan backup va tiklash | PASS | Faqat sintetik lokal PostgreSQL ma’lumoti bilan. ID, FK va sequence tiklandi. Balans o‘zgarishi checksum orqali topildi. |
 | Production backup va restore rehearsal | PASS | 2026-12-11 UTC snapshot, 512 739 bayt age arxiv. macOS Keychain’dagi age kaliti va shifrlangan APFS volume bilan PostgreSQL 18 restore. Source snapshot va restore count, SHA-256, ustunlar, constraint, indeks va sequence taqqoslovi o‘tdi. |

@@ -2,11 +2,11 @@
 
 ## Hozirgi Supabase Edge qamrovi (2026-12-11)
 
-`mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hozir mavjud route pattern’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /lessons`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. `/lessons` route’ining hosted RPC’i faqat dars katalogini o‘qiydi, sahifalash va grade/search/category filtrlari bor; javobga savol javobi kiritilmaydi.
+`mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hosted route pattern’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /lessons`, `GET /modules`, `GET /modules/:id`, `GET /modules/:id/lessons`, `GET /lessons/modules`, `GET /lessons/modules/:id/lessons`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. Dars kataloglari savol javob kalitlarini qaytarmaydi.
 
-Migration branch `c25fb04` qo‘shimcha module-catalog read route’larini va `20261211000800_module_catalog_read.sql` RPC migration’ini qo‘shdi. Backend va PR GitHub Actions tekshiruvlari PASS, ammo Supabase CLI login sessiyasi topilmagani sabab bu migration va yangilangan function hosted project’ga hali deploy qilinmagan. Quyidagi route’lar branch kodi; hozirgi hosted API sifatida ishlatilmasin.
+`20261211000800_module_catalog_read.sql` migration va module read routes hosted Supabase’ga deploy qilindi. Hosted smoke test’lari `/modules` uchun 26, `/modules?grade=1` uchun 4 modul, `module-g1-p1` uchun 56 dars qaytardi. Noto‘g‘ri grade 400, mavjud bo‘lmagan modul 404 qaytardi; dars metadata’da answer key maydonlari yo‘q.
 
-2026-12-11 live smoke test’da `/health` 200, `/api/lessons?page=1&limit=1` 200 va `total=15`; manba backend kodi 411 unikal dars saqlaydi. Statik curriculum importeri tayyor, ammo Supabase CLI login yo‘qligi sabab hosted dry-run/import hali bajarilmadi. Shuning uchun bu route’ni to‘liq katalog sifatida hisoblamang.
+2026-12-11 hosted smoke test’da `/health` 200 va `/lessons?page=1&limit=1` 200, `total=411`; statik curriculum source ID’lari checksum bilan tasdiqlandi va katalog to‘liq ko‘rinadi.
 
 Express inventarida 359 ta legacy marshrut/alias qayd etilgan. Supabase implementatsiyasi ularga API yoki business logic parity bermaydi. Flutter ilovasi, admin, lessons progress/quiz/reward yozuvlari, games, AI generation, payment, notification va Google Play webhook migratsiya qilinmagan. Quyidagi Express ro‘yxati source of truth va bajariladigan migration scope’idir; Supabase’da bor deb talqin qilinmasin. Production traffic Render’da qolmoqda.
 
@@ -20,7 +20,7 @@ Asosiy manzil `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1
 | `GET /health` | Ochiq worker liveness. DB readiness alohida tekshiriladi. |
 | `GET /students/me` | Supabase Bearer token va tasdiqlangan legacy identity talab qiladi. Javobda ID, username, display name, mode, sinf, shahar darajasi va mavjud wallet balansi beriladi. |
 | `GET /coins/balance` | Joriy o‘quvchining DB wallet balansi va `Oltin tanga` birligi. |
-| `GET /lessons` | Ochiq katalog; `grade` (1–11), `search`/`q`, `category`/`subject`, `page`, `limit` (1–200). 2026-12-11 live total 15; canonical backend source total 411. Static curriculum import pending. Correct answers/shaxsiy savol ma’lumoti javobga chiqmaydi. |
+| `GET /lessons` | Ochiq katalog; `grade` (1–11), `search`/`q`, `category`/`subject`, `page`, `limit` (1–200). 2026-12-11 hosted `total=411`. Correct answers/shaxsiy savol ma’lumoti javobga chiqmaydi. |
 | `GET /ai/conversations` | Faqat joriy o‘quvchining suhbatlari. Parametrlar `search`, `limit` (1–200), `offset`. |
 | `GET /ai/conversations/:id` | Faqat egasiga tegishli suhbat va xabarlar. Xabarlar `limit` va `offset` bilan sahifalanadi. |
 | `OPTIONS` | Faqat ruxsat berilgan origin’lar uchun CORS preflight. |
@@ -29,7 +29,7 @@ Asosiy manzil `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1
 
 Quyidagi inventar backend migratsiya branchida saqlangan Express shartnomalaridan olindi. Edge bilan to‘liq marshrut mosligini tekshirish hali zarur.
 
-## Migration branch — deploy kutilmoqda
+## Deployed module catalog API
 
 | Metod va yo‘l | Shartnoma |
 | --- | --- |
@@ -39,7 +39,7 @@ Quyidagi inventar backend migratsiya branchida saqlangan Express shartnomalarida
 | `GET /lessons/modules` | Yuqoridagi module list uchun legacy alias. |
 | `GET /lessons/modules/:id/lessons` | Yuqoridagi module lesson list uchun legacy alias. |
 
-Migration `mathcity_v1_list_modules` va `mathcity_v1_module_lessons` security-definer RPC’larini fixed `search_path` va cheklangan `EXECUTE` grant’lari bilan qo‘shadi. Hosted deploymentdan oldin `supabase db push --dry-run`, SQL security testlari va Edge Function deploy bajarilishi kerak.
+Migration `mathcity_v1_list_modules` va `mathcity_v1_module_lessons` security-definer RPC’larini fixed `search_path` va cheklangan `EXECUTE` grant’lari bilan qo‘shdi. Migration dry-run’da bitta migration ko‘rsatdi, hosted apply va function deploy muvaffaqiyatli yakunlandi.
 
 ## Express marshrutlari
 
