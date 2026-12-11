@@ -7,6 +7,7 @@
 - **FAIL** — Legacy parol tekshiruvi bcrypt bo‘lmagan qiymatga literal taqqoslash fallback’ini saqlaydi. Source’da shunday yozuv borligi **NOT TESTED**. Variantlarni qiymatlarni chiqarmasdan sanang. Bcrypt’ni format/cost va qo‘llab-quvvatlanadigan Auth import orqali tekshiring. Qolgan hisoblar uchun verified recovery talab qiling.
 - **PASS** — Backend migratsiya branchida OAuth test yo‘llari test muhitiga cheklangan. Google/Apple login provayder imzosini, Apple audience va jo‘natilgan nonce’ni tekshiradi. Production Render’da bu commit joylashtirilmagan.
 - **BLOCKED** — Auth import, Google/Apple subject mapping, mavjud sessiyalarni bekor qilish yoki almashish, Android SHA va OAuth redirectlar. Tasdiqlanmagan email bo‘yicha avtomatik bog‘lashga yo‘l qo‘yilmaydi.
+- **PASS** — Migratsiya branchidagi admin karta formasi va backend API to‘liq PAN o‘rniga faqat oxirgi to‘rtta raqam va tanlangan brendni qabul qiladi. UI shakli saqlangan. Eski formani almashtirish uchun backend va admin build’ni birga chiqarish kerak.
 - **BLOCKED** — Admin MFA va role parity. Admin login legacy muhitida server-side konfiguratsiyaga bog‘liq. Admin hisobini o‘quvchi Auth roli bilan birlashtirmang.
 - **NOT TESTED** — Hosted Auth isolation end-to-end, Realtime kanal siyosati, Storage signed URL, age/consent deletion, AI data retention va production webhook tekshiruvlari.
 
