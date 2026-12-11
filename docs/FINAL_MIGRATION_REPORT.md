@@ -44,7 +44,8 @@ Render production backend va database faol qolmoqda. Supabase’ga production sn
 - Backend: Jest 1,285 passed, 6 skipped, 49/50 suites; TypeScript build pass. 6 opt-in billing case `BILLING_TEST_DATABASE_URL` yo‘qligi sabab skip. Izolyatsiyalangan PostgreSQL billing/Google Play DB testida 7/7 o‘tgan.
 - Auth identity SQL: PostgreSQL 18 synthetic test pass; Python import script syntax/dry-run pass; production import aggregate tekshiruvi 16/16 mos.
 - Deno Edge testlari: 6/6 pass.
-- Frontend GitHub workflow `flutter-and-admin` va secret scan oldingi run’da pass; provider preview check’lari fail. Backend CI yangi migration test bilan remote’da qayta ishlashi kerak.
+- Frontend GitHub Actions run **PASS**: Flutter analyze/test, admin build va secret scan; [run 48811557824](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/48811557824). Provider preview deploy check’lari alohida **FAIL**.
+- Backend GitHub Actions run **PASS**: legacy build/Jest, billing testlari, npm audit, Deno format/check/tests, Supabase schema start, student isolation va Auth identity SQL tests, secret scan; [run 48811588019](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/48811588019).
 - Database: taxminan 15.8 MB / Free 500 MB. Storage object 0. Hozirgi bandwidth, function invocation, MAU va Realtime usage dashboard o‘lchovi olinmagan.
 - Operating cost: Supabase Free hozir $0; migration uchun paid service olinmagan. AI/payment usage cost forecast qilinmagan.
 
