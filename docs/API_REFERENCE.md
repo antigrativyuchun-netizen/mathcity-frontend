@@ -4,6 +4,8 @@
 
 `mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hozir mavjud route pattern’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /lessons`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. `/lessons` route’ining hosted RPC’i faqat dars katalogini o‘qiydi, sahifalash va grade/search/category filtrlari bor; javobga savol javobi kiritilmaydi.
 
+Migration branch `c25fb04` qo‘shimcha module-catalog read route’larini va `20261211000800_module_catalog_read.sql` RPC migration’ini qo‘shdi. Backend va PR GitHub Actions tekshiruvlari PASS, ammo Supabase CLI login sessiyasi topilmagani sabab bu migration va yangilangan function hosted project’ga hali deploy qilinmagan. Quyidagi route’lar branch kodi; hozirgi hosted API sifatida ishlatilmasin.
+
 2026-12-11 live smoke test’da `/health` 200, `/api/lessons?page=1&limit=1` 200 va `total=15`; manba backend kodi 411 unikal dars saqlaydi. Statik curriculum importeri tayyor, ammo Supabase CLI login yo‘qligi sabab hosted dry-run/import hali bajarilmadi. Shuning uchun bu route’ni to‘liq katalog sifatida hisoblamang.
 
 Express inventarida 359 ta legacy marshrut/alias qayd etilgan. Supabase implementatsiyasi ularga API yoki business logic parity bermaydi. Flutter ilovasi, admin, lessons progress/quiz/reward yozuvlari, games, AI generation, payment, notification va Google Play webhook migratsiya qilinmagan. Quyidagi Express ro‘yxati source of truth va bajariladigan migration scope’idir; Supabase’da bor deb talqin qilinmasin. Production traffic Render’da qolmoqda.
@@ -26,6 +28,18 @@ Asosiy manzil `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1
 `/lessons` marshruti Bearer Auth’siz ham katalogni o‘qiydi; token bo‘lsa, `isCompleted` faqat moslangan o‘quvchi identiteti orqali hisoblanadi. Muvaffaqiyatli javob `{ success: true, data, requestId }`. Xatolar `{ success: false, error: { code }, requestId }`. 401 token yo‘q yoki yaroqsiz, 403 origin yoki ruxsat rad etildi, 404 marshrut yoki profil topilmadi, 405 metod yaroqsiz, 503 RPC ishlamadi. `X-Request-Id` diagnostika uchun. Profil RPC server tokenini ishlatmaydi. PostgREST Supabase foydalanuvchi tokenini tekshiradi.
 
 Quyidagi inventar backend migratsiya branchida saqlangan Express shartnomalaridan olindi. Edge bilan to‘liq marshrut mosligini tekshirish hali zarur.
+
+## Migration branch — deploy kutilmoqda
+
+| Metod va yo‘l | Shartnoma |
+| --- | --- |
+| `GET /modules?grade=1..11` | Ochiq modul katalogi, qisqa summary va grade filtri. |
+| `GET /modules/:id` | Ochiq modul tafsiloti. |
+| `GET /modules/:id/lessons` | Ochiq dars metadata va progress holati; savol/test javoblari chiqarilmaydi. Optional Supabase Bearer token bilan progress faqat moslangan joriy o‘quvchidan olinadi. |
+| `GET /lessons/modules` | Yuqoridagi module list uchun legacy alias. |
+| `GET /lessons/modules/:id/lessons` | Yuqoridagi module lesson list uchun legacy alias. |
+
+Migration `mathcity_v1_list_modules` va `mathcity_v1_module_lessons` security-definer RPC’larini fixed `search_path` va cheklangan `EXECUTE` grant’lari bilan qo‘shadi. Hosted deploymentdan oldin `supabase db push --dry-run`, SQL security testlari va Edge Function deploy bajarilishi kerak.
 
 ## Express marshrutlari
 
