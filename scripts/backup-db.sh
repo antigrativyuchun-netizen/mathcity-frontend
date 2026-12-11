@@ -16,8 +16,13 @@ case "$directory/" in "$root/"*) echo 'Choose a backup directory outside the rep
 [[ ! -e $output && ! -L $output ]]
 temporary=$(mktemp "$directory/.mathcity-backup.XXXXXXXX")
 trap 'unlink "$temporary"' EXIT
+snapshot_args=()
+if [[ -n ${MATHCITY_BACKUP_SNAPSHOT:-} ]]; then
+  [[ $MATHCITY_BACKUP_SNAPSHOT =~ ^[0-9A-Fa-f-]+$ ]]
+  snapshot_args=(--snapshot="$MATHCITY_BACKUP_SNAPSHOT")
+fi
 if ! pg_dump --no-password --format=custom --no-owner --no-privileges \
-    --schema=public --dbname="service=$service" 2>/dev/null |
+    --schema=public ${snapshot_args[@]+"${snapshot_args[@]}"} --dbname="service=$service" 2>/dev/null |
     age --encrypt --recipient "$recipient" --output "$temporary"; then
   echo 'Backup failed. Check the PostgreSQL service, permissions and client version.' >&2
   exit 1

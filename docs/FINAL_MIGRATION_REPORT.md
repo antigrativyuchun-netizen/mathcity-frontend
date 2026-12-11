@@ -8,9 +8,10 @@ Supabase’da alohida xavfsiz boshlang‘ich muhit ishlayapti. Ishlab chiqarish 
 | SQL schema deployment | PASS | To‘rtta Supabase migration, 67 public jadval, 67 RLS. Postgres 17.12, TLS majburiy. |
 | Supabase Edge deployment va smoke | PASS | `mathcity-v1` health 200, profil/coin/AI history anonim so‘rov 401, yaroqsiz Bearer 401. |
 | To‘liq backend parity | BLOCKED | Health, student profile, coin balance va AI history reads bor. 359 ta legacy marshrut va transportlar bo‘yicha barcha funksiyalar talab qilinadi. |
-| Original Render DB hajmi, record count va user count | BLOCKED | Source PostgreSQL ulanishi mavjud emas. |
-| Supabase DB hajmi va hisoblari | PASS | 14 251 699 bayt. 0 legacy user, 0 Auth user, 0 payment tranzaksiyasi, 0 Storage object. |
-| Production backup, restore va import | BLOCKED | Hozirgacha 0 ta production jadval/foydalanuvchi migratsiya qilingan. 67 ta sxema jadvali yaratilgan. |
+| Original Render DB hajmi, record count va user count | PASS | PostgreSQL 18.7. Snapshot oldida 11 605 695 bayt. 42 jadval, 487 yozuv va 17 foydalanuvchi. |
+| Supabase DB hajmi va hisoblari | PASS | Dastlabki snapshot importidan keyin 15 619 763 bayt. 17 legacy user, 17 wallet, 1 616 coin, 17 purchase event, 0 Auth user. |
+| Production backup, restore va dastlabki import | PASS | Age backup 512 739 bayt. Shifrlangan lokal PG18 restore, PG17 compatibility va transactional Supabase import tekshirildi. 42 ta jadvaldagi 487 yozuv saqlandi. |
+| Yakuniy sync va Render credential rotation | BLOCKED | Render writer’lari eski credential bilan qolgan. Read-only rol alohida ishlaydi. Yakuniy write-freeze va rollback oynasi kelishiladi. |
 | Mahalliy backup/restore | PASS | Test ma’lumotlarida va barcha Prisma jadvalli lokal rehearsal’da age zaxirasi tiklandi. Noto‘g‘ri balans count o‘zgarmaganda aniqlandi. |
 | Auth migratsiya | BLOCKED | Birga-bir identity mapping va profil RLS tayyor. Signup yopiq. Legacy credential/subject provenance, OAuth, parol recovery, MFA va sessiya almashinuvi tasdiqlanmagan. |
 | AI Ustoz | BLOCKED | History list/detail isolation SQL sinovdan o‘tdi. Gemini, kamera, voice, kvota va offline assistant porti yakunlanmagan. |
@@ -38,6 +39,6 @@ Supabase’da alohida xavfsiz boshlang‘ich muhit ishlayapti. Ishlab chiqarish 
 
 - Supabase API `https://jorlwvnjbbzxtvhqcggo.supabase.co`. [Dashboard](https://supabase.com/dashboard/project/jorlwvnjbbzxtvhqcggo) · [Edge health](https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1/health)
 - Branch har ikkala ruxsatli repoda `feature/supabase-full-migration`. [Backend draft PR #2](https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/2) · [Frontend draft PR #2](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/2)
-- Hozirgi Supabase bazasi 500 MB limitning taxminan 2,85%ini ishlatadi. Storage obyektlari va Auth foydalanuvchilari 0. Dashboard egress, invocations va Realtime sarfi bu hisobotda **NOT TESTED**. Supabase Free $0/oy. Gemini, SMS, payment provider va kelajak hosting sarfi integratsiya va tarif tanlanganidan keyin aniqlanadi.
-- Render Dashboard’da `mathcity-ai-db` read-only PostgreSQL service’ni sozlang. Production sirlarini chatga joylamang. Shu service bilan inventar, hajm, encrypted backup va restore mashqi bajariladi. [DB hisoboti](DATABASE_MIGRATION_REPORT.md) · [Tiklash](DISASTER_RECOVERY.md)
+- Snapshot importidan keyin Supabase bazasi 500 MB limitning taxminan 3,12%ini ishlatdi. Storage obyektlari va Auth foydalanuvchilari 0. Dashboard egress, invocations va Realtime sarfi bu hisobotda **NOT TESTED**. Supabase Free $0/oy. Gemini, SMS, payment provider va kelajak hosting sarfi integratsiya va tarif tanlanganidan keyin aniqlanadi.
+- Render `mathcity-render-ro` service sozlandi. Inventar, shifrlangan backup va restore yakunlandi. Application credential rotatsiyasi uchun Render Dashboard’dagi boshqariladigan credential almashtirish tartibiga amal qilinadi. [DB hisoboti](DATABASE_MIGRATION_REPORT.md) · [Tiklash](DISASTER_RECOVERY.md)
 - Vercel Hobby bo‘yicha yozma tasdiq yoki boshqacha ruxsatli reja kerak. Mahalliy Vercel seansi project metadata so‘roviga HTTP 403 qaytardi. Rollback uchun birinchi navbatda destination yozuvlarini muzlatish, post-cutover delta zaxirasini olish va manba bilan reconciliation qilish kerak. [Admin deploy](ADMIN_DEPLOYMENT.md) · [Cutover/rollback](PRODUCTION_CUTOVER.md)

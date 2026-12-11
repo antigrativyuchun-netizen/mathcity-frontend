@@ -10,8 +10,16 @@ fi
 scratch=$(mktemp -d)
 trap 'for report in "$scratch/source" "$scratch/target"; do if [[ -f $report ]]; then unlink "$report"; fi; done; rmdir "$scratch"' EXIT
 manifest() {
-  if ! psql -XqAtw --set=ON_ERROR_STOP=1 --dbname="service=$1" 2>/dev/null <<'SQL'
+  local args=()
+  if [[ -n ${2:-} ]]; then
+    [[ $2 =~ ^[0-9A-Fa-f-]+$ ]] || return 1
+    args+=(--set=migration_snapshot="$2")
+  fi
+  if ! psql -XqAtw --set=ON_ERROR_STOP=1 ${args[@]+"${args[@]}"} --dbname="service=$1" 2>/dev/null <<'SQL'
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+\if :{?migration_snapshot}
+SET TRANSACTION SNAPSHOT :'migration_snapshot';
+\endif
 SET LOCAL search_path = pg_catalog;
 SET LOCAL timezone = 'UTC';
 SET LOCAL datestyle = 'ISO, YMD';
@@ -67,7 +75,7 @@ SQL
     return 1
   fi
 }
-manifest "$1" > "$scratch/source"
+manifest "$1" "${MATHCITY_BACKUP_SNAPSHOT:-}" > "$scratch/source"
 manifest "$2" > "$scratch/target"
 if [[ ! -s $scratch/source ]]; then
   echo 'No application objects were found in the source public schema.' >&2

@@ -13,3 +13,9 @@ PostgreSQL service parametrlari va parollarni 0600 huquqli, repo tashqarisidagi 
 Restore’dan keyin count, digest, column, constraint, index va sequence holatini taqqoslang. Snapshotlar bir xil write freeze’da olinishi kerak. Moliyaviy jami, coin ledger, FK, Storage checksum, Auth login va webhook duplicate replay alohida tekshirilsin. Verification tartiblangan row checksumlarini hash prefiksi bo‘yicha hisoblab, oxirida bitta jadval digestiga birlashtiradi. Katta jadvallar bo‘lsa rehearsal’da sarfini o‘lchab diapazonlarga bo‘ling. Hash versiya va schema drift’ga sezgir, shuning uchun maqsad PostgreSQL versiyasida tekshiring.
 
 Free rejada o‘z zaxira jadvalingizni saqlang va restore rehearsal o‘tkazing. Source va destination backup uchun alohida huquq va audit yozuvi belgilansin. [Supabase backup ma’lumotlari](https://supabase.com/docs/guides/platform/backups)
+
+## Izchil jonli snapshot
+
+Production rehearsal’da read-only REPEATABLE READ tranzaksiyasidan eksport qilingan snapshot identifikatori `MATHCITY_BACKUP_SNAPSHOT` orqali backup va source verification skriptlariga uzatiladi. `pg_dump` va SHA-256 hisoboti aynan bir xil MVCC snapshot’ni ko‘radi. Snapshot egasi tekshiruv tugashi bilan yopiladi. Sequence qiymatlari MVCC snapshot’ga kirmaydi, shuning uchun yakuniy reconciliation write freeze oynasida bajaring.
+
+2026-12-11 production backup arxivi mahalliy vakolatli backup katalogida 0600 rejimida. Age identity shu snapshot identifikatori bilan macOS Keychain’da. Restore faqat shifrlangan APFS volume ichida bajarildi.
