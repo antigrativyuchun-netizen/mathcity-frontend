@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/branding/app_branding.dart';
 import '../../core/billing/play_billing_service.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
@@ -19,12 +20,15 @@ class MathCityProScreen extends ConsumerStatefulWidget {
   final bool? googlePlayBuildOverride;
   final String? externalPaymentsModeOverride;
   final bool? playUiPreviewOverride;
+  @visibleForTesting
+  final bool? seasonalBrandingOverride;
   const MathCityProScreen({
     super.key,
     this.initialPlan,
     this.googlePlayBuildOverride,
     this.externalPaymentsModeOverride,
     this.playUiPreviewOverride,
+    this.seasonalBrandingOverride,
   });
 
   @override
@@ -32,7 +36,7 @@ class MathCityProScreen extends ConsumerStatefulWidget {
 }
 
 class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
-  with TickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _mascotController;
   late AnimationController _starController;
   late AnimationController _pulseController;
@@ -43,6 +47,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   bool get _isGooglePlayBuild => PaymentPolicy.isGooglePlayDistribution(
         googlePlayOverride: widget.googlePlayBuildOverride,
       );
+
+  String get _brandLogoAsset => widget.seasonalBrandingOverride == null
+      ? AppBranding.logo
+      : AppBranding.logoFor(isNewYear: widget.seasonalBrandingOverride!);
 
   void _setBillingCycle({required bool yearly}) {
     final isMaxSelected = _selectedPlanIndex >= 2;
@@ -158,8 +166,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     return ref.read(playBillingProvider).offersByPlanId[planId];
   }
 
-  bool _hasPlayPrice(String planId) =>
-      _playOffer(planId)?.canPurchase ?? false;
+  bool _hasPlayPrice(String planId) => _playOffer(planId)?.canPurchase ?? false;
 
   bool _isCtaEnabled(bool isPro, bool isMax) {
     final playLoading =
@@ -537,8 +544,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
   Widget _buildBillingPeriodSegmentedControl(bool disableAnim) {
     final isYearly = _isYearlySelected;
-    final dur =
-        disableAnim ? Duration.zero : const Duration(milliseconds: 220);
+    final dur = disableAnim ? Duration.zero : const Duration(milliseconds: 220);
 
     return Container(
       height: 48,
@@ -642,16 +648,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     required String planId,
     required VoidCallback onTap,
   }) {
-    final dur =
-        disableAnim ? Duration.zero : const Duration(milliseconds: 220);
+    final dur = disableAnim ? Duration.zero : const Duration(milliseconds: 220);
     final playState = ref.watch(playBillingProvider);
     final offer = playState.offersByPlanId[planId];
     final hasPrice = offer != null && offer.canPurchase;
     final priceText = hasPrice
         ? offer.firstPaymentPrice
-        : (playState.isLoading
-            ? 'Yuklanmoqda...'
-            : 'Narx hozir mavjud emas');
+        : (playState.isLoading ? 'Yuklanmoqda...' : 'Narx hozir mavjud emas');
     final unavailableReason = !hasPrice && !playState.isLoading
         ? playState.unavailableReasonForPlan(
             planId,
@@ -934,8 +937,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }) {
     final enabled = _isCtaEnabled(isPro, isMax);
     final label = _ctaLabel(isPro: isPro, isMax: isMax);
-    final dur =
-        disableAnim ? Duration.zero : const Duration(milliseconds: 200);
+    final dur = disableAnim ? Duration.zero : const Duration(milliseconds: 200);
 
     return SizedBox(
       width: double.infinity,
@@ -1026,62 +1028,63 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-          dense: true,
-          collapsedIconColor: Colors.white70,
-          iconColor: const Color(0xFFFFD66B),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          title: const Text(
-            'Play Billing diagnostikasi',
-            style: TextStyle(
-              color: Color(0xFFFFD66B),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
+            dense: true,
+            collapsedIconColor: Colors.white70,
+            iconColor: const Color(0xFFFFD66B),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            title: const Text(
+              'Play Billing diagnostikasi',
+              style: TextStyle(
+                color: Color(0xFFFFD66B),
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
+            children: [
+              _diagRow(
+                  'Distribution', _isGooglePlayBuild ? 'play' : 'non-play'),
+              _diagRow('Billing available', '${playState.isStoreAvailable}'),
+              _diagRow('Install source', playState.installSource ?? 'noma’lum'),
+              _diagRow(
+                'Requested IDs',
+                playState.requestedProductIds.isEmpty
+                    ? '—'
+                    : playState.requestedProductIds.join(', '),
+              ),
+              _diagRow(
+                'Found IDs',
+                playState.foundProductIds.isEmpty
+                    ? 'yo‘q'
+                    : playState.foundProductIds.join(', '),
+              ),
+              _diagRow(
+                'Not found IDs',
+                playState.notFoundProductIds.isEmpty
+                    ? 'yo‘q'
+                    : playState.notFoundProductIds.join(', '),
+              ),
+              _diagRow(
+                'Offers',
+                playState.foundOfferKeys.isEmpty
+                    ? 'topilmadi'
+                    : playState.foundOfferKeys.join(' | '),
+              ),
+              _diagRow(
+                'Selected ($planId)',
+                offer != null
+                    ? '${offer.productId}:${offer.basePlanId} (offer: ${offer.offerId ?? 'base'})'
+                    : 'narx yo‘q',
+              ),
+              _diagRow('Error type', playState.catalogErrorType.name),
+              if (playState.storeQueryError != null)
+                _diagRow('Store error', playState.storeQueryError!),
+              if (playState.errorMessage != null)
+                _diagRow('Message', playState.errorMessage!),
+            ],
           ),
-          children: [
-            _diagRow('Distribution', _isGooglePlayBuild ? 'play' : 'non-play'),
-            _diagRow('Billing available', '${playState.isStoreAvailable}'),
-            _diagRow('Install source', playState.installSource ?? 'noma’lum'),
-            _diagRow(
-              'Requested IDs',
-              playState.requestedProductIds.isEmpty
-                  ? '—'
-                  : playState.requestedProductIds.join(', '),
-            ),
-            _diagRow(
-              'Found IDs',
-              playState.foundProductIds.isEmpty
-                  ? 'yo‘q'
-                  : playState.foundProductIds.join(', '),
-            ),
-            _diagRow(
-              'Not found IDs',
-              playState.notFoundProductIds.isEmpty
-                  ? 'yo‘q'
-                  : playState.notFoundProductIds.join(', '),
-            ),
-            _diagRow(
-              'Offers',
-              playState.foundOfferKeys.isEmpty
-                  ? 'topilmadi'
-                  : playState.foundOfferKeys.join(' | '),
-            ),
-            _diagRow(
-              'Selected ($planId)',
-              offer != null
-                  ? '${offer.productId}:${offer.basePlanId} (offer: ${offer.offerId ?? 'base'})'
-                  : 'narx yo‘q',
-            ),
-            _diagRow('Error type', playState.catalogErrorType.name),
-            if (playState.storeQueryError != null)
-              _diagRow('Store error', playState.storeQueryError!),
-            if (playState.errorMessage != null)
-              _diagRow('Message', playState.errorMessage!),
-          ],
         ),
       ),
-    ),
     );
   }
 
@@ -1297,16 +1300,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                   );
                                 },
                                 child: Image.asset(
-                                  'assets/logo.png',
+                                  _brandLogoAsset,
                                   width: 110,
                                   height: 110,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => Image.asset(
-                                    'assets/images/mathcity_logo.png',
-                                    width: 110,
-                                    height: 110,
-                                    fit: BoxFit.contain,
-                                  ),
                                 ),
                               ),
                             ),
@@ -1531,9 +1528,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     final mins = (remaining.inMinutes % 60).toString().padLeft(2, '0');
     final secs = (remaining.inSeconds % 60).toString().padLeft(2, '0');
     final countdownStr = remaining.inHours >= 24
-        ? (remHours > 0
-            ? '$days kun $remHours soat qoldi'
-            : '$days kun qoldi')
+        ? (remHours > 0 ? '$days kun $remHours soat qoldi' : '$days kun qoldi')
         : 'Chegirma tugashiga: $hours:$mins:$secs';
 
     return Container(
@@ -1969,16 +1964,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Image.asset(
-                    'assets/logo.png',
+                    _brandLogoAsset,
                     width: 88,
                     height: 88,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Image.asset(
-                      'assets/images/mathcity_logo.png',
-                      width: 88,
-                      height: 88,
-                      fit: BoxFit.contain,
-                    ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -2152,8 +2141,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.04),
                       borderRadius: BorderRadius.circular(12),
-                      border:
-                          Border.all(color: Colors.white.withOpacity(0.08)),
+                      border: Border.all(color: Colors.white.withOpacity(0.08)),
                     ),
                     child: const Text(
                       'Chegirma birinchi to‘lov davri uchun amal qiladi. Keyingi davrlarda standart tarif narxida yangilanadi. Istalgan vaqtda bekor qilish mumkin.',
@@ -2269,16 +2257,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       children: [
         // Mascot
         Image.asset(
-          'assets/logo.png',
+          _brandLogoAsset,
           width: 140,
           height: 140,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Image.asset(
-            'assets/images/mathcity_logo.png',
-            width: 140,
-            height: 140,
-            fit: BoxFit.contain,
-          ),
         ),
         const SizedBox(height: 10),
         RichText(
@@ -2427,8 +2409,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             ],
           ),
         ),
-        if (kDebugMode && _isGooglePlayBuild)
-          _buildDebugDiagnosticsSection(),
+        if (kDebugMode && _isGooglePlayBuild) _buildDebugDiagnosticsSection(),
       ],
     );
   }

@@ -15,6 +15,7 @@ import '../../core/widgets/announcement_popup.dart';
 import '../../core/widgets/popup_manager.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../core/widgets/new_year_decor.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
@@ -35,10 +36,13 @@ class KidsHomeScreen extends ConsumerStatefulWidget {
   const KidsHomeScreen({
     super.key,
     @visibleForTesting this.seasonalDecorationsOverride,
+    @visibleForTesting this.seasonalBrandingOverride,
   });
 
   @visibleForTesting
   final bool? seasonalDecorationsOverride;
+  @visibleForTesting
+  final bool? seasonalBrandingOverride;
 
   @override
   ConsumerState<KidsHomeScreen> createState() => _KidsHomeScreenState();
@@ -232,6 +236,26 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      MathCityLogo(
+                        size: 28,
+                        showText: false,
+                        seasonalOverride: widget.seasonalBrandingOverride,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'MathCity AI',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   // ==============================================================
                   // 1. TOP HEADER: Username Pill + XP & Coin Pills (No Overflow at 320px)
                   // ==============================================================
@@ -455,7 +479,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Container(
                                     width: 42,
@@ -489,7 +514,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                   ),
                                   const SizedBox(height: 12),
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
@@ -558,7 +584,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Container(
                                     width: 42,
@@ -592,7 +619,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                   ),
                                   const SizedBox(height: 12),
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
@@ -719,7 +747,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       final progress =
                           disableAnim ? 0.0 : _mathAnimController.value;
                       return CustomPaint(
-                        painter: _FloatingMathSymbolsPainter(progress: progress),
+                        painter:
+                            _FloatingMathSymbolsPainter(progress: progress),
                       );
                     },
                   ),

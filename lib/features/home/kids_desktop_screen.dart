@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../games/screens/games_section.dart';
 
 class KidsDesktopScreen extends ConsumerWidget {
@@ -41,21 +42,28 @@ class KidsDesktopScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                '4-SINF ASOSIY MAVZUSI',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const MathCityLogo(size: 28, showText: false),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    '4-SINF ASOSIY MAVZUSI',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                             const SizedBox(height: 14),
                             const Text(
@@ -141,7 +149,8 @@ class KidsDesktopScreen extends ConsumerWidget {
                             description:
                                 'Kengaytirilgan reja asosida shahar binolarini va uylarni quring.',
                             buttonText: 'Uy qurish',
-                            onTap: () => context.push('/kids/games/house-building'),
+                            onTap: () =>
+                                context.push('/kids/games/house-building'),
                           ),
                           const SizedBox(height: 20),
                           _buildInteractiveBanner(
@@ -203,7 +212,8 @@ class KidsDesktopScreen extends ConsumerWidget {
                                     .map((d) {
                                   final isToday = d == 'S';
                                   return Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 3),
                                     child: Column(
                                       children: [
                                         Text(
@@ -226,7 +236,8 @@ class KidsDesktopScreen extends ConsumerWidget {
                                           ),
                                           child: Center(
                                             child: Icon(
-                                              Icons.local_fire_department_rounded,
+                                              Icons
+                                                  .local_fire_department_rounded,
                                               size: 18,
                                               color: isToday
                                                   ? Colors.white

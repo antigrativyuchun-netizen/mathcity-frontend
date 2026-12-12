@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/branding/app_branding.dart';
 import 'package:mathcity_ai/core/widgets/announcement_popup.dart';
 import 'package:mathcity_ai/features/ai_teacher/ziyo_tutor_screen.dart';
 import 'package:mathcity_ai/features/auth/login_screen.dart';
@@ -48,7 +49,13 @@ void main() {
   });
 
   final goldenScreens = <(String name, Widget Function() builder)>[
-    ('home', () => const KidsHomeScreen(seasonalDecorationsOverride: false)),
+    (
+      'home',
+      () => const KidsHomeScreen(
+            seasonalDecorationsOverride: false,
+            seasonalBrandingOverride: true,
+          )
+    ),
     ('lessons', () => const LessonsScreen()),
     (
       'module_lessons',
@@ -59,9 +66,9 @@ void main() {
     ('ai_tutor', () => const ZiyoTutorScreen()),
     ('leaderboard', () => const LeaderboardScreen()),
     ('profile', () => const ProfileScreen()),
-    ('pro', () => const MathCityProScreen()),
+    ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
     ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
-    ('login', () => const LoginScreen()),
+    ('login', () => const LoginScreen(seasonalBrandingOverride: true)),
   ];
 
   setUp(() {
@@ -116,9 +123,29 @@ void main() {
               ),
             );
           }
+          if (screen.$1 == 'home') {
+            await tester.runAsync(
+              () => precacheImage(
+                const AssetImage(AppBranding.newYearMark),
+                tester.element(find.byType(MaterialApp)),
+              ),
+            );
+          }
           await tester.pump(const Duration(seconds: 1));
           container.read(studentProvider.notifier).stopHeartbeat();
 
+          if (screen.$1 == 'home') {
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is Image &&
+                    widget.image is AssetImage &&
+                    (widget.image as AssetImage).assetName ==
+                        AppBranding.newYearMark,
+              ),
+              findsOneWidget,
+            );
+          }
           expect(tester.takeException(), isNull);
           await expectLater(
             find.byType(RepaintBoundary).first,

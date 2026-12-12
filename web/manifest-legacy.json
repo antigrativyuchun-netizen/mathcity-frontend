@@ -1,0 +1,17 @@
+{
+  "name": "MathCity AI",
+  "short_name": "MathCity AI",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#2A1B7A",
+  "theme_color": "#2A1B7A",
+  "description": "MathCity AI — Maktab o‘quvchilari uchun interaktiv va qiziqarli matematika ta’lim platformasi",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "branding/legacy/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "branding/legacy/Icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "branding/legacy/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "branding/legacy/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

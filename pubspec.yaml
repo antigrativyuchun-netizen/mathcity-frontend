@@ -59,16 +59,40 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/mathcity_launcher_newyear.png
+  image_path_ios: assets/branding/mathcity_launcher_newyear.png
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: '#315FA6'
+  adaptive_icon_foreground: assets/branding/mathcity_launcher_foreground.png
+  adaptive_icon_foreground_inset: 0
+
+flutter_native_splash:
+  color: '#315FA6'
+  image: assets/branding/mathcity_logo_newyear.png
+  android_12:
+    color: '#315FA6'
+    image: assets/branding/mathcity_launcher_newyear.png
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/logo.png
+    - assets/branding/mathcity_logo_newyear.png
+    - assets/branding/mathcity_launcher_newyear.png
+    - assets/branding/mathcity_launcher_foreground.png
+    - assets/branding/legacy/mathcity_logo.png
+    - assets/branding/legacy/mathcity_launcher_icon.png
+    - assets/branding/legacy/web_mathcity_logo.png
     - assets/images/
     - assets/images/payments/
     - assets/illustrations/
-    - assets/logos/
     - assets/icons/
     - assets/coins/
     - assets/games/

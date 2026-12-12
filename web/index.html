@@ -1,7 +1,4 @@
-<!DOCTYPE html>
-<html>
-
-<head>
+<!DOCTYPE html><html><head>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
@@ -20,19 +17,20 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="theme-color" content="#2A1B7A">
-  <meta name="description"
-    content="MathCity AI — Maktab o`quvchilari uchun interaktiv va qiziqarli matematika ta`lim platformasi">
-  <meta name="google-signin-client_id"
-    content="608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com">
+  <meta name="description" content="MathCity AI — Maktab o`quvchilari uchun interaktiv va qiziqarli matematika ta`lim platformasi">
+  <meta name="google-signin-client_id" content="608766203356-d6oq3gvc5n199671ho1npgr240afkjup.apps.googleusercontent.com">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="MathCity AI">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/mathcity-icon-192-v2.png?rev=2" data-seasonal-brand-icon="" data-newyear="icons/mathcity-icon-192-v2.png?rev=2" data-legacy="branding/legacy/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="icon" type="image/png" href="favicon-newyear-v2.png?rev=2" data-seasonal-brand-icon="" data-newyear="favicon-newyear-v2.png?rev=2" data-legacy="branding/legacy/favicon-legacy.png">
+  <meta property="og:image" content="assets/assets/branding/mathcity_logo_newyear.png?rev=2" data-seasonal-brand-meta="" data-newyear="assets/assets/branding/mathcity_logo_newyear.png?rev=2" data-legacy="assets/assets/branding/legacy/web_mathcity_logo.png?rev=2">
+  <link id="app-manifest" rel="manifest" href="manifest.json?rev=2" data-seasonal-brand-manifest="" data-newyear="manifest.json?rev=2" data-legacy="manifest-legacy.json?rev=2">
+  <script src="branding-seasonal.js?rev=2"></script>
 
   <style>
     html,
@@ -47,7 +45,6 @@
   </style>
 
   <title>MathCity AI — Matematika ta’lim platformasi</title>
-  <link rel="manifest" href="manifest.json">
 
   <!-- Safe DOM guard, GSI duplicate suppressor & Clean Console logger -->
   <script>
@@ -161,9 +158,86 @@
       setTimeout(function () { clearInterval(gsiTimer); }, 20000);
     })();
   </script>
+  <style id="splash-screen-style">
+    html {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background-color: #315FA6;
+          background-size: 100% 100%;
+    }
+
+    .center {
+      margin: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -ms-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+    }
+
+    .contain {
+      display:block;
+      width:100%; height:100%;
+      object-fit: contain;
+    }
+
+    .stretch {
+      display:block;
+      width:100%; height:100%;
+    }
+
+    .cover {
+      display:block;
+      width:100%; height:100%;
+      object-fit: cover;
+    }
+
+    .bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      -ms-transform: translate(-50%, 0);
+      transform: translate(-50%, 0);
+    }
+
+    .bottomLeft {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+
+    .bottomRight {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+  </style>
+  <script id="splash-screen-script">
+    function removeSplashFromWeb() {
+      document.getElementById("splash")?.remove();
+      document.getElementById("splash-branding")?.remove();
+      document.body.style.background = "transparent";
+    }
+  </script>
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
 </head>
 
 <body>
+  <picture id="splash">
+      <source srcset="splash/img/light-1x.png?rev=2 1x, splash/img/light-2x.png?rev=2 2x, splash/img/light-3x.png?rev=2 3x, splash/img/light-4x.png?rev=2 4x" media="(prefers-color-scheme: light)"
+        data-seasonal-brand-source data-newyear-srcset="splash/img/light-1x.png?rev=2 1x, splash/img/light-2x.png?rev=2 2x, splash/img/light-3x.png?rev=2 3x, splash/img/light-4x.png?rev=2 4x"
+        data-legacy-srcset="splash/legacy/light-1x.png?rev=2 1x, splash/legacy/light-2x.png?rev=2 2x, splash/legacy/light-3x.png?rev=2 3x, splash/legacy/light-4x.png?rev=2 4x">
+      <source srcset="splash/img/dark-1x.png?rev=2 1x, splash/img/dark-2x.png?rev=2 2x, splash/img/dark-3x.png?rev=2 3x, splash/img/dark-4x.png?rev=2 4x" media="(prefers-color-scheme: dark)"
+        data-seasonal-brand-source data-newyear-srcset="splash/img/dark-1x.png?rev=2 1x, splash/img/dark-2x.png?rev=2 2x, splash/img/dark-3x.png?rev=2 3x, splash/img/dark-4x.png?rev=2 4x"
+        data-legacy-srcset="splash/legacy/dark-1x.png?rev=2 1x, splash/legacy/dark-2x.png?rev=2 2x, splash/legacy/dark-3x.png?rev=2 3x, splash/legacy/dark-4x.png?rev=2 4x">
+      <img class="center" aria-hidden="true" src="splash/img/light-1x.png?rev=2" alt=""
+        data-seasonal-brand-image data-newyear="splash/img/light-1x.png?rev=2"
+        data-legacy="splash/legacy/light-1x.png?rev=2">
+  </picture>
 
   <!--
     You can customize the "flutter_bootstrap.js" script.
@@ -175,7 +249,8 @@
   -->
 
 
-  <script src="flutter_bootstrap.js" async></script>
-</body>
+  <script src="flutter_bootstrap.js" async=""></script>
 
-</html>
+
+
+</body></html>

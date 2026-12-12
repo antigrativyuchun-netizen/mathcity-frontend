@@ -9,7 +9,10 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>MathCity AI — Boshqaruv Paneli (Admin Portal)</title>
-  <link rel="icon" type="image/png" href="/assets/logos/mathcity_logo.png">
+  <link rel="icon" type="image/png" href="assets/branding/favicon-newyear-v2.png?rev=2"
+    data-admin-seasonal-icon data-newyear="assets/branding/favicon-newyear-v2.png?rev=2"
+    data-legacy="assets/branding/legacy/favicon-legacy.png">
+  <script defer src="assets/branding/seasonal.js?rev=2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
@@ -1728,12 +1731,11 @@
        ========================================================================= -->
   <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-slate-100 text-center">
-      <div
-        class="w-16 h-16 rounded-2xl brand-purple mx-auto mb-4 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
+      <div class="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+        <img class="w-16 h-16 rounded-2xl object-cover shadow-lg shadow-indigo-500/25"
+          src="assets/branding/mathcity_logo_newyear.png" alt="MathCity AI"
+          data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
+          data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2">
       </div>
       <h2 class="text-2xl font-extrabold text-slate-900 mb-1">MathCity AI Admin</h2>
       <p class="text-slate-500 text-sm mb-6">Boshqaruv tizimiga kirish uchun administrator login va parolini kiriting.
@@ -1821,7 +1823,9 @@
       class="mc-sidebar fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 md:static flex flex-col shrink-0">
       <!-- Brand Logo (Centered 116px logo.png with bottom border) -->
       <div class="mc-logo-wrap">
-        <img src="assets/logos/mathcity_logo.png" alt="MathCity AI" class="mc-logo-img" />
+        <img src="assets/branding/mathcity_logo_newyear.png" alt="MathCity AI" class="mc-logo-img"
+          data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
+          data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2" />
         <button type="button" id="sidebarCollapseBtn" onclick="toggleAdminSidebarCollapse()"
           class="mc-sidebar-toggle hidden md:flex" title="Yon panelni yopish (Ctrl+B)" aria-label="Yon panelni yopish">
           <span id="sidebarCollapseIcon">«</span>

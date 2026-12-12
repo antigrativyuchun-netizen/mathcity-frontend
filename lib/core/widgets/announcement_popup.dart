@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../branding/app_branding.dart';
 import '../network/api_client.dart';
 import '../pricing/payment_policy.dart';
 import '../pricing/pricing_provider.dart';
@@ -236,30 +237,31 @@ class AnnouncementItem {
       autoCloseSeconds: (json['autoCloseSeconds'] as num?)?.toInt(),
       priority: (json['priority'] as num?)?.toInt() ?? 0,
       frequency: (json['frequency'] ?? 'every_open').toString(),
-      audience: (json['audience'] ?? designMap?['audience'] ?? 'all').toString(),
+      audience:
+          (json['audience'] ?? designMap?['audience'] ?? 'all').toString(),
       showCloseButton: (json['showCloseButton'] as bool?) ??
           (dismissOpts?['showCloseButton'] as bool?) ??
           true,
       maxShowsPerSession: ((json['maxShowsPerSession'] ??
-                  dismissOpts?['maxShowsPerSession'] ??
-                  2) as num)
-              .toInt()
-              .clamp(1, 20),
+              dismissOpts?['maxShowsPerSession'] ??
+              2) as num)
+          .toInt()
+          .clamp(1, 20),
       sessionGapSec: ((json['sessionGapSec'] ??
-                  dismissOpts?['sessionGapSec'] ??
-                  120) as num)
-              .toInt()
-              .clamp(0, 86400),
+              dismissOpts?['sessionGapSec'] ??
+              120) as num)
+          .toInt()
+          .clamp(0, 86400),
       repeatIntervalMinutes: ((json['repeatIntervalMinutes'] ??
-                  dismissOpts?['repeatIntervalMinutes'] ??
-                  15) as num)
-              .toInt()
-              .clamp(0, 1440),
-      maxDailyShows: ((json['maxDailyShows'] ?? dismissOpts?['maxDailyShows'])
-              as num?)
-          ?.toInt(),
-      totalLimit: ((json['totalLimit'] ?? dismissOpts?['totalLimit']) as num?)
-          ?.toInt(),
+              dismissOpts?['repeatIntervalMinutes'] ??
+              15) as num)
+          .toInt()
+          .clamp(0, 1440),
+      maxDailyShows:
+          ((json['maxDailyShows'] ?? dismissOpts?['maxDailyShows']) as num?)
+              ?.toInt(),
+      totalLimit:
+          ((json['totalLimit'] ?? dismissOpts?['totalLimit']) as num?)?.toInt(),
       isDraft: (json['isDraft'] as bool?) ??
           (designMap?['isDraft'] as bool?) ??
           false,
@@ -1098,7 +1100,7 @@ class _SpecialOfferDialogState extends ConsumerState<_SpecialOfferDialog>
                 padding: const EdgeInsets.all(8),
                 child: ClipOval(
                   child: Image.asset(
-                    'assets/images/mathcity_logo.png',
+                    AppBranding.logo,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) {
                       return const Center(
@@ -1506,7 +1508,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     final item = widget.item;
     final d = item.design;
     final layout = (d?.layout ?? 'popup').toLowerCase();
-    final isBottom = layout == 'bottom_sheet' || item.animationType == 'bottom_sheet';
+    final isBottom =
+        layout == 'bottom_sheet' || item.animationType == 'bottom_sheet';
     final isTop = layout == 'top_banner' || item.animationType == 'top_slide';
     final isFullScreen = layout == 'full_screen';
 
@@ -1515,7 +1518,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     final isUrgent = normType == 'URGENT_ANNOUNCEMENT' || normType == 'URGENT';
     final isComp = normType == 'COMPETITION';
 
-    final themeKey = (d?.theme ?? d?.backgroundValue ?? 'theme-neon').toLowerCase();
+    final themeKey =
+        (d?.theme ?? d?.backgroundValue ?? 'theme-neon').toLowerCase();
     final isLightTheme = themeKey == 'theme-light';
 
     List<Color> gradColors;
@@ -1551,7 +1555,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     final tc = d?.textColors ?? const <String, String>{};
     Color col(String key, Color def) => parseAdHexColor(tc[key], def);
 
-    final defaultTitleColor = isLightTheme ? const Color(0xFF0F172A) : Colors.white;
+    final defaultTitleColor =
+        isLightTheme ? const Color(0xFF0F172A) : Colors.white;
     final defaultBodyColor = isLightTheme
         ? const Color(0xFF334155)
         : Colors.white.withValues(alpha: 0.88);
@@ -1577,31 +1582,44 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
       apiBase = ApiClient().dio.options.baseUrl;
     } catch (_) {}
     final resolvedImgUrl = resolveAdMediaUrl(rawBgUrl, baseUrl: apiBase);
-    final bgBlur = ((bgImgCfg['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0);
-    final bgOverlayPct = ((bgImgCfg['overlayOpacity'] as num?)?.toDouble() ?? 45.0).clamp(0.0, 100.0);
-    final bgVisPct = ((bgImgCfg['visibility'] as num?)?.toDouble() ?? 100.0).clamp(0.0, 100.0);
+    final bgBlur =
+        ((bgImgCfg['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0);
+    final bgOverlayPct =
+        ((bgImgCfg['overlayOpacity'] as num?)?.toDouble() ?? 45.0)
+            .clamp(0.0, 100.0);
+    final bgVisPct = ((bgImgCfg['visibility'] as num?)?.toDouble() ?? 100.0)
+        .clamp(0.0, 100.0);
     final autoOverlay = bgImgCfg['autoOverlay'] != false;
-    final effectiveOverlayAlpha =
-        (resolvedImgUrl.isEmpty ? 0.0 : (autoOverlay ? bgOverlayPct.clamp(30.0, 100.0) : bgOverlayPct) / 100.0)
-            .clamp(0.0, 0.92);
+    final effectiveOverlayAlpha = (resolvedImgUrl.isEmpty
+            ? 0.0
+            : (autoOverlay ? bgOverlayPct.clamp(30.0, 100.0) : bgOverlayPct) /
+                100.0)
+        .clamp(0.0, 0.92);
     final bgFit = bgImgCfg['fit'] == 'contain' ? BoxFit.contain : BoxFit.cover;
     final bgPos = bgImgCfg['position'] == 'top'
         ? Alignment.topCenter
-        : (bgImgCfg['position'] == 'bottom' ? Alignment.bottomCenter : Alignment.center);
+        : (bgImgCfg['position'] == 'bottom'
+            ? Alignment.bottomCenter
+            : Alignment.center);
 
     final showPrice = d != null
-        ? (d.price.containsKey('show') ? d.price['show'] == true : d.livePricing)
+        ? (d.price.containsKey('show')
+            ? d.price['show'] == true
+            : d.livePricing)
         : (isOffer && item.discountPrice != null);
-    final oldPriceVal = (d?.price['oldPrice'] as num?)?.toInt() ?? item.originalPrice ?? 29000;
-    final newPriceVal = (d?.price['newPrice'] as num?)?.toInt() ?? item.discountPrice ?? 20300;
-    final discPct = (d?.price['discountPercent'] as num?)?.toInt() ?? item.discountPercent ?? 30;
+    final oldPriceVal =
+        (d?.price['oldPrice'] as num?)?.toInt() ?? item.originalPrice ?? 29000;
+    final newPriceVal =
+        (d?.price['newPrice'] as num?)?.toInt() ?? item.discountPrice ?? 20300;
+    final discPct = (d?.price['discountPercent'] as num?)?.toInt() ??
+        item.discountPercent ??
+        30;
     final savingsVal = (oldPriceVal - newPriceVal).clamp(0, 99999999);
 
     final btns = d?.buttons ?? const <AnnouncementButtonConfig>[];
-    final primaryBtnText =
-        btns.isNotEmpty && btns.first.text.isNotEmpty
-            ? btns.first.text
-            : (item.buttonText ?? 'Batafsil');
+    final primaryBtnText = btns.isNotEmpty && btns.first.text.isNotEmpty
+        ? btns.first.text
+        : (item.buttonText ?? 'Batafsil');
     final primaryBtnRoute =
         btns.isNotEmpty && (btns.first.route?.isNotEmpty ?? false)
             ? btns.first.route
@@ -1633,9 +1651,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     final cardRadiusValue = 28.0;
 
     final screenSize = MediaQuery.of(context).size;
-    final maxCardHeight = isFullScreen
-        ? screenSize.height * 0.88
-        : screenSize.height * 0.78;
+    final maxCardHeight =
+        isFullScreen ? screenSize.height * 0.88 : screenSize.height * 0.78;
 
     final dialogCore = BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
@@ -1726,9 +1743,11 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                     height: 52,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: accentColor.withValues(alpha: 0.16),
+                                      color:
+                                          accentColor.withValues(alpha: 0.16),
                                       border: Border.all(
-                                        color: accentColor.withValues(alpha: 0.6),
+                                        color:
+                                            accentColor.withValues(alpha: 0.6),
                                         width: 1.4,
                                       ),
                                     ),
@@ -1739,7 +1758,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                               ? Icons.emoji_events_rounded
                                               : (isUrgent
                                                   ? Icons.campaign_rounded
-                                                  : Icons.auto_awesome_rounded)),
+                                                  : Icons
+                                                      .auto_awesome_rounded)),
                                       color: accentColor,
                                       size: 26,
                                     ),
@@ -1805,10 +1825,12 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 12, vertical: 10),
                                     decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.25),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.25),
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: Colors.white.withValues(alpha: 0.1),
+                                        color:
+                                            Colors.white.withValues(alpha: 0.1),
                                       ),
                                     ),
                                     child: Column(
@@ -1863,7 +1885,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                     height: 46,
                                     child: ElevatedButton(
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF6D28D9),
+                                        backgroundColor:
+                                            const Color(0xFF6D28D9),
                                         foregroundColor: primaryBtnColor,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
@@ -1873,7 +1896,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                       ),
                                       onPressed: () {
                                         HapticFeedback.lightImpact();
-                                        AnnouncementManager.recordClick(item.id);
+                                        AnnouncementManager.recordClick(
+                                            item.id);
                                         _handleRoute(primaryBtnRoute);
                                       },
                                       child: Text(

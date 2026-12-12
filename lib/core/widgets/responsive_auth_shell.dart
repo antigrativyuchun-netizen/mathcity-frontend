@@ -15,6 +15,8 @@ class ResponsiveAuthShell extends StatefulWidget {
   final Widget cardChild;
   final Widget bottomChild;
   final Widget? brandHeaderExtra;
+  @visibleForTesting
+  final bool? seasonalBrandingOverride;
 
   const ResponsiveAuthShell({
     super.key,
@@ -23,6 +25,7 @@ class ResponsiveAuthShell extends StatefulWidget {
     required this.cardChild,
     required this.bottomChild,
     this.brandHeaderExtra,
+    this.seasonalBrandingOverride,
   });
 
   @override
@@ -192,10 +195,12 @@ class _ResponsiveAuthShellState extends State<ResponsiveAuthShell>
                                     ),
                                   ],
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: MathCityLogo(
                                     size: 210,
                                     showText: true,
+                                    seasonalOverride:
+                                        widget.seasonalBrandingOverride,
                                   ),
                                 ),
                               ),
@@ -477,6 +482,8 @@ class _ResponsiveAuthShellState extends State<ResponsiveAuthShell>
                                     child: MathCityLogo(
                                       size: logoSize * 0.82,
                                       showText: true,
+                                      seasonalOverride:
+                                          widget.seasonalBrandingOverride,
                                     ),
                                   ),
                                 ),

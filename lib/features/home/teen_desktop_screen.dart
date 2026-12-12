@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../core/widgets/xp_bar.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -34,24 +35,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.teenPrimaryLime,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'M²',
-                              style: TextStyle(
-                                color: AppColors.teenLimeTextDark,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ),
+                        const MathCityLogo(size: 44, showText: false),
                         const SizedBox(width: 12),
                         const Text(
                           'MathCity Pro',

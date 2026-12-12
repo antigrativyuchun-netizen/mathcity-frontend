@@ -1,26 +1,36 @@
 import 'package:flutter/material.dart';
+import '../branding/app_branding.dart';
 
 class MathCityLogo extends StatelessWidget {
   final double size;
   final bool showText;
   final bool isDark;
+  @visibleForTesting
+  final bool? seasonalOverride;
 
   const MathCityLogo({
     super.key,
     this.size = 180,
     this.showText = true,
     this.isDark = false,
+    this.seasonalOverride,
   });
 
   @override
   Widget build(BuildContext context) {
+    final logoAsset = seasonalOverride == null
+        ? AppBranding.logo
+        : AppBranding.logoFor(isNewYear: seasonalOverride!);
+    final markAsset = seasonalOverride == null
+        ? AppBranding.mark
+        : AppBranding.markFor(isNewYear: seasonalOverride!);
     if (showText) {
       // Full Brand Logo with Wordmark (REFERENCE IMAGE 2)
       return SizedBox(
         width: size,
         height: size,
         child: Image.asset(
-          'assets/logos/mathcity_logo.png',
+          logoAsset,
           width: size,
           height: size,
           fit: BoxFit.contain,
@@ -47,7 +57,7 @@ class MathCityLogo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.28),
         child: Image.asset(
-          'assets/logos/mathcity_launcher_icon.png',
+          markAsset,
           width: size,
           height: size,
           fit: BoxFit.cover,

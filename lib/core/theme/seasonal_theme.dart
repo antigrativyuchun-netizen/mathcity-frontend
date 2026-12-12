@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Calendar-gated seasonal presentation flags.
 abstract final class SeasonalTheme {
-  // Set this single line to false to disable all New Year decorations.
+  // Set this single line to false to disable seasonal decorations and Flutter logos.
   static const bool _newYearDecorEnabled = true;
 
   static bool get isNewYear =>

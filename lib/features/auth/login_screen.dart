@@ -11,7 +11,10 @@ import '../../shared/providers/student_provider.dart';
 enum _PendingAuthKind { credentials, google }
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  @visibleForTesting
+  final bool? seasonalBrandingOverride;
+
+  const LoginScreen({super.key, this.seasonalBrandingOverride});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -130,7 +133,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       _errorMessage = null;
       _isServerUnavailable = false;
       _lastFailedAuthKind = null;
-      _coldStartNotice = ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming
+      _coldStartNotice = ApiClient().warmUpStatus.value ==
+              ServerWarmUpStatus.warming
           ? 'Server uyg‘onmoqda, so‘rov navbatga qo‘yildi va avtomatik yuboriladi...'
           : null;
     });
@@ -193,20 +197,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       _errorMessage = null;
       _isServerUnavailable = false;
       _lastFailedAuthKind = null;
-      _coldStartNotice = ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming
-          ? 'Server uyg‘onmoqda, Google kirish navbatga qo‘yildi...'
-          : null;
+      _coldStartNotice =
+          ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming
+              ? 'Server uyg‘onmoqda, Google kirish navbatga qo‘yildi...'
+              : null;
     });
     _startColdStartTimer();
 
     try {
       final result = await ref.read(studentProvider.notifier).signInWithGoogle(
-            onWarmUpStatus: (statusMsg) {
-              if (mounted) {
-                setState(() => _coldStartNotice = statusMsg);
-              }
-            },
-          );
+        onWarmUpStatus: (statusMsg) {
+          if (mounted) {
+            setState(() => _coldStartNotice = statusMsg);
+          }
+        },
+      );
 
       if (!mounted) return;
 
@@ -275,6 +280,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final buttonHeight = isTablet ? 62.0 : 58.0;
 
     return ResponsiveAuthShell(
+      seasonalBrandingOverride: widget.seasonalBrandingOverride,
       title: 'Yana xush kelibsiz!',
       subtitle: 'Shahringizdagi sarguzashtni davom ettiring.',
       cardChild: AnimatedBuilder(
@@ -292,7 +298,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             children: [
               // Cold-start / Warm-up status banner (background warm-up + active retry progress)
               if (_coldStartNotice != null ||
-                  ApiClient().warmUpStatus.value == ServerWarmUpStatus.warming) ...[
+                  ApiClient().warmUpStatus.value ==
+                      ServerWarmUpStatus.warming) ...[
                 Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 16),
