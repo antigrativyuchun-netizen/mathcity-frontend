@@ -4,11 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="api-base-url" content="https://mathcity-ai-api.onrender.com">
+  <meta name="api-base-url" content="">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>MathCity AI — Boshqaruv Paneli (Admin Portal)</title>
+  <script src="backend-config.js"></script>
   <link rel="icon" type="image/png" href="assets/branding/favicon-newyear-v2.png?rev=2"
     data-admin-seasonal-icon data-newyear="assets/branding/favicon-newyear-v2.png?rev=2"
     data-legacy="assets/branding/legacy/favicon-legacy.png">
@@ -6989,8 +6990,13 @@
   <script>
     // Robust Production & Multi-Candidate Endpoint Dispatcher
     const metaApiBase = document.querySelector('meta[name="api-base-url"]')?.getAttribute('content');
-    const windowApiBase = (window.__MATHCITY_CONFIG__ && window.__MATHCITY_CONFIG__.API_BASE_URL);
-    const PROD_API_BASE = (windowApiBase || metaApiBase || 'https://mathcity-ai-api.onrender.com').replace(/\/+$/, '');
+    const backendConfig = window.__MATHCITY_CONFIG__;
+    if (!backendConfig || backendConfig.BACKEND !== 'render') {
+      throw new Error('Admin backend config is missing or unsupported; no fallback request was sent.');
+    }
+    const windowApiBase = backendConfig.API_BASE_URL;
+    const PROD_API_BASE = (windowApiBase || metaApiBase || '').replace(/\/+$/, '');
+    if (!PROD_API_BASE) throw new Error('Admin API base URL is not configured.');
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
     function showToast(message, type = 'success') {

@@ -12,9 +12,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
 
-  if (kDebugMode) {
-    debugPrint('🚀 [MathCity AI] Active API Base URL: ${AppConfig.apiBaseUrl}');
-  }
+  AppConfig.logActiveBackend();
 
   // Central error handling to prevent uncaught promise or Dart runtime crashes
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -50,7 +48,9 @@ void main() async {
   }
 
   // Warm up backend in background (especially useful for Render free-tier instance cold start)
-  unawaited(ApiClient().warmUp());
+  if (AppConfig.backend == BackendProvider.render) {
+    unawaited(ApiClient().warmUp());
+  }
 
   runApp(
     const ProviderScope(

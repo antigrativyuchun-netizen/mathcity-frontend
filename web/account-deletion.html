@@ -57,13 +57,15 @@
     <p class="notice">Xavfsizlik uchun parolingizni yoki karta ma’lumotlarini hech qachon yozmang.</p>
   </section>
 </main>
+<script src="backend-config.js"></script>
 <script>
   const form = document.getElementById('deletionForm');
   const statusEl = document.getElementById('statusMsg');
   const submitBtn = document.getElementById('submitBtn');
-  const apiBase = window.location.hostname.includes('mathcity-ai-api.onrender.com')
-    ? ''
-    : 'https://mathcity-ai-api.onrender.com';
+  const backendConfig = window.__MATHCITY_CONFIG__;
+  const apiBase = backendConfig?.BACKEND === 'render'
+    ? String(backendConfig.API_BASE_URL || '').replace(/\/+$/, '')
+    : '';
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -71,6 +73,7 @@
     statusEl.className = '';
     submitBtn.disabled = true;
     try {
+      if (!apiBase) throw new Error('Backend configuration is missing or unsupported.');
       const payload = {
         identifier: document.getElementById('identifier').value.trim(),
         requesterRole: document.getElementById('requesterRole').value,
