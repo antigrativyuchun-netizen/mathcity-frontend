@@ -10,10 +10,12 @@ import '../../core/network/api_client.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/announcement_popup.dart';
 import '../../core/widgets/popup_manager.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/new_year_decor.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
@@ -30,7 +32,13 @@ import 'widgets/home_redesign_widgets.dart';
 import 'widgets/weekly_streak_card.dart';
 
 class KidsHomeScreen extends ConsumerStatefulWidget {
-  const KidsHomeScreen({super.key});
+  const KidsHomeScreen({
+    super.key,
+    @visibleForTesting this.seasonalDecorationsOverride,
+  });
+
+  @visibleForTesting
+  final bool? seasonalDecorationsOverride;
 
   @override
   ConsumerState<KidsHomeScreen> createState() => _KidsHomeScreenState();
@@ -200,6 +208,9 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
         : 'O‘quvchi';
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showNewYearDecor =
+        widget.seasonalDecorationsOverride ?? SeasonalTheme.isNewYear;
+    final compactDecor = MediaQuery.sizeOf(context).width <= 390;
 
     return Scaffold(
       backgroundColor: colors.bg,
@@ -302,7 +313,13 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           children: [
                             XpBadge(count: xp, size: 22),
                             const SizedBox(width: 6),
-                            CoinBadge(count: coins, size: 22),
+                            NewYearCoinOverlay(
+                              enabled: showNewYearDecor,
+                              animation: _mathAnimController,
+                              reduceMotion: disableAnim,
+                              compact: compactDecor,
+                              child: CoinBadge(count: coins, size: 22),
+                            ),
                           ],
                         ),
                       ),
@@ -391,6 +408,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     index: 2,
                     child: ProLessonsCard(
                       isPro: studentState.hasPremiumLessonsAccess,
+                      seasonalAnimation: _mathAnimController,
+                      seasonalDecorationsEnabled: showNewYearDecor,
                     ),
                   ),
                   const SizedBox(height: 14),

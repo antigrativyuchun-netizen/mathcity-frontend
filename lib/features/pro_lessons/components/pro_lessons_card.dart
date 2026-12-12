@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/seasonal_theme.dart';
+import '../../../core/widgets/new_year_decor.dart';
 
 /// "Premium darslar" Hero Card on KidsHomeScreen
 /// Placed between "Bugungi vazifalar" and "O'yinlar"
 class ProLessonsCard extends StatefulWidget {
   final bool isPro;
   final double progress; // 0.0 to 1.0
+  final Animation<double>? seasonalAnimation;
+  final bool? seasonalDecorationsEnabled;
 
   const ProLessonsCard({
     super.key,
     required this.isPro,
     this.progress = 0.2,
+    this.seasonalAnimation,
+    this.seasonalDecorationsEnabled,
   });
 
   @override
@@ -42,6 +48,8 @@ class _ProLessonsCardState extends State<ProLessonsCard>
   @override
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final showSeasonalDecor =
+        widget.seasonalDecorationsEnabled ?? SeasonalTheme.isNewYear;
     final targetScale = _isPressed ? 0.97 : (_isHovered ? 1.01 : 1.0);
 
     return MouseRegion(
@@ -87,6 +95,12 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                   blurRadius: 14,
                   offset: const Offset(0, 2),
                 ),
+                if (showSeasonalDecor)
+                  BoxShadow(
+                    color: const Color(0xFFFFD76B).withValues(alpha: 0.20),
+                    blurRadius: 18,
+                    spreadRadius: 0.5,
+                  ),
               ],
             ),
             child: ClipRRect(
@@ -115,6 +129,16 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                             ),
                           );
                         },
+                      ),
+                    ),
+                  if (showSeasonalDecor)
+                    Positioned.fill(
+                      child: NewYearDecorCanvas(
+                        style: NewYearDecorStyle.premiumCard,
+                        animation: widget.seasonalAnimation,
+                        animate: !disableAnim &&
+                            widget.seasonalAnimation != null,
+                        compact: MediaQuery.sizeOf(context).width <= 390,
                       ),
                     ),
 
@@ -146,12 +170,12 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('👑', style: TextStyle(fontSize: 12)),
-                                  SizedBox(width: 5),
-                                  Text(
+                                  const Text('👑', style: TextStyle(fontSize: 12)),
+                                  const SizedBox(width: 5),
+                                  const Text(
                                     'PREMIUM DARSLAR',
                                     style: TextStyle(
                                       color: Color(0xFF581C87),
@@ -160,6 +184,10 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                       letterSpacing: 0.6,
                                     ),
                                   ),
+                                  if (showSeasonalDecor) ...[
+                                    const SizedBox(width: 2),
+                                    const NewYearSantaHat(),
+                                  ],
                                 ],
                               ),
                             ),

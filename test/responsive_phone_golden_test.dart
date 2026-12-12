@@ -48,7 +48,7 @@ void main() {
   });
 
   final goldenScreens = <(String name, Widget Function() builder)>[
-    ('home', () => const KidsHomeScreen()),
+    ('home', () => const KidsHomeScreen(seasonalDecorationsOverride: false)),
     ('lessons', () => const LessonsScreen()),
     (
       'module_lessons',
