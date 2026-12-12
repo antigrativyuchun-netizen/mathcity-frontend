@@ -43,4 +43,4 @@ The existing full Home goldens at 360, 390, and 430dp still match with the seaso
 
 ## Local-worktree note
 
-The original project’s `.git` directory was read-only in this session, so creating a branch there failed before any original file was touched. Work proceeded in the isolated local clone `/private/tmp/mathcity-newyear-decor` on `feature/newyear-decor`, based on the original branch HEAD. The original worktree’s pre-existing modified/untracked files remain untouched. This branch was not pushed or deployed.
+The original project’s `.git` directory initially rejected `worktree add`, so implementation proceeded in the isolated local clone `/private/tmp/mathcity-newyear-decor` on `feature/newyear-decor`, based on the original branch HEAD. After committing, the local commit was imported into the original repository’s `feature/newyear-decor` branch ref without switching branches or changing working files. The original worktree’s pre-existing modified/untracked files remain untouched. This branch was not pushed or deployed.
