@@ -19,7 +19,21 @@ enum BackendProvider {
 
 class AppConfig {
   static const String appName = 'MathCity AI';
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.0.2';
+  static const int appBuildNumber = 3;
+
+  static bool isVersionBelowMinimum(String currentVersion, String minVersion) {
+    final curParts = currentVersion.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final minParts = minVersion.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final len = curParts.length > minParts.length ? curParts.length : minParts.length;
+    for (int i = 0; i < len; i++) {
+      final c = i < curParts.length ? curParts[i] : 0;
+      final m = i < minParts.length ? minParts[i] : 0;
+      if (c < m) return true;
+      if (c > m) return false;
+    }
+    return false;
+  }
 
   static const String _backendDefine = String.fromEnvironment(
     'BACKEND',
