@@ -18,10 +18,13 @@ flutter --version
 echo "📦 Bog'liqliklar yuklanmoqda (flutter pub get)..."
 flutter pub get
 
-API_URL="${API_BASE_URL:-https://mathcity-ai-api.onrender.com}"
-echo "🌐 Ishlab chiqarish API manzili: $API_URL"
+SUPABASE_URL_VAL="${SUPABASE_URL:-https://jorlwvnjbbzxtvhqcggo.supabase.co}"
+SUPABASE_ANON_VAL="${SUPABASE_ANON_KEY:-sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz}"
+echo "🌐 Ishlab chiqarish Supabase manzili: $SUPABASE_URL_VAL"
 
 flutter build web --release \
-  --dart-define=API_BASE_URL="$API_URL"
+  --dart-define=BACKEND=supabase \
+  --dart-define=SUPABASE_URL="$SUPABASE_URL_VAL" \
+  --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_VAL"
 
 echo "✅ MathCity AI Flutter Web ishlab chiqarishga tayyor (build/web)!"

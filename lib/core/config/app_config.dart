@@ -23,17 +23,22 @@ class AppConfig {
 
   static const String _backendDefine = String.fromEnvironment(
     'BACKEND',
-    defaultValue: 'render',
+    defaultValue: 'supabase',
   );
   static const String _renderApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://mathcity-ai-api.onrender.com',
+    defaultValue: '',
   );
 
   /// Client-safe configuration only. Never add a Supabase service-role key here.
-  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://jorlwvnjbbzxtvhqcggo.supabase.co',
+  );
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz',
+  );
 
   /// Web OAuth Client ID from Google Cloud Console (Public ID, not a secret).
   static const String googleWebClientId = String.fromEnvironment(
@@ -62,6 +67,11 @@ class AppConfig {
   static void assertClientSafeAnonKey(String key) {
     final trimmed = key.trim();
     if (trimmed.isEmpty) return;
+    if (trimmed.startsWith('sb_secret_')) {
+      throw StateError(
+        'Security violation: SUPABASE_SERVICE_ROLE_KEY cannot be embedded in client builds.',
+      );
+    }
     final parts = trimmed.split('.');
     if (parts.length == 3) {
       try {
@@ -150,6 +160,11 @@ class AppConfig {
       }
       assertClientSafeAnonKey(cleanAnon);
       return '$cleanSupa/functions/v1/mathcity-v1';
+    }
+    if (renderBaseUrl.trim().isEmpty) {
+      throw UnsupportedError(
+        'Legacy Render backend URL is disabled; configure SUPABASE_URL and SUPABASE_ANON_KEY.',
+      );
     }
     return _formatApiUrl(renderBaseUrl);
   }

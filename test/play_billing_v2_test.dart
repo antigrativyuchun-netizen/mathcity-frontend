@@ -711,9 +711,13 @@ void main() {
       expect(standaloneRelease.containsKey('X-App-Flavor'), isFalse);
     });
 
-    test('defaults AppConfig.baseUrl to Render production without localhost dependency', () {
-      expect(AppConfig.baseUrl, 'https://mathcity-ai-api.onrender.com/api');
+    test('defaults AppConfig.baseUrl to Production Supabase without localhost or Render dependency', () {
+      expect(
+        AppConfig.baseUrl,
+        'https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1',
+      );
       expect(AppConfig.baseUrl.contains('localhost'), isFalse);
+      expect(AppConfig.baseUrl.contains('onrender.com'), isFalse);
     });
   });
 
