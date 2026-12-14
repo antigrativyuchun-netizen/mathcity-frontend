@@ -1,75 +1,45 @@
 # MathCity AI — Render → Supabase Production Cutover Guide
 
 **Branch:** `feature/supabase-client-cutover`  
-**Verified Local Readiness (Offline / Local Harness):**
-- Backend Express security fixes (`S-01`..`S-06`, `D-03`..`D-05`): `npm run build` + Jest `54/55` passed (`1,315` passed, `6` skipped in DB-gated `billingPersistence.test.ts` when `BILLING_TEST_DATABASE_URL` unset).
-- Additive Supabase SQL migrations (`20261214000100`..`20261214000300`) + 5 SQL test suites (`auth_identity_link.sql`, `full_migration_parity.sql`, `lesson_catalog_read.sql`, `module_catalog_read.sql`, `student_isolation.sql`): **ALL PASSED** on clean local PostgreSQL 18 cluster.
-- Edge Functions (`mathcity-v1`, `mathcity-admin`, `mathcity-cron` + `_shared/`): Strict TypeScript check passed (`0` errors) + `tests/edgeFunctionsParity.test.ts` (`7/7` passed).
-- Flutter (`supabase_flutter 2.18.5` + PKCE + `FlutterSecureStorage` + Realtime + Fail-Closed `AppConfig`): `flutter analyze` (`0` issues), `flutter test` (`524/524` passed).
-- Admin Portal (`admin/build.mjs`, `admin/index.html`): Verified both `MATHCITY_ADMIN_BACKEND=supabase` (`<SUPABASE_URL>/functions/v1/mathcity-admin` + `SUPABASE_ANON_KEY`) and legacy `render` build modes.
+**Staging Project:** `szloqepqhpaydjfjaedw` (`mathcity-staging`, `ap-northeast-2`)  
+**Production Project:** `jorlwvnjbbzxtvhqcggo` (`MathCity AI`, `eu-central-1`)
+
+## Verified Cutover State (2026-12-14)
+
+- **Backend Express & Local Verification:** `npm run build` + Jest `54/55` suites passed (`1,315` passed, `6` skipped in DB-gated `billingPersistence.test.ts` when `BILLING_TEST_DATABASE_URL` is unset), Edge parity `7/7` passed.
+- **Database Schema & Migrations (`jorlwvnjbbzxtvhqcggo`):** All `14` SQL migrations (`20261211000100`..`20261214000600`) applied to Production (`aws-0-eu-central-1.pooler.supabase.com:5432`) with RLS enforced across `public` tables, private storage buckets (`mathcity-support-media`, `mathcity-ai-images`), transactional `mathcity_rpc_*` ledger RPCs, `pg_cron` schedules, and OAuth linking (`mathcity_admin_link_oauth_identity`).
+- **Pre-Cutover Backups (Outside Git):**
+  - Render final dump: `~/.mathcity-backups/production/mathcity_ai_db_render_final_20261214_102648.dump` (`499K`)
+  - Production Supabase pre-migration dump: `~/.mathcity-backups/production/supabase_prod_pre_migration_20261214_102534.dump` (`1.3M`)
+- **Production Data & Auth Parity (`jorlwvnjbbzxtvhqcggo`):**
+  - Curriculum preserved: `17` courses, `26` modules, `411` lessons, `650` sections, `6,299` questions.
+  - User & economy parity preserved: `17` users (`16` legacy password + `1` Google-only OAuth linked), `17/17` `auth.users` & `user_identities`, `17` wallets (`1,616` total coins), `17` subscriptions, `75` support messages, `7/7` `media_blobs` uploaded to `mathcity-support-media`, `7` `rag_knowledge_docs`.
+- **Edge Functions Live on Production (`jorlwvnjbbzxtvhqcggo`):**
+  - `mathcity-v1` (ACTIVE), `mathcity-admin` (ACTIVE), `mathcity-cron` (ACTIVE).
+  - Secrets set server-side: `CHILD_SAFE_AI_PROVIDER_APPROVED=false`, `GOOGLE_PLAY_PACKAGE_NAME=com.mathcityai.mathcity_ai`, `EXTERNAL_PAYMENTS_MODE=coming_soon`, `MATHCITY_ALLOWED_ORIGINS`, `CRON_SECRET`.
+  - AI Ustoz runs purely on local math engine + internal `rag_knowledge_docs` (`LOCAL_MATH_ENGINE`) with zero Gemini/OpenAI API dependency.
+- **Live Production E2E Checks (`https://jorlwvnjbbzxtvhqcggo.supabase.co`):**
+  - `/health` (`200`), `/health/db` (`connected`), `/lessons` (`total=411`, no `correctAnswer`), `/modules` (`26`), `/pricing` (`200`), Play flavor `403`, `coming_soon` `403`, Auth password grant + `/students/me`, `/pro-lessons` `403 PREMIUM_MAX_REQUIRED`, `/ai/chat` local solver + RAG, `/exercises/submit` wrong=0 / right=+2 / idempotent replay, `/subscriptions/google-play/verify` fail-closed `503 GOOGLE_PLAY_NOT_CONFIGURED`, `mathcity-admin` RBAC (`401`/`403`/`200`), private Storage signed URL download (`200`) + unauth blocked, `mathcity-cron` (`401`/`200`), Realtime WebSocket `realtime:public:support_messages` (`phx_join` `status: ok`).
+  - Post-E2E synthetic data cleanup verified: exact counts (`17` users, `1,616` coins, `411` lessons, `26` modules, `6,299` questions).
+- **Flutter & Admin Production Builds:**
+  - `flutter analyze --no-pub`: `0` issues; `flutter test --no-pub`: `524/524` passed.
+  - Signed Production Release APK (`standalone`, `build/app/outputs/flutter-apk/app-standalone-release.apk`) and Play AAB (`play`, `build/app/outputs/bundle/playRelease/app-play-release.aab`) built against `https://jorlwvnjbbzxtvhqcggo.supabase.co` (`apksigner` & `jarsigner` verified, zero `service_role` keys).
+  - Production Admin bundle built into `admin/dist/` pointed at `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin`.
 
 ---
 
-## Remaining Remote Operations (Require Credentials & Explicit User Approval)
+## Remaining Owner Actions (External Accounts / Credentials)
 
-The steps below were **NOT** executed automatically because `SUPABASE_DB_PASSWORD`, `SUPABASE_SERVICE_ROLE_KEY`, Render `DATABASE_URL`, and `GEMINI_API_KEY` are excluded from local files and remote writes require explicit owner approval.
-
-### Step 1: Apply Additive Migrations to Staging (`szloqepqhpaydjfjaedw`)
-```bash
-supabase link --project-ref szloqepqhpaydjfjaedw
-supabase db push --db-url "postgresql://postgres:<DB_PASSWORD>@db.szloqepqhpaydjfjaedw.supabase.co:5432/postgres"
-```
-
-### Step 2: Set Server-Only Edge Secrets (Staging first, then Production `jorlwvnjbbzxtvhqcggo`)
-Never set `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, or `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` inside Flutter or `admin/` bundles.
-```bash
-supabase secrets set --project-ref szloqepqhpaydjfjaedw \
-  GEMINI_API_KEY="<GEMINI_KEY>" \
-  CHILD_SAFE_AI_PROVIDER_APPROVED="false" \
-  CRON_SECRET="<RANDOM_32B_HEX>" \
-  GOOGLE_PLAY_PACKAGE_NAME="com.mathcityai.mathcity_ai" \
-  MATHCITY_ALLOWED_ORIGINS="https://mathcity-frontend-admin.vercel.app,https://app.mathcity.uz"
-```
-When Google Play Console service account JSON is ready:
-```bash
-supabase secrets set --project-ref szloqepqhpaydjfjaedw \
-  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON='<JSON_STRING>'
-```
-
-### Step 3: Deploy Edge Functions
-```bash
-supabase functions deploy mathcity-v1 --project-ref szloqepqhpaydjfjaedw
-supabase functions deploy mathcity-admin --project-ref szloqepqhpaydjfjaedw
-supabase functions deploy mathcity-cron --project-ref szloqepqhpaydjfjaedw
-```
-
-### Step 4: Authorize & Run Full Data Sync (Render PG → Supabase PG)
-1. Take a fresh Render backup (`pg_dump --format=custom --no-owner`).
-2. Run `DataMigrationEngine` with explicit `renderProductionExportApproved: true` and `stagingWriteApproved: true` against `szloqepqhpaydjfjaedw`.
-3. Verify row counts and per-table SHA-256 checksums + coin wallet sums (`17 wallets`, `1,616 coins`).
-4. Link legacy password users via `mathcity_admin_link_legacy_password_identity`.
-
-### Step 5: Deploy Supabase-Backed Flutter & Admin Production Builds
-**Flutter Standalone APK / Play AAB:**
-```bash
-flutter build apk --release --flavor standalone \
-  --dart-define=BACKEND=supabase \
-  --dart-define=SUPABASE_URL="https://<TARGET_REF>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<TARGET_ANON_KEY>"
-
-flutter build appbundle --release --flavor play \
-  --dart-define=BACKEND=supabase \
-  --dart-define=SUPABASE_URL="https://<TARGET_REF>.supabase.co" \
-  --dart-define=SUPABASE_ANON_KEY="<TARGET_ANON_KEY>"
-```
-**Vercel Admin Build (`admin/`):**
-```bash
-MATHCITY_ADMIN_BACKEND=supabase \
-SUPABASE_URL="https://<TARGET_REF>.supabase.co" \
-SUPABASE_ANON_KEY="<TARGET_ANON_KEY>" \
-node admin/build.mjs
-```
-
-### Step 6: Smoke Test & Retiring Render
-1. Verify `GET /functions/v1/mathcity-v1/health`, `GET /functions/v1/mathcity-v1/health/db`, student login, AI chat local solver, Premium Max-only lesson guard (403 for Pro, 200 for Max), Admin `/analytics/overview` (401/403/200), and Support Realtime messages.
-2. Only after 100% live smoke pass on `jorlwvnjbbzxtvhqcggo`, suspend/delete Render `mathcity-ai-api`, `mathcity-ai-web`, `mathcity-ai-admin`, and `mathcity-ai-db`.
+1. **Vercel Admin Panel (`mathcity-frontend-admin.vercel.app`) Environment Variables:**
+   Set in Vercel Project Settings -> Environment Variables (Production) and trigger Redeploy (never set `SUPABASE_SERVICE_ROLE_KEY` in frontend/admin):
+   - `MATHCITY_ADMIN_BACKEND=supabase`
+   - `SUPABASE_URL=https://jorlwvnjbbzxtvhqcggo.supabase.co`
+   - `SUPABASE_ANON_KEY=<Production Supabase anon key>`
+2. **Google Play Billing Live Verification (BLOCKED until Google Play Console is created):**
+   Once Play Console + service account JSON are ready, configure server secret:
+   ```bash
+   supabase secrets set --remote=jorlwvnjbbzxtvhqcggo GOOGLE_PLAY_SERVICE_ACCOUNT_JSON='<JSON_STRING>'
+   ```
+3. **Render Credential Rotation & Service Shutdown:**
+   - Rotate leaked `mathcity-ai-db` password in Render Dashboard immediately (or revoke by deleting `mathcity-ai-db` once backups are verified).
+   - Suspend/delete `mathcity-ai-api`, `mathcity-ai-web`, `mathcity-ai-admin`, and `mathcity-ai-db` only after confirming Vercel Admin (`mathcity-frontend-admin.vercel.app`) is live on Supabase and giving final owner sign-off.
