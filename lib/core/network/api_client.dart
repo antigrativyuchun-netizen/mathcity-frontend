@@ -524,9 +524,9 @@ class ApiClient {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          return 'Server uyg‘onmoqda, 1 daqiqagacha kuting. Iltimos, yana bir bor urinib ko‘ring.';
+          return 'Server bilan aloqa vaqti tugadi. Internetni tekshirib, qayta urinib ko‘ring.';
         case DioExceptionType.connectionError:
-          return 'Server hozir uyg‘onmoqda yoki tarmoqqa ulanib bo‘lmadi. Bir ozdan keyin qayta urinib ko‘ring.';
+          return 'Tarmoqqa ulanib bo‘lmadi. Internet aloqasini tekshiring.';
         case DioExceptionType.badResponse:
           final status = error.response?.statusCode;
           final data = error.response?.data;
@@ -549,7 +549,7 @@ class ApiClient {
                 reqPath.contains('payme')) {
               return 'To‘lov tizimi hozircha ishlamayapti, keyinroq urinib ko‘ring.';
             }
-            return 'Server vaqtincha band yoki uyg‘onmoqda. Birozdan so‘ng qayta urinib ko‘ring.';
+            return 'Server vaqtincha band. Birozdan so‘ng qayta urinib ko‘ring.';
           }
           return 'Server xatoligi yuz berdi (HTTP $status).';
         default:
@@ -557,6 +557,17 @@ class ApiClient {
       }
     }
     return error?.toString() ?? 'Noma’lum xatolik yuz berdi.';
+  }
+
+  Future<Map<String, dynamic>?> fetchAppVersionPolicy() async {
+    try {
+      final res = await dio.get('/app-version');
+      final data = res.data;
+      if (data is Map && data['data'] is Map) {
+        return Map<String, dynamic>.from(data['data'] as Map);
+      }
+    } catch (_) {}
+    return null;
   }
 
   void setAuthToken(String token) {

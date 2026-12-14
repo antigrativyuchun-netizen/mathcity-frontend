@@ -83,5 +83,12 @@ void main() {
         isFalse,
       );
     });
+
+    test('detects legacy versions below Supabase minimum version', () {
+      expect(AppConfig.appVersion, '1.0.2');
+      expect(AppConfig.isVersionBelowMinimum('1.0.1', '1.0.2'), isTrue);
+      expect(AppConfig.isVersionBelowMinimum('1.0.2', '1.0.2'), isFalse);
+      expect(AppConfig.isVersionBelowMinimum('1.1.0', '1.0.2'), isFalse);
+    });
   });
 }
