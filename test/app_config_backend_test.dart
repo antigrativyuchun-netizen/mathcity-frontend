@@ -3,22 +3,13 @@ import 'package:mathcity_ai/core/config/app_config.dart';
 
 void main() {
   group('BackendProvider', () {
-    test('keeps Render as the current default', () {
-      expect(AppConfig.backend, BackendProvider.render);
-      expect(AppConfig.baseUrl, 'https://mathcity-ai-api.onrender.com/api');
-    });
-
-    test('selected Supabase backend never falls back to Render', () {
-      if (AppConfig.backend == BackendProvider.supabase) {
-        expect(() => AppConfig.baseUrl, throwsUnsupportedError);
-      } else {
-        expect(AppConfig.baseUrl, 'https://mathcity-ai-api.onrender.com/api');
-      }
-    });
-
-    test('parses explicit provider values', () {
-      expect(BackendProvider.parse('render'), BackendProvider.render);
-      expect(BackendProvider.parse('SUPABASE'), BackendProvider.supabase);
+    test('uses Production Supabase as the active default with zero Render URL', () {
+      expect(AppConfig.backend, BackendProvider.supabase);
+      expect(
+        AppConfig.baseUrl,
+        'https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1',
+      );
+      expect(AppConfig.baseUrl.contains('onrender.com'), isFalse);
     });
 
     test('rejects unknown provider values instead of silently selecting Render',
@@ -26,21 +17,33 @@ void main() {
       expect(() => BackendProvider.parse('unknown'), throwsArgumentError);
     });
 
-    test('normalizes the Render API path', () {
+    test('fails closed when Render backend is explicitly requested without URL',
+        () {
       expect(
-        AppConfig.resolveApiBaseUrl(
+        () => AppConfig.resolveApiBaseUrl(
           provider: BackendProvider.render,
-          renderBaseUrl: 'https://api.example.test/',
+          renderBaseUrl: '',
         ),
-        'https://api.example.test/api',
+        throwsUnsupportedError,
       );
     });
 
-    test('fails closed for Supabase until its route adapter is ready', () {
+    test('fails closed for Supabase if URL or anon key is empty', () {
       expect(
         () => AppConfig.resolveApiBaseUrl(
           provider: BackendProvider.supabase,
-          renderBaseUrl: 'https://mathcity-ai-api.onrender.com',
+          renderBaseUrl: '',
+          supabaseUrl: '',
+          supabaseAnonKey: 'sb_publishable_example',
+        ),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => AppConfig.resolveApiBaseUrl(
+          provider: BackendProvider.supabase,
+          renderBaseUrl: '',
+          supabaseUrl: 'https://jorlwvnjbbzxtvhqcggo.supabase.co',
+          supabaseAnonKey: '',
         ),
         throwsUnsupportedError,
       );

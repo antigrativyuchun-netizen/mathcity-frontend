@@ -2,7 +2,7 @@ name: Migration validation
 on:
   pull_request:
   push:
-    branches: [feature/supabase-full-migration]
+    branches: [main, feature/supabase-client-cutover, feature/supabase-full-migration]
 permissions:
   contents: read
 jobs:
@@ -24,7 +24,7 @@ jobs:
         env:
           MATHCITY_ADMIN_API_BASE_URL: https://api.example.invalid
       - run: |
-          test -f admin/dist/assets/logos/mathcity_logo.png
+          test -f admin/dist/assets/branding/mathcity_logo_newyear.png
           node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); assert.match(fs.readFileSync("admin/dist/index.html", "utf8"), /<meta name="api-base-url" content="https:\/\/api\.example\.invalid">/);'
           bash -n scripts/backup-db.sh
           bash -n scripts/restore-db.sh

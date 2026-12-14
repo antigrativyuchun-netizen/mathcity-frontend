@@ -1,18 +1,33 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const backend = (process.env.MATHCITY_ADMIN_BACKEND || 'render').trim().toLowerCase();
+const DEFAULT_PROD_SUPA_URL = 'https://jorlwvnjbbzxtvhqcggo.supabase.co';
+const DEFAULT_PROD_SUPA_KEY = 'sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz';
+
+const explicitApiBase = (process.env.MATHCITY_ADMIN_API_BASE_URL || '').trim();
+const backendEnv = (process.env.MATHCITY_ADMIN_BACKEND || '').trim().toLowerCase();
+const backend = backendEnv || (explicitApiBase ? 'render' : 'supabase');
 if (backend !== 'render' && backend !== 'supabase') {
   throw new Error('MATHCITY_ADMIN_BACKEND must be "render" or "supabase".');
 }
 
-const rawSupaUrl = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-const rawSupaAnon = (process.env.SUPABASE_ANON_KEY || '').trim();
+const rawSupaUrl = ((process.env.SUPABASE_URL || '').trim() || DEFAULT_PROD_SUPA_URL).replace(/\/+$/, '');
+const envSupaAnon = (process.env.SUPABASE_ANON_KEY || '').trim();
+const isValidClientKey = (val) =>
+  /^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$/.test(val);
+
+if (envSupaAnon.startsWith('sb_secret_')) {
+  throw new Error('Refusing to embed SUPABASE_SERVICE_ROLE_KEY inside public Admin bundle.');
+}
+const rawSupaAnon = isValidClientKey(envSupaAnon)
+  ? envSupaAnon
+  : (envSupaAnon ? (console.warn('[MathCity Admin] Ignoring placeholder SUPABASE_ANON_KEY env; using verified publishable key.'), DEFAULT_PROD_SUPA_KEY) : DEFAULT_PROD_SUPA_KEY);
+
 const configuredUrl =
-  (process.env.MATHCITY_ADMIN_API_BASE_URL || '').trim() ||
-  (backend === 'supabase' && rawSupaUrl ? `${rawSupaUrl}/functions/v1/mathcity-admin` : '');
+  explicitApiBase ||
+  (backend === 'supabase' ? `${rawSupaUrl}/functions/v1/mathcity-admin` : '');
 
 if (!configuredUrl) {
-  throw new Error('Set MATHCITY_ADMIN_API_BASE_URL (or SUPABASE_URL when BACKEND=supabase) to a verified HTTPS API base.');
+  throw new Error('Set MATHCITY_ADMIN_API_BASE_URL or SUPABASE_URL to a verified HTTPS API base.');
 }
 
 const api = new URL(configuredUrl);

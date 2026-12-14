@@ -10,13 +10,13 @@ void main() {
     test('resolves Edge Function URL for Supabase without touching Render', () {
       final resolved = AppConfig.resolveApiBaseUrl(
         provider: BackendProvider.supabase,
-        renderBaseUrl: 'https://mathcity-ai-api.onrender.com',
-        supabaseUrl: 'https://szloqepqhpaydjfjaedw.supabase.co/',
-        supabaseAnonKey: 'public-anon-example-key',
+        renderBaseUrl: '',
+        supabaseUrl: 'https://jorlwvnjbbzxtvhqcggo.supabase.co/',
+        supabaseAnonKey: 'sb_publishable_example_key',
       );
       expect(
         resolved,
-        'https://szloqepqhpaydjfjaedw.supabase.co/functions/v1/mathcity-v1',
+        'https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1',
       );
       expect(resolved.contains('onrender.com'), isFalse);
     });
@@ -25,7 +25,7 @@ void main() {
       expect(
         () => AppConfig.resolveApiBaseUrl(
           provider: BackendProvider.supabase,
-          renderBaseUrl: 'https://mathcity-ai-api.onrender.com',
+          renderBaseUrl: '',
           supabaseUrl: '',
           supabaseAnonKey: 'anon-key',
         ),
@@ -34,15 +34,15 @@ void main() {
       expect(
         () => AppConfig.resolveApiBaseUrl(
           provider: BackendProvider.supabase,
-          renderBaseUrl: 'https://mathcity-ai-api.onrender.com',
-          supabaseUrl: 'https://szloqepqhpaydjfjaedw.supabase.co',
+          renderBaseUrl: '',
+          supabaseUrl: 'https://jorlwvnjbbzxtvhqcggo.supabase.co',
           supabaseAnonKey: '',
         ),
         throwsUnsupportedError,
       );
     });
 
-    test('rejects service_role JWT passed to client anon key guard', () {
+    test('rejects service_role JWT or sb_secret_ passed to client anon key guard', () {
       final header = base64Url.encode(utf8.encode('{"alg":"HS256","typ":"JWT"}'));
       final payload =
           base64Url.encode(utf8.encode('{"role":"service_role","ref":"test"}'));
@@ -50,6 +50,10 @@ void main() {
 
       expect(
         () => AppConfig.assertClientSafeAnonKey(fakeServiceRoleJwt),
+        throwsStateError,
+      );
+      expect(
+        () => AppConfig.assertClientSafeAnonKey('sb_secret_not_allowed_in_client'),
         throwsStateError,
       );
     });

@@ -358,6 +358,14 @@ class ApiClient {
       await _inFlightWarmUp;
       return;
     }
+    if (AppConfig.backend == BackendProvider.supabase && probeDio == null) {
+      _hasWarmedUp = true;
+      warmUpStatus.value = ServerWarmUpStatus.ready;
+      isServerWakingUp.value = false;
+      serverStatusMessage.value = null;
+      warmUpProgress.value = 1.0;
+      return;
+    }
     final isTestBinding = probeDio == null &&
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (isTestBinding) {

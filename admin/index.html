@@ -1795,15 +1795,23 @@
             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
         </svg>
       </div>
-      <h3 class="text-xl font-extrabold text-slate-900 mb-1">Xavfsizlik talabi</h3>
-      <p class="text-slate-500 text-xs mb-5">Administrator paroli Render Environment dagi
-        <code>ADMIN_PASSWORD_HASH</code> orqali boshqariladi. Uni almashtirish uchun Render sozlamalarini yangilang.
+      <h3 class="text-xl font-extrabold text-slate-900 mb-1">Administrator parolini yangilash</h3>
+      <p class="text-slate-500 text-xs mb-5">Parol Supabase Auth orqali himoyalangan. Yangi parol kamida 12 ta belgidan iborat bo‘lishi kerak.
       </p>
 
-      <div class="space-y-3.5 text-left">
-        <button type="button" onclick="closeChangePasswordModal()"
+      <div class="space-y-3 text-left">
+        <input id="cpCurrentPass" type="password" autocomplete="current-password" placeholder="Joriy parol"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+        <input id="cpNewPass" type="password" autocomplete="new-password" placeholder="Yangi kuchli parol (kamida 12 belgi)"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+        <p id="cpError" class="text-rose-600 text-xs font-semibold hidden"></p>
+        <button type="button" onclick="submitAdminPasswordChange()"
           class="w-full brand-purple hover:opacity-95 text-white font-bold py-3 rounded-xl transition shadow-md shadow-indigo-500/20">
-          Davom etish
+          Parolni yangilash
+        </button>
+        <button type="button" onclick="closeChangePasswordModal()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">
+          Keyinroq
         </button>
       </div>
     </div>
@@ -7599,48 +7607,21 @@
         }
 
         let json;
-        if (isSupabaseBackend && backendConfig.SUPABASE_URL && backendConfig.SUPABASE_ANON_KEY) {
-          const authEmail = username.includes('@') ? username : `${username}@admin.mathcity.uz`;
-          const supaRes = await fetch(`${backendConfig.SUPABASE_URL.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: backendConfig.SUPABASE_ANON_KEY,
-            },
-            body: JSON.stringify({ email: authEmail, password }),
-          });
-          const supaJson = await supaRes.json();
-          if (supaRes.ok && supaJson.access_token) {
-            const verifyRes = await apiFetch('/api/admin/analytics/overview', {
-              headers: { Authorization: `Bearer ${supaJson.access_token}` },
-            });
-            if (verifyRes.ok) {
-              json = {
-                success: true,
-                data: {
-                  token: supaJson.access_token,
-                  username: supaJson.user?.email || username,
-                  name: supaJson.user?.user_metadata?.displayName || 'Administrator',
-                  mustChangePassword: false,
-                },
-              };
-            } else {
-              const errBody = await verifyRes.json().catch(() => ({}));
-              json = {
-                success: false,
-                error: errBody?.error?.message || 'Ruxsat etilmadi: Administrator roli talab qilinadi.',
-              };
-            }
-          } else {
-            json = { success: false, error: supaJson.error_description || 'Noto‘g‘ri login yoki parol.' };
-          }
-        } else {
-          let res = await apiFetch('/api/admin/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
-          });
-          json = await res.json();
+        const loginHeaders = { 'Content-Type': 'application/json' };
+        if (isSupabaseBackend && backendConfig.SUPABASE_ANON_KEY) {
+          loginHeaders.apikey = backendConfig.SUPABASE_ANON_KEY;
+        }
+        const res = await apiFetch('/api/admin/login', {
+          method: 'POST',
+          headers: loginHeaders,
+          body: JSON.stringify({ username, password }),
+        });
+        json = await res.json().catch(() => ({
+          success: false,
+          error: 'Server javobini o‘qib bo‘lmadi.',
+        }));
+        if (!json.success && json.error && typeof json.error === 'object') {
+          json.error = json.error.message || json.error.code || 'Noto‘g‘ri login yoki parol.';
         }
 
         if (json.success && json.data) {
@@ -7688,6 +7669,47 @@
         cpModal.style.display = 'none';
       }
       sessionStorage.setItem('mathcity_skip_change_pwd', 'true');
+    }
+
+    async function submitAdminPasswordChange() {
+      const curEl = document.getElementById('cpCurrentPass');
+      const newEl = document.getElementById('cpNewPass');
+      const errEl = document.getElementById('cpError');
+      if (errEl) errEl.classList.add('hidden');
+      const currentPassword = curEl ? curEl.value : '';
+      const newPassword = newEl ? newEl.value : '';
+      if (!currentPassword || newPassword.length < 12) {
+        if (errEl) {
+          errEl.textContent = 'Joriy parol va kamida 12 ta belgili yangi parolni kiriting.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      try {
+        const res = await apiFetch('/api/admin/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success) {
+          if (curEl) curEl.value = '';
+          if (newEl) newEl.value = '';
+          closeChangePasswordModal();
+          showToast('Administrator paroli muvaffaqiyatli yangilandi!');
+        } else if (errEl) {
+          errEl.textContent = json?.error?.message || json.error || 'Parolni yangilab bo‘lmadi.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Tarmoq xatosi: ' + (err.message || '');
+          errEl.classList.remove('hidden');
+        }
+      }
     }
 
     function logoutAdmin() {
@@ -14052,15 +14074,9 @@
       }
       try {
         let wsUrl;
-        if (
-          window.location.port === '4000' ||
-          window.location.origin.includes('4000') ||
-          (isLocalhost && window.location.pathname.startsWith('/admin'))
-        ) {
-          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-          wsUrl = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(currentToken)}`;
-        } else if (isLocalhost) {
-          wsUrl = `ws://localhost:4000/ws?token=${encodeURIComponent(currentToken)}`;
+        if (isSupabaseBackend && backendConfig.SUPABASE_URL && backendConfig.SUPABASE_ANON_KEY) {
+          const supaHost = (new URL(backendConfig.SUPABASE_URL)).host;
+          wsUrl = `wss://${supaHost}/realtime/v1/websocket?apikey=${encodeURIComponent(backendConfig.SUPABASE_ANON_KEY)}&vsn=1.0.0`;
         } else {
           const wsProto = PROD_API_BASE.startsWith('https') ? 'wss:' : 'ws:';
           const wsHost = (new URL(PROD_API_BASE)).host;
@@ -14071,6 +14087,26 @@
         adminSupportWs.onopen = () => {
           console.log('✅ Admin Support WebSocket ulangan');
           supportWsRetryMs = 1500;
+          if (isSupabaseBackend) {
+            try {
+              adminSupportWs.send(JSON.stringify({
+                topic: 'realtime:public:support_messages',
+                event: 'phx_join',
+                payload: {
+                  config: {
+                    postgres_changes: [{ event: '*', schema: 'public', table: 'support_messages' }],
+                  },
+                  access_token: currentToken,
+                },
+                ref: '1',
+              }));
+              setInterval(() => {
+                if (adminSupportWs && adminSupportWs.readyState === WebSocket.OPEN) {
+                  adminSupportWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+                }
+              }, 25000);
+            } catch (_) { }
+          }
           const sysBadge = document.getElementById('sysStatusBadge');
           if (sysBadge) {
             sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs';
