@@ -261,7 +261,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('PRO olish'), findsOneWidget);
-      expect(find.text('Pro darslar'), findsOneWidget);
+      expect(find.text('Premium darslar'), findsOneWidget);
       final aiCardTitle = find.descendant(
         of: find.byType(HomeAiAndTasksGrid),
         matching: find.text('AI Ustoz'),
@@ -270,7 +270,7 @@ void main() {
       expect(find.text('Bugungi vazifalar'), findsOneWidget);
       expect(find.text('Misollar ishlash'), findsOneWidget);
 
-      final proTop = tester.getTopLeft(find.text('Pro darslar')).dy;
+      final proTop = tester.getTopLeft(find.text('Premium darslar')).dy;
       final ratingTop = tester.getTopLeft(find.text('Reyting').first).dy;
       final aiTop = tester.getTopLeft(aiCardTitle).dy;
       final exerciseTop = tester.getTopLeft(find.text('Misollar ishlash')).dy;

@@ -31,7 +31,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   int? _selectedMonth;
   int? _selectedYear;
 
-  bool _parentalConsentChecked = true;
+  bool _parentalConsentChecked = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -164,7 +164,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   }
 
   int? get _calculatedAge {
-    if (_selectedYear == null || _selectedMonth == null || _selectedDay == null) {
+    if (_selectedYear == null ||
+        _selectedMonth == null ||
+        _selectedDay == null) {
       return null;
     }
     final now = DateTime.now();
@@ -177,7 +179,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   }
 
   bool get _isDateValid {
-    if (_selectedYear == null || _selectedMonth == null || _selectedDay == null) {
+    if (_selectedYear == null ||
+        _selectedMonth == null ||
+        _selectedDay == null) {
       return false;
     }
     final maxDays = _maxDaysInMonth(_selectedYear, _selectedMonth);
@@ -211,6 +215,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           day: _selectedDay!,
           month: _selectedMonth!,
           year: _selectedYear!,
+          parentalConsent: _parentalConsentChecked,
         );
 
     if (!mounted) return;
@@ -662,7 +667,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   ),
                 ],
 
-                // Parental Consent Advisory (COPPA compliance for < 13 y.o.)
+                // Parental guidance notice for younger users.
                 if (isMinor) ...[
                   const SizedBox(height: 16),
                   Container(
@@ -695,7 +700,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Ota-onangiz bilan birga foydalaning. MathCity AI bolalar xavfsizligi va maxfiyligi qoidalariga to‘liq rioya qiladi.',
+                          'Ota-onangiz yoki qonuniy vasiyingiz bilan birga foydalaning. Bolalar xavfsizligi va maxfiyligi uchun ota-ona roziligi hamda nazorati talab qilinadi (ilova ichidagi belgilash rasmiy shaxsni tasdiqlash o‘rnini bosmaydi).',
                           style: TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 12,

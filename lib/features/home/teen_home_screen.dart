@@ -7,6 +7,7 @@ import '../../core/widgets/popup_manager.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_bar.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../shared/providers/student_provider.dart';
 
 class TeenHomeScreen extends ConsumerStatefulWidget {
@@ -63,6 +64,8 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                   Expanded(
                     child: Row(
                       children: [
+                        const MathCityLogo(size: 30, showText: false),
+                        const SizedBox(width: 8),
                         Container(
                           width: 48,
                           height: 48,

@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/billing/play_billing_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
+import '../payment/widgets/subscription_checkout_sheet.dart';
 
 class TariflarScreen extends ConsumerStatefulWidget {
-  const TariflarScreen({super.key});
+  final bool? googlePlayBuildOverride;
+  const TariflarScreen({super.key, this.googlePlayBuildOverride});
 
   @override
   ConsumerState<TariflarScreen> createState() => _TariflarScreenState();
@@ -19,8 +24,23 @@ class TariflarScreen extends ConsumerStatefulWidget {
 class _TariflarScreenState extends ConsumerState<TariflarScreen> {
   bool _isLoading = false;
 
-  void _upgradeToPro() {
-    context.push('/payment/add');
+  bool get _isPlayBuild => PaymentPolicy.isGooglePlayDistribution(
+        googlePlayOverride: widget.googlePlayBuildOverride,
+      );
+
+  void _upgradeToPro({
+    String planId = 'pro_monthly',
+    String planTitle = 'MathCity Pro • 1 Oylik',
+    bool isUpgradeFromPro = false,
+  }) {
+    SubscriptionCheckoutSheet.show(
+      context,
+      planId: planId,
+      planTitle: planTitle,
+      isYearly: planId.endsWith('_yearly'),
+      isUpgradeFromPro: isUpgradeFromPro,
+      googlePlayBuildOverride: widget.googlePlayBuildOverride,
+    );
   }
 
   void _cancelSubscription() async {
@@ -88,6 +108,26 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
 
   void _restorePurchases() async {
     setState(() => _isLoading = true);
+    if (_isPlayBuild) {
+      await ref.read(playBillingProvider.notifier).restorePurchases();
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      final playState = ref.read(playBillingProvider);
+      final isErr = playState.flowStatus == PlayPurchaseFlowStatus.error ||
+          (playState.errorMessage?.isNotEmpty ?? false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            playState.errorMessage ??
+                playState.statusMessage ??
+                'Faol xaridlar topilmadi.',
+          ),
+          backgroundColor: isErr ? Colors.grey[800] : Colors.green,
+        ),
+      );
+      return;
+    }
+
     final success = await ref.read(studentProvider.notifier).restorePurchases();
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -134,24 +174,28 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         ? 'MathCity Max faol'
         : (isPro
             ? 'MathCity Pro faol'
-            : (isTrialExpired ? 'Bepul sinov tugagan' : '30 Kunlik Bepul Sinov'));
+            : (isTrialExpired
+                ? 'Bepul sinov tugagan'
+                : '30 Kunlik Bepul Sinov'));
+
+    final colors = AppThemeColors.of(context);
+    final isDark = colors.isDark;
 
     return Scaffold(
-      backgroundColor: AppColors.kidsBackground,
+      backgroundColor: colors.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: colors.card,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.kidsDarkText),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.ink),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
+        title: Text(
           'Tariflar va Obuna',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 18,
-            color: AppColors.kidsDarkText,
+            color: colors.ink,
           ),
         ),
       ),
@@ -328,17 +372,17 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.card,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
                       color: isPro
                           ? const Color(0xFF6C5CE7)
-                          : AppColors.kidsBorder,
+                          : colors.border,
                       width: isPro ? 2 : 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.kidsDarkText.withValues(alpha: 0.04),
+                        color: colors.ink.withValues(alpha: isDark ? 0.25 : 0.04),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
                       ),
@@ -350,12 +394,12 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'MathCity Pro',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.kidsDarkText,
+                              color: colors.ink,
                             ),
                           ),
                           Container(
@@ -379,37 +423,39 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Row(
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            '29 000 so‘m',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF6C5CE7),
-                            ),
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            '/ oyiga',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.kidsSecondaryText,
+                          Flexible(
+                            child: Text(
+                              ref
+                                      .watch(playBillingProvider)
+                                      .offersByPlanId['pro_monthly']
+                                      ?.firstPaymentPrice ??
+                                  'Narx hozir mavjud emas',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF6C5CE7),
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Divider(height: 1, color: AppColors.kidsBorder),
+                      Divider(height: 1, color: colors.border),
                       const SizedBox(height: 20),
 
                       // Feature list
                       _buildFeatureItem(
                         Icons.check_circle_rounded,
                         '1-dan 11-sinfgacha barcha matematika darslari',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildFeatureItem(
+                        Icons.workspace_premium_rounded,
+                        'Premium darslar (SAT & Mental arifmetika) — faqat Max tarifda',
                       ),
                       const SizedBox(height: 12),
                       _buildFeatureItem(
@@ -442,7 +488,8 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                             color: const Color(0xFFF3E8FF),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: const Color(0xFF9333EA).withValues(alpha: 0.4),
+                              color: const Color(0xFF9333EA)
+                                  .withValues(alpha: 0.4),
                             ),
                           ),
                           child: const Row(
@@ -474,7 +521,18 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                               color: Colors.white),
                           onPressed: _isLoading
                               ? null
-                              : () => context.push('/kids/pro?plan=MAX'),
+                              : () {
+                                  if (_isPlayBuild) {
+                                    ref
+                                        .read(playBillingProvider.notifier)
+                                        .openManageSubscriptions();
+                                  } else {
+                                    _upgradeToPro(
+                                      planId: 'max_monthly',
+                                      planTitle: 'MathCity Max • 1 Oylik',
+                                    );
+                                  }
+                                },
                         ),
                         const SizedBox(height: 10),
                         Center(
@@ -527,7 +585,11 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                               color: Colors.white),
                           onPressed: _isLoading
                               ? null
-                              : () => context.push('/kids/pro?plan=MAX'),
+                              : () => _upgradeToPro(
+                                    planId: 'max_monthly',
+                                    planTitle: 'MathCity Max • 1 Oylik',
+                                    isUpgradeFromPro: true,
+                                  ),
                         ),
                         const SizedBox(height: 12),
                         Center(
@@ -547,7 +609,15 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         CustomButton(
                           text: _isLoading
                               ? 'Yuklanmoqda...'
-                              : 'Pro tarifiga o‘tish (29 000 UZS)',
+                              : (() {
+                                  final offer = ref
+                                      .watch(playBillingProvider)
+                                      .offersByPlanId['pro_monthly'];
+                                  if (offer != null && offer.canPurchase) {
+                                    return 'Pro tarifiga o‘tish (${offer.firstPaymentPrice})';
+                                  }
+                                  return 'Pro tarifiga o‘tish';
+                                })(),
                           backgroundColor: const Color(0xFF6C5CE7),
                           borderRadius: 18,
                           icon: const Icon(Icons.flash_on_rounded,
@@ -564,14 +634,14 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                 Center(
                   child: TextButton.icon(
                     onPressed: _isLoading ? null : _restorePurchases,
-                    icon: const Icon(Icons.restore_rounded,
-                        size: 18, color: AppColors.kidsSecondaryText),
-                    label: const Text(
+                    icon: Icon(Icons.restore_rounded,
+                        size: 18, color: colors.muted),
+                    label: Text(
                       'Xaridlarni tiklash (Restore Purchases)',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.kidsSecondaryText,
+                        color: colors.muted,
                       ),
                     ),
                   ),
@@ -582,11 +652,11 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.card,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.kidsBorder),
+                    border: Border.all(color: colors.border),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -594,14 +664,16 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.kidsDarkText),
+                            color: colors.ink),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
-                        'To‘lov Click Business, Uzcard, Humo, Visa va Mastercard orqali O‘zbekiston so‘mida (UZS) xavfsiz amalga oshiriladi. MathCity AI bank kartasi ma’lumotlarini saqlamaydi.',
+                        _isPlayBuild
+                            ? 'Obuna Google Play hisobingiz orqali rasmiylashtiriladi va Play Store shartlariga muvofiq boshqariladi.'
+                            : 'Obunani rasmiy MathCity AI Android ilovasida (Google Play) sotib olish mumkin. Payme va Click tez kunda.',
                         style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.kidsSecondaryText,
+                            color: colors.muted,
                             height: 1.45),
                       ),
                     ],
@@ -616,6 +688,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
   }
 
   Widget _buildFeatureItem(IconData icon, String text) {
+    final colors = AppThemeColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -624,10 +697,10 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.kidsDarkText,
+              color: colors.ink,
               height: 1.35,
             ),
           ),

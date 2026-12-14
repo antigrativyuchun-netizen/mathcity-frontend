@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../shared/providers/student_provider.dart';
 import 'widgets/ai_limit_sheet.dart';
@@ -388,6 +389,77 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         'rating': rating,
       });
     } catch (_) {}
+  }
+
+  Future<void> _reportAiMessage(Map<String, dynamic> msg) async {
+    final logId = msg['logId']?.toString();
+    if (logId == null || logId.isEmpty) return;
+    const reasons = [
+      'Noo‘rin yoki bolalarga mos bo‘lmagan kontent',
+      'Noto‘g‘ri matematik javob',
+      'Shaxsiy ma’lumot yoki xavfsizlik muammosi',
+      'Boshqa sabab',
+    ];
+    String selectedReason = reasons.first;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('AI javobi bo‘yicha shikoyat'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: reasons
+                .map(
+                  (r) => RadioListTile<String>(
+                    value: r,
+                    groupValue: selectedReason,
+                    dense: true,
+                    title: Text(r, style: const TextStyle(fontSize: 13)),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => selectedReason = v);
+                    },
+                  ),
+                )
+                .toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Bekor qilish'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yuborish'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      msg['feedback'] = 'REPORTED';
+    });
+    try {
+      await ApiClient().dio.post('/ai/report', data: {
+        'logId': logId,
+        'reason': selectedReason,
+      });
+    } catch (_) {
+      try {
+        await ApiClient().dio.post('/ai/feedback', data: {
+          'logId': logId,
+          'rating': 'REPORT',
+          'reason': selectedReason,
+        });
+      } catch (_) {}
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Shikoyat qabul qilindi va ko‘rib chiqishga yuborildi.'),
+        ),
+      );
+    }
   }
 
   void _send(String message, {String action = 'chat', Uint8List? retryImage}) async {
@@ -906,22 +978,56 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                                   ),
                                   onPressed: () => _submitFeedback(msg, 'DOWN'),
                                 ),
+                                ActionChip(
+                                  backgroundColor: feedback == 'REPORTED'
+                                      ? const Color(0xFF78350F)
+                                      : const Color(0xFF1E273D),
+                                  side: BorderSide(
+                                    color: feedback == 'REPORTED'
+                                        ? const Color(0xFFF59E0B)
+                                        : AppColors.teenBorder,
+                                  ),
+                                  label: Text(
+                                    feedback == 'REPORTED'
+                                        ? '⚑ Shikoyat yuborildi'
+                                        : '⚑ Shikoyat',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  onPressed: () => _reportAiMessage(msg),
+                                ),
                               ],
                               if (actions != null)
                                 ...actions.map((a) {
+                                  final label = a.toString();
                                   return ActionChip(
                                     backgroundColor: const Color(0xFF1E273D),
                                     side: const BorderSide(
                                         color: AppColors.teenBorder),
                                     label: Text(
-                                      a.toString(),
+                                      label,
                                       style: const TextStyle(
                                         color: AppColors.teenPrimaryLime,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    onPressed: () => _send(a.toString()),
+                                    onPressed: () {
+                                      if (label.contains('Pro') ||
+                                          label.contains('Max')) {
+                                        PaymentPolicy.openBilling(
+                                          context,
+                                          plan: label.contains('Max')
+                                              ? 'MAX'
+                                              : 'PRO',
+                                        );
+                                      } else {
+                                        _send(label);
+                                      }
+                                    },
                                   );
                                 }),
                             ],

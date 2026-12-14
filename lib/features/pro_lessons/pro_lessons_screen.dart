@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +7,11 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
+import '../settings/mathcity_pro_screen.dart';
 import 'components/module_card.dart';
 import 'components/pro_banner.dart';
 
-/// "Pro darslar" Screen (SAT Tayyorlov & Mental Arifmetika)
+/// "Premium darslar" Screen (SAT Tayyorlov & Mental Arifmetika) — Max tarif
 class ProLessonsScreen extends ConsumerStatefulWidget {
   const ProLessonsScreen({super.key});
 
@@ -20,7 +22,8 @@ class ProLessonsScreen extends ConsumerStatefulWidget {
 class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
   int _selectedTabIndex = 0; // 0: SAT Tayyorlov, 1: Mental Arifmetika
   bool _isLoading = true;
-  bool _isPro = false;
+  bool _hasPremiumAccess = false;
+  bool _isGrandfatheredPro = false;
   Map<String, dynamic>? _overviewData;
 
   @override
@@ -32,12 +35,13 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
   Future<void> _loadOverview() async {
     // In test environment, bypass network gracefully
     if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
-      final isProOrMax =
-          ref.read(studentProvider).student?.isProOrMax == true;
+      final student = ref.read(studentProvider).student;
+      final hasAccess = student?.hasPremiumLessonsAccess == true;
       setState(() {
-        _isPro = isProOrMax;
+        _hasPremiumAccess = hasAccess;
+        _isGrandfatheredPro = student?.subscription.isGrandfatheredPro == true;
         _isLoading = false;
-        _overviewData = _getFallbackData(isProOrMax);
+        _overviewData = _getFallbackData(hasAccess);
       });
       return;
     }
@@ -46,11 +50,18 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
       final res = await ApiClient().dio.get('/pro-lessons/overview');
       if (res.data['success'] == true) {
         if (mounted) {
-          final isProOrMax = res.data['data']?['isPro'] == true ||
-              ref.read(studentProvider).student?.isProOrMax == true;
+          final data = res.data['data'] as Map<String, dynamic>?;
+          final student = ref.read(studentProvider).student;
+          final hasAccess = data?['hasPremiumAccess'] == true ||
+              (data?['hasPremiumAccess'] == null &&
+                  (data?['isMax'] == true ||
+                      student?.hasPremiumLessonsAccess == true));
+          final gfPro = data?['isGrandfatheredPro'] == true ||
+              student?.subscription.isGrandfatheredPro == true;
           setState(() {
-            _overviewData = res.data['data'];
-            _isPro = isProOrMax;
+            _overviewData = data;
+            _hasPremiumAccess = hasAccess;
+            _isGrandfatheredPro = gfPro;
             _isLoading = false;
           });
         }
@@ -59,11 +70,12 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     } catch (_) {}
 
     if (mounted) {
-      final studentPro =
-          ref.read(studentProvider).student?.isProOrMax == true;
+      final student = ref.read(studentProvider).student;
+      final hasAccess = student?.hasPremiumLessonsAccess == true;
       setState(() {
-        _isPro = studentPro;
-        _overviewData = _getFallbackData(studentPro);
+        _hasPremiumAccess = hasAccess;
+        _isGrandfatheredPro = student?.subscription.isGrandfatheredPro == true;
+        _overviewData = _getFallbackData(hasAccess);
         _isLoading = false;
       });
     }
@@ -313,24 +325,142 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
   void _onLessonTap(Map<String, dynamic> lesson) {
     HapticFeedback.lightImpact();
 
-    final isProOrMax =
-        (ref.read(studentProvider).student?.isProOrMax == true) || _isPro;
+    final student = ref.read(studentProvider).student;
+    final hasAccess =
+        (student?.hasPremiumLessonsAccess == true) || _hasPremiumAccess;
 
-    if (!isProOrMax) {
-      context.push('/kids/pro').then((_) {
+    if (!hasAccess) {
+      if (student?.isPro == true && student?.isMax != true) {
+        _showMaxUpgradeDialog();
+        return;
+      }
+      context.push('/kids/pro?plan=MAX').then((_) {
         if (mounted) _loadOverview();
       });
       return;
     }
 
-    _showProLessonModal(lesson);
+    _openVerifiedLesson(lesson);
+  }
+
+  Future<void> _openVerifiedLesson(Map<String, dynamic> lesson) async {
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      _showProLessonModal(lesson);
+      return;
+    }
+
+    try {
+      final res = await ApiClient().dio.get('/pro-lessons/lesson/${lesson['id']}');
+      if (!mounted) return;
+      if (res.data['success'] == true) {
+        final serverLesson = res.data['data'] is Map
+            ? Map<String, dynamic>.from(res.data['data'] as Map)
+            : lesson;
+        _showProLessonModal({...lesson, ...serverLesson});
+      }
+    } on DioException catch (e) {
+      if (!mounted) return;
+      if (e.response?.statusCode == 403) {
+        await _showMaxUpgradeDialog();
+      } else {
+        _showProLessonModal(lesson);
+      }
+    } catch (_) {
+      if (mounted) _showProLessonModal(lesson);
+    }
+  }
+
+  Future<void> _showMaxUpgradeDialog() async {
+    final isDark = AppThemeColors.of(context).isDark;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: GamesProTheme.cardBg(isDark),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7C3AED).withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.workspace_premium_rounded,
+                color: Color(0xFF7C3AED),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Premium darslar Max tarifda mavjud',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: GamesProTheme.textInk(isDark),
+                  fontFamily: 'Nunito',
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Sizdagi Pro tarifi AI Ustoz va 2x Coin imkoniyatlarini beradi. SAT tayyorlov va Mental arifmetika darslarini ochish uchun Max tarifiga o‘tishingiz mumkin.',
+          style: TextStyle(
+            fontSize: 13.5,
+            height: 1.45,
+            color: GamesProTheme.textMuted(isDark),
+            fontFamily: 'Nunito',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Keyinroq'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF7C3AED),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              final router = GoRouter.maybeOf(context);
+              Navigator.of(ctx).pop();
+              if (router != null) {
+                router.push('/kids/pro?plan=MAX').then((_) {
+                  if (mounted) _loadOverview();
+                });
+              } else {
+                Navigator.of(context, rootNavigator: true)
+                    .push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MathCityProScreen(initialPlan: 'MAX'),
+                      ),
+                    )
+                    .then((_) {
+                  if (mounted) _loadOverview();
+                });
+              }
+            },
+            child: const Text(
+              "Max'ga o'tish",
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showProLessonModal(Map<String, dynamic> lesson) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
-    final title = lesson['title'] as String? ?? 'Pro Dars';
+    final title = lesson['title'] as String? ?? 'Premium Dars';
     final duration = lesson['duration'] as String? ?? '20 daqiqa';
+    final isMax = ref.read(studentProvider).student?.isMax == true;
 
     showModalBottomSheet(
       context: context,
@@ -383,7 +513,9 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Davomiyligi: $duration • Pro a’zosi uchun ochiq',
+                          isMax
+                              ? 'Davomiyligi: $duration • Max a’zosi uchun ochiq'
+                              : 'Davomiyligi: $duration • Muddat tugaguncha ochiq',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -493,10 +625,12 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
     final studentState = ref.watch(studentProvider);
-    final isProOrMax =
-        (studentState.student?.isProOrMax == true) || _isPro;
+    final hasPremiumAccess =
+        (studentState.student?.hasPremiumLessonsAccess == true) ||
+            _hasPremiumAccess;
     final isMax = studentState.student?.isMax == true;
-    final badgeLabel = isMax ? 'MAX' : 'PRO';
+    final badgeLabel =
+        isMax ? 'MAX' : (_isGrandfatheredPro ? 'PRO' : 'MAX');
     final coinBalance = studentState.student?.coinBalance ?? 0;
     final xpBalance = studentState.student?.totalXP ?? 0;
 
@@ -530,7 +664,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                   ),
                   const SizedBox(width: 2),
 
-                  // "Pro darslar" sarlavha va oltin "PRO"/"MAX" yorlig'i
+                  // "Premium darslar" sarlavha va oltin "MAX" yorlig'i
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -539,7 +673,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Pro darslar',
+                            'Premium darslar',
                             style: TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w900,
@@ -767,12 +901,18 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
               ),
             ),
 
-            // Pro Banner (faqat qulflangan holatda chiqadi)
-            if (!isProOrMax)
+            // Premium Banner (faqat qulflangan holatda chiqadi)
+            if (!hasPremiumAccess)
               ProBanner(
-                onGetPro: () => context.push('/kids/pro').then((_) {
-                  if (mounted) _loadOverview();
-                }),
+                onGetPro: () {
+                  if (studentState.student?.isPro == true && !isMax) {
+                    _showMaxUpgradeDialog();
+                  } else {
+                    context.push('/kids/pro?plan=MAX').then((_) {
+                      if (mounted) _loadOverview();
+                    });
+                  }
+                },
               )
             else
               Padding(
@@ -806,7 +946,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                         child: Text(
                           isMax
                               ? 'MathCity Max faol — Barcha darslar ochiq'
-                              : 'MathCity Pro faol — Barcha darslar ochiq',
+                              : 'MathCity Pro faol — Premium darslar muddat tugaguncha ochiq',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -832,7 +972,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                         activeCategory,
                         isDark,
                         isSat: _selectedTabIndex == 0,
-                        isProOrMax: isProOrMax,
+                        isProOrMax: hasPremiumAccess,
                       ),
                     ),
             ),

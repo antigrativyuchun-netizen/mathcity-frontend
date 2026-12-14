@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/billing/play_billing_service.dart';
 import '../core/constants/app_strings.dart';
 import '../core/network/api_client.dart';
+import '../core/pricing/payment_policy.dart';
 import '../core/responsive.dart';
 import '../core/theme/app_theme.dart';
 import '../shared/providers/student_provider.dart';
@@ -23,6 +26,9 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
       if (!mounted) return;
       final uid = ref.read(studentProvider).student?.id;
       ref.read(supportUnreadProvider.notifier).syncUser(uid);
+      if (PaymentPolicy.isGooglePlayDistribution()) {
+        unawaited(ref.read(playBillingProvider.notifier).initialize());
+      }
     });
   }
 
@@ -33,6 +39,9 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
       studentProvider.select((s) => s.student?.id),
       (_, nextId) {
         ref.read(supportUnreadProvider.notifier).syncUser(nextId);
+        if (nextId != null && PaymentPolicy.isGooglePlayDistribution()) {
+          unawaited(ref.read(playBillingProvider.notifier).initialize());
+        }
       },
     );
 

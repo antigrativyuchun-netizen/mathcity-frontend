@@ -43,6 +43,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
   bool _isSubmitting = false;
   String _revealedCorrectAnswer = '';
   String _explanation = '';
+  String? _syncWarningMessage;
 
   int _sessionCoinsEarned = 0;
   int _sessionXpEarned = 0;
@@ -266,11 +267,20 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     if (!mounted) return;
 
     final String serverCorrect =
-        result['correctAnswer'] ?? currentQ.correctAnswer;
+        result['correctAnswer']?.toString() ?? currentQ.correctAnswer;
     final String serverExplanation =
-        result['explanation'] ?? currentQ.explanation;
-    final int coinsAwarded = result['coinsAwarded'] ?? (isCorrect ? 1 : 0);
-    final int xpAwarded = result['xpAwarded'] ?? (isCorrect ? 10 : 0);
+        result['explanation']?.toString() ?? currentQ.explanation;
+    final bool serverIsCorrect = result['isCorrect'] == true;
+    final bool syncFailed =
+        result['syncFailed'] == true || result['offline'] == true;
+    final int coinsAwarded =
+        syncFailed ? 0 : ((result['coinsAwarded'] as num?)?.toInt() ?? 0);
+    final int xpAwarded =
+        syncFailed ? 0 : ((result['xpAwarded'] as num?)?.toInt() ?? 0);
+    final String? syncWarning = syncFailed
+        ? (result['errorMessage']?.toString() ??
+            'Internet ulanmagan: server tasdiqlamaguncha coin berilmaydi.')
+        : null;
     final String planTier =
         (result['planTier'] ?? ref.read(studentProvider).effectivePlan)
             .toString()
@@ -282,27 +292,32 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     setState(() {
       _isSubmitting = false;
       _isAnswerChecked = true;
-      _isCorrect = isCorrect;
+      _isCorrect = serverIsCorrect;
       _revealedCorrectAnswer =
           serverCorrect.isNotEmpty ? serverCorrect : selected;
       _explanation = serverExplanation;
+      _syncWarningMessage = syncWarning;
     });
 
-    if (isCorrect) {
+    if (serverIsCorrect) {
       _correctCount++;
-      _sessionCoinsEarned += coinsAwarded;
-      _sessionXpEarned += xpAwarded;
+      if (!syncFailed && coinsAwarded > 0) {
+        _sessionCoinsEarned += coinsAwarded;
+        _sessionXpEarned += xpAwarded;
+      }
 
       SoundService().playCorrect();
       _particlesController.forward(from: 0.0);
 
-      // Trigger curved flying coin + XP + tier multiplier pill animation
-      _triggerFlyingCoin(
-        coinsAwarded: coinsAwarded,
-        xpAwarded: xpAwarded,
-        planTier: planTier,
-        coinMultiplier: coinMultiplier,
-      );
+      // Only trigger flying coin animation when server actually awarded coins
+      if (!syncFailed && coinsAwarded > 0) {
+        _triggerFlyingCoin(
+          coinsAwarded: coinsAwarded,
+          xpAwarded: xpAwarded,
+          planTier: planTier,
+          coinMultiplier: coinMultiplier,
+        );
+      }
 
       // Auto advance after coin flight & celebration (~1.2s)
       _autoAdvanceTimer?.cancel();
@@ -485,6 +500,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
         _isCorrect = false;
         _revealedCorrectAnswer = '';
         _explanation = '';
+        _syncWarningMessage = null;
       });
       _cardTransitionController.forward(from: 0.0);
     } else {
@@ -1021,6 +1037,26 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
             ),
           ],
 
+          if (_isAnswerChecked && _syncWarningMessage != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF59E0B)),
+              ),
+              child: Text(
+                _syncWarningMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF92400E),
+                ),
+              ),
+            ),
+          ],
           if (_isAnswerChecked && _explanation.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(

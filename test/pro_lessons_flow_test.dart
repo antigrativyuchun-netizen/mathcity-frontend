@@ -54,8 +54,8 @@ void main() {
 
       // Free banner must be visible
       expect(find.byType(ProBanner), findsOneWidget);
-      expect(find.text('Pro darslarni oching'), findsOneWidget);
-      expect(find.text('Pro olish'), findsOneWidget);
+      expect(find.text('Premium darslarni oching'), findsOneWidget);
+      expect(find.text('Max olish'), findsOneWidget);
       expect(find.text('Qulflangan'), findsWidgets);
     });
 
@@ -127,7 +127,7 @@ void main() {
       expect(find.text('Ochiq'), findsWidgets);
     });
 
-    testWidgets('4. ProLessonsCard on KidsHomeScreen switches from Pro talab qilinadi to Davom ettirish', (tester) async {
+    testWidgets('4. ProLessonsCard on KidsHomeScreen switches from Max talab qilinadi to Davom ettirish', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -136,8 +136,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Pro talab qilinadi'), findsOneWidget);
-      expect(find.text('Pro olish'), findsOneWidget);
+      expect(find.text('Max talab qilinadi'), findsOneWidget);
+      expect(find.text('Max olish'), findsOneWidget);
 
       await tester.pumpWidget(
         const MaterialApp(

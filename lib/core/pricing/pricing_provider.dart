@@ -58,54 +58,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
   }
 
   static PricingData createFallbackData() {
-    final now = DateTime.now();
-    return PricingData(
-      serverNow: now,
-      serverOffset: Duration.zero,
-      discountEndsAt: now.add(const Duration(hours: 24)),
-      isEligible: true,
-      eligibilityReason: 'Yangi foydalanuvchilar uchun 30% chegirma',
-      monthlyPlan: const PricingPlan(
-        id: 'monthly',
-        name: '1 oylik',
-        basePrice: 29000,
-        finalPrice: 20300,
-        discountPercent: 30,
-        isDiscounted: true,
-        savings: 8700,
-        billingCycle: 'month',
-      ),
-      yearlyPlan: const PricingPlan(
-        id: 'yearly',
-        name: '1 yillik',
-        basePrice: 250000,
-        finalPrice: 175000,
-        discountPercent: 30,
-        isDiscounted: true,
-        savings: 75000,
-        billingCycle: 'year',
-      ),
-      maxMonthlyPlan: const PricingPlan(
-        id: 'max_monthly',
-        name: 'Max 1 oylik',
-        basePrice: 56000,
-        finalPrice: 39200,
-        discountPercent: 30,
-        isDiscounted: true,
-        savings: 16800,
-        billingCycle: 'month',
-      ),
-      maxYearlyPlan: const PricingPlan(
-        id: 'max_yearly',
-        name: 'Max 1 yillik',
-        basePrice: 672000,
-        finalPrice: 470400,
-        discountPercent: 30,
-        isDiscounted: true,
-        savings: 201600,
-        billingCycle: 'year',
-      ),
-    );
+    return PricingData.initial();
   }
 
   Future<void> refreshPricing() async {
@@ -118,7 +71,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
         data: PricingData(
           serverNow: now,
           serverOffset: Duration.zero,
-          discountEndsAt: now.add(const Duration(hours: 23, minutes: 59)),
+          discountEndsAt: now.add(const Duration(hours: 168)),
           isEligible: true,
           eligibilityReason: 'TEST_OK',
           monthlyPlan: const PricingPlan(
@@ -134,11 +87,11 @@ class PricingNotifier extends StateNotifier<PricingState> {
           yearlyPlan: const PricingPlan(
             id: 'yearly',
             name: '1 yillik',
-            basePrice: 250000,
-            finalPrice: 175000,
+            basePrice: 348000,
+            finalPrice: 243600,
             discountPercent: 30,
             isDiscounted: true,
-            savings: 75000,
+            savings: 104400,
             billingCycle: 'year',
           ),
           maxMonthlyPlan: const PricingPlan(

@@ -189,5 +189,45 @@ void main() {
       final err = tester.takeException();
       expect(err, isNull);
     });
+
+    testWidgets(
+        'RegisterScreen requires Terms & Privacy acceptance before submitting',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: RegisterScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Ismingizni kiriting'), 'Aziz');
+      await tester.enterText(
+          find.widgetWithText(
+              TextFormField, 'Login yoki emailingizni kiriting'),
+          'aziz_math77');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Yangi parol yarating'),
+          'Password123');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Parolni qayta kiriting'),
+          'Password123');
+      await tester.pump();
+
+      await tester.tap(find.text('Hisob yaratish'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+            'Davom etish uchun Foydalanish shartlari va Maxfiylik siyosatini tasdiqlang.'),
+        findsOneWidget,
+      );
+    });
   });
 }

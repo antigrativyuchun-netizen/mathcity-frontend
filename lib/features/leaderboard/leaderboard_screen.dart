@@ -15,6 +15,7 @@ import '../../core/widgets/coin_icon.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../shared/models/student_model.dart';
@@ -634,8 +635,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                       (showFewBanner ? 1 : 0);
 
                                   return ListView.builder(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        16, 4, 16, 175),
+                                    padding: EdgeInsets.fromLTRB(
+                                      16,
+                                      4,
+                                      16,
+                                      GlassBottomNav.floatingBarHeight(context) +
+                                          92,
+                                    ),
                                     physics:
                                         const AlwaysScrollableScrollPhysics(
                                             parent: BouncingScrollPhysics()),
@@ -702,7 +708,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               return Positioned(
                 left: 16,
                 right: 16,
-                bottom: (isPhone || !context.isExpanded) ? 92 : 20,
+                bottom: (isPhone || !context.isExpanded)
+                    ? GlassBottomNav.floatingBarHeight(context) + 10
+                    : 20,
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

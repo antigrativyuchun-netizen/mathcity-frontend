@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,14 +9,17 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/responsive.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/pricing/pricing_provider.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
+import 'widgets/profile_subscription_card.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -29,8 +32,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   // Animation Controllers
   late AnimationController _entranceController;
-  late AnimationController _crownController;
-  late AnimationController _arrowController;
   late AnimationController _flameController;
   late AnimationController _xpController;
   late AnimationController _columnGrowthController;
@@ -63,16 +64,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       duration: const Duration(milliseconds: 1200),
     )..forward();
 
-    _crownController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3000),
-    )..repeat(reverse: true);
-
-    _arrowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-
     _flameController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
@@ -98,14 +89,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_crownController.isAnimating) _crownController.repeat(reverse: true);
-      if (!_arrowController.isAnimating) _arrowController.repeat(reverse: true);
       if (!_flameController.isAnimating) _flameController.repeat(reverse: true);
+      final notifier = _studentNotifier;
+      if (notifier != null) unawaited(notifier.refreshProfile());
+      unawaited(ref.read(pricingProvider.notifier).refreshPricing());
     } else {
-      if (_crownController.isAnimating) _crownController.stop();
-      if (_arrowController.isAnimating) _arrowController.stop();
       if (_flameController.isAnimating) _flameController.stop();
     }
+
+  }
+
+  void _copyUsername(String username) {
+    if (username.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: username));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Username nusxalandi'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -113,8 +115,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     WidgetsBinding.instance.removeObserver(this);
     _studentNotifier?.stopHeartbeat();
     _entranceController.dispose();
-    _crownController.dispose();
-    _arrowController.dispose();
     _flameController.dispose();
     _xpController.dispose();
     _columnGrowthController.dispose();
@@ -660,7 +660,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     final disableAnim = MediaQuery.of(context).disableAnimations;
 
     final name = student?.displayName ?? 'Mirzobek Nematov';
-    final username = student?.username ?? 'mirzobek';
+    final username = student?.username ?? '';
     final grade = student?.grade ?? 4;
     final coins = student?.coinBalance ?? 0;
     final xp = student?.totalXP ?? 10;
@@ -706,8 +706,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics()),
-                  padding: const EdgeInsets.only(
-                      left: 16, right: 16, top: 12, bottom: 110),
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: GlassBottomNav.scrollBottomPadding(
+                      context,
+                      extra: 28,
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -911,14 +918,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                '@$username · $grade-sinf o‘quvchisi',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.muted,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      username.isEmpty
+                                          ? 'Username kiritilmagan'
+                                          : '@$username · $grade-sinf o‘quvchisi',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (username.isNotEmpty)
+                                    IconButton(
+                                      tooltip: 'Username nusxalash',
+                                      visualDensity: VisualDensity.compact,
+                                      iconSize: 18,
+                                      onPressed: () => _copyUsername(username),
+                                      icon: Icon(
+                                        Icons.copy_rounded,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                                ],
                               ),
 
                               const SizedBox(height: 12),
@@ -1820,11 +1849,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 fontSize: 22, fontWeight: FontWeight.w800, color: colors.ink),
           ),
           const SizedBox(height: 4),
-          Text(
-            '@$username · $grade-sinf o‘quvchisi',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600, color: colors.muted),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  username.isEmpty
+                      ? 'Username kiritilmagan'
+                      : '@$username · $grade-sinf o‘quvchisi',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: colors.muted),
+                ),
+              ),
+              if (username.isNotEmpty)
+                IconButton(
+                  tooltip: 'Username nusxalash',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  onPressed: () => _copyUsername(username),
+                  icon: Icon(Icons.copy_rounded, color: colors.muted),
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -2423,323 +2473,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   }
 
   Widget _buildProCard(AppThemeColors colors, bool isPro, bool disableAnim) {
-    final student = ref.watch(studentProvider).student;
-    final sub = student?.subscription;
-    final effectivePlan = student?.effectivePlan ?? (isPro ? 'PRO' : 'FREE');
-    final expiresAt = student?.planExpiresAt ?? sub?.proExpiresAt;
-    final remainingDays = student?.proDaysRemaining ?? 0;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    if (effectivePlan == 'MAX' || effectivePlan == 'PRO') {
-      final totalDays = student?.planTotalDays ?? (remainingDays > 35 ? 365 : 30);
-      return PlanStatusCard(
-        plan: effectivePlan,
-        planName: sub?.planName,
-        expiresAt: expiresAt,
-        daysRemaining: remainingDays,
-        totalDays: totalDays,
-        warningMessage: sub?.expiryWarningMessage,
-        isDark: isDark,
-        onManageTap: () => context.push('/tariflar'),
-      );
-    }
-
-    int trialRemaining = 30;
-    String expireDateStr = '30 kun';
-    if (sub?.trialExpiresAt != null) {
-      try {
-        final exp = DateTime.parse(sub!.trialExpiresAt!);
-        trialRemaining = exp.difference(DateTime.now()).inDays.clamp(0, 365);
-        expireDateStr =
-            '${exp.day.toString().padLeft(2, '0')}.${exp.month.toString().padLeft(2, '0')}.${exp.year}';
-      } catch (_) {}
-    }
-    final progressFraction = (trialRemaining / 30.0).clamp(0.05, 1.0);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2A1B7A), Color(0xFF5B3BE8), Color(0xFF9B7CFF)],
-          begin: Alignment(-0.7, -0.7),
-          end: Alignment(0.7, 0.7),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x335B3BE8),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Gold Crown Tile with float & wobble
-              RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _crownController,
-                  builder: (context, child) {
-                    final floatVal = disableAnim
-                        ? 0.0
-                        : math.sin(_crownController.value * math.pi * 2) * 4.0;
-                    final angle = disableAnim
-                        ? 0.0
-                        : (math.sin(_crownController.value * math.pi * 2) *
-                            0.06);
-                    return Transform.translate(
-                      offset: Offset(0, floatVal),
-                      child: Transform.rotate(
-                        angle: angle,
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x40F5A623),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Icon(
-                        isPro
-                            ? Icons.workspace_premium_rounded
-                            : Icons.star_rounded,
-                        color: const Color(0xFF2A1B7A),
-                        size: 38,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 16),
-
-              // Title, PRO Badge, Price & Sparkles
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2.5),
-                          decoration: BoxDecoration(
-                            color: isPro
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFFFD66B),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            isPro ? 'PRO FAOL' : 'PRO',
-                            style: TextStyle(
-                              color: isPro
-                                  ? Colors.white
-                                  : const Color(0xFF2A1B7A),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Icon(
-                          Icons.auto_awesome,
-                          color: Colors.white.withOpacity(0.85),
-                          size: 16,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isPro ? 'MathCity Pro faol' : 'MathCity Pro',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isPro
-                          ? 'Pro faol · $trialRemaining kun qoldi'
-                          : 'Oyiga 29 000 so‘m',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          if (isPro) ...[
-            // Progress Bar showing remaining Pro days
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: progressFraction,
-                minHeight: 8,
-                backgroundColor: Colors.white.withOpacity(0.2),
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(Color(0xFFFFD66B)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Tugash sanasi: $expireDateStr',
-                  style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  '$trialRemaining kun qoldi',
-                  style: const TextStyle(
-                      color: Color(0xFFFFD66B),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-          ] else
-            // 3 Benefit Chips
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildProChip('50 AI savol / cheksiz'),
-                _buildProChip('2x / 5x Coin'),
-                _buildProChip('Reklamasiz'),
-              ],
-            ),
-
-          const SizedBox(height: 16),
-
-          // Pro Action Button
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(25),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x4DFFD66B),
-                    blurRadius: 14,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25)),
-                ),
-                onPressed: () {
-                  context.push('/tariflar');
-                },
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        isPro ? 'Pro obunani boshqarish' : 'Pro tarifga o‘tish',
-                        style: const TextStyle(
-                          color: Color(0xFF2A1B7A),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: _arrowController,
-                          builder: (context, child) {
-                            final shift = disableAnim
-                                ? 0.0
-                                : _arrowController.value * 5.0;
-                            return Transform.translate(
-                              offset: Offset(shift, 0),
-                              child: const Icon(Icons.arrow_forward_rounded,
-                                  color: Color(0xFF2A1B7A), size: 18),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProChip(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.check_rounded, color: Colors.white, size: 14),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return const ProfileSubscriptionCard();
   }
 
   Widget _buildStatCard({

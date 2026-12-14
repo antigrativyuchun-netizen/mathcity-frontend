@@ -17,14 +17,17 @@ import 'package:uuid/uuid.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/network/api_client.dart';
+import '../../core/pricing/payment_policy.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
+import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/repositories/exercise_repository.dart';
+import '../lessons/widgets/math_markdown_view.dart';
 import 'widgets/ai_limit_sheet.dart';
 import 'widgets/right_ai_history_drawer.dart';
 
@@ -192,12 +195,23 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   int _recordingSeconds = 0;
   Timer? _recordingTimer;
 
+  final ValueNotifier<bool> _showScrollToBottom = ValueNotifier<bool>(false);
   final List<MessageItem> _messages = [];
+
+  void _onChatScrollChanged() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final shouldShow = (pos.maxScrollExtent - pos.pixels) > 120;
+    if (_showScrollToBottom.value != shouldShow) {
+      _showScrollToBottom.value = shouldShow;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scrollController.addListener(_onChatScrollChanged);
     _cosmicController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 16),
@@ -209,7 +223,6 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     }
     _fetchQuotaStatus();
     _fetchConversations();
-    _initSpeech();
     _initTts();
   }
 
@@ -233,6 +246,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.removeListener(_onChatScrollChanged);
+    _showScrollToBottom.dispose();
     _cosmicController.dispose();
     _textController.dispose();
     _scrollController.dispose();
@@ -776,7 +791,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
       await recorder.start(config, path: '');
 
-      // Start SpeechToText for live transcription
+      // Initialize & start SpeechToText lazily ONLY after microphone permission is granted
+      if (!_speechAvailable) {
+        await _initSpeech();
+      }
       if (_speechAvailable) {
         try {
           await _speech.listen(
@@ -1411,6 +1429,80 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     } catch (_) {}
   }
 
+  Future<void> _reportAiMessage(MessageItem msg) async {
+    if (msg.logId == null || msg.logId!.isEmpty) return;
+    const reasons = [
+      'Noo‘rin yoki bolalarga mos bo‘lmagan kontent',
+      'Noto‘g‘ri matematik javob',
+      'Shaxsiy ma’lumot yoki xavfsizlik muammosi',
+      'Boshqa sabab',
+    ];
+    String selectedReason = reasons.first;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('AI javobi bo‘yicha shikoyat'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: reasons
+                .map(
+                  (r) => RadioListTile<String>(
+                    value: r,
+                    groupValue: selectedReason,
+                    dense: true,
+                    title: Text(r, style: const TextStyle(fontSize: 13)),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => selectedReason = v);
+                    },
+                  ),
+                )
+                .toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Bekor qilish'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yuborish'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final idx = _messages.indexWhere((m) => m.id == msg.id);
+    if (idx >= 0) {
+      setState(() {
+        _messages[idx] = _messages[idx].copyWith(feedback: 'REPORTED');
+      });
+    }
+    try {
+      await ApiClient().dio.post('/ai/report', data: {
+        'logId': msg.logId,
+        'reason': selectedReason,
+      });
+    } catch (_) {
+      try {
+        await ApiClient().dio.post('/ai/feedback', data: {
+          'logId': msg.logId,
+          'rating': 'REPORT',
+          'reason': selectedReason,
+        });
+      } catch (_) {}
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Shikoyat qabul qilindi va ko‘rib chiqishga yuborildi.'),
+        ),
+      );
+    }
+  }
+
   void _handleTextSendError(
     dynamic e, {
     required String customText,
@@ -1598,34 +1690,110 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = constraints.maxWidth;
+        final isCompact = screenWidth < 600;
         final isDesktop = screenWidth >= 1024;
+        final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+        final inShell = KidsNavShellScope.of(context);
+        // Bottom glass pill overlays compact shell body & tablet body ONLY while
+        // the shell's bottom bar is actually mounted (it hides when keyboard opens).
+        final hasBottomGlass = inShell
+            ? KidsNavShellScope.hasBottomBarOf(context)
+            : (!isDesktop && !isKeyboardOpen && !isCompact);
+        final double navClearance = hasBottomGlass
+            ? GlassBottomNav.resolvedBarHeight(
+                  context,
+                  inExtendBodyShell: inShell,
+                ) +
+                6
+            : 0.0;
 
-        final chatColumn = SafeArea(
-          top: false,
-          bottom: false,
-          child: Column(
-            children: [
-              _buildGlassHeader(isDesktop, colors),
-              Expanded(
-                child: _messages.isEmpty
-                    ? _buildWelcomingState(displayName, colors, isDark)
-                    : _buildMessageList(colors, isDark),
+        final rawChatColumn = Column(
+          children: [
+            _buildGlassHeader(isDesktop, colors),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: _messages.isEmpty
+                        ? _buildWelcomingState(displayName, colors, isDark)
+                        : _buildMessageList(colors, isDark),
+                  ),
+                  if (_messages.isNotEmpty)
+                    Positioned(
+                      right: 16,
+                      bottom: 12,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _showScrollToBottom,
+                        builder: (context, show, _) {
+                          return AnimatedScale(
+                            scale: show ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 180),
+                            child: AnimatedOpacity(
+                              opacity: show ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 180),
+                              child: IgnorePointer(
+                                ignoring: !show,
+                                child: Semantics(
+                                  button: true,
+                                  label: 'Pastga tushish',
+                                  child: Material(
+                                    color: colors.primary,
+                                    elevation: 4,
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      onTap: _scrollToBottom,
+                                      customBorder: const CircleBorder(),
+                                      child: const SizedBox(
+                                        width: 40,
+                                        height: 40,
+                                        child: Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          color: Colors.white,
+                                          size: 24,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
-              if (_selectedImageBytes != null)
-                _buildSelectedImageBanner(colors, isDark),
-              if (_isRecording)
-                _buildVoiceRecordingBar(colors, isDark)
-              else
-                _buildInputComposer(colors, isDark),
-            ],
+            ),
+            if (_selectedImageBytes != null)
+              _buildSelectedImageBanner(colors, isDark),
+            if (_isRecording)
+              _buildVoiceRecordingBar(colors, isDark)
+            else
+              _buildInputComposer(
+                colors,
+                isDark,
+                reserveBottomSafeArea: !inShell && !hasBottomGlass && !isKeyboardOpen,
+              ),
+          ],
+        );
+
+        final chatColumn = MediaQuery.removePadding(
+          context: context,
+          removeBottom: hasBottomGlass || isKeyboardOpen || inShell,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: navClearance),
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: rawChatColumn,
+            ),
           ),
         );
 
-        if (screenWidth < 600) {
+        if (isCompact) {
           return Scaffold(
             backgroundColor: colors.bg,
-            bottomNavigationBar: (KidsNavShellScope.of(context) ||
-                    MediaQuery.of(context).viewInsets.bottom > 0)
+            bottomNavigationBar: (inShell || isKeyboardOpen)
                 ? null
                 : const MathCityBottomNav(currentIndex: 2),
             body: Stack(
@@ -1639,8 +1807,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           );
         }
 
-        // Tablet (600–1023 px): centered ~680 px chat column + bottom nav clearance
-        // Desktop (>= 1024 px): left history sidebar + right chat column inside maxWidth 1100 px
+        // Tablet (600–1023 px): centered maxWidth 720 px chat column + single nav clearance
+        // Desktop (>= 1024 px): left history sidebar + centered maxWidth 720 px chat column
         final wideBody = Stack(
           children: [
             Positioned.fill(
@@ -1649,12 +1817,19 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             if (isDesktop)
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
+                  constraints: const BoxConstraints(maxWidth: 1120),
                   child: Row(
                     children: [
                       if (_showDesktopSidebar)
                         _buildDesktopSidebar(colors, isDark),
-                      Expanded(child: chatColumn),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: chatColumn,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1662,13 +1837,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             else
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: KidsNavShellScope.of(context) ? 84 : 0,
-                    ),
-                    child: chatColumn,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: chatColumn,
                 ),
               ),
           ],
@@ -1678,7 +1848,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           currentNavIndex: 2,
           title: 'Ziyo — AI Ustoz',
           backgroundColor: colors.bg,
-          maxContentWidth: isDesktop ? 1100 : 680,
+          maxContentWidth: isDesktop ? 1120 : 720,
           phoneBody: const SizedBox.shrink(),
           tabletBody: wideBody,
           desktopBody: wideBody,
@@ -1726,7 +1896,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
                   // Back button with tactile scale feedback
@@ -1745,33 +1915,35 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                       size: 18,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
 
-                  // 40x40 AI Ustoz Logo with subtle violet glow
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C3AED).withOpacity(0.45),
-                          blurRadius: 10,
-                          spreadRadius: 1,
+                  // 40x40 AI Ustoz Logo with subtle violet glow (compact at narrow screens)
+                  if (MediaQuery.sizeOf(context).width >= 350) ...[
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF7C3AED).withOpacity(0.45),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/ai_ustoz_logo.png',
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/ai_ustoz_logo.png',
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                  ],
 
                   // Title & Subtitle with glowing green online dot
                   Expanded(
@@ -1830,9 +2002,14 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                     ),
                   ),
 
+                  const SizedBox(width: 6),
+
                   // 5/5 Energy Quota Pill with shiny border and glow
-                  _buildQuotaBadge(isDesktop, colors),
-                  const SizedBox(width: 8),
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: _buildQuotaBadge(isDesktop, colors),
+                  ),
+                  const SizedBox(width: 6),
 
                   // History Button
                   _GlassActionButton(
@@ -2062,6 +2239,82 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 ),
               ),
             ),
+            const SizedBox(height: 22),
+
+            // Quick prompt chips (high-contrast, tappable)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: const [
+                  '2x + 6 = 16',
+                  '15 ning 20 foizi',
+                  '3/4 + 2/5 hisobla',
+                  'To‘g‘ri burchakli uchburchak yuzi',
+                ].map((prompt) {
+                  return Semantics(
+                    button: true,
+                    label: prompt,
+                    child: Material(
+                      color: isDark
+                          ? const Color(0xFF231756)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      elevation: isDark ? 0 : 1,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: _isQuotaExhausted
+                            ? _showQuotaExceededDialog
+                            : ((_isLoading || _isSending)
+                                ? null
+                                : () => _sendMessage(customText: prompt)),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF7C3AED).withValues(alpha: 0.55)
+                                  : colors.primary.withValues(alpha: 0.28),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 15,
+                                color: isDark
+                                    ? const Color(0xFFA78BFA)
+                                    : colors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  prompt,
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white : colors.ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
           ],
         ),
       ),
@@ -2084,150 +2337,205 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   Widget _buildMessageBubble(
       MessageItem msg, AppThemeColors colors, bool isDark) {
-    if (msg.isUser) {
-      return Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          constraints: const BoxConstraints(maxWidth: 540),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [colors.primary, colors.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+    final reduceMotion = MediaQuery.of(context).disableAnimations ||
+        (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
+
+    Widget wrapEntrance(Widget bubble) {
+      if (reduceMotion) return bubble;
+      return TweenAnimationBuilder<double>(
+        key: ValueKey('msg_anim_${msg.id}'),
+        tween: Tween<double>(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) {
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1.0 - t) * 10),
+              child: child,
             ),
-            borderRadius: BorderRadius.circular(20)
-                .copyWith(bottomRight: const Radius.circular(4)),
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary.withOpacity(0.25),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+          );
+        },
+        child: bubble,
+      );
+    }
+
+    if (msg.isUser) {
+      return wrapEntrance(
+        Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            constraints: const BoxConstraints(maxWidth: 540),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [colors.primary, colors.primaryDark],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (msg.imagePreviewBytes != null) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.memory(
-                    msg.imagePreviewBytes!,
-                    height: 140,
-                    fit: BoxFit.cover,
+              borderRadius: BorderRadius.circular(20)
+                  .copyWith(bottomRight: const Radius.circular(4)),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primary.withOpacity(0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (msg.imagePreviewBytes != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.memory(
+                      msg.imagePreviewBytes!,
+                      height: 140,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Text(
+                  msg.text,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 8),
               ],
-              Text(
-                msg.text,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  height: 1.35,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
     }
 
+    final bodyTextStyle = TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      color: isDark ? Colors.white : colors.ink,
+      height: 1.48,
+    );
+
+    final chipBg = isDark ? const Color(0xFF231854) : colors.field;
+    final chipBorder = isDark
+        ? Colors.white.withValues(alpha: 0.22)
+        : colors.primary.withValues(alpha: 0.24);
+    final chipTextStyle = TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 12,
+      color: isDark ? Colors.white : colors.ink,
+      fontWeight: FontWeight.w700,
+    );
+
+    final filteredSuggestions = (msg.suggestedActions ?? const <String>[])
+        .where((act) {
+          final lower = act.toLowerCase();
+          if (lower.contains('yana tushuntir') ||
+              lower.contains('soddaroq') ||
+              lower.contains('o‘xshash misol') ||
+              lower.contains("o'xshash misol") ||
+              lower.contains('tushundim')) {
+            return false;
+          }
+          return true;
+        })
+        .toList();
+
     // AI Ustoz Response Bubble
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        constraints: const BoxConstraints(maxWidth: 620),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xE017103B) : colors.card,
-          borderRadius: BorderRadius.circular(24)
-              .copyWith(topLeft: const Radius.circular(4)),
-          border: Border.all(
-              color: isDark ? Colors.white.withOpacity(0.12) : colors.border),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? Colors.black.withOpacity(0.35)
-                  : Colors.black.withOpacity(0.04),
-              blurRadius: 18,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // AI Header with Official AI Ustoz Logo
-            Row(
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF7C3AED).withOpacity(0.4),
-                        blurRadius: 8,
+    return wrapEntrance(
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          constraints: const BoxConstraints(maxWidth: 620),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xE617103B) : colors.card,
+            borderRadius: BorderRadius.circular(24)
+                .copyWith(topLeft: const Radius.circular(4)),
+            border: Border.all(
+                color: isDark ? Colors.white.withOpacity(0.14) : colors.border),
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withOpacity(0.35)
+                    : Colors.black.withOpacity(0.05),
+                blurRadius: 18,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // AI Header with Official AI Ustoz Logo
+              Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF7C3AED).withOpacity(0.4),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/images/ai_ustoz_logo.png',
+                        width: 26,
+                        height: 26,
+                        fit: BoxFit.cover,
                       ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/images/ai_ustoz_logo.png',
-                      width: 26,
-                      height: 26,
-                      fit: BoxFit.cover,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'AI Ustoz',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: Color(0xFFA78BFA),
+                  const SizedBox(width: 8),
+                  Text(
+                    'AI Ustoz',
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      color: isDark ? const Color(0xFFA78BFA) : colors.primary,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: Icon(
-                    _isSpeaking
-                        ? Icons.stop_circle_rounded
-                        : Icons.volume_up_rounded,
-                    size: 20,
-                    color: _isSpeaking
-                        ? const Color(0xFFEF4444)
-                        : const Color(0xFFA78BFA),
+                  const Spacer(),
+                  IconButton(
+                    icon: Icon(
+                      _isSpeaking
+                          ? Icons.stop_circle_rounded
+                          : Icons.volume_up_rounded,
+                      size: 20,
+                      color: _isSpeaking
+                          ? const Color(0xFFEF4444)
+                          : (isDark ? const Color(0xFFA78BFA) : colors.primary),
+                    ),
+                    tooltip: _isSpeaking ? 'To‘xtatish' : 'Ovozli eshitish',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () => _speakText(msg.text),
                   ),
-                  tooltip: _isSpeaking ? 'To‘xtatish' : 'Ovozli eshitish',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () => _speakText(msg.text),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Text message
-            Text(
-              msg.text,
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white : colors.ink,
-                height: 1.45,
+                ],
               ),
-            ),
+              const SizedBox(height: 10),
+
+              // Markdown + Math rendered body (prevents raw ** / * characters)
+              MathMarkdownView(
+                content: msg.text,
+                baseStyle: bodyTextStyle,
+                accentColor: isDark ? const Color(0xFFA78BFA) : colors.primary,
+                compactSpacing: true,
+              ),
 
             // Formula LaTeX display
             if (msg.formulaLatex != null && msg.formulaLatex!.isNotEmpty) ...[
@@ -2285,24 +2593,41 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                step.explanation,
-                                style: TextStyle(
+                              MathMarkdownView(
+                                content: step.explanation,
+                                baseStyle: TextStyle(
                                   fontFamily: 'Nunito',
-                                  fontSize: 13,
+                                  fontSize: 13.5,
+                                  height: 1.4,
                                   color: isDark
-                                      ? const Color(0xFFC7D2FE)
+                                      ? const Color(0xFFE0E7FF)
                                       : colors.ink,
                                 ),
+                                accentColor: isDark
+                                    ? const Color(0xFFA78BFA)
+                                    : colors.primary,
+                                compactSpacing: true,
                               ),
                               if (step.latex.isNotEmpty) ...[
                                 const SizedBox(height: 4),
-                                Math.tex(
-                                  step.latex,
-                                  textStyle: TextStyle(
-                                      fontSize: 14,
-                                      color:
-                                          isDark ? Colors.white : colors.ink),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Math.tex(
+                                    step.latex,
+                                    textStyle: TextStyle(
+                                        fontSize: 14,
+                                        color:
+                                            isDark ? Colors.white : colors.ink),
+                                    onErrorFallback: (_) => Text(
+                                      step.latex,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color:
+                                            isDark ? Colors.white : colors.ink,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ],
@@ -2349,154 +2674,141 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
-              runSpacing: 6,
+              runSpacing: 8,
               children: [
                 ActionChip(
-                  backgroundColor:
-                      isDark ? Colors.white.withOpacity(0.08) : colors.field,
-                  side: BorderSide(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.14)
-                          : colors.border),
-                  avatar: const Icon(Icons.copy_rounded,
-                      size: 14, color: Color(0xFFA78BFA)),
-                  label: Text(
-                    'Nusxalash',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 12,
-                      color: isDark ? Colors.white : colors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: chipBg,
+                  side: BorderSide(color: chipBorder),
+                  avatar: Icon(Icons.copy_rounded,
+                      size: 14,
+                      color: isDark ? const Color(0xFFA78BFA) : colors.primary),
+                  label: Text('Nusxalash', style: chipTextStyle),
                   onPressed: () => _copySolution(msg),
                 ),
                 ActionChip(
-                  backgroundColor:
-                      isDark ? Colors.white.withOpacity(0.08) : colors.field,
-                  side: BorderSide(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.14)
-                          : colors.border),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: chipBg,
+                  side: BorderSide(color: chipBorder),
                   avatar: const Icon(Icons.lightbulb_outline_rounded,
-                      size: 14, color: Color(0xFFFBBF24)),
-                  label: Text(
-                    'Tushunmadim, soddaroq tushuntir',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 12,
-                      color: isDark ? Colors.white : colors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                      size: 14, color: Color(0xFFF59E0B)),
+                  label: Text('Tushunmadim, soddaroq tushuntir',
+                      style: chipTextStyle),
                   onPressed: () => _sendMessage(
                       customText: 'Tushunmadim, soddaroq tushuntir',
                       action: 'explain_more'),
                 ),
                 ActionChip(
-                  backgroundColor:
-                      isDark ? Colors.white.withOpacity(0.08) : colors.field,
-                  side: BorderSide(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.14)
-                          : colors.border),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: chipBg,
+                  side: BorderSide(color: chipBorder),
                   avatar: const Icon(Icons.refresh_rounded,
-                      size: 14, color: Color(0xFF60A5FA)),
-                  label: Text(
-                    'Yana bir misol ber',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 12,
-                      color: isDark ? Colors.white : colors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                      size: 14, color: Color(0xFF3B82F6)),
+                  label: Text('Yana bir misol ber', style: chipTextStyle),
                   onPressed: () => _sendMessage(
                       customText: 'Yana bir shunga o‘xshash misol ber',
                       action: 'similar_example'),
                 ),
                 if (msg.isError && msg.onRetry != null)
                   ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     backgroundColor: const Color(0xFFFEF2F2),
                     side: const BorderSide(color: Color(0xFFFCA5A5)),
                     avatar: const Icon(Icons.replay_rounded,
                         size: 15, color: Color(0xFFDC2626)),
                     label: const Text(
-                      'Qayta urinish',
+                      'Qayta yuborish',
                       style: TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 12,
                         color: Color(0xFFDC2626),
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     onPressed: msg.onRetry,
                   ),
                 if (msg.logId != null && msg.logId!.isNotEmpty) ...[
                   ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     backgroundColor: msg.feedback == 'UP'
                         ? const Color(0xFFDCFCE7)
-                        : (isDark ? Colors.white.withOpacity(0.08) : colors.field),
+                        : chipBg,
                     side: BorderSide(
                         color: msg.feedback == 'UP'
                             ? const Color(0xFF16A34A)
-                            : (isDark
-                                ? Colors.white.withOpacity(0.14)
-                                : colors.border)),
+                            : chipBorder),
                     label: Text(
                       msg.feedback == 'UP' ? '👍 Foydali' : '👍',
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 12,
+                      style: chipTextStyle.copyWith(
                         color: msg.feedback == 'UP'
                             ? const Color(0xFF15803D)
                             : (isDark ? Colors.white : colors.ink),
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     onPressed: () => _submitFeedback(msg, 'UP'),
                   ),
                   ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     backgroundColor: msg.feedback == 'DOWN'
                         ? const Color(0xFFFEE2E2)
-                        : (isDark ? Colors.white.withOpacity(0.08) : colors.field),
+                        : chipBg,
                     side: BorderSide(
                         color: msg.feedback == 'DOWN'
                             ? const Color(0xFFDC2626)
-                            : (isDark
-                                ? Colors.white.withOpacity(0.14)
-                                : colors.border)),
+                            : chipBorder),
                     label: Text(
                       msg.feedback == 'DOWN' ? '👎 Yoqmadi' : '👎',
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 12,
+                      style: chipTextStyle.copyWith(
                         color: msg.feedback == 'DOWN'
                             ? const Color(0xFFB91C1C)
                             : (isDark ? Colors.white : colors.ink),
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     onPressed: () => _submitFeedback(msg, 'DOWN'),
                   ),
-                ],
-                if (msg.suggestedActions != null)
-                  ...msg.suggestedActions!.map((act) {
-                    return ActionChip(
-                      backgroundColor: Colors.white.withOpacity(0.08),
-                      side: BorderSide(color: Colors.white.withOpacity(0.14)),
-                      label: Text(
-                        act,
-                        style: const TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 12,
-                          color: Color(0xFFC7D2FE),
-                          fontWeight: FontWeight.w600,
-                        ),
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: msg.feedback == 'REPORTED'
+                        ? const Color(0xFFFEF3C7)
+                        : chipBg,
+                    side: BorderSide(
+                        color: msg.feedback == 'REPORTED'
+                            ? const Color(0xFFD97706)
+                            : chipBorder),
+                    label: Text(
+                      msg.feedback == 'REPORTED'
+                          ? '⚑ Shikoyat yuborildi'
+                          : '⚑ Shikoyat',
+                      style: chipTextStyle.copyWith(
+                        color: msg.feedback == 'REPORTED'
+                            ? const Color(0xFF92400E)
+                            : (isDark ? Colors.white : colors.ink),
                       ),
+                    ),
+                    onPressed: () => _reportAiMessage(msg),
+                  ),
+                ],
+                if (filteredSuggestions.isNotEmpty)
+                  ...filteredSuggestions.map((act) {
+                    return ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: chipBg,
+                      side: BorderSide(color: chipBorder),
+                      label: Text(act, style: chipTextStyle),
                       onPressed: () {
-                        if (act.contains('Pro')) {
-                          context.push('/payment/add');
+                        if (act.contains('Pro') || act.contains('Max')) {
+                          PaymentPolicy.openBilling(
+                            context,
+                            plan: act.contains('Max') ? 'MAX' : 'PRO',
+                          );
                         } else {
                           _sendMessage(customText: act);
                         }
@@ -2508,6 +2820,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -2696,13 +3009,17 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     );
   }
 
-  Widget _buildInputComposer(AppThemeColors colors, bool isDark) {
+  Widget _buildInputComposer(
+    AppThemeColors colors,
+    bool isDark, {
+    required bool reserveBottomSafeArea,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: isDark
             ? const Color(0xF00D0726)
-            : colors.card.withValues(alpha: 0.95),
+            : colors.card.withValues(alpha: 0.96),
         border: Border(
             top: BorderSide(
                 color: isDark ? Colors.white.withOpacity(0.12) : colors.border,
@@ -2719,6 +3036,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       ),
       child: SafeArea(
         top: false,
+        bottom: reserveBottomSafeArea,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2770,6 +3088,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 ),
               ),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 // Camera & Gallery image picker button
                 _buildActionSquareButton(
@@ -2797,7 +3116,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 ),
                 const SizedBox(width: 6),
 
-                // Message text input
+                // Multi-line message text input (max 5 lines)
                 Expanded(
                   child: GestureDetector(
                     onTap:
@@ -2808,7 +3127,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         color: isDark
                             ? Colors.white.withOpacity(0.08)
                             : colors.field,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(
                             color: isDark
                                 ? Colors.white.withOpacity(0.14)
@@ -2818,19 +3137,16 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         controller: _textController,
                         enabled:
                             !_isLoading && !_isSending && !_isQuotaExhausted,
+                        minLines: 1,
+                        maxLines: 5,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
                         style: TextStyle(
                           fontFamily: 'Nunito',
                           fontSize: 14,
                           color: colors.ink,
                           fontWeight: FontWeight.w500,
                         ),
-                        onSubmitted: (_) {
-                          if (_isQuotaExhausted) {
-                            _showQuotaExceededDialog();
-                          } else if (!_isLoading && !_isSending) {
-                            _sendMessage();
-                          }
-                        },
                         decoration: InputDecoration(
                           hintText: _isQuotaExhausted
                               ? 'Bugungi limit tugadi...'
@@ -2853,17 +3169,26 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 ),
                 const SizedBox(width: 6),
 
-                // Send button
-                _buildActionSquareButton(
-                  icon: Icons.send_rounded,
-                  tooltip: 'Yuborish',
-                  colors: colors,
-                  isPrimary: true,
-                  onTap: _isQuotaExhausted
-                      ? _showQuotaExceededDialog
-                      : ((_isLoading || _isSending)
-                          ? null
-                          : () => _sendMessage()),
+                // Send button: disabled when empty, shows loading indicator when sending
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _textController,
+                  builder: (context, value, _) {
+                    final hasPayload = value.text.trim().isNotEmpty ||
+                        _selectedImageBytes != null;
+                    final isBusy = _isLoading || _isSending;
+                    return _buildActionSquareButton(
+                      icon: Icons.send_rounded,
+                      tooltip: 'Yuborish',
+                      colors: colors,
+                      isPrimary: true,
+                      isLoadingSpinner: isBusy,
+                      onTap: _isQuotaExhausted
+                          ? _showQuotaExceededDialog
+                          : ((!isBusy && hasPayload)
+                              ? () => _sendMessage()
+                              : null),
+                    );
+                  },
                 ),
               ],
             ),
@@ -2879,6 +3204,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     required AppThemeColors colors,
     required VoidCallback? onTap,
     bool isPrimary = false,
+    bool isLoadingSpinner = false,
   }) {
     final isDisabled = onTap == null;
     final isDark = colors.isDark;
@@ -2917,15 +3243,26 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                   ]
                 : null,
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: isPrimary
-                ? Colors.white
-                : (isDisabled
-                    ? (isDark ? Colors.white24 : colors.muted.withOpacity(0.4))
-                    : (isDark ? const Color(0xFFDDD6FE) : colors.primary)),
-          ),
+          child: isLoadingSpinner
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(
+                  icon,
+                  size: 20,
+                  color: isPrimary
+                      ? Colors.white
+                      : (isDisabled
+                          ? (isDark
+                              ? Colors.white24
+                              : colors.muted.withOpacity(0.4))
+                          : (isDark ? const Color(0xFFDDD6FE) : colors.primary)),
+                ),
         ),
       ),
     );
@@ -3758,6 +4095,23 @@ class _BouncingDotsIndicatorState extends State<_BouncingDotsIndicator>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (reduceMotion) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (_) {
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2.5),
+            width: 7,
+            height: 8,
+            decoration: BoxDecoration(
+              color: widget.color.withOpacity(0.75),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          );
+        }),
+      );
+    }
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _animController,

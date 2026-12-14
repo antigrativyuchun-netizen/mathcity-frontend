@@ -547,7 +547,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Barcha o‘quv natijalari, tangalar, XP va yutuqlaringiz serverdan butunlay o‘chirib tashlanadi va qayta tiklab bo‘lmaydi.',
+                      'Barcha o‘quv natijalari, tangalar, XP va yutuqlaringiz serverdan butunlay o‘chirib tashlanadi va qayta tiklab bo‘lmaydi.\nEslatma: Hisob o‘chirilganda Google Play Store’dagi faol obuna avtomatik bekor bo‘lmaydi — uni Google Play ilovasidan bekor qiling.',
                       style: TextStyle(
                           fontSize: 13, color: colors.muted, height: 1.4),
                     ),
@@ -1022,7 +1022,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 GestureDetector(
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    context.push('/privacy-policy');
+                                    context.push('/terms');
                                   },
                                   child: Text(
                                     'Foydalanish shartlari',
@@ -1634,7 +1634,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       text: 'Cheksiz AI Ustoz va 5x Coin ko‘paytirgich'),
                   SizedBox(height: 6),
                   _ProBenefitRow(
-                      text: 'Barcha SAT Pro va maxsus darslar ochiq'),
+                      text: 'Barcha Premium darslar (SAT va Mental arifmetika) ochiq'),
                   SizedBox(height: 6),
                   _ProBenefitRow(text: 'Reklamasiz va cheksiz mini-o‘yinlar'),
                 ],
@@ -1743,7 +1743,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   SizedBox(height: 6),
                   _ProBenefitRow(
                       text:
-                          'Max ga o‘tsangiz: Cheksiz AI va 5x Coin bonus!'),
+                          'Max ga o‘tsangiz: Premium darslar, Cheksiz AI va 5x Coin bonus!'),
                 ],
               ),
             ),
@@ -1845,7 +1845,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SizedBox(height: 6),
                 _ProBenefitRow(
                     text:
-                        'Barcha SAT darslari, cheksiz o‘yinlar va 2x/5x tangalar'),
+                        'Premium darslar (Max), cheksiz o‘yinlar va 2x/5x tangalar'),
               ],
             ),
           ),

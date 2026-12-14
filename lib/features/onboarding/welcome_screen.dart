@@ -112,18 +112,37 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               const SizedBox(height: 20),
 
               // Privacy Policy Footer Link
-              GestureDetector(
-                onTap: () => context.push('/privacy-policy'),
-                child: const Text(
-                  'Maxfiylik siyosati',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.kidsSecondaryText,
-                    decoration: TextDecoration.underline,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16,
+                children: [
+                  GestureDetector(
+                    onTap: () => context.push('/privacy-policy'),
+                    child: const Text(
+                      'Maxfiylik siyosati',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.kidsSecondaryText,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
                   ),
-                ),
+                  GestureDetector(
+                    onTap: () => context.push('/terms'),
+                    child: const Text(
+                      'Foydalanish shartlari',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.kidsSecondaryText,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
             ],

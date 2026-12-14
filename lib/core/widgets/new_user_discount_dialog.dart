@@ -34,8 +34,8 @@ class NewUserDiscountDialog extends ConsumerStatefulWidget {
     this.discountPercent = 30,
     this.monthlyOriginalPrice = 29000,
     this.monthlyDiscountedPrice = 20300,
-    this.yearlyOriginalPrice = 250000,
-    this.yearlyDiscountedPrice = 175000,
+    this.yearlyOriginalPrice = 348000,
+    this.yearlyDiscountedPrice = 243600,
     this.autoCloseDuration = const Duration(seconds: 5),
     this.onDismiss,
     this.onClaimWithPlan,
@@ -48,8 +48,8 @@ class NewUserDiscountDialog extends ConsumerStatefulWidget {
     int discountPercent = 30,
     int monthlyOriginalPrice = 29000,
     int monthlyDiscountedPrice = 20300,
-    int yearlyOriginalPrice = 250000,
-    int yearlyDiscountedPrice = 175000,
+    int yearlyOriginalPrice = 348000,
+    int yearlyDiscountedPrice = 243600,
     Duration autoCloseDuration = const Duration(seconds: 5),
     ValueChanged<String>? onClaimWithPlan,
   }) {
@@ -100,8 +100,8 @@ class _NewUserDiscountDialogState extends ConsumerState<NewUserDiscountDialog>
   // 5. Price count-up animation
   late AnimationController _countUpController;
   late Animation<int> _priceCountAnimation;
-  int _displayedPrice = 175000;
-  int _targetPrice = 175000;
+  int _displayedPrice = 243600;
+  int _targetPrice = 243600;
 
   // 6. Confetti & Spark particle animation
   late AnimationController _sparkController;

@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/seasonal_theme.dart';
+import '../../../core/widgets/new_year_decor.dart';
 
-/// "Pro darslar" Hero Card on KidsHomeScreen
+/// "Premium darslar" Hero Card on KidsHomeScreen
 /// Placed between "Bugungi vazifalar" and "O'yinlar"
 class ProLessonsCard extends StatefulWidget {
   final bool isPro;
   final double progress; // 0.0 to 1.0
+  final Animation<double>? seasonalAnimation;
+  final bool? seasonalDecorationsEnabled;
 
   const ProLessonsCard({
     super.key,
     required this.isPro,
     this.progress = 0.2,
+    this.seasonalAnimation,
+    this.seasonalDecorationsEnabled,
   });
 
   @override
@@ -42,6 +48,8 @@ class _ProLessonsCardState extends State<ProLessonsCard>
   @override
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final showSeasonalDecor =
+        widget.seasonalDecorationsEnabled ?? SeasonalTheme.isNewYear;
     final targetScale = _isPressed ? 0.97 : (_isHovered ? 1.01 : 1.0);
 
     return MouseRegion(
@@ -87,6 +95,12 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                   blurRadius: 14,
                   offset: const Offset(0, 2),
                 ),
+                if (showSeasonalDecor)
+                  BoxShadow(
+                    color: const Color(0xFFFFD76B).withValues(alpha: 0.20),
+                    blurRadius: 18,
+                    spreadRadius: 0.5,
+                  ),
               ],
             ),
             child: ClipRRect(
@@ -117,82 +131,106 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                         },
                       ),
                     ),
+                  if (showSeasonalDecor)
+                    Positioned.fill(
+                      child: NewYearDecorCanvas(
+                        style: NewYearDecorStyle.premiumCard,
+                        animation: widget.seasonalAnimation,
+                        animate: !disableAnim &&
+                            widget.seasonalAnimation != null,
+                        compact: MediaQuery.sizeOf(context).width <= 390,
+                      ),
+                    ),
 
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Bar: Crown Badge + "PRO" indicator
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('👑', style: TextStyle(fontSize: 12)),
-                                SizedBox(width: 5),
-                                Text(
-                                  'PRO DARSLAR',
-                                  style: TextStyle(
-                                    color: Color(0xFF581C87),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          if (!widget.isPro)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    // Top Bar: Crown Badge + "Max talab qilinadi" indicator
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFD700)),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Pro talab qilinadi',
-                                    style: TextStyle(
-                                      color: Color(0xFFFFE082),
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
                                   ),
                                 ],
                               ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('👑', style: TextStyle(fontSize: 12)),
+                                  const SizedBox(width: 5),
+                                  const Text(
+                                    'PREMIUM DARSLAR',
+                                    style: TextStyle(
+                                      color: Color(0xFF581C87),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  if (showSeasonalDecor) ...[
+                                    const SizedBox(width: 2),
+                                    const NewYearSantaHat(),
+                                  ],
+                                ],
+                              ),
                             ),
+                          ),
+                        ),
+                        if (!widget.isPro) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.lock_rounded, size: 12, color: Color(0xFFFFD700)),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Max talab qilinadi',
+                                      style: TextStyle(
+                                        color: Color(0xFFFFE082),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                     const SizedBox(height: 12),
 
                     // Title & Categories description
                     const Text(
-                      'Pro darslar',
+                      'Premium darslar',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -301,7 +339,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                   Icon(Icons.lock_open_rounded, size: 14, color: Color(0xFF4C1D95)),
                                   SizedBox(width: 4),
                                   Text(
-                                    'Pro olish',
+                                    'Max olish',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w900,

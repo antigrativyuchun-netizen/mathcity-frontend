@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../config/app_config.dart';
+
 /// Parses `#RRGGBB` / `#AARRGGBB` / `#RGB` strings cleanly with a safe fallback.
 Color parseAdHexColor(String? raw, Color fallback) {
   if (raw == null) return fallback;
@@ -28,7 +30,7 @@ String resolveAdMediaUrl(String? rawUrl, {String? baseUrl}) {
       trimmed.startsWith('data:')) {
     return trimmed;
   }
-  final host = (baseUrl ?? 'https://mathcity-ai-api.onrender.com')
+  final host = (baseUrl ?? AppConfig.baseUrl)
       .replaceFirst(RegExp(r'/api/?$'), '')
       .replaceFirst(RegExp(r'/$'), '');
   if (trimmed.startsWith('/')) {

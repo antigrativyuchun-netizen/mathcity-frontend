@@ -120,7 +120,7 @@ void main() {
 
     expect(find.text('Tariflar va Obuna'), findsOneWidget);
     expect(find.text('MathCity Pro'), findsOneWidget);
-    expect(find.text('29 000 so‘m'), findsOneWidget);
+    expect(find.text('Narx hozir mavjud emas'), findsOneWidget);
     expect(find.textContaining('Sinov muddatiga'), findsOneWidget);
     expect(find.textContaining('Pro tarifiga o‘tish'), findsOneWidget);
     expect(find.textContaining('Xaridlarni tiklash'), findsOneWidget);

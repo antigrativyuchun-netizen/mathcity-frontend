@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/branding/app_branding.dart';
 import 'package:mathcity_ai/core/widgets/announcement_popup.dart';
 import 'package:mathcity_ai/features/ai_teacher/ziyo_tutor_screen.dart';
 import 'package:mathcity_ai/features/auth/login_screen.dart';
@@ -17,10 +18,12 @@ import 'package:mathcity_ai/features/profile/profile_screen.dart';
 import 'package:mathcity_ai/features/settings/mathcity_pro_screen.dart';
 import 'package:mathcity_ai/features/support/support_screen.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
+import 'package:mathcity_ai/shared/models/weekly_activity_model.dart';
+import 'package:mathcity_ai/shared/providers/weekly_activity_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  
+
   const phoneSpecs = <(String label, Size size)>[
     ('360', Size(360, 800)),
     ('390', Size(390, 844)),
@@ -46,17 +49,26 @@ void main() {
   });
 
   final goldenScreens = <(String name, Widget Function() builder)>[
-    ('home', () => const KidsHomeScreen()),
+    (
+      'home',
+      () => const KidsHomeScreen(
+            seasonalDecorationsOverride: false,
+            seasonalBrandingOverride: true,
+          )
+    ),
     ('lessons', () => const LessonsScreen()),
-    ('module_lessons', () => const ModuleLessonsScreen(moduleId: 'module-g1-p1')),
+    (
+      'module_lessons',
+      () => const ModuleLessonsScreen(moduleId: 'module-g1-p1')
+    ),
     ('lesson_reader', () => const LessonReaderScreen(lessonId: 'lesson-k4-01')),
     ('exercise', () => const ExerciseScreen()),
     ('ai_tutor', () => const ZiyoTutorScreen()),
     ('leaderboard', () => const LeaderboardScreen()),
     ('profile', () => const ProfileScreen()),
-    ('pro', () => const MathCityProScreen()),
+    ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
     ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
-    ('login', () => const LoginScreen()),
+    ('login', () => const LoginScreen(seasonalBrandingOverride: true)),
   ];
 
   setUp(() {
@@ -76,7 +88,13 @@ void main() {
             tester.view.resetDevicePixelRatio();
           });
 
-          final container = ProviderContainer();
+          final container = ProviderContainer(
+            overrides: [
+              weeklyActivityProvider.overrideWith(
+                (ref) => _GoldenWeeklyActivityNotifier(),
+              ),
+            ],
+          );
           var disposed = false;
           addTearDown(() {
             if (!disposed) container.dispose();
@@ -97,9 +115,37 @@ void main() {
               ),
             ),
           );
+          if (screen.$1 == 'ai_tutor') {
+            await tester.runAsync(
+              () => precacheImage(
+                const AssetImage('assets/images/ai_ustoz_logo.png'),
+                tester.element(find.byType(MaterialApp)),
+              ),
+            );
+          }
+          if (screen.$1 == 'home') {
+            await tester.runAsync(
+              () => precacheImage(
+                const AssetImage(AppBranding.newYearMark),
+                tester.element(find.byType(MaterialApp)),
+              ),
+            );
+          }
           await tester.pump(const Duration(seconds: 1));
           container.read(studentProvider.notifier).stopHeartbeat();
 
+          if (screen.$1 == 'home') {
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is Image &&
+                    widget.image is AssetImage &&
+                    (widget.image as AssetImage).assetName ==
+                        AppBranding.newYearMark,
+              ),
+              findsOneWidget,
+            );
+          }
           expect(tester.takeException(), isNull);
           await expectLater(
             find.byType(RepaintBoundary).first,
@@ -113,7 +159,8 @@ void main() {
         });
       }
 
-      testWidgets('support at ${spec.$1}px preserves phone geometry and zero overflow',
+      testWidgets(
+          'support at ${spec.$1}px preserves phone geometry and zero overflow',
           (tester) async {
         tester.view.physicalSize = spec.$2;
         tester.view.devicePixelRatio = 1.0;
@@ -141,4 +188,35 @@ void main() {
       });
     }
   });
+}
+
+class _GoldenWeeklyActivityNotifier extends WeeklyActivityNotifier {
+  _GoldenWeeklyActivityNotifier() {
+    const weekdays = [
+      ('Du', 'Dushanba'),
+      ('Se', 'Seshanba'),
+      ('Ch', 'Chorshanba'),
+      ('Pa', 'Payshanba'),
+      ('Ju', 'Juma'),
+      ('Sh', 'Shanba'),
+      ('Ya', 'Yakshanba'),
+    ];
+    state = WeeklyActivityState(
+      data: WeeklyActivityData(
+        days: [
+          for (var index = 0; index < weekdays.length; index++)
+            ActivityDayItem(
+              date: '',
+              weekday: weekdays[index].$1,
+              weekdayName: weekdays[index].$2,
+              isToday: index == 4,
+              isFuture: index > 4,
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> loadActivity() async {}
 }

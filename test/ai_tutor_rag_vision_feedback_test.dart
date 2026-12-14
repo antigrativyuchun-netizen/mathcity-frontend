@@ -57,5 +57,9 @@ void main() {
     expect(rated.isError, true);
     rated.onRetry?.call();
     expect(retried, true);
+
+    final reported = msg.copyWith(feedback: 'REPORTED');
+    expect(reported.feedback, 'REPORTED');
+    expect(find.byType(ZiyoTutorScreen), findsOneWidget);
   });
 }

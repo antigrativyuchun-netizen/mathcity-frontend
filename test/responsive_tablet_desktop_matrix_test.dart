@@ -153,13 +153,18 @@ void main() {
       });
     }
 
-    testWidgets('No double sidebar when LessonsScreen & ProfileScreen render inside KidsShellLayout at 1280px',
+    testWidgets(
+        'No double sidebar when LessonsScreen & ProfileScreen render inside KidsShellLayout at 1280px',
         (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      for (final path in ['/kids/lessons', '/kids/leaderboard', '/kids/profile']) {
+      for (final path in [
+        '/kids/lessons',
+        '/kids/leaderboard',
+        '/kids/profile'
+      ]) {
         final router = buildShellRouter(path);
         final container = ProviderContainer();
 
@@ -187,26 +192,36 @@ void main() {
     });
   });
 
-  group('All Screens Overflow-Free & Width Constraints on 768, 834, 834x600, 1024, 1280, 1440, 1920',
+  group(
+      'All Screens Overflow-Free & Width Constraints on 768, 834, 834x600, 1024, 1280, 1440, 1920',
       () {
     final screenBuilders = <(String name, Widget Function() builder)>[
       ('lessons', () => const LessonsScreen()),
-      ('module_lessons', () => const ModuleLessonsScreen(moduleId: 'module-g1-p1')),
-      ('lesson_reader', () => const LessonReaderScreen(lessonId: 'lesson-k4-01')),
+      (
+        'module_lessons',
+        () => const ModuleLessonsScreen(moduleId: 'module-g1-p1')
+      ),
+      (
+        'lesson_reader',
+        () => const LessonReaderScreen(lessonId: 'lesson-k4-01')
+      ),
       ('exercise', () => const ExerciseScreen()),
       ('ai_tutor', () => const ZiyoTutorScreen()),
       ('leaderboard', () => const LeaderboardScreen()),
       ('profile', () => const ProfileScreen()),
-      ('pro', () => const MathCityProScreen()),
+      ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
       ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
       ('support', () => const SupportScreen()),
-      ('login', () => const LoginScreen()),
+      ('login', () => const LoginScreen(seasonalBrandingOverride: true)),
     ];
 
     for (final spec in wideSpecs) {
       for (final entry in screenBuilders) {
-        if (entry.$1 == 'support') continue; // Tested cleanly below with 200ms pump
-        testWidgets('${entry.$1} renders cleanly without overflow at ${spec.$1}',
+        if (entry.$1 == 'support') {
+          continue; // Tested cleanly below with 200ms pump
+        }
+        testWidgets(
+            '${entry.$1} renders cleanly without overflow at ${spec.$1}',
             (tester) async {
           tester.view.physicalSize = spec.$2;
           tester.view.devicePixelRatio = 1.0;
@@ -290,7 +305,8 @@ void main() {
       });
     }
 
-    testWidgets('Smooth live browser resize transition across 390 -> 768 -> 1280 -> 1920 -> 360',
+    testWidgets(
+        'Smooth live browser resize transition across 390 -> 768 -> 1280 -> 1920 -> 360',
         (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

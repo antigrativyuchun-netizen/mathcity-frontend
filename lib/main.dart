@@ -7,14 +7,14 @@ import 'app/app.dart';
 import 'core/auth/auth_service.dart';
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
+import 'core/supabase/supabase_client_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
 
-  if (kDebugMode) {
-    debugPrint('🚀 [MathCity AI] Active API Base URL: ${AppConfig.apiBaseUrl}');
-  }
+  AppConfig.logActiveBackend();
+  await SupabaseClientService.initializeIfConfigured();
 
   // Central error handling to prevent uncaught promise or Dart runtime crashes
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -50,7 +50,9 @@ void main() async {
   }
 
   // Warm up backend in background (especially useful for Render free-tier instance cold start)
-  unawaited(ApiClient().warmUp());
+  if (AppConfig.backend == BackendProvider.render) {
+    unawaited(ApiClient().warmUp());
+  }
 
   runApp(
     const ProviderScope(
