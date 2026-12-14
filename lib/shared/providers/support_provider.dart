@@ -5,10 +5,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../app/router.dart';
+import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
+import '../../core/supabase/supabase_client_service.dart';
 import '../../core/widgets/popup_manager.dart';
 import 'student_provider.dart';
 
@@ -51,6 +54,7 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
+  RealtimeChannel? _supabaseRealtimeChannel;
   Timer? _wsRetryTimer;
   Timer? _pollTimer;
   int _wsRetryDelaySec = 3;
@@ -76,7 +80,11 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
     if (_isTestEnv) return;
 
     refreshUnreadCount();
-    _connectWebSocket();
+    if (AppConfig.backend == BackendProvider.supabase) {
+      _connectSupabaseRealtime();
+    } else {
+      _connectWebSocket();
+    }
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       if (!state.isConnected && _activeUserId != null) {
@@ -131,6 +139,38 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
         }
       }
     } catch (_) {}
+  }
+
+  Future<void> _connectSupabaseRealtime() async {
+    if (_isTestEnv || _activeUserId == null) return;
+    final client = SupabaseClientService.clientOrNull;
+    if (client == null) return;
+    try {
+      await _disconnectWebSocket();
+      final uid = _activeUserId!;
+      final channel = client.channel('support:$uid');
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'support_messages',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: uid,
+        ),
+        callback: (payload) {
+          _handleWsPayload(jsonEncode({
+            'type': 'support_message',
+            'message': payload.newRecord,
+          }));
+        },
+      );
+      channel.subscribe();
+      _supabaseRealtimeChannel = channel;
+      if (mounted) state = state.copyWith(isConnected: true);
+    } catch (_) {
+      if (mounted) state = state.copyWith(isConnected: false);
+    }
   }
 
   Future<void> _connectWebSocket() async {
@@ -325,6 +365,13 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
   Future<void> _disconnectWebSocket() async {
     _wsRetryTimer?.cancel();
     _wsRetryTimer = null;
+    if (_supabaseRealtimeChannel != null) {
+      try {
+        await SupabaseClientService.clientOrNull
+            ?.removeChannel(_supabaseRealtimeChannel!);
+      } catch (_) {}
+      _supabaseRealtimeChannel = null;
+    }
     try {
       await _wsSubscription?.cancel();
     } catch (_) {}

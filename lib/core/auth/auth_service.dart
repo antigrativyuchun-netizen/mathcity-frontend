@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../network/api_client.dart';
 import '../storage/storage_service.dart';
+import '../supabase/supabase_client_service.dart';
 import '../config/app_config.dart';
 import '../../shared/models/student_model.dart';
 
@@ -1169,6 +1170,7 @@ class AuthService {
       // Never block local logout when offline or when test has no network.
     }
     ApiClient().clearAuthToken();
+    await SupabaseClientService.signOut();
     await StorageService.clear();
     final googleSignIn = _getGoogleSignIn();
     if (googleSignIn != null) {

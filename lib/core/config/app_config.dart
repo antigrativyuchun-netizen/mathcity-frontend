@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 enum BackendProvider {
@@ -58,18 +59,55 @@ class AppConfig {
   static bool get hasSupabaseClientConfiguration =>
       supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
+  static void assertClientSafeAnonKey(String key) {
+    final trimmed = key.trim();
+    if (trimmed.isEmpty) return;
+    final parts = trimmed.split('.');
+    if (parts.length == 3) {
+      try {
+        final normalized = base64Url.normalize(parts[1]);
+        final claims =
+            jsonDecode(utf8.decode(base64Url.decode(normalized))) as Map?;
+        if (claims != null && claims['role'] == 'service_role') {
+          throw StateError(
+            'Security violation: SUPABASE_SERVICE_ROLE_KEY cannot be embedded in client builds.',
+          );
+        }
+      } catch (e) {
+        if (e is StateError) rethrow;
+      }
+    }
+  }
+
   static String? _overrideBaseUrl;
 
-  /// Apple callback is still served by the Render-compatible legacy API.
+  /// Resolves the root API URL for OAuth callbacks across Render and Supabase.
   static String get productionApiUrl {
-    _requireRenderProvider();
+    if (backend == BackendProvider.supabase) {
+      return _resolveApiBaseUrl(
+        provider: BackendProvider.supabase,
+        renderBaseUrl: '',
+        supabaseUrl: supabaseUrl,
+        supabaseAnonKey: supabaseAnonKey,
+      );
+    }
     return _renderApiBaseUrl;
+  }
+
+  static String get supabaseEdgeFunctionsUrl {
+    final clean = _cleanRootUrl(supabaseUrl);
+    return '$clean/functions/v1';
+  }
+
+  static String get supabaseStorageUrl {
+    final clean = _cleanRootUrl(supabaseUrl);
+    return '$clean/storage/v1';
   }
 
   static String get apiBaseUrl => baseUrl;
 
-  /// The legacy API remains the default until Supabase route/auth parity is verified.
-  /// Supabase selection fails closed so an incomplete build cannot send traffic to Render.
+  /// Resolves active API base URL. Supabase mode fails closed if client config
+  /// is absent and NEVER falls back to Render.
   static String get baseUrl {
     final override = _overrideBaseUrl;
     return _resolveApiBaseUrl(
@@ -77,6 +115,8 @@ class AppConfig {
       renderBaseUrl: override != null && override.isNotEmpty
           ? override
           : _renderApiBaseUrl,
+      supabaseUrl: supabaseUrl,
+      supabaseAnonKey: supabaseAnonKey,
     );
   }
 
@@ -84,24 +124,45 @@ class AppConfig {
   static String resolveApiBaseUrl({
     required BackendProvider provider,
     required String renderBaseUrl,
+    String? supabaseUrl,
+    String? supabaseAnonKey,
   }) =>
-      _resolveApiBaseUrl(provider: provider, renderBaseUrl: renderBaseUrl);
+      _resolveApiBaseUrl(
+        provider: provider,
+        renderBaseUrl: renderBaseUrl,
+        supabaseUrl: supabaseUrl,
+        supabaseAnonKey: supabaseAnonKey,
+      );
 
   static String _resolveApiBaseUrl({
     required BackendProvider provider,
     required String renderBaseUrl,
+    String? supabaseUrl,
+    String? supabaseAnonKey,
   }) {
-    if (provider != BackendProvider.render) {
-      throw UnsupportedError(
-        'Supabase client routes are not enabled yet; Render fallback is disabled.',
-      );
+    if (provider == BackendProvider.supabase) {
+      final cleanSupa = _cleanRootUrl(supabaseUrl ?? '');
+      final cleanAnon = (supabaseAnonKey ?? '').trim();
+      if (cleanSupa.isEmpty || cleanAnon.isEmpty) {
+        throw UnsupportedError(
+          'Supabase client configuration missing (SUPABASE_URL / SUPABASE_ANON_KEY); Render fallback is disabled.',
+        );
+      }
+      assertClientSafeAnonKey(cleanAnon);
+      return '$cleanSupa/functions/v1/mathcity-v1';
     }
     return _formatApiUrl(renderBaseUrl);
   }
 
+  static String _cleanRootUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    return trimmed.endsWith('/')
+        ? trimmed.substring(0, trimmed.length - 1)
+        : trimmed;
+  }
+
   static String _formatApiUrl(String rawUrl) {
-    final clean =
-        rawUrl.endsWith('/') ? rawUrl.substring(0, rawUrl.length - 1) : rawUrl;
+    final clean = _cleanRootUrl(rawUrl);
     return clean.endsWith('/api') ? clean : '$clean/api';
   }
 
@@ -109,15 +170,7 @@ class AppConfig {
     debugPrint('[MathCity AI] Active backend: ${backend.name}');
   }
 
-  static void _requireRenderProvider() {
-    if (backend == BackendProvider.supabase) {
-      throw UnsupportedError(
-        'BACKEND=supabase is not ready; no unverified request will be sent to Render.',
-      );
-    }
-  }
-
-  /// Allows setting or overriding the API URL at runtime for Render/local tests.
+  /// Allows setting or overriding the API URL at runtime for local tests.
   static void setBaseUrl(String url) {
     _overrideBaseUrl = url;
   }

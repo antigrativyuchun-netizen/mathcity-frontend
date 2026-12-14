@@ -7,12 +7,14 @@ import 'app/app.dart';
 import 'core/auth/auth_service.dart';
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
+import 'core/supabase/supabase_client_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
 
   AppConfig.logActiveBackend();
+  await SupabaseClientService.initializeIfConfigured();
 
   // Central error handling to prevent uncaught promise or Dart runtime crashes
   FlutterError.onError = (FlutterErrorDetails details) {

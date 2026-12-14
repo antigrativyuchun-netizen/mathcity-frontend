@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../config/app_config.dart';
 import '../pricing/payment_policy.dart';
 import '../storage/storage_service.dart';
+import '../supabase/supabase_client_service.dart';
 
 enum ServerWarmUpStatus {
   idle,
@@ -73,6 +74,11 @@ class ApiClient {
           // Dynamically ensure options.baseUrl matches AppConfig.baseUrl
           options.baseUrl = AppConfig.baseUrl;
 
+          if (AppConfig.backend == BackendProvider.supabase &&
+              AppConfig.supabaseAnonKey.trim().isNotEmpty) {
+            options.headers['apikey'] = AppConfig.supabaseAnonKey;
+          }
+
           // Do not send Authorization header for public authentication routes
           final publicAuthPaths = [
             '/auth/login',
@@ -86,6 +92,10 @@ class ApiClient {
               publicAuthPaths.any((p) => options.path.contains(p));
 
           if (!isPublicAuth) {
+            final sdkToken = SupabaseClientService.currentAccessToken;
+            if (sdkToken != null && sdkToken.isNotEmpty) {
+              _authToken = sdkToken;
+            }
             // If token not in memory, restore from storage
             if (_authToken == null || _authToken!.isEmpty) {
               _authToken = await StorageService.getAuthToken();
@@ -187,6 +197,15 @@ class ApiClient {
     _refreshCompleter = Completer<bool>();
 
     try {
+      final sdkRefreshed = await SupabaseClientService.refreshAccessToken();
+      if (sdkRefreshed != null && sdkRefreshed.isNotEmpty) {
+        setAuthToken(sdkRefreshed);
+        await StorageService.saveAuthToken(sdkRefreshed);
+        _refreshCompleter!.complete(true);
+        _refreshCompleter = null;
+        return true;
+      }
+
       final refreshToken = await StorageService.getRefreshToken();
       final currentToken = _authToken ?? await StorageService.getAuthToken();
 

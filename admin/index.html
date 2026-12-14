@@ -6991,12 +6991,13 @@
     // Robust Production & Multi-Candidate Endpoint Dispatcher
     const metaApiBase = document.querySelector('meta[name="api-base-url"]')?.getAttribute('content');
     const backendConfig = window.__MATHCITY_CONFIG__;
-    if (!backendConfig || backendConfig.BACKEND !== 'render') {
+    if (!backendConfig || (backendConfig.BACKEND !== 'render' && backendConfig.BACKEND !== 'supabase')) {
       throw new Error('Admin backend config is missing or unsupported; no fallback request was sent.');
     }
     const windowApiBase = backendConfig.API_BASE_URL;
     const PROD_API_BASE = (windowApiBase || metaApiBase || '').replace(/\/+$/, '');
     if (!PROD_API_BASE) throw new Error('Admin API base URL is not configured.');
+    const isSupabaseBackend = backendConfig.BACKEND === 'supabase';
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
     function showToast(message, type = 'success') {
@@ -7022,20 +7023,26 @@
     }
 
     async function apiFetch(endpoint, options = {}) {
+      const mergedHeaders = new Headers(options.headers || {});
+      if (isSupabaseBackend && backendConfig.SUPABASE_ANON_KEY && !mergedHeaders.has('apikey')) {
+        mergedHeaders.set('apikey', backendConfig.SUPABASE_ANON_KEY);
+      }
+      const reqOptions = { ...options, headers: mergedHeaders };
+
       let response;
       if (endpoint.startsWith('http')) {
-        response = await fetch(endpoint, options);
+        response = await fetch(endpoint, reqOptions);
       } else if (
-        // If served directly from backend (e.g. port 4000 or local /admin/ mount)
-        window.location.port === '4000' ||
-        window.location.origin.includes('4000') ||
-        (isLocalhost && window.location.pathname.startsWith('/admin'))
+        !isSupabaseBackend &&
+        (window.location.port === '4000' ||
+          window.location.origin.includes('4000') ||
+          (isLocalhost && window.location.pathname.startsWith('/admin')))
       ) {
-        response = await fetch(endpoint, options);
-      } else if (isLocalhost) {
-        // If running on local dev static server, connect to local port 4000
+        response = await fetch(endpoint, reqOptions);
+      } else if (!isSupabaseBackend && isLocalhost) {
+        // If running on local dev static server with Render/Express mode, try local port 4000
         try {
-          response = await fetch(`http://localhost:4000${endpoint}`, options);
+          response = await fetch(`http://localhost:4000${endpoint}`, reqOptions);
         } catch (_) {
           // Fall back to PROD_API_BASE below if local backend is offline.
         }
@@ -7043,10 +7050,13 @@
 
       if (!response) {
         const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-        response = await fetch(`${PROD_API_BASE}${cleanEndpoint}`, options);
+        const targetPath = isSupabaseBackend
+          ? cleanEndpoint.replace(/^\/api\/admin(?=\/|$)/, '')
+          : cleanEndpoint;
+        response = await fetch(`${PROD_API_BASE}${targetPath}`, reqOptions);
       }
 
-      const requestAuthorization = new Headers(options.headers || {}).get('Authorization');
+      const requestAuthorization = mergedHeaders.get('Authorization');
       if (
         response.status === 401 &&
         currentToken &&
@@ -7588,13 +7598,50 @@
           throw new Error('Administrator login uchun xavfsiz HTTPS ulanish talab qilinadi.');
         }
 
-        let res = await apiFetch('/api/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-
-        let json = await res.json();
+        let json;
+        if (isSupabaseBackend && backendConfig.SUPABASE_URL && backendConfig.SUPABASE_ANON_KEY) {
+          const authEmail = username.includes('@') ? username : `${username}@admin.mathcity.uz`;
+          const supaRes = await fetch(`${backendConfig.SUPABASE_URL.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: backendConfig.SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({ email: authEmail, password }),
+          });
+          const supaJson = await supaRes.json();
+          if (supaRes.ok && supaJson.access_token) {
+            const verifyRes = await apiFetch('/api/admin/analytics/overview', {
+              headers: { Authorization: `Bearer ${supaJson.access_token}` },
+            });
+            if (verifyRes.ok) {
+              json = {
+                success: true,
+                data: {
+                  token: supaJson.access_token,
+                  username: supaJson.user?.email || username,
+                  name: supaJson.user?.user_metadata?.displayName || 'Administrator',
+                  mustChangePassword: false,
+                },
+              };
+            } else {
+              const errBody = await verifyRes.json().catch(() => ({}));
+              json = {
+                success: false,
+                error: errBody?.error?.message || 'Ruxsat etilmadi: Administrator roli talab qilinadi.',
+              };
+            }
+          } else {
+            json = { success: false, error: supaJson.error_description || 'Noto‘g‘ri login yoki parol.' };
+          }
+        } else {
+          let res = await apiFetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          json = await res.json();
+        }
 
         if (json.success && json.data) {
           handlingExpiredAdminSession = false;
