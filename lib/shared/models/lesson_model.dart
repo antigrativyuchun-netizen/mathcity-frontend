@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class LessonModel {
   final String id;
   final String courseId;
@@ -100,6 +102,26 @@ class LessonModel {
         xpReward = xpReward ?? rewardXP,
         coinReward = coinReward ?? rewardCoins;
 
+  static List<String> _parseStringList(dynamic raw) {
+    if (raw is List) {
+      return raw.map((e) => e.toString()).toList();
+    }
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return const [];
+      if (trimmed.startsWith('[')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString()).toList();
+          }
+        } catch (_) {}
+      }
+      return [trimmed];
+    }
+    return const [];
+  }
+
   factory LessonModel.fromJson(Map<String, dynamic> json) {
     final rewardXP = json['rewardXP'] ?? json['xpReward'] ?? 80;
     final rewardCoins = json['rewardCoins'] ?? json['coinReward'] ?? 10;
@@ -159,10 +181,7 @@ class LessonModel {
       chapterTitle: json['chapterTitle'],
       contentMd: json['contentMd'] ?? json['intro'],
       coverImage: json['coverImage'],
-      gallery: (json['gallery'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
+      gallery: _parseStringList(json['gallery']),
       videoUrl: json['videoUrl'],
       audioUrl: json['audioUrl'],
       textExplanation: json['textExplanation'],
@@ -179,10 +198,7 @@ class LessonModel {
       isReview: json['isReview'] ?? false,
       emoji: emojiVal,
       intro: json['intro'] ?? json['description'],
-      keyPoints: (json['keyPoints'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          const [],
+      keyPoints: _parseStringList(json['keyPoints']),
       miniExample: json['miniExample'],
       completedSteps: json['completedSteps'] ?? (isComp ? 5 : 0),
       percent: bestPct,
