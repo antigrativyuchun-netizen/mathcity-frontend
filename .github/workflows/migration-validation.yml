@@ -1,8 +1,9 @@
-name: Migration validation
+name: Migration validation & Release CD
 on:
   pull_request:
   push:
     branches: [main, feature/supabase-client-cutover, feature/supabase-full-migration]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,10 +23,10 @@ jobs:
           node-version: '24'
       - run: node admin/build.mjs
         env:
-          MATHCITY_ADMIN_API_BASE_URL: https://api.example.invalid
+          MATHCITY_ADMIN_API_BASE_URL: https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin
       - run: |
           test -f admin/dist/assets/branding/mathcity_logo_newyear.png
-          node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); assert.match(fs.readFileSync("admin/dist/index.html", "utf8"), /<meta name="api-base-url" content="https:\/\/api\.example\.invalid">/);'
+          node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); assert.match(fs.readFileSync("admin/dist/index.html", "utf8"), /<meta name="api-base-url" content="https:\/\/jorlwvnjbbzxtvhqcggo\.supabase\.co\/functions\/v1\/mathcity-admin">/);'
           bash -n scripts/backup-db.sh
           bash -n scripts/restore-db.sh
           bash -n scripts/verify-migration.sh
@@ -38,6 +39,7 @@ jobs:
           name: flutter-golden-diffs
           path: test/**/failures/*.png
           if-no-files-found: ignore
+
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -50,3 +52,107 @@ jobs:
         run: |
           base="${PR_BASE:-$(git merge-base HEAD origin/main)}"
           docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.2 git --redact --log-opts="$base..HEAD" /repo
+
+  build-web-and-vercel-admin:
+    needs: [flutter-and-admin, secrets]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          cache: true
+      - run: bash ./build_web.sh
+      - name: Verify service worker caching is disabled
+        run: |
+          test ! -f build/web/flutter_service_worker.js
+          grep -q "_flutter.loader.load()" build/web/flutter_bootstrap.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mathcity-web-release
+          path: build/web
+          retention-days: 14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node admin/build.mjs
+        env:
+          MATHCITY_ADMIN_BACKEND: supabase
+          SUPABASE_URL: https://jorlwvnjbbzxtvhqcggo.supabase.co
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mathcity-admin-dist
+          path: admin/dist
+          retention-days: 14
+      - name: Trigger optional Vercel deploy hook & verify live admin
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL" >/dev/null
+            sleep 15
+          fi
+          curl -fsSI https://mathcity-frontend-admin.vercel.app/ | grep -iE 'HTTP/.*200'
+          curl -fsS https://mathcity-frontend-admin.vercel.app/ | grep -q 'jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin'
+
+  build-android-release-artifacts:
+    needs: [flutter-and-admin, secrets]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          cache: true
+      - name: Build & verify signed APK + Play AAB when keystore secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ] || [ -z "$ANDROID_STORE_PASSWORD" ]; then
+            echo "::warning::Android release keystore secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_STORE_PASSWORD) are not configured. Skipping CI APK/AAB signing."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/mathcity-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=mathcity-release.jks\n' \
+            "$ANDROID_STORE_PASSWORD" \
+            "$ANDROID_KEY_PASSWORD" \
+            "$ANDROID_KEY_ALIAS" > android/key.properties
+          flutter pub get
+          flutter build apk --release --flavor standalone \
+            --dart-define=BACKEND=supabase \
+            --dart-define=SUPABASE_URL=https://jorlwvnjbbzxtvhqcggo.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz
+          flutter build appbundle --release --flavor play \
+            --dart-define=BACKEND=supabase \
+            --dart-define=GOOGLE_PLAY_BILLING=true \
+            --dart-define=SUPABASE_URL=https://jorlwvnjbbzxtvhqcggo.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-standalone-release.apk
+          fi
+          jarsigner -verify build/app/outputs/bundle/playRelease/app-play-release.aab | grep -q "jar verified"
+      - name: Cleanup keystore credentials
+        if: always()
+        run: rm -f android/app/mathcity-release.jks android/key.properties
+      - name: Upload Android Release APK & AAB Artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathcity-android-release
+          path: |
+            build/app/outputs/flutter-apk/app-standalone-release.apk
+            build/app/outputs/bundle/playRelease/app-play-release.aab
+          if-no-files-found: ignore
+          retention-days: 30

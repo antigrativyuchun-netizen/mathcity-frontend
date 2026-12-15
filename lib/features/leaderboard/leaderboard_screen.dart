@@ -66,6 +66,7 @@ class LeaderboardUser {
   final int coinBalance;
   final int level;
   final String plan;
+  final bool isMe;
 
   LeaderboardUser({
     required this.rank,
@@ -78,6 +79,7 @@ class LeaderboardUser {
     required this.coinBalance,
     required this.level,
     this.plan = 'FREE',
+    this.isMe = false,
   });
 
   factory LeaderboardUser.fromJson(Map<String, dynamic> json) {
@@ -95,6 +97,7 @@ class LeaderboardUser {
       coinBalance: (json['coinBalance'] ?? json['coins'] as num?)?.toInt() ?? 0,
       level: (json['level'] as num?)?.toInt() ?? 1,
       plan: (json['plan'] ?? 'FREE').toString().toUpperCase(),
+      isMe: json['isMe'] == true,
     );
   }
 }
@@ -590,7 +593,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                               itemBuilder: (context, idx) {
                                                 final user =
                                                     _leaderboard[3 + idx];
-                                                final isMyRow = (_myRank != null &&
+                                                final isMyRow = user.isMe ||
+                                                    (_myRank != null &&
                                                         (user.id ==
                                                                 _myRank!.id ||
                                                             user.userId ==
@@ -661,7 +665,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                       final user = _leaderboard[1 + index];
                                       final currentStudent =
                                           ref.watch(studentProvider).student;
-                                      final isMyRow = (_myRank != null &&
+                                      final isMyRow = user.isMe ||
+                                          (_myRank != null &&
                                               (user.id == _myRank!.id ||
                                                   user.userId ==
                                                       _myRank!.userId)) ||
@@ -1522,7 +1527,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     required bool isDark,
     required StudentModel? currentStudent,
   }) {
-    final isMe = (_myRank != null &&
+    final isMe = user.isMe ||
+        (_myRank != null &&
             (user.id == _myRank!.id || user.userId == _myRank!.userId)) ||
         (currentStudent != null &&
             (user.id == currentStudent.id || user.userId == currentStudent.id));
