@@ -124,12 +124,12 @@ void main() {
             );
           }
           if (screen.$1 == 'home') {
-            await tester.runAsync(
-              () => precacheImage(
-                const AssetImage(AppBranding.newYearMark),
-                tester.element(find.byType(MaterialApp)),
-              ),
-            );
+            await tester.runAsync(() async {
+              final ctx = tester.element(find.byType(MaterialApp));
+              await precacheImage(const AssetImage(AppBranding.newYearMark), ctx);
+              await precacheImage(
+                  const AssetImage('assets/coins/gold_coin.png'), ctx);
+            });
           }
           await tester.pump(const Duration(seconds: 1));
           container.read(studentProvider.notifier).stopHeartbeat();
