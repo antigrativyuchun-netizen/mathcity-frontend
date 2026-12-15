@@ -68,7 +68,7 @@ jobs:
       - name: Verify service worker caching is disabled
         run: |
           test ! -f build/web/flutter_service_worker.js
-          grep -q "_flutter.loader.load()" build/web/flutter_bootstrap.js
+          node -e 'const fs=require("fs"); const s=fs.readFileSync("build/web/flutter_bootstrap.js","utf8"); if (!s.trimEnd().endsWith("_flutter.loader.load();")) process.exit(1);'
       - uses: actions/upload-artifact@v4
         with:
           name: mathcity-web-release
