@@ -31,4 +31,7 @@ flutter build web --release \
   --dart-define=SUPABASE_URL="$SUPABASE_URL_VAL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_VAL"
 
+# Remove 0-byte placeholder service worker emitted with --pwa-strategy=none
+rm -f build/web/flutter_service_worker.js
+
 echo "✅ MathCity AI Flutter Web ishlab chiqarishga tayyor (build/web)!"
