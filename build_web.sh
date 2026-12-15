@@ -15,6 +15,9 @@ fi
 echo "ℹ️ Flutter versiyasi:"
 flutter --version
 
+echo "🧹 Eski Web build cache tozalanmoqda..."
+rm -rf build/web
+
 echo "📦 Bog'liqliklar yuklanmoqda (flutter pub get)..."
 flutter pub get
 
@@ -23,6 +26,7 @@ SUPABASE_ANON_VAL="${SUPABASE_ANON_KEY:-sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5f
 echo "🌐 Ishlab chiqarish Supabase manzili: $SUPABASE_URL_VAL"
 
 flutter build web --release \
+  --pwa-strategy=none \
   --dart-define=BACKEND=supabase \
   --dart-define=SUPABASE_URL="$SUPABASE_URL_VAL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_VAL"
