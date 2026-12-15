@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/config/app_config.dart';
 import 'package:mathcity_ai/core/pricing/payment_policy.dart';
 import 'package:mathcity_ai/core/supabase/supabase_client_service.dart';
+import 'package:mathcity_ai/shared/models/lesson_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -89,6 +90,24 @@ void main() {
       expect(AppConfig.isVersionBelowMinimum('1.0.1', '1.0.2'), isTrue);
       expect(AppConfig.isVersionBelowMinimum('1.0.2', '1.0.2'), isFalse);
       expect(AppConfig.isVersionBelowMinimum('1.1.0', '1.0.2'), isFalse);
+    });
+
+    test('LessonModel.fromJson parses JSON-string encoded keyPoints and gallery',
+        () {
+      final model = LessonModel.fromJson({
+        'id': 'lesson-g1-1',
+        'courseId': 'course-g1',
+        'grade': 1,
+        'mode': 'kids',
+        'title': 'Baland va past',
+        'topicKey': 'baland_past',
+        'description': 'Test dars',
+        'keyPoints': '["Baland–past...","Kattaga kichik"]',
+        'gallery': '["https://example.com/a.png"]',
+      });
+
+      expect(model.keyPoints, ['Baland–past...', 'Kattaga kichik']);
+      expect(model.gallery, ['https://example.com/a.png']);
     });
   });
 }
