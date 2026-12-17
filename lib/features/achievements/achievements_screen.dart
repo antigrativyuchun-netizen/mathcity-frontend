@@ -59,10 +59,15 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
     if (!mounted) return;
 
     if (res['success'] == true) {
+      final rawData = res['data'];
+      final listData = rawData is List
+          ? rawData
+          : (rawData is Map ? rawData['achievements'] : null);
       setState(() {
-        _isPro = res['isPro'] == true;
-        _achievements = res['data'] != null
-            ? List<Map<String, dynamic>>.from(res['data'])
+        _isPro = res['isPro'] == true ||
+            (rawData is Map && rawData['isPro'] == true);
+        _achievements = listData is Iterable
+            ? List<Map<String, dynamic>>.from(listData)
             : [];
         _isLoading = false;
         _errorMessage = null;

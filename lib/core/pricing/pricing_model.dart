@@ -20,8 +20,11 @@ class PricingPlan {
   });
 
   factory PricingPlan.fromJson(Map<String, dynamic> json) {
-    final basePrice = (json['basePrice'] as num?)?.toInt() ?? 29000;
-    final finalPrice = (json['finalPrice'] as num?)?.toInt() ?? basePrice;
+    final basePrice =
+        ((json['basePrice'] ?? json['basePriceUzs']) as num?)?.toInt() ?? 29000;
+    final finalPrice =
+        ((json['finalPrice'] ?? json['discountedPriceUzs']) as num?)?.toInt() ??
+            basePrice;
     final discountPercent = (json['discountPercent'] as num?)?.toInt() ?? 0;
     final isDiscounted = json['isDiscounted'] == true ||
         (discountPercent > 0 && finalPrice < basePrice);
@@ -95,6 +98,8 @@ class PricingData {
   final PricingPlan yearlyPlan;
   final PricingPlan maxMonthlyPlan;
   final PricingPlan maxYearlyPlan;
+  final String? campaignName;
+  final int discountDays;
 
   const PricingData({
     required this.serverNow,
@@ -106,6 +111,8 @@ class PricingData {
     required this.yearlyPlan,
     this.maxMonthlyPlan = PricingPlan.maxMonthlyDefault,
     this.maxYearlyPlan = PricingPlan.maxYearlyDefault,
+    this.campaignName,
+    this.discountDays = 31,
   });
 
   /// Authoritative server-synced time on this device, immune to phone clock tampering
@@ -186,9 +193,9 @@ class PricingData {
       for (final p in plansSource) {
         if (p is Map<String, dynamic>) {
           final id = (p['planId'] ?? p['id'] ?? '').toString().toLowerCase();
-          if (id == 'monthly') {
+          if (id == 'monthly' || id == 'pro_monthly') {
             monthly = PricingPlan.fromJson(p);
-          } else if (id == 'yearly') {
+          } else if (id == 'yearly' || id == 'pro_yearly') {
             yearly = PricingPlan.fromJson(p);
           } else if (id == 'max_monthly') {
             maxMonthly = PricingPlan.fromJson(p);
@@ -199,12 +206,13 @@ class PricingData {
       }
     } else if (plansSource is Map) {
       final plans = plansSource as Map<String, dynamic>;
-      if (plans['monthly'] != null) {
-        monthly =
-            PricingPlan.fromJson(plans['monthly'] as Map<String, dynamic>);
+      if (plans['monthly'] != null || plans['pro_monthly'] != null) {
+        monthly = PricingPlan.fromJson(
+            (plans['monthly'] ?? plans['pro_monthly']) as Map<String, dynamic>);
       }
-      if (plans['yearly'] != null) {
-        yearly = PricingPlan.fromJson(plans['yearly'] as Map<String, dynamic>);
+      if (plans['yearly'] != null || plans['pro_yearly'] != null) {
+        yearly = PricingPlan.fromJson(
+            (plans['yearly'] ?? plans['pro_yearly']) as Map<String, dynamic>);
       }
       if (plans['max_monthly'] != null) {
         maxMonthly =
@@ -335,6 +343,10 @@ class PricingData {
       yearlyPlan: yearly,
       maxMonthlyPlan: maxMonthly,
       maxYearlyPlan: maxYearly,
+      campaignName: (dataMap['campaignName'] ?? json['campaignName'])?.toString(),
+      discountDays: ((dataMap['discountDays'] ?? json['discountDays']) as num?)
+              ?.toInt() ??
+          31,
     );
   }
 }

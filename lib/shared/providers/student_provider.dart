@@ -585,11 +585,19 @@ class StudentNotifier extends StateNotifier<StudentState>
     try {
       final res = await ApiClient().dio.get('/achievements');
       if (res.data['success'] == true) {
+        final rawData = res.data['data'];
+        final achievementsList = rawData is List
+            ? rawData
+            : (rawData is Map ? rawData['achievements'] : null);
+        final isProFlag = res.data['isPro'] == true ||
+            (rawData is Map && rawData['isPro'] == true);
+        final unlockedCount = res.data['unlockedCount'] ??
+            (rawData is Map ? rawData['unlockedCount'] : null);
         return {
           'success': true,
-          'isPro': res.data['isPro'] == true,
-          'data': res.data['data'],
-          'unlockedCount': res.data['unlockedCount'],
+          'isPro': isProFlag,
+          'data': achievementsList ?? const [],
+          'unlockedCount': unlockedCount,
         };
       }
       return {

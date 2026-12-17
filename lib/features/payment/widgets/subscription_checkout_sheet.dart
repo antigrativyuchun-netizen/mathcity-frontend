@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/billing/play_billing_service.dart';
 import '../../../core/pricing/payment_policy.dart';
+import '../../../core/pricing/pricing_model.dart';
+import '../../../core/pricing/pricing_provider.dart';
 import '../../../shared/providers/student_provider.dart';
 
 /// Unified "To'lov usulini tanlang" bottom sheet in the deep-purple glass + yellow accent design.
@@ -116,8 +118,39 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
 
     final tierLabel = planId.startsWith('max_') ? 'MAX' : 'PRO';
     final periodLabel = isYearly ? '1 yillik' : '1 oylik';
-    final pillPriceText =
-        hasValidStorePrice ? offer.firstPaymentPrice : 'Narx hozir mavjud emas';
+    String formatUzs(int amount) {
+      final raw = amount.toString();
+      final buf = StringBuffer();
+      for (int i = 0; i < raw.length; i++) {
+        if (i > 0 && (raw.length - i) % 3 == 0) buf.write(' ');
+        buf.write(raw[i]);
+      }
+      return '$buf UZS';
+    }
+
+    String? backendPriceText;
+    if (!isPlayBuild) {
+      final pricing = ref.watch(pricingProvider).data;
+      final PricingPlan plan;
+      switch (planId) {
+        case 'pro_monthly':
+          plan = pricing.monthlyPlan;
+          break;
+        case 'pro_yearly':
+          plan = pricing.yearlyPlan;
+          break;
+        case 'max_monthly':
+          plan = pricing.maxMonthlyPlan;
+          break;
+        default:
+          plan = pricing.maxYearlyPlan;
+      }
+      backendPriceText = formatUzs(plan.finalPrice);
+    }
+
+    final pillPriceText = hasValidStorePrice
+        ? offer.firstPaymentPrice
+        : (backendPriceText ?? 'Narx hozir mavjud emas');
 
     final now = DateTime.now();
     final nextRenewal = isYearly
@@ -320,22 +353,18 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                             ),
                           ),
                           child: Center(
-                            child: Image.asset(
-                              'assets/images/payments/google_play.png',
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'Google\nPlay',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    height: 1.1,
-                                    fontWeight: FontWeight.w900,
-                                    color: isDark
-                                        ? accentYellow
-                                        : const Color(0xFF1C1450),
-                                  ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Google\nPlay',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark
+                                      ? accentYellow
+                                      : const Color(0xFF1C1450),
                                 ),
                               ),
                             ),
