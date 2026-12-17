@@ -91,22 +91,10 @@ class KidsShellLayout extends StatelessWidget {
     final reduceMotion = media.disableAnimations;
 
     final rawContent = navigationShell ?? child!;
-    final animatedContent = TweenAnimationBuilder<double>(
-      key: ValueKey('kids_shell_tab_$currentIndex'),
-      tween: Tween<double>(begin: 0.0, end: 1.0),
-      duration:
-          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, inner) {
-        return Opacity(
-          opacity: (0.7 + 0.3 * t).clamp(0.0, 1.0),
-          child: Transform.scale(
-            scale: 0.992 + (0.008 * t),
-            child: inner,
-          ),
-        );
-      },
-      child: rawContent,
+    final animatedContent = _SmoothShellTabWrapper(
+      tabIndex: currentIndex,
+      reduceMotion: reduceMotion,
+      child: RepaintBoundary(child: rawContent),
     );
 
     if (context.isCompact) {
@@ -169,6 +157,79 @@ class KidsShellLayout extends StatelessWidget {
         hasShell: true,
         hasBottomBar: false,
         child: animatedContent,
+      ),
+    );
+  }
+}
+
+class _SmoothShellTabWrapper extends StatefulWidget {
+  final int tabIndex;
+  final bool reduceMotion;
+  final Widget child;
+
+  const _SmoothShellTabWrapper({
+    required this.tabIndex,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  @override
+  State<_SmoothShellTabWrapper> createState() => _SmoothShellTabWrapperState();
+}
+
+class _SmoothShellTabWrapperState extends State<_SmoothShellTabWrapper>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 190),
+      value: 1.0,
+    );
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = Tween<double>(begin: 0.85, end: 1.0).animate(curved);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.015),
+      end: Offset.zero,
+    ).animate(curved);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SmoothShellTabWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabIndex != widget.tabIndex) {
+      if (widget.reduceMotion) {
+        _controller.value = 1.0;
+      } else {
+        _controller
+          ..value = 0.0
+          ..forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.reduceMotion) return widget.child;
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _slide,
+        child: widget.child,
       ),
     );
   }

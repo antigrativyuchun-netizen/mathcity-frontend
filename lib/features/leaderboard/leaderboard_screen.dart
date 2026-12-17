@@ -643,8 +643,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                       16,
                                       4,
                                       16,
-                                      GlassBottomNav.floatingBarHeight(context) +
-                                          92,
+                                      _myRank != null
+                                          ? 12
+                                          : GlassBottomNav.floatingBarHeight(
+                                                  context) +
+                                              16,
                                     ),
                                     physics:
                                         const AlwaysScrollableScrollPhysics(
@@ -694,188 +697,192 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               ),
                             ),
             ),
-          ],
-        ),
 
-        // Sticky Bottom Personal Rank Card (Sizning joriy o'rningiz)
-        if (_myRank != null)
-          Builder(
-            builder: (context) {
-              final curStudent = ref.watch(studentProvider).student;
-              final realCoins =
-                  (curStudent != null && curStudent.coinBalance > 0)
-                      ? curStudent.coinBalance
-                      : _myRank!.coinBalance;
-              final realXP = (curStudent != null && curStudent.totalXP > 0)
-                  ? curStudent.totalXP
-                  : _myRank!.totalXP;
+            // Docked Bottom Personal Rank Card (below Expanded list so rows never overlap)
+            if (_myRank != null)
+              Builder(
+                builder: (context) {
+                  final curStudent = ref.watch(studentProvider).student;
+                  final realCoins =
+                      (curStudent != null && curStudent.coinBalance > 0)
+                          ? curStudent.coinBalance
+                          : _myRank!.coinBalance;
+                  final realXP = (curStudent != null && curStudent.totalXP > 0)
+                      ? curStudent.totalXP
+                      : _myRank!.totalXP;
 
-              return Positioned(
-                left: 16,
-                right: 16,
-                bottom: (isPhone || !context.isExpanded)
-                    ? GlassBottomNav.floatingBarHeight(context) + 10
-                    : 20,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF5B3BE8), Color(0xFF7A58F8)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      8,
+                      16,
+                      (isPhone || !context.isExpanded)
+                          ? GlassBottomNav.floatingBarHeight(context) + 10
+                          : 20,
                     ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                        color: Colors.white.withOpacity(0.35), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF5B3BE8).withOpacity(0.45),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // Rank number badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.25),
-                          borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF5B3BE8), Color(0xFF7A58F8)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        child: Text(
-                          '#${_myRank!.rank}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-
-                      // User Avatar
-                      UserAvatar(
-                        avatarUrl: curStudent?.avatarUrl ?? _myRank!.avatarUrl,
-                        displayName:
-                            (curStudent?.displayName.isNotEmpty == true)
-                                ? curStudent!.displayName
-                                : (_myRank!.displayName.isNotEmpty
-                                    ? _myRank!.displayName
-                                    : _myRank!.username),
-                        size: 34,
-                        borderColor: Colors.white,
-                        borderWidth: 1.5,
-                      ),
-                      const SizedBox(width: 8),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Siz ${_myRank!.rank}-o‘rindasiz',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                if (curStudent?.isProOrMax == true) ...[
-                                  const SizedBox(width: 6),
-                                  PlanBadge(
-                                    plan: curStudent!.effectivePlan,
-                                    compact: true,
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              '@${curStudent?.username ?? _myRank!.username} • ${_coinsToTop100 > 0 ? "Top 100 ga $_coinsToTop100 coin" : (_coinsToNextRank > 0 ? "+$_coinsToNextRank coin" : "Ajoyib!")}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFE0E7FF),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(width: 6),
-
-                      // Coin & XP badges
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3.5),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const CoinIcon(size: 13),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '$realCoins',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFFFFD66B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3.5),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const XpCoin(size: 12, showGlow: false),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '$realXP',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: Colors.white.withOpacity(0.32), width: 1.1),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF5B3BE8).withOpacity(0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+                      child: Row(
+                        children: [
+                          // Rank number badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.22),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '#${_myRank!.rank}',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+
+                          // User Avatar
+                          UserAvatar(
+                            avatarUrl:
+                                curStudent?.avatarUrl ?? _myRank!.avatarUrl,
+                            displayName:
+                                (curStudent?.displayName.isNotEmpty == true)
+                                    ? curStudent!.displayName
+                                    : (_myRank!.displayName.isNotEmpty
+                                        ? _myRank!.displayName
+                                        : _myRank!.username),
+                            size: 34,
+                            borderColor: Colors.white,
+                            borderWidth: 1.5,
+                          ),
+                          const SizedBox(width: 8),
+
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Siz ${_myRank!.rank}-o‘rindasiz',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    if (curStudent?.isProOrMax == true) ...[
+                                      const SizedBox(width: 6),
+                                      PlanBadge(
+                                        plan: curStudent!.effectivePlan,
+                                        compact: true,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  '@${curStudent?.username ?? _myRank!.username} • ${_coinsToTop100 > 0 ? "Top 100 ga $_coinsToTop100 coin" : (_coinsToNextRank > 0 ? "+$_coinsToNextRank coin" : "Ajoyib!")}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFFE0E7FF),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(width: 6),
+
+                          // Coin & XP badges
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 3.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const CoinIcon(size: 13),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      '$realCoins',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFFFFD66B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 3.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const XpCoin(size: 12, showGlow: false),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      '$realXP',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -1544,13 +1551,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (crown)
-          const Text('👑', style: TextStyle(fontSize: 24))
+          const Text('👑', style: TextStyle(fontSize: 22))
         else
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
 
-        // Avatar with podium border
+        // Avatar with anchored rank medal pill
         Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
@@ -1575,15 +1582,20 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               ),
             ),
             Positioned(
-              bottom: -5,
+              bottom: -10,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                 decoration: BoxDecoration(
                   color: podiumColor,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: colors.card,
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withOpacity(0.16),
                       blurRadius: 4,
                       offset: const Offset(0, 1),
                     ),
@@ -1602,30 +1614,33 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           ],
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
 
-        // Display Name + Plan Badge
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: Text(
-                displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: isMe ? const Color(0xFF6C55E0) : colors.ink,
+        // Display Name + Plan Badge with clean horizontal breathing room
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: isMe ? const Color(0xFF6C55E0) : colors.ink,
+                  ),
                 ),
               ),
-            ),
-            if (user.plan == 'MAX' || user.plan == 'PRO') ...[
-              const SizedBox(width: 4),
-              PlanBadge(plan: user.plan, compact: true),
+              if (user.plan == 'MAX' || user.plan == 'PRO') ...[
+                const SizedBox(width: 4),
+                PlanBadge(plan: user.plan, compact: true),
+              ],
             ],
-          ],
+          ),
         ),
 
         const SizedBox(height: 2),
@@ -1677,42 +1692,25 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.topCenter,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 8),
-                Text(
-                  badgeIcon,
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(height: 2),
+                if (!crown) ...[
+                  Text(
+                    badgeIcon,
+                    style: const TextStyle(fontSize: 19),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
                   '$rank',
                   style: TextStyle(
-                    fontSize: 26,
+                    fontSize: 28,
                     fontWeight: FontWeight.w900,
                     color: isDark
                         ? Colors.white.withOpacity(0.85)
                         : Colors.black.withOpacity(0.65),
                   ),
                 ),
-                if (isMe)
-                  Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF6C55E0),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'SIZ',
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),

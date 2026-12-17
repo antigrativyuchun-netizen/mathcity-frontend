@@ -95,7 +95,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(18)),
                                   elevation: 0,
                                 ),
-                                onPressed: () => context.push('/kids/lessons'),
+                                onPressed: () => context.go('/kids/lessons'),
                                 icon: const Icon(Icons.play_circle_fill_rounded,
                                     size: 22),
                                 label: const Text(
@@ -160,7 +160,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                             description:
                                 'Katta ekranda interaktiv masalalar tahlili, ovozli savol-javob va qadam-baqadam yechimlar.',
                             buttonText: 'Savol berish',
-                            onTap: () => context.push('/kids/ai-tutor'),
+                            onTap: () => context.go('/kids/ai-tutor'),
                           ),
                           const SizedBox(height: 20),
                           _buildInteractiveBanner(
@@ -272,7 +272,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                   cursor: SystemMouseCursors.click,
                                   child: InkWell(
                                     onTap: () =>
-                                        context.push('/kids/leaderboard'),
+                                        context.go('/kids/leaderboard'),
                                     child: const FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.center,

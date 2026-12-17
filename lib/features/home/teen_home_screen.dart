@@ -238,7 +238,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                 children: [
                   Expanded(
                     child: InkWell(
-                      onTap: () => context.push('/kids/leaderboard'),
+                      onTap: () => context.go('/kids/leaderboard'),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.all(18),
@@ -399,7 +399,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
           if (index == 0) context.go('/teen/home');
           if (index == 1) context.push('/teen/courses');
           if (index == 2) context.push('/teen/ai-tutor');
-          if (index == 3) context.push('/kids/leaderboard');
+          if (index == 3) context.go('/kids/leaderboard');
           if (index == 4) context.push('/teen/analytics');
         },
         items: const [

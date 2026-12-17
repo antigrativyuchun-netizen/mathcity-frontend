@@ -28,7 +28,7 @@ class _HomeStaggerRevealState extends State<HomeStaggerReveal>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 340),
+      duration: const Duration(milliseconds: 260),
     );
     final curved = CurvedAnimation(
       parent: _controller,
@@ -36,11 +36,11 @@ class _HomeStaggerRevealState extends State<HomeStaggerReveal>
     );
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.05),
+      begin: const Offset(0, 0.04),
       end: Offset.zero,
     ).animate(curved);
 
-    final delayMs = (widget.index * 45).clamp(0, 320);
+    final delayMs = (widget.index * 30).clamp(0, 180);
     if (delayMs == 0) {
       _controller.forward();
     } else {

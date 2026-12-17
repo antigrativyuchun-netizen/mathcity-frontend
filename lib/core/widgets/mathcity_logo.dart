@@ -25,22 +25,34 @@ class MathCityLogo extends StatelessWidget {
         ? AppBranding.mark
         : AppBranding.markFor(isNewYear: seasonalOverride!);
     if (showText) {
-      // Full Brand Logo with Wordmark (REFERENCE IMAGE 2)
-      return SizedBox(
+      // Circular brand logo with soft shadow (no square corners)
+      return Container(
         width: size,
         height: size,
-        child: Image.asset(
-          logoAsset,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildFallbackVector(context),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7154EC).withOpacity(0.18),
+              blurRadius: size * 0.16,
+              offset: Offset(0, size * 0.06),
+            ),
+          ],
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            logoAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+                _buildFallbackVector(context),
+          ),
         ),
       );
     }
 
-    // Emblem / Launcher Symbol (Robot + City Silhouette)
+    // Circular Emblem / Launcher Symbol
     return Container(
       width: size,
       height: size,
@@ -54,8 +66,7 @@ class MathCityLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.28),
+      child: ClipOval(
         child: Image.asset(
           markAsset,
           width: size,

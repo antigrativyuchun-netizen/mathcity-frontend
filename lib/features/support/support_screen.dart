@@ -350,9 +350,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     });
     _loadMessages();
     _connectWebSocket();
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (!mounted) return;
-      if (!_isConnected) {
+      if (AppConfig.backend == BackendProvider.supabase &&
+          _supabaseRealtimeChannel == null) {
+        _connectSupabaseRealtime();
+      }
+      if (!_isConnected || timer.tick % 3 == 0) {
         _loadMessages(silent: true);
       }
     });
@@ -550,6 +554,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
               _hasMoreOlder = res.data['hasMore'] == true;
             }
             if (adminOnline is bool) _isAdminOnline = adminOnline;
+            if (AppConfig.backend == BackendProvider.supabase) {
+              _isConnected = true;
+            }
             _isLoading = false;
             _errorMessage = null;
           });
@@ -606,13 +613,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     final client = SupabaseClientService.clientOrNull;
     if (client == null) return;
     final studentId = ref.read(studentProvider).student?.id ??
-        (await StorageService.getUserData())['id']?.toString();
+        (await StorageService.getUserData())['id']?.toString() ??
+        client.auth.currentUser?.id;
     if (studentId == null || studentId.isEmpty || !mounted) return;
 
     try {
       final channel = client.channel('support-screen:$studentId');
       channel.onPostgresChanges(
-        event: PostgresChangeEvent.insert,
+        event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'support_messages',
         filter: PostgresChangeFilter(
@@ -622,6 +630,20 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         ),
         callback: (payload) {
           if (!mounted) return;
+          if (payload.eventType == PostgresChangeEvent.delete) {
+            final delId = payload.oldRecord['id']?.toString();
+            if (delId != null) {
+              setState(() => _messages.removeWhere((m) => m.id == delId));
+            }
+            return;
+          }
+          if (payload.newRecord['is_deleted'] == true) {
+            final delId = payload.newRecord['id']?.toString();
+            if (delId != null) {
+              setState(() => _messages.removeWhere((m) => m.id == delId));
+            }
+            return;
+          }
           final newMsg = SupportMessageItem.fromJson(payload.newRecord);
           final nearBottom = !_showScrollDownBtn;
           setState(() {
@@ -645,6 +667,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   .then<void>((_) {}, onError: (_) {}),
             );
           }
+          if (newMsg.hasAttachment &&
+              (newMsg.attachmentUrl?.contains('/authenticated/') ?? false)) {
+            unawaited(_loadMessages(silent: true));
+          }
         },
       );
       channel.subscribe((status, [error]) {
@@ -653,8 +679,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
           _wsRetryDelaySec = 2;
           setState(() => _isConnected = true);
         } else if (status == RealtimeSubscribeStatus.channelError ||
-            status == RealtimeSubscribeStatus.closed) {
-          setState(() => _isConnected = false);
+            status == RealtimeSubscribeStatus.closed ||
+            status == RealtimeSubscribeStatus.timedOut) {
+          _supabaseRealtimeChannel = null;
+          _retryWebSocket();
         }
       });
       _supabaseRealtimeChannel = channel;

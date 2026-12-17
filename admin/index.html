@@ -154,10 +154,13 @@
     }
 
     .mc-logo-img {
-      width: 116px;
-      height: auto;
-      object-fit: contain;
+      width: 92px;
+      height: 92px;
+      border-radius: 9999px;
+      object-fit: cover;
       display: block;
+      margin-inline: auto;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.22);
     }
 
     .mc-section-title {
@@ -1185,6 +1188,7 @@
 
     .mc-sidebar.mc-sidebar-collapsed .mc-logo-img {
       width: 42px;
+      height: 42px;
     }
 
     .mc-sidebar.mc-sidebar-collapsed .mc-logo-wrap {
@@ -1487,6 +1491,7 @@
 
       .mc-logo-img {
         width: 48px;
+        height: 48px;
       }
 
       .mc-nav-label,
@@ -1543,7 +1548,8 @@
       }
 
       .mc-logo-img {
-        width: 108px !important;
+        width: 92px !important;
+        height: 92px !important;
       }
 
       .mc-nav-label,
@@ -1732,8 +1738,8 @@
        ========================================================================= -->
   <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-slate-100 text-center">
-      <div class="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-        <img class="w-16 h-16 rounded-2xl object-cover shadow-lg shadow-indigo-500/25"
+      <div class="w-20 h-20 mx-auto mb-4 flex items-center justify-center rounded-full overflow-hidden shadow-lg shadow-indigo-500/25 ring-2 ring-indigo-100">
+        <img class="w-full h-full rounded-full object-cover"
           src="assets/branding/mathcity_logo_newyear.png" alt="MathCity AI"
           data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
           data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2">
@@ -7537,14 +7543,18 @@
         if (currentView === 'finance' && finAutoRefreshEnabled) loadFinance(true);
         if (currentView === 'house') loadHouseCatalog(true);
       }, 30000);
-      // 5-second backup polling for Support Chat (even if WS drops)
+      // Backup polling for Support Chat (active view: every 5s, background views: every 10s)
+      let supportBgTick = 0;
       supportPollingInterval = setInterval(() => {
         if (!currentToken) return;
+        supportBgTick = (supportBgTick + 1) % 2;
         if (currentView === 'support') {
           loadSupportThreads(true);
           if (supportActiveUserId) {
             refreshActiveSupportMessagesSilently();
           }
+        } else if (supportBgTick === 0) {
+          loadSupportThreads(true);
         }
       }, 5000);
     }
@@ -14087,6 +14097,10 @@
         adminSupportWs.onopen = () => {
           console.log('✅ Admin Support WebSocket ulangan');
           supportWsRetryMs = 1500;
+          if (window._adminSupportHeartbeat) {
+            clearInterval(window._adminSupportHeartbeat);
+            window._adminSupportHeartbeat = null;
+          }
           if (isSupabaseBackend) {
             try {
               adminSupportWs.send(JSON.stringify({
@@ -14100,7 +14114,7 @@
                 },
                 ref: '1',
               }));
-              setInterval(() => {
+              window._adminSupportHeartbeat = setInterval(() => {
                 if (adminSupportWs && adminSupportWs.readyState === WebSocket.OPEN) {
                   adminSupportWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
                 }
@@ -14121,6 +14135,61 @@
         adminSupportWs.onmessage = async (event) => {
           try {
             const data = JSON.parse(event.data);
+            const pgPayload = data?.event === 'postgres_changes' ? data?.payload?.data : null;
+            const pgRecord = pgPayload?.record || null;
+            const pgEventType = String(pgPayload?.type || '').toUpperCase();
+            if (pgPayload && pgPayload.table === 'support_messages' && pgRecord) {
+              const uId = pgRecord.user_id;
+              const role = String(pgRecord.sender_role || pgRecord.senderRole || 'STUDENT').toUpperCase();
+              const msgObj = {
+                ...pgRecord,
+                userId: uId,
+                threadId: pgRecord.thread_id,
+                senderRole: role,
+                senderType: pgRecord.sender_type || (role === 'ADMIN' ? 'ADMIN' : 'USER'),
+                text: pgRecord.text || pgRecord.message || '',
+                message: pgRecord.message || pgRecord.text || '',
+                type: pgRecord.type || 'text',
+                imageUrl: pgRecord.image_url || null,
+                durationSec: pgRecord.duration_sec ?? null,
+                waveform: pgRecord.waveform_json ? (() => { try { return JSON.parse(pgRecord.waveform_json); } catch (_) { return []; } })() : [],
+                createdAt: pgRecord.created_at || new Date().toISOString(),
+              };
+              if (pgEventType === 'UPDATE' || msgObj.is_deleted) {
+                if (supportActiveUserId && supportActiveUserId === uId) {
+                  refreshActiveSupportMessagesSilently();
+                }
+                loadSupportThreads(true);
+                return;
+              }
+              if (role !== 'ADMIN') {
+                if (uId) delete supportTypingUsers[uId];
+                if (supportActiveUserId && supportActiveUserId === uId) {
+                  msgObj.status = 'READ';
+                  msgObj.readAt = new Date().toISOString();
+                  if (msgObj.imageUrl || msgObj.type === 'image' || msgObj.type === 'voice') {
+                    await refreshActiveSupportMessagesSilently();
+                  } else {
+                    upsertSupportMessageAndRender(msgObj, { animate: true });
+                  }
+                  const tKey = encodeURIComponent(supportActiveThreadId || uId);
+                  await apiFetch(`/api/admin/support/threads/${tKey}/read`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                  }).catch(() => { });
+                } else {
+                  const matchedThread = Array.isArray(supportThreadsList) ? supportThreadsList.find(x => x.userId === uId) : null;
+                  const senderLabel = matchedThread?.displayName || matchedThread?.username || 'Foydalanuvchi';
+                  showToast(`Yangi support xabari (${senderLabel}) 💬`);
+                }
+                playSupportNotificationSound();
+                window._lastWsNotifiedAt = Date.now();
+              } else if (supportActiveUserId && supportActiveUserId === uId) {
+                upsertSupportMessageAndRender(msgObj, { animate: true });
+              }
+              loadSupportThreads(true);
+              return;
+            }
             const msgType = data.type;
 
             // 1. Real-time Support Chat Messages from User
@@ -14307,6 +14376,10 @@
 
         adminSupportWs.onclose = () => {
           adminSupportWs = null;
+          if (window._adminSupportHeartbeat) {
+            clearInterval(window._adminSupportHeartbeat);
+            window._adminSupportHeartbeat = null;
+          }
           const sysBadge = document.getElementById('sysStatusBadge');
           if (sysBadge) {
             sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-xs';
@@ -14388,7 +14461,19 @@
           renderSupportThreads(getFilteredSupportThreads());
 
           // Update unread badge in sidebar, header bell & tab using global totalUnread
-          updateSupportUnreadCounters(typeof json.totalUnread === 'number' ? json.totalUnread : null);
+          const nextUnread = typeof json.totalUnread === 'number'
+            ? json.totalUnread
+            : json.data.reduce((s, t) => s + Number(t.unreadCount || t.unreadForAdmin || 0), 0);
+          if (
+            typeof window._lastKnownSupportUnread === 'number' &&
+            nextUnread > window._lastKnownSupportUnread &&
+            (!window._lastWsNotifiedAt || Date.now() - window._lastWsNotifiedAt > 3000)
+          ) {
+            showToast('Yangi support xabari keldi 💬');
+            playSupportNotificationSound();
+          }
+          window._lastKnownSupportUnread = nextUnread;
+          updateSupportUnreadCounters(typeof json.totalUnread === 'number' ? json.totalUnread : nextUnread);
         } else {
           if (listContainer && (!silent || !supportLoadedOnce)) {
             listContainer.innerHTML = `

@@ -358,7 +358,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       GestureDetector(
-                        onTap: () => context.push('/kids/profile'),
+                        onTap: () => context.go('/kids/profile'),
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
@@ -448,7 +448,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                         // Card 1: Reyting
                         Expanded(
                           child: InkWell(
-                            onTap: () => context.push('/kids/leaderboard'),
+                            onTap: () => context.go('/kids/leaderboard'),
                             borderRadius: BorderRadius.circular(24),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -670,7 +670,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       completedTasksCount: _completedTasksCount,
                       totalTasksCount: _totalTasksCount,
                       taskProgressText: _taskProgressText,
-                      onTapAiTutor: () => context.push('/kids/ai-tutor'),
+                      onTapAiTutor: () => context.go('/kids/ai-tutor'),
                       onTapDailyTasks: () => context.push('/kids/daily-tasks'),
                     ),
                   ),
