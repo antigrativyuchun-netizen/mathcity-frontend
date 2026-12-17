@@ -412,12 +412,40 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     );
   }
 
+  String _formatUzs(int amount) {
+    final raw = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < raw.length; i++) {
+      if (i > 0 && (raw.length - i) % 3 == 0) buf.write(' ');
+      buf.write(raw[i]);
+    }
+    return '$buf UZS';
+  }
+
+  PricingPlan _catalogPlanFor(PricingData pricing, String planId) {
+    switch (planId) {
+      case 'pro_monthly':
+        return pricing.monthlyPlan;
+      case 'pro_yearly':
+        return pricing.yearlyPlan;
+      case 'max_monthly':
+        return pricing.maxMonthlyPlan;
+      default:
+        return pricing.maxYearlyPlan;
+    }
+  }
+
   String _ctaLabel({required bool isPro, required bool isMax}) {
     if (isMax) return 'Max faol ✓';
     final planId = _selectedGooglePlayPlanId();
     final offer = ref.watch(playBillingProvider).offersByPlanId[planId];
-    final String? price =
+    String? price =
         (offer != null && offer.canPurchase) ? offer.firstPaymentPrice : null;
+    if (price == null && !_isGooglePlayBuild) {
+      final catalogPlan =
+          _catalogPlanFor(ref.watch(pricingProvider).data, planId);
+      price = _formatUzs(catalogPlan.finalPrice);
+    }
 
     if (isPro) {
       return price != null ? 'Max ga o‘tish • $price' : 'Max ga o‘tish';
@@ -462,7 +490,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   Widget _buildPlayPriceStatusNotice(bool isPro, bool isMax) {
-    if (isMax) return const SizedBox.shrink();
+    if (isMax || !_isGooglePlayBuild) return const SizedBox.shrink();
     final playState = ref.watch(playBillingProvider);
     final planId = _selectedGooglePlayPlanId();
     if (!playState.isLoading && _hasPlayPrice(planId)) {
@@ -650,12 +678,41 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }) {
     final dur = disableAnim ? Duration.zero : const Duration(milliseconds: 220);
     final playState = ref.watch(playBillingProvider);
+    final pricing = ref.watch(pricingProvider).data;
     final offer = playState.offersByPlanId[planId];
-    final hasPrice = offer != null && offer.canPurchase;
-    final priceText = hasPrice
-        ? offer.firstPaymentPrice
-        : (playState.isLoading ? 'Yuklanmoqda...' : 'Narx hozir mavjud emas');
-    final unavailableReason = !hasPrice && !playState.isLoading
+    final catalogPlan = _catalogPlanFor(pricing, planId);
+
+    final bool hasPlayPrice = offer != null && offer.canPurchase;
+    final bool hasCatalogPrice = !_isGooglePlayBuild;
+    final bool hasPrice = hasPlayPrice || hasCatalogPrice;
+
+    final String priceText;
+    String? oldPriceText;
+    int discountPercent = 0;
+
+    if (hasPlayPrice) {
+      priceText = offer.firstPaymentPrice;
+      if (offer.hasDiscountOffer &&
+          offer.firstPaymentPrice != offer.recurringPrice) {
+        oldPriceText = offer.recurringPrice;
+        discountPercent = 30;
+      }
+    } else if (hasCatalogPrice) {
+      priceText = _formatUzs(catalogPlan.finalPrice);
+      if (catalogPlan.isDiscounted &&
+          catalogPlan.finalPrice < catalogPlan.basePrice) {
+        oldPriceText = _formatUzs(catalogPlan.basePrice);
+        discountPercent = catalogPlan.discountPercent > 0
+            ? catalogPlan.discountPercent
+            : 30;
+      }
+    } else {
+      priceText =
+          playState.isLoading ? 'Yuklanmoqda...' : 'Narx hozir mavjud emas';
+    }
+
+    final unavailableReason = !hasPlayPrice &&
+            (!_isGooglePlayBuild || !playState.isLoading)
         ? playState.unavailableReasonForPlan(
             planId,
             googlePlayOverride: _isGooglePlayBuild,
@@ -734,86 +791,85 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        isMaxTier ? 'MathCity Max' : 'MathCity Pro',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (isMaxTier) ...[
-                      Flexible(
-                        fit: FlexFit.loose,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'ENG YAXSHI',
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: Colors.black,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      fit: FlexFit.loose,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: AnimatedContainer(
-                          duration: dur,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFFFFD66B)
-                                : Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          isMaxTier ? 'MathCity Max' : 'MathCity Pro',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isSelected) ...[
-                                const Icon(Icons.check_circle_rounded,
-                                    size: 13, color: Color(0xFF1C1450)),
-                                const SizedBox(width: 4),
-                              ],
-                              Text(
-                                isSelected ? 'Tanlandi' : 'Tanlash',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  color: isSelected
-                                      ? const Color(0xFF1C1450)
-                                      : Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
+                          maxLines: 1,
+                          softWrap: false,
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AnimatedContainer(
+                      duration: dur,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFFFFD66B)
+                            : Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isSelected) ...[
+                            const Icon(Icons.check_circle_rounded,
+                                size: 13, color: Color(0xFF1C1450)),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            isSelected ? 'Tanlandi' : 'Tanlash',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              color: isSelected
+                                  ? const Color(0xFF1C1450)
+                                  : Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
+                if (isMaxTier) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'ENG YAXSHI',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   isMaxTier
@@ -840,13 +896,13 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (hasPrice &&
-                          offer.hasDiscountOffer &&
-                          offer.firstPaymentPrice != offer.recurringPrice) ...[
+                          oldPriceText != null &&
+                          discountPercent > 0) ...[
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              offer.recurringPrice,
+                              oldPriceText,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.45),
                                 fontSize: 12,
@@ -863,9 +919,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                 color: const Color(0xFFFFD700),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
-                                '-30%',
-                                style: TextStyle(
+                              child: Text(
+                                '-$discountPercent%',
+                                style: const TextStyle(
                                   color: Color(0xFF3B1700),
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w900,
@@ -1136,7 +1192,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     final isPro = student?.isPro == true;
     final disableAnim = MediaQuery.of(context).disableAnimations;
     final pricing = ref.watch(pricingProvider).data;
-    final hasActiveDiscount = !isMax && !isPro && pricing.hasActiveDiscount;
+    final hasActiveDiscount = !isMax && pricing.hasActiveDiscount;
     final screenWidth = MediaQuery.of(context).size.width;
     if (!context.isCompact) {
       return _buildWideProScreen(
@@ -1575,7 +1631,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Yangi o‘quvchilar uchun 30% chegirma!',
+                  'Yangi yil chegirmasi • Barcha tariflarga 30% chegirma!',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,

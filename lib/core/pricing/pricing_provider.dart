@@ -71,9 +71,11 @@ class PricingNotifier extends StateNotifier<PricingState> {
         data: PricingData(
           serverNow: now,
           serverOffset: Duration.zero,
-          discountEndsAt: now.add(const Duration(hours: 168)),
+          discountEndsAt: now.add(const Duration(days: 31)),
           isEligible: true,
-          eligibilityReason: 'TEST_OK',
+          eligibilityReason: 'NEW_YEAR_31_DAYS',
+          campaignName: 'Yangi yil chegirmasi',
+          discountDays: 31,
           monthlyPlan: const PricingPlan(
             id: 'monthly',
             name: '1 oylik',
