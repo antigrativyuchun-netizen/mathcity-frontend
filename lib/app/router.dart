@@ -53,6 +53,39 @@ import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
 import '../features/legal/terms_of_service_screen.dart';
 
+Page<void> _buildSmoothEntryPage(
+  BuildContext context,
+  GoRouterState state,
+  Widget child,
+) {
+  final reduceMotion = MediaQuery.disableAnimationsOf(context);
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration:
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+    reverseTransitionDuration:
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, inner) {
+      if (reduceMotion) return inner;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: inner,
+        ),
+      );
+    },
+  );
+}
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   redirect: (context, state) {
@@ -70,31 +103,38 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/login',
-      builder: (context, state) => const LoginScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const LoginScreen()),
     ),
     GoRoute(
       path: '/register',
-      builder: (context, state) => const RegisterScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const RegisterScreen()),
     ),
     GoRoute(
       path: '/auth/forgot-password',
-      builder: (context, state) => const ForgotPasswordScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const ForgotPasswordScreen()),
     ),
     GoRoute(
       path: '/complete-profile',
-      builder: (context, state) => const CompleteProfileScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const CompleteProfileScreen()),
     ),
     GoRoute(
       path: '/onboarding/complete-profile',
-      builder: (context, state) => const CompleteProfileScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const CompleteProfileScreen()),
     ),
     GoRoute(
       path: '/welcome',
-      builder: (context, state) => const WelcomeScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const WelcomeScreen()),
     ),
     GoRoute(
       path: '/onboarding/intro',
-      builder: (context, state) => const IntroScreen(),
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const IntroScreen()),
     ),
     GoRoute(
       path: '/access-denied',
@@ -102,8 +142,11 @@ final GoRouter appRouter = GoRouter(
     ),
     // Kids Primary 5-Tab Persistent Navigation Shell (Stateful IndexedStack + Liquid Glass nav)
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          KidsShellLayout(navigationShell: navigationShell),
+      pageBuilder: (context, state, navigationShell) => _buildSmoothEntryPage(
+        context,
+        state,
+        KidsShellLayout(navigationShell: navigationShell),
+      ),
       branches: [
         StatefulShellBranch(
           routes: [
