@@ -154,12 +154,17 @@ class ApiClient {
             final nextRetry = retryCount + 1;
             reqOptions.extra['retryCount'] = nextRetry;
 
-            isServerWakingUp.value = true;
-            serverStatusMessage.value =
-                'Server uyg‘onmoqda, 1 daqiqagacha kuting... ($nextRetry/$maxRetries)';
+            final isSupabase = AppConfig.backend == BackendProvider.supabase;
+            if (!isSupabase) {
+              isServerWakingUp.value = true;
+              serverStatusMessage.value =
+                  'Server uyg‘onmoqda, 1 daqiqagacha kuting... ($nextRetry/$maxRetries)';
+            }
             if (kDebugMode) {
               debugPrint(
-                '⏳ [API Client] Server uyg‘onmoqda... GET qayta urinish: $nextRetry/$maxRetries',
+                isSupabase
+                    ? '[API Client] Vaqtincha tarmoq xatosi, GET qayta urinish ($nextRetry/$maxRetries): ${reqOptions.path}'
+                    : '⏳ [API Client] Server uyg‘onmoqda... GET qayta urinish: $nextRetry/$maxRetries',
               );
             }
 

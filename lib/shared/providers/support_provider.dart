@@ -119,8 +119,8 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
             '/support/unread-count',
             options: Options(
               validateStatus: (_) => true,
-              sendTimeout: const Duration(seconds: 6),
-              receiveTimeout: const Duration(seconds: 6),
+              sendTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 15),
             ),
           );
       if (res.statusCode == 200 &&
@@ -175,6 +175,10 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
 
   Future<void> _connectWebSocket() async {
     if (_isTestEnv || _activeUserId == null) return;
+    if (AppConfig.backend == BackendProvider.supabase) {
+      await _connectSupabaseRealtime();
+      return;
+    }
     try {
       await _disconnectWebSocket();
       final token = await StorageService.getAuthToken();
@@ -267,7 +271,11 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
         final rawMsg = decoded['message'] ?? decoded['data'];
         if (rawMsg is! Map<String, dynamic>) return;
 
-        final sender = (rawMsg['senderType'] ?? rawMsg['senderRole'] ?? '')
+        final sender = (rawMsg['senderType'] ??
+                rawMsg['senderRole'] ??
+                rawMsg['sender_type'] ??
+                rawMsg['sender_role'] ??
+                '')
             .toString()
             .toUpperCase();
         if (sender != 'ADMIN' && sender != 'SYSTEM') return;
@@ -286,7 +294,9 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
               rawMsg['message']?.toString() ??
               (rawMsg['type']?.toString() == 'voice'
                   ? '🎤 Ovozli xabar'
-                  : (rawMsg['imageUrl'] != null ? '📷 Rasm yuborildi' : 'Yangi xabar')),
+                  : ((rawMsg['imageUrl'] ?? rawMsg['image_url']) != null
+                      ? '📷 Rasm yuborildi'
+                      : 'Yangi xabar')),
         );
 
         if (!state.isScreenActive && mounted) {
@@ -357,7 +367,11 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
     _wsRetryDelaySec = (_wsRetryDelaySec * 2).clamp(3, 30);
     _wsRetryTimer = Timer(delay, () {
       if (mounted && _activeUserId != null && !state.isConnected) {
-        _connectWebSocket();
+        if (AppConfig.backend == BackendProvider.supabase) {
+          _connectSupabaseRealtime();
+        } else {
+          _connectWebSocket();
+        }
       }
     });
   }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/config/app_config.dart';
 import 'package:mathcity_ai/core/pricing/payment_policy.dart';
 import 'package:mathcity_ai/core/supabase/supabase_client_service.dart';
+import 'package:mathcity_ai/features/support/support_screen.dart';
 import 'package:mathcity_ai/shared/models/lesson_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -108,6 +109,22 @@ void main() {
 
       expect(model.keyPoints, ['Baland–past...', 'Kattaga kichik']);
       expect(model.gallery, ['https://example.com/a.png']);
+    });
+
+    test('SupportMessageItem.fromJson decodes Supabase snake_case admin rows', () {
+      final msg = SupportMessageItem.fromJson({
+        'id': 'sm-1',
+        'sender_role': 'ADMIN',
+        'message': 'Salom, yordam beramiz!',
+        'image_url': 'https://jorlwvnjbbzxtvhqcggo.supabase.co/storage/v1/object/sign/a.png',
+        'created_at': '2026-12-17T05:00:00Z',
+        'read_at': '2026-12-17T05:01:00Z',
+      });
+
+      expect(msg.isAdmin, isTrue);
+      expect(msg.status, 'READ');
+      expect(msg.attachmentUrl, contains('supabase.co'));
+      expect(msg.text, 'Salom, yordam beramiz!');
     });
   });
 }
