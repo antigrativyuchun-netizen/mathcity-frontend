@@ -1098,6 +1098,10 @@ class AuthService {
             data['message'] != data['error']) {
           return data['message'].toString();
         }
+        if (data['error'] is Map && data['error']['message'] != null) {
+          final nestedMsg = data['error']['message'].toString();
+          if (nestedMsg.isNotEmpty) return nestedMsg;
+        }
         if (data['error'] != null && data['error'].toString().isNotEmpty) {
           return data['error'].toString();
         }
@@ -1105,13 +1109,18 @@ class AuthService {
         try {
           final decoded = jsonDecode(data);
           if (decoded is Map) {
-            if (decoded['error'] != null &&
-                decoded['error'].toString().isNotEmpty) {
-              return decoded['error'].toString();
-            }
             if (decoded['message'] != null &&
                 decoded['message'].toString().isNotEmpty) {
               return decoded['message'].toString();
+            }
+            if (decoded['error'] is Map &&
+                decoded['error']['message'] != null &&
+                decoded['error']['message'].toString().isNotEmpty) {
+              return decoded['error']['message'].toString();
+            }
+            if (decoded['error'] != null &&
+                decoded['error'].toString().isNotEmpty) {
+              return decoded['error'].toString();
             }
           }
         } catch (_) {
