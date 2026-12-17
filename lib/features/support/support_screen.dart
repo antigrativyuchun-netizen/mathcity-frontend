@@ -13,9 +13,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide MultipartFile;
 import 'package:web_socket_channel/web_socket_channel.dart';
+import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
+import '../../core/supabase/supabase_client_service.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
 import 'widgets/voice_file_helper.dart';
@@ -107,50 +110,72 @@ class SupportMessageItem {
   }
 
   factory SupportMessageItem.fromJson(Map<String, dynamic> json) {
-    final sender =
-        (json['senderType'] ?? json['senderRole'] ?? 'USER').toString().toUpperCase();
+    final sender = (json['senderType'] ??
+            json['senderRole'] ??
+            json['sender_type'] ??
+            json['sender_role'] ??
+            'USER')
+        .toString()
+        .toUpperCase();
     final rawMedia = json['url']?.toString() ??
         json['attachmentUrl']?.toString() ??
-        json['imageUrl']?.toString();
+        json['imageUrl']?.toString() ??
+        json['image_url']?.toString();
     final rawText = json['text']?.toString() ??
         json['message']?.toString() ??
         json['body']?.toString() ??
         '';
-    final rawDur = json['durationSec'] ?? json['duration'];
+    final rawDur = json['durationSec'] ?? json['duration_sec'] ?? json['duration'];
     final durVal = rawDur is num ? rawDur.toDouble() : double.tryParse(rawDur?.toString() ?? '');
     List<double> waveList = const [];
-    if (json['waveform'] is List) {
-      waveList = (json['waveform'] as List)
+    dynamic rawWave = json['waveform'];
+    if (rawWave == null && json['waveform_json'] is String) {
+      try {
+        rawWave = jsonDecode(json['waveform_json'] as String);
+      } catch (_) {}
+    }
+    if (rawWave is List) {
+      waveList = rawWave
           .map((v) => v is num ? v.toDouble() : (double.tryParse(v.toString()) ?? 0.25))
           .map((v) => v > 1.0 ? (v / 100.0).clamp(0.08, 1.0) : v.clamp(0.08, 1.0))
           .toList();
     }
+    final readAtRaw = json['readAt'] ?? json['read_at'];
+    final deliveredAtRaw = json['deliveredAt'] ?? json['delivered_at'];
+    final createdAtRaw = json['createdAt'] ?? json['created_at'];
+    final replyId = json['replyToId'] ?? json['reply_to_id'];
+    final replyText = json['replyToText'] ?? json['reply_to_text'];
+    final replySender = json['replyToSender'] ?? json['reply_to_sender'];
     return SupportMessageItem(
       id: json['id']?.toString() ?? '',
       senderType: sender,
       senderName: _decodeHtmlEntities(
-        json['senderName']?.toString() ??
+        (json['senderName'] ?? json['sender_name'])?.toString() ??
             (sender == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
       ),
       text: _decodeHtmlEntities(rawText),
       type: json['type']?.toString().toLowerCase() ?? (rawMedia != null && rawMedia.isNotEmpty ? 'image' : 'text'),
       attachmentUrl: rawMedia,
-      attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
-      attachmentHeight: json['attachmentHeight'] is int ? json['attachmentHeight'] as int : null,
+      attachmentWidth: (json['attachmentWidth'] ?? json['attachment_width']) is int
+          ? (json['attachmentWidth'] ?? json['attachment_width']) as int
+          : null,
+      attachmentHeight: (json['attachmentHeight'] ?? json['attachment_height']) is int
+          ? (json['attachmentHeight'] ?? json['attachment_height']) as int
+          : null,
       durationSec: durVal,
       waveform: waveList,
-      replyToId: json['replyToId']?.toString(),
-      replyToText: json['replyToText'] != null ? _decodeHtmlEntities(json['replyToText'].toString()) : null,
-      replyToSender: json['replyToSender'] != null ? _decodeHtmlEntities(json['replyToSender'].toString()) : null,
+      replyToId: replyId?.toString(),
+      replyToText: replyText != null ? _decodeHtmlEntities(replyText.toString()) : null,
+      replyToSender: replySender != null ? _decodeHtmlEntities(replySender.toString()) : null,
       status: (json['status']?.toString().toUpperCase() == 'READ' ||
-              (json['readAt'] != null && json['readAt'].toString().isNotEmpty))
+              (readAtRaw != null && readAtRaw.toString().isNotEmpty))
           ? 'READ'
           : (json['status']?.toString().toUpperCase() == 'DELIVERED' ||
-                  (json['deliveredAt'] != null && json['deliveredAt'].toString().isNotEmpty))
+                  (deliveredAtRaw != null && deliveredAtRaw.toString().isNotEmpty))
               ? 'DELIVERED'
               : (json['status']?.toString() ?? 'SENT').toUpperCase(),
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+      createdAt: createdAtRaw != null
+          ? DateTime.tryParse(createdAtRaw.toString()) ?? DateTime.now()
           : DateTime.now(),
     );
   }
@@ -185,6 +210,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
+  RealtimeChannel? _supabaseRealtimeChannel;
   Timer? _wsRetryTimer;
   Timer? _pollTimer;
   Timer? _typingHideTimer;
@@ -491,8 +517,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         queryParameters: silent ? null : {'limit': 60},
         options: Options(
           validateStatus: (status) => true,
-          sendTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 8),
+          sendTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 20),
         ),
       );
       if (res.statusCode == 200 && res.data != null && res.data['success'] == true) {
@@ -558,6 +584,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _disconnectWebSocket() async {
     _wsRetryTimer?.cancel();
     _wsRetryTimer = null;
+    if (_supabaseRealtimeChannel != null) {
+      try {
+        await SupabaseClientService.clientOrNull
+            ?.removeChannel(_supabaseRealtimeChannel!);
+      } catch (_) {}
+      _supabaseRealtimeChannel = null;
+    }
     try {
       await _wsSubscription?.cancel();
     } catch (_) {}
@@ -568,9 +601,77 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     _wsChannel = null;
   }
 
+  Future<void> _connectSupabaseRealtime() async {
+    if (_isTestEnv || !mounted) return;
+    final client = SupabaseClientService.clientOrNull;
+    if (client == null) return;
+    final studentId = ref.read(studentProvider).student?.id ??
+        (await StorageService.getUserData())['id']?.toString();
+    if (studentId == null || studentId.isEmpty || !mounted) return;
+
+    try {
+      final channel = client.channel('support-screen:$studentId');
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'support_messages',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: studentId,
+        ),
+        callback: (payload) {
+          if (!mounted) return;
+          final newMsg = SupportMessageItem.fromJson(payload.newRecord);
+          final nearBottom = !_showScrollDownBtn;
+          setState(() {
+            if (newMsg.isAdmin) _isAdminTyping = false;
+            final existingIdx = _messages.indexWhere((m) => m.id == newMsg.id);
+            if (existingIdx >= 0) {
+              _messages[existingIdx] = newMsg;
+            } else {
+              _messages.add(newMsg);
+              if (!nearBottom) _newBelowCount++;
+            }
+          });
+          _syncAnimationLoops();
+          if (nearBottom || !newMsg.isAdmin) _scrollToBottom();
+          if (newMsg.isAdmin || newMsg.senderType == 'SYSTEM') {
+            _unreadNotifier?.clearUnread();
+            unawaited(
+              ApiClient()
+                  .dio
+                  .post('/support/read')
+                  .then<void>((_) {}, onError: (_) {}),
+            );
+          }
+        },
+      );
+      channel.subscribe((status, [error]) {
+        if (!mounted) return;
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          _wsRetryDelaySec = 2;
+          setState(() => _isConnected = true);
+        } else if (status == RealtimeSubscribeStatus.channelError ||
+            status == RealtimeSubscribeStatus.closed) {
+          setState(() => _isConnected = false);
+        }
+      });
+      _supabaseRealtimeChannel = channel;
+      setState(() => _isConnected = true);
+    } catch (_) {
+      if (mounted) setState(() => _isConnected = false);
+    }
+  }
+
   Future<void> _connectWebSocket() async {
     try {
       await _disconnectWebSocket();
+
+      if (AppConfig.backend == BackendProvider.supabase) {
+        await _connectSupabaseRealtime();
+        return;
+      }
 
       final token = await StorageService.getAuthToken();
       if (token == null || token.isEmpty || !mounted) return;
