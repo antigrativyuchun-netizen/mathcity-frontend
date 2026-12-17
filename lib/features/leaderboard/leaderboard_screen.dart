@@ -644,10 +644,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                       4,
                                       16,
                                       _myRank != null
-                                          ? 12
-                                          : GlassBottomNav.floatingBarHeight(
-                                                  context) +
-                                              16,
+                                          ? 6
+                                          : GlassBottomNav.resolvedBarHeight(
+                                                  context,
+                                                  inExtendBodyShell: true) +
+                                              12,
                                     ),
                                     physics:
                                         const AlwaysScrollableScrollPhysics(
@@ -714,11 +715,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
                       16,
-                      8,
+                      4,
                       16,
                       (isPhone || !context.isExpanded)
-                          ? GlassBottomNav.floatingBarHeight(context) + 10
-                          : 20,
+                          ? GlassBottomNav.resolvedBarHeight(
+                                  context,
+                                  inExtendBodyShell: true) +
+                              6
+                          : 16,
                     ),
                     child: Container(
                       padding: const EdgeInsets.symmetric(

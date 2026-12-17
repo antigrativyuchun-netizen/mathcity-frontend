@@ -16,7 +16,7 @@ void main() {
     );
 
     // Initial splash frame verification
-    expect(find.text('MathCity AI'), findsOneWidget);
+    expect(find.text('Welcome to MathCity AI'), findsOneWidget);
     expect(find.text('Matematika va Kelajak Shahri'), findsOneWidget);
 
     // Advance timer past splash transition (1200ms delay in SplashScreen)

@@ -160,60 +160,107 @@
   </script>
   <style id="splash-screen-style">
     html {
-      height: 100%
+      height: 100%;
     }
 
     body {
       margin: 0;
       min-height: 100%;
-      background-color: #315FA6;
-          background-size: 100% 100%;
+      background: radial-gradient(circle at 20% 20%, #6C55E0 0%, #3E2A9B 45%, #1E1454 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
 
-    .center {
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #ffffff;
+      background: radial-gradient(circle at 25% 15%, rgba(167, 139, 250, 0.28) 0%, rgba(108, 85, 224, 0.16) 35%, transparent 70%),
+                  linear-gradient(155deg, #2D1F7A 0%, #4C34C8 50%, #1F1557 100%);
+      overflow: hidden;
+      z-index: 9999;
+    }
+
+    .mc-welcome-card {
+      position: relative;
+      padding: 36px 32px 32px;
+      max-width: 360px;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 24px 60px rgba(10, 6, 36, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: mcFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .mc-welcome-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 214, 107, 0.16);
+      border: 1px solid rgba(255, 214, 107, 0.35);
+      color: #FFE58F;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .mc-welcome-title {
       margin: 0;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      -ms-transform: translate(-50%, -50%);
-      transform: translate(-50%, -50%);
+      font-size: 30px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #FFFFFF 20%, #DDD6FE 65%, #FDE68A 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #ffffff;
     }
 
-    .contain {
-      display:block;
-      width:100%; height:100%;
-      object-fit: contain;
+    .mc-welcome-sub {
+      margin: 10px 0 24px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.88);
+      font-weight: 500;
     }
 
-    .stretch {
-      display:block;
-      width:100%; height:100%;
+    .mc-loader-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
     }
 
-    .cover {
-      display:block;
-      width:100%; height:100%;
-      object-fit: cover;
+    .mc-loader-bar {
+      width: 42%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #A78BFA, #FBBF24, #A78BFA);
+      animation: mcSlideBar 1.35s ease-in-out infinite;
     }
 
-    .bottom {
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      -ms-transform: translate(-50%, 0);
-      transform: translate(-50%, 0);
+    @keyframes mcFadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    .bottomLeft {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-    }
-
-    .bottomRight {
-      position: absolute;
-      bottom: 0;
-      right: 0;
+    @keyframes mcSlideBar {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
     }
   </style>
   <script id="splash-screen-script">
@@ -227,17 +274,14 @@
 </head>
 
 <body>
-  <picture id="splash">
-      <source srcset="splash/img/light-1x.png?rev=2 1x, splash/img/light-2x.png?rev=2 2x, splash/img/light-3x.png?rev=2 3x, splash/img/light-4x.png?rev=2 4x" media="(prefers-color-scheme: light)"
-        data-seasonal-brand-source data-newyear-srcset="splash/img/light-1x.png?rev=2 1x, splash/img/light-2x.png?rev=2 2x, splash/img/light-3x.png?rev=2 3x, splash/img/light-4x.png?rev=2 4x"
-        data-legacy-srcset="splash/legacy/light-1x.png?rev=2 1x, splash/legacy/light-2x.png?rev=2 2x, splash/legacy/light-3x.png?rev=2 3x, splash/legacy/light-4x.png?rev=2 4x">
-      <source srcset="splash/img/dark-1x.png?rev=2 1x, splash/img/dark-2x.png?rev=2 2x, splash/img/dark-3x.png?rev=2 3x, splash/img/dark-4x.png?rev=2 4x" media="(prefers-color-scheme: dark)"
-        data-seasonal-brand-source data-newyear-srcset="splash/img/dark-1x.png?rev=2 1x, splash/img/dark-2x.png?rev=2 2x, splash/img/dark-3x.png?rev=2 3x, splash/img/dark-4x.png?rev=2 4x"
-        data-legacy-srcset="splash/legacy/dark-1x.png?rev=2 1x, splash/legacy/dark-2x.png?rev=2 2x, splash/legacy/dark-3x.png?rev=2 3x, splash/legacy/dark-4x.png?rev=2 4x">
-      <img class="center" aria-hidden="true" src="splash/img/light-1x.png?rev=2" alt=""
-        data-seasonal-brand-image data-newyear="splash/img/light-1x.png?rev=2"
-        data-legacy="splash/legacy/light-1x.png?rev=2">
-  </picture>
+  <div id="splash" aria-label="Welcome to MathCity AI">
+    <div class="mc-welcome-card">
+      <div class="mc-welcome-pill">✦ Interactive Math Platform</div>
+      <h1 class="mc-welcome-title">Welcome to MathCity AI</h1>
+      <p class="mc-welcome-sub">Matematika va Kelajak Shahri • Yuklanmoqda...</p>
+      <div class="mc-loader-track"><div class="mc-loader-bar"></div></div>
+    </div>
+  </div>
 
   <!--
     You can customize the "flutter_bootstrap.js" script.
