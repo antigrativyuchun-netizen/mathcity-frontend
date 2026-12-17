@@ -179,6 +179,20 @@ void main() {
 
     expect(find.byType(SubscriptionCheckoutSheet), findsOneWidget);
     expect(find.textContaining('39 200 UZS'), findsWidgets);
+    final paymeImgs = find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/images/payme_logo.png',
+    );
+    final clickImgs = find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/images/click_logo.png',
+    );
+    expect(paymeImgs, findsOneWidget);
+    expect(clickImgs, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
