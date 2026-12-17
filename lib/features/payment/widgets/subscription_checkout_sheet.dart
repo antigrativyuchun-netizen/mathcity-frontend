@@ -455,7 +455,7 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                             child: _DisabledExternalProviderCard(
                               semanticsLabel: 'Payme — Tez kunda',
                               fallbackBrandText: 'Payme',
-                              logoAsset: 'assets/images/payments/payme_logo.png',
+                              logoAsset: 'assets/images/payme_logo.png',
                               ink: ink,
                               muted: muted,
                               surface: surface,
@@ -468,7 +468,7 @@ class SubscriptionCheckoutSheet extends ConsumerWidget {
                             child: _DisabledExternalProviderCard(
                               semanticsLabel: 'Click — Tez kunda',
                               fallbackBrandText: 'Click',
-                              logoAsset: 'assets/images/payments/click_logo.png',
+                              logoAsset: 'assets/images/click_logo.png',
                               ink: ink,
                               muted: muted,
                               surface: surface,
