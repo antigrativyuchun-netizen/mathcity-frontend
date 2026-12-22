@@ -430,18 +430,44 @@ class DailyRewardsNotifier extends StateNotifier<DailyRewardsState> {
     }
   }
 
-  /// Checks whether today's daily reward popup should auto-open once for this user & server day.
-  Future<bool> shouldAutoShowToday(String userId, String serverDate) async {
-    if (userId.isEmpty || serverDate.isEmpty) return false;
-    final prefs = await SharedPreferences.getInstance();
-    final key = '$_autoShownPrefix${userId}_$serverDate';
-    return prefs.getBool(key) != true;
+  /// Authoritative calendar day key in Asia/Tashkent (UTC+5).
+  static String tashkentDateKey([DateTime? now]) {
+    final t = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 5));
+    return t.toIso8601String().substring(0, 10);
   }
 
-  Future<void> markAutoShownForDate(String userId, String serverDate) async {
-    if (userId.isEmpty || serverDate.isEmpty) return;
+  /// Checks whether today's daily reward popup should auto-open once for this user & calendar day.
+  /// Strictly enforces: max 1x per Asia/Tashkent calendar day (7 days = max 7 times).
+  Future<bool> shouldAutoShowToday(String userId, String serverDate) async {
+    if (userId.isEmpty) return false;
+    final dayKey = serverDate.isNotEmpty ? serverDate : tashkentDateKey();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('$_autoShownPrefix${userId}_$serverDate', true);
+    final legacyKey = '$_autoShownPrefix${userId}_$dayKey';
+    final seenDate = prefs.getString('reward_popup_seen_today_$userId');
+    final tashkentToday = tashkentDateKey();
+    if (prefs.getBool(legacyKey) == true) return false;
+    if (seenDate == dayKey || seenDate == tashkentToday) return false;
+    if (state.status?.claimedToday == true) return false;
+    return true;
+  }
+
+  Future<void> markAutoShownForDate(
+    String userId,
+    String serverDate, {
+    int? cycleDay,
+  }) async {
+    if (userId.isEmpty) return;
+    final dayKey = serverDate.isNotEmpty ? serverDate : tashkentDateKey();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_autoShownPrefix${userId}_$dayKey', true);
+    await prefs.setString('reward_popup_seen_today_$userId', dayKey);
+    await prefs.setString(
+      'last_reward_popup_seen_at_$userId',
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    if (cycleDay != null) {
+      await prefs.setInt('reward_popup_cycle_day_$userId', cycleDay);
+    }
   }
 }
 

@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
 import '../../core/responsive/breakpoints.dart';
 import '../../core/responsive/screen_size.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
 import 'house_game_view.dart';
@@ -706,106 +705,243 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
   }
 
   void _showCelebrationDialog() {
-    final appColors = Theme.of(context).extension<AppThemeColors>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: appColors?.card ??
-            (isDark ? const Color(0xFF1E1B4B) : Colors.white),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-          side: const BorderSide(color: Color(0xFFF59E0B), width: 2),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                    blurRadius: 24,
-                    spreadRadius: 4,
-                  ),
+      barrierColor: const Color(0xCC09061A),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF281959),
+                  Color(0xFF181038),
+                  Color(0xFF110B28),
                 ],
               ),
-              child: const Icon(Icons.emoji_events_rounded,
-                  color: Colors.white, size: 48),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'TABRIKLAYMIZ! 🎉',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: appColors?.ink ??
-                    (isDark ? Colors.white : const Color(0xFF17152B)),
-                letterSpacing: 0.5,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: const Color(0xFFFFD66B).withValues(alpha: 0.78),
+                width: 1.8,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFFBE23).withValues(alpha: 0.28),
+                  blurRadius: 32,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 24,
+                  offset: const Offset(0, 14),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Siz orzuingizdagi 3D zamonaviy uyni to‘liq qurib bitkazdingiz! Barcha 6 ta bosqich muvaffaqiyatli yakunlandi.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: appColors?.muted ??
-                    (isDark
-                        ? const Color(0xFFB5B2C7)
-                        : const Color(0xFF626579)),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  XpCoin(size: 24),
-                  SizedBox(width: 8),
-                  Text(
-                    '+500 XP Usta Quruvchi Mukofoti!',
-                    style: TextStyle(
-                      color: Color(0xFF10B981),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+            child: Stack(
+              children: [
+                // Clear X close button (top-right)
+                Positioned(
+                  top: -4,
+                  right: -4,
+                  child: Semantics(
+                    button: true,
+                    label: 'Yopish',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('house_celebration_close_btn'),
+                        borderRadius: BorderRadius.circular(99),
+                        onTap: () => Navigator.of(ctx).pop(),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Festive badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD66B).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color:
+                              const Color(0xFFFFD66B).withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: const Text(
+                        '✨ 6 / 6 BOSQICH YAKUNLANDI',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                          color: Color(0xFFFFE58F),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Radiant trophy emblem
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFFFE066),
+                            Color(0xFFF59E0B),
+                            Color(0xFFD97706),
+                          ],
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                const Color(0xFFF59E0B).withValues(alpha: 0.50),
+                            blurRadius: 28,
+                            spreadRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        color: Color(0xFF1C1450),
+                        size: 46,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'TABRIKLAYMIZ! 🎉',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Siz orzuingizdagi 3D zamonaviy uyni to‘liq qurib bitkazdingiz! Barcha 6 ta bosqich muvaffaqiyatli yakunlandi.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.80),
+                        height: 1.42,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color:
+                            const Color(0xFF10B981).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color:
+                              const Color(0xFF34D399).withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          XpCoin(size: 24),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              '+500 XP Usta Quruvchi Mukofoti!',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                color: Color(0xFF6EE7B7),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF7C5CFF),
+                              Color(0xFF5B3CE8),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF7357FF)
+                                  .withValues(alpha: 0.45),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text(
+                            'Ajoyib!',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8B5CF6),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                elevation: 4,
-              ),
-              child: const Text('Ajoyib!',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            ),
-          ],
+          ),
         ),
       ),
     );
