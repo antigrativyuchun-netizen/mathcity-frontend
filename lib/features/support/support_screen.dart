@@ -191,8 +191,10 @@ class SupportScreen extends ConsumerStatefulWidget {
 class _SupportScreenState extends ConsumerState<SupportScreen>
     with TickerProviderStateMixin {
   static const Color _primaryColor = Color(0xFF10B981);
-  static const Color _gradStart = Color(0xFF0E1720);
-  static const Color _gradEnd = Color(0xFF0B241E);
+  static const Color _gradStart = Color(0xFF4F46E5);
+  static const Color _gradEnd = Color(0xFF0E7A65);
+  static const Color _bgLight = Color(0xFFF3F6FA);
+  static const Color _textDark = Color(0xFF141834);
   static const Color _onlineGreen = Color(0xFF22D38B);
 
   final TextEditingController _textController = TextEditingController();
@@ -1623,12 +1625,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = ref.watch(studentProvider).student;
-    final bgColor = const Color(0xFF0B1016);
-    final cardBg = const Color(0xFF131B24);
-    final textPrimary = const Color(0xFFF0FDF9);
-    final textSecondary = const Color(0xFF8CA4A0);
-    final isDark = true;
+    final bgColor = isDark ? const Color(0xFF0D1020) : _bgLight;
+    final cardBg = isDark ? const Color(0xFF151B2E) : Colors.white;
+    final textPrimary = isDark ? const Color(0xFFF0FDF9) : _textDark;
+    final textSecondary =
+        isDark ? const Color(0xFF93A8B2) : const Color(0xFF5D6582);
 
     final chatContent = Column(
       children: [
@@ -1762,7 +1765,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   color: bgColor,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: _primaryColor.withValues(alpha: 0.28),
+                    color: _primaryColor.withValues(alpha: isDark ? 0.30 : 0.16),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -1789,7 +1792,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _SupportDotGridPainter(
-                  dotColor: _primaryColor.withValues(alpha: 0.12),
+                  dotColor: _primaryColor.withValues(alpha: isDark ? 0.12 : 0.08),
                 ),
               ),
             ),

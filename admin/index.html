@@ -74,29 +74,7 @@
       --mc-ring: #141933;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --mc-bg: #0b0e20;
-        --mc-panel: #141933;
-        --mc-panel-soft: #1a2040;
-        --mc-panel-muted: #1e2549;
-        --mc-text: #eef0ff;
-        --mc-muted: #98a0c7;
-        --mc-border: #252b4d;
-        --mc-shadow: 0 16px 40px rgba(4, 6, 18, 0.55);
-        --mc-shadow-sm: 0 8px 20px rgba(4, 6, 18, 0.35);
-        --mc-profile-grad: linear-gradient(160deg, #21244d 0%, #171c3a 55%, #2b2316 100%);
-        --mc-sys-gift-bg: linear-gradient(135deg, #33270d 0%, #44310b 100%);
-        --mc-sys-gift-border: #8a6414;
-        --mc-sys-gift-text: #fde68a;
-        --mc-sys-revoke-bg: linear-gradient(135deg, #38141c 0%, #4a1924 100%);
-        --mc-sys-revoke-border: #9f1239;
-        --mc-sys-revoke-text: #fecdd3;
-        --mc-thread-active-bg: linear-gradient(90deg, rgba(124, 107, 255, 0.18) 0%, rgba(91, 76, 240, 0.07) 100%);
-        --mc-thread-active-border: rgba(124, 107, 255, 0.42);
-        --mc-ring: #141933;
-      }
-    }
+    /* Default strictly to Day Mode (light). Dark mode activates ONLY when user toggles Tun rejimi (data-theme="dark"). */
 
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -197,11 +175,9 @@
       font-weight: 700;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .mc-nav-btn.mc-nav-active {
-        color: #b4adff;
-        background: linear-gradient(90deg, rgba(124, 107, 255, 0.22) 0%, rgba(124, 107, 255, 0.02) 100%);
-      }
+    :root[data-theme="dark"] .mc-nav-btn.mc-nav-active {
+      color: #b4adff;
+      background: linear-gradient(90deg, rgba(124, 107, 255, 0.22) 0%, rgba(124, 107, 255, 0.02) 100%);
     }
 
     .mc-nav-left {
@@ -11866,26 +11842,26 @@
     }
 
     const AD_TEMPLATES_20 = [
-      { id: 'new_year_magic', name: 'New Year Magic', emoji: '🎄', type: 'SPECIAL_OFFER', badge: 'YANGI YIL 2027', title: 'Yangi yil mo‘jizasi — 20% chegirma!', text: 'Qor, archa va bayram sovg‘alari bilan bilim olish yanada zavqli!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4C1D95,#7C1D3E,#1E3A5F)', anim: 'snowfall', btn: 'Chegirmani olish', route: '/pro' },
-      { id: 'christmas_gifts', name: 'Christmas Gifts', emoji: '🎁', type: 'SPECIAL_OFFER', badge: 'BAYRAM SOVG‘ASI', title: 'Sovg‘alar va chiroqlar mavsumi', text: 'Kunlik mukofotlarni oling va bonus coinlar yuting.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7F1D1D,#B91C1C,#B45309)', anim: 'gift_opening', btn: 'Sovg‘ani ko‘rish', route: '/kids/home' },
-      { id: 'winter_wonderland', name: 'Winter Wonderland', emoji: '❄️', type: 'NEWS', badge: 'QISHKI MAVSUM', title: 'Qishki ertak yangilanishi', text: 'Yangi qorli dizayn va tezkor AI Ustoz endi ilovada!', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0C4A6E,#1D4ED8,#312E81)', anim: 'snowfall', btn: 'Ochish', route: '/kids/home' },
-      { id: 'golden_premium', name: 'Golden Premium', emoji: '👑', type: 'SPECIAL_OFFER', badge: 'VIP PREMIUM', title: 'Oltin darajaga ko‘tariling', text: '5x Coin va XP, barcha Premium darslar va cheksiz AI Ustoz.', theme: 'custom', customBg: '#1C1408', bg: 'linear-gradient(135deg,#1C1408,#78350F,#D97706)', anim: 'shimmer', btn: 'MAX olish', route: '/pro?plan=MAX' },
-      { id: 'mathcity_pro', name: 'MathCity PRO', emoji: '⚡', type: 'SPECIAL_OFFER', badge: 'PRO TARIF', title: 'MathCity PRO — Eng ommabop', text: 'Kuniga 50 AI savol, 1–11-sinf darslari va 2x mukofot!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4338CA,#7357FF)', anim: 'pulse', btn: 'PRO ga o‘tish', route: '/pro?plan=PRO' },
-      { id: 'mathcity_max', name: 'MathCity MAX', emoji: '💎', type: 'SPECIAL_OFFER', badge: 'MAX TARIF', title: 'MathCity MAX — Cheksiz kuch', text: 'SAT, Mental arifmetika, cheksiz AI Ustoz va 5x Coinlar!', theme: 'custom', customBg: '#2E1065', bg: 'linear-gradient(135deg,#2E1065,#6D28D9,#F59E0B)', anim: 'glow', btn: 'MAX ga o‘tish', route: '/pro?plan=MAX' },
-      { id: 'discount_30', name: '30% Special Discount', emoji: '🔥', type: 'SPECIAL_OFFER', badge: 'CHEGIRMA -30%', title: 'Maxsus 30% chegirma!', text: 'Cheklangan vaqt ichida barcha obuna tariflarida maxsus narx.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#991B1B,#EA580C)', anim: 'bounce', btn: 'Tariflarni ko‘rish', route: '/pro' },
-      { id: 'discount_50', name: '50% Special Discount', emoji: '💥', type: 'SPECIAL_OFFER', badge: 'MEGA -50%', title: 'Yarim narx — 50% aksiya!', text: 'Faqat aksiya muddati davomida katta tejamkorlik.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#831843,#BE123C,#F59E0B)', anim: 'jelly', btn: 'Foydalanish', route: '/pro' },
-      { id: 'luxury_car', name: 'Luxury Car Theme', emoji: '🏎️', type: 'AD', badge: 'MOTIVATSIYA', title: 'Katta maqsadlar sari tezlik!', text: 'Misollar yechib, bilim poygasida yetakchi bo‘ling. (Illyustrativ mavzu)', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0F172A,#1E293B,#334155)', anim: 'slide_left', btn: 'O‘yinlarni ochish', route: '/kids/games' },
-      { id: 'dream_house', name: 'Dream House', emoji: '🏡', type: 'NEWS', badge: 'MENING SHAHRIM', title: 'Orzuyingizdagi uyni quring!', text: 'Coin yig‘ing va Mening Shahrim bo‘limida binolaringizni yangilang.', theme: 'theme-emerald', bg: 'linear-gradient(135deg,#064E3B,#059669,#10B981)', anim: 'floating', btn: 'Shaharga o‘tish', route: '/kids/city' },
-      { id: 'gift_box', name: 'Gift Box 3D', emoji: '🎀', type: 'NEWS', badge: 'SOVG‘A', title: 'Sizga yangi topshiriq tayyor!', text: 'Bugungi vazifalarni bajarib, kunlik mukofotni qo‘lga kiriting.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#701A75,#9333EA)', anim: 'gift_opening', btn: 'Vazifalar', route: '/kids/home' },
-      { id: 'coin_rewards', name: 'Coin Rewards', emoji: '🪙', type: 'NEWS', badge: 'COIN BONUS', title: 'Ko‘proq Coin yig‘ing!', text: 'Har bir to‘g‘ri misol uchun Coin va XP darhol hisobingizga tushadi.', theme: 'custom', customBg: '#451A03', bg: 'linear-gradient(135deg,#451A03,#B45309,#F59E0B)', anim: 'sparkles', btn: 'Misol yechish', route: '/kids/home' },
-      { id: 'math_competition', name: 'Math Competition', emoji: '🏆', type: 'COMPETITION', badge: 'MUSOBAQA', title: '30 kunlik Reyting musobaqasi!', text: 'Top 3 o‘rin egalariga maxsus Coin sovrinlari.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#312E81,#5B21B6,#D97706)', anim: 'confetti', btn: 'Reytingni ko‘rish', route: '/kids/leaderboard' },
-      { id: 'ai_robot', name: 'AI Robot Ustoz', emoji: '🤖', type: 'NEWS', badge: 'AI USTOZ', title: 'Shaxsiy AI Ustoz doim yoningizda', text: 'Qiyin misolni suratga oling yoki yozing — qadamma-qadam yechamiz.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0F172A,#1E40AF,#06B6D4)', anim: 'zoom_in', btn: 'AI Ustozni ochish', route: '/kids/ai' },
-      { id: 'space_adventure', name: 'Space Adventure', emoji: '🚀', type: 'NEWS', badge: 'KOSMOS', title: 'Matematik sayohat boshlandi!', text: 'Yangi darslar va mantiqiy o‘yinlar bilan cho‘qqiga chiqing.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#020617,#1E1B4B,#4C1D95)', anim: 'slide_up', btn: 'Darslarni ochish', route: '/kids/lessons' },
-      { id: 'neon_tech', name: 'Neon Technology', emoji: '💠', type: 'AD', badge: 'YANGI FUNKSIYA', title: 'Zamonaviy ta’lim platformasi', text: 'Tezkor sinxronizatsiya va Realtime yangilanishlar.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0B1020,#0E7490,#7C3AED)', anim: 'glow', btn: 'Ko‘rish', route: '/kids/home' },
-      { id: 'glassmorphism', name: 'Glassmorphism', emoji: '✨', type: 'NEWS', badge: 'PREMIUM UI', title: 'Yangilangan shaffof dizayn', text: 'Endi barcha bo‘limlar yanada qulay va chiroyli ko‘rinishda.', theme: 'theme-light', bg: 'linear-gradient(135deg,#6366F1,#8B5CF6,#EC4899)', anim: 'fade_in', btn: 'Sinab ko‘rish', route: '/kids/home' },
-      { id: 'minimal_education', name: 'Minimal Education', emoji: '📚', type: 'NEWS', badge: 'TA’LIM', title: 'Bugungi darsni o‘tkazib yubormang', text: 'Kuniga 15 daqiqa mashq — ajoyib natija garovi.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#1E3A8A,#2563EB)', anim: 'slide_down', btn: 'Darsga o‘tish', route: '/kids/lessons' },
-      { id: 'birthday_celebration', name: 'Birthday Celebration', emoji: '🎂', type: 'NEWS', badge: 'BAYRAM', title: 'Bayramingiz muborak!', text: 'Sizga yaxshi kayfiyat va yangi yutuqlar tilaymiz.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#BE185D,#7C3AED,#F59E0B)', anim: 'fireworks', btn: 'Rahmat!', route: 'dismiss' },
-      { id: 'important_announcement', name: 'Important Announcement', emoji: '📢', type: 'URGENT_ANNOUNCEMENT', badge: 'MUHIM E’LON', title: 'Muhim yangilik!', text: 'Ilovaning yangi versiyasini o‘rnatib, barcha imkoniyatlardan foydalaning.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7C2D12,#DC2626)', anim: 'spring', btn: 'Tushunarli', route: 'dismiss' },
+      { id: 'new_year_magic', name: 'New Year Magic', img: 'assets/templates/santa_3d.png', type: 'SPECIAL_OFFER', badge: 'YANGI YIL 2027', title: 'Yangi yil mo‘jizasi — 20% chegirma!', text: 'Qor, archa va bayram sovg‘alari bilan bilim olish yanada zavqli!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4C1D95,#7C1D3E,#1E3A5F)', anim: 'snowfall', btn: 'Chegirmani olish', route: '/pro' },
+      { id: 'christmas_gifts', name: 'Christmas Gifts', img: 'assets/templates/result_celebration.png', type: 'SPECIAL_OFFER', badge: 'BAYRAM SOVG‘ASI', title: 'Sovg‘alar va chiroqlar mavsumi', text: 'Kunlik mukofotlarni oling va bonus coinlar yuting.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7F1D1D,#B91C1C,#B45309)', anim: 'gift_opening', btn: 'Sovg‘ani ko‘rish', route: '/kids/home' },
+      { id: 'winter_wonderland', name: 'Winter Wonderland', img: 'assets/templates/mathcity_logo_newyear.png', type: 'NEWS', badge: 'QISHKI MAVSUM', title: 'Qishki ertak yangilanishi', text: 'Yangi qorli dizayn va tezkor AI Ustoz endi ilovada!', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0C4A6E,#1D4ED8,#312E81)', anim: 'snowfall', btn: 'Ochish', route: '/kids/home' },
+      { id: 'golden_premium', name: 'Golden Premium', img: 'assets/templates/gold_coin.png', type: 'SPECIAL_OFFER', badge: 'VIP PREMIUM', title: 'Oltin darajaga ko‘tariling', text: '5x Coin va XP, barcha Premium darslar va cheksiz AI Ustoz.', theme: 'custom', customBg: '#1C1408', bg: 'linear-gradient(135deg,#1C1408,#78350F,#D97706)', anim: 'shimmer', btn: 'MAX olish', route: '/pro?plan=MAX' },
+      { id: 'mathcity_pro', name: 'MathCity PRO', img: 'assets/templates/matematik_duel.png', type: 'SPECIAL_OFFER', badge: 'PRO TARIF', title: 'MathCity PRO — Eng ommabop', text: 'Kuniga 50 AI savol, 1–11-sinf darslari va 2x mukofot!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4338CA,#7357FF)', anim: 'pulse', btn: 'PRO ga o‘tish', route: '/pro?plan=PRO' },
+      { id: 'mathcity_max', name: 'MathCity MAX', img: 'assets/templates/tenglama_tarozisi.png', type: 'SPECIAL_OFFER', badge: 'MAX TARIF', title: 'MathCity MAX — Cheksiz kuch', text: 'SAT, Mental arifmetika, cheksiz AI Ustoz va 5x Coinlar!', theme: 'custom', customBg: '#2E1065', bg: 'linear-gradient(135deg,#2E1065,#6D28D9,#F59E0B)', anim: 'glow', btn: 'MAX ga o‘tish', route: '/pro?plan=MAX' },
+      { id: 'discount_30', name: '30% Special Discount', img: 'assets/templates/tezkor_hisob.png', type: 'SPECIAL_OFFER', badge: 'CHEGIRMA -30%', title: 'Maxsus 30% chegirma!', text: 'Cheklangan vaqt ichida barcha obuna tariflarida maxsus narx.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#991B1B,#EA580C)', anim: 'bounce', btn: 'Tariflarni ko‘rish', route: '/pro' },
+      { id: 'discount_50', name: '50% Special Discount', img: 'assets/templates/arqon_tortish.png', type: 'SPECIAL_OFFER', badge: 'MEGA -50%', title: 'Yarim narx — 50% aksiya!', text: 'Faqat aksiya muddati davomida katta tejamkorlik.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#831843,#BE123C,#F59E0B)', anim: 'jelly', btn: 'Foydalanish', route: '/pro' },
+      { id: 'luxury_car', name: 'Tezkor Poyga', img: 'assets/templates/tezkor_hisob.png', type: 'AD', badge: 'MOTIVATSIYA', title: 'Katta maqsadlar sari tezlik!', text: 'Misollar yechib, bilim poygasida yetakchi bo‘ling. (Illyustrativ mavzu)', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0F172A,#1E293B,#334155)', anim: 'slide_left', btn: 'O‘yinlarni ochish', route: '/kids/games' },
+      { id: 'dream_house', name: 'Dream House 3D', img: 'assets/templates/uy_qurish.png', type: 'NEWS', badge: 'MENING SHAHRIM', title: 'Orzuyingizdagi uyni quring!', text: 'Coin yig‘ing va Mening Shahrim bo‘limida binolaringizni yangilang.', theme: 'theme-emerald', bg: 'linear-gradient(135deg,#064E3B,#059669,#10B981)', anim: 'floating', btn: 'Shaharga o‘tish', route: '/kids/city' },
+      { id: 'gift_box', name: 'Gift Box 3D', img: 'assets/templates/xotira_kartalari.png', type: 'NEWS', badge: 'SOVG‘A', title: 'Sizga yangi topshiriq tayyor!', text: 'Bugungi vazifalarni bajarib, kunlik mukofotni qo‘lga kiriting.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#701A75,#9333EA)', anim: 'gift_opening', btn: 'Vazifalar', route: '/kids/home' },
+      { id: 'coin_rewards', name: 'Coin Rewards 3D', img: 'assets/templates/gold_coin.png', type: 'NEWS', badge: 'COIN BONUS', title: 'Ko‘proq Coin yig‘ing!', text: 'Har bir to‘g‘ri misol uchun Coin va XP darhol hisobingizga tushadi.', theme: 'custom', customBg: '#451A03', bg: 'linear-gradient(135deg,#451A03,#B45309,#F59E0B)', anim: 'sparkles', btn: 'Misol yechish', route: '/kids/home' },
+      { id: 'math_competition', name: 'Math Competition', img: 'assets/templates/matematik_duel.png', type: 'COMPETITION', badge: 'MUSOBAQA', title: '30 kunlik Reyting musobaqasi!', text: 'Top 3 o‘rin egalariga maxsus Coin sovrinlari.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#312E81,#5B21B6,#D97706)', anim: 'confetti', btn: 'Reytingni ko‘rish', route: '/kids/leaderboard' },
+      { id: 'ai_robot', name: 'AI Robot Ustoz', img: 'assets/templates/ai_ustoz_logo.png', type: 'NEWS', badge: 'AI USTOZ', title: 'Shaxsiy AI Ustoz doim yoningizda', text: 'Qiyin misolni suratga oling yoki yozing — qadamma-qadam yechamiz.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0F172A,#1E40AF,#06B6D4)', anim: 'zoom_in', btn: 'AI Ustozni ochish', route: '/kids/ai' },
+      { id: 'space_adventure', name: 'Space Adventure', img: 'assets/templates/kosmik_rocket.png', type: 'NEWS', badge: 'KOSMOS', title: 'Matematik sayohat boshlandi!', text: 'Yangi darslar va mantiqiy o‘yinlar bilan cho‘qqiga chiqing.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#020617,#1E1B4B,#4C1D95)', anim: 'slide_up', btn: 'Darslarni ochish', route: '/kids/lessons' },
+      { id: 'neon_tech', name: 'Neon Technology', img: 'assets/templates/raqamlar_labirinti.png', type: 'AD', badge: 'YANGI FUNKSIYA', title: 'Zamonaviy ta’lim platformasi', text: 'Tezkor sinxronizatsiya va Realtime yangilanishlar.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0B1020,#0E7490,#7C3AED)', anim: 'glow', btn: 'Ko‘rish', route: '/kids/home' },
+      { id: 'glassmorphism', name: 'Crystal Glass', img: 'assets/templates/qonuniyat_detektivi.png', type: 'NEWS', badge: 'PREMIUM UI', title: 'Yangilangan shaffof dizayn', text: 'Endi barcha bo‘limlar yanada qulay va chiroyli ko‘rinishda.', theme: 'theme-light', bg: 'linear-gradient(135deg,#6366F1,#8B5CF6,#EC4899)', anim: 'fade_in', btn: 'Sinab ko‘rish', route: '/kids/home' },
+      { id: 'minimal_education', name: 'Education Premium', img: 'assets/templates/kasr_pitsa.png', type: 'NEWS', badge: 'TA’LIM', title: 'Bugungi darsni o‘tkazib yubormang', text: 'Kuniga 15 daqiqa mashq — ajoyib natija garovi.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#1E3A8A,#2563EB)', anim: 'slide_down', btn: 'Darsga o‘tish', route: '/kids/lessons' },
+      { id: 'birthday_celebration', name: 'Celebration 3D', img: 'assets/templates/result_celebration.png', type: 'NEWS', badge: 'BAYRAM', title: 'Bayramingiz muborak!', text: 'Sizga yaxshi kayfiyat va yangi yutuqlar tilaymiz.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#BE185D,#7C3AED,#F59E0B)', anim: 'fireworks', btn: 'Rahmat!', route: 'dismiss' },
+      { id: 'important_announcement', name: 'Important Announcement', img: 'assets/templates/mathcity_logo_newyear.png', type: 'URGENT_ANNOUNCEMENT', badge: 'MUHIM E’LON', title: 'Muhim yangilik!', text: 'Ilovaning yangi versiyasini o‘rnatib, barcha imkoniyatlardan foydalaning.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7C2D12,#DC2626)', anim: 'spring', btn: 'Tushunarli', route: 'dismiss' },
     ];
 
     function toggleAdTemplateGallery() {
@@ -11898,10 +11874,15 @@
         grid.dataset.ready = '1';
         grid.innerHTML = AD_TEMPLATES_20.map(t => `
           <button type="button" onclick="applyAdTemplate20('${t.id}')"
-            class="p-2 rounded-xl border text-left text-white transition hover:scale-[1.02] shadow-sm"
-            style="background: ${t.bg}; border-color: rgba(255,255,255,0.2)">
-            <div class="text-base leading-none">${t.emoji}</div>
-            <div class="text-[10px] font-black mt-1 leading-tight truncate">${escapeHtml(t.name)}</div>
+            class="group relative h-24 rounded-xl overflow-hidden border text-left text-white transition hover:scale-[1.03] shadow-sm"
+            style="background: ${t.bg}; border-color: rgba(255,255,255,0.25)">
+            <img src="${t.img}" alt="${escapeHtml(t.name)}" loading="lazy"
+              class="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
+            <div class="relative z-10 h-full flex flex-col justify-end p-2">
+              <div class="text-[9px] font-black uppercase text-amber-300 truncate">${escapeHtml(t.badge)}</div>
+              <div class="text-[10.5px] font-black leading-tight truncate">${escapeHtml(t.name)}</div>
+            </div>
           </button>
         `).join('');
       }
@@ -11916,6 +11897,7 @@
       setVal('annText', t.text);
       setVal('annBadgeText', t.badge);
       setVal('annTheme', t.theme);
+      if (t.img) setVal('annImageUrl', new URL(t.img, window.location.href).href);
       if (t.customBg) setVal('annCustomBg', t.customBg);
       setVal('annAnimEnter', t.anim);
       setVal('annButtonText', t.btn);
@@ -11923,7 +11905,7 @@
       handleThemeChange();
       handleTypeChange();
       updateLivePreview();
-      showToast(`"${t.name}" shabloni muharrirga yuklandi!`);
+      showToast(`"${t.name}" 3D shabloni yuklandi!`);
     }
 
     async function uploadAnnBgImageFile(file) {
@@ -12533,8 +12515,10 @@
       const syncServer = document.getElementById('annSyncServerPricing')?.checked !== false;
 
       const audience = document.getElementById('annAudience').value;
-      const delaySeconds = Math.max(0, parseInt(document.getElementById('annDelaySeconds').value) || 0);
-      const autoCloseSeconds = Math.max(0, parseInt(document.getElementById('annAutoCloseSeconds').value) || 0);
+      const delayRaw = document.getElementById('annDelaySeconds').value;
+      const delaySeconds = delayRaw !== '' ? Math.max(0, parseInt(delayRaw) || 0) : 0;
+      const autoCloseRaw = document.getElementById('annAutoCloseSeconds').value;
+      const autoCloseSeconds = autoCloseRaw !== '' ? Math.max(0, parseInt(autoCloseRaw) || 0) : 5;
       const maxShowsPerSession = Math.max(1, parseInt(document.getElementById('annMaxShowsPerSession').value) || 2);
       const sessionGapSec = Math.max(0, parseInt(document.getElementById('annSessionGapSec').value) || 120);
       const repeatIntervalMinutes = Math.max(0, parseInt(document.getElementById('annRepeatIntervalMinutes').value) || 15);
@@ -12543,8 +12527,24 @@
       const maxDailyShows = maxDailyRaw !== '' ? Math.max(1, parseInt(maxDailyRaw) || 1) : null;
       const totalLimitRaw = document.getElementById('annTotalLimit').value;
       const totalLimit = totalLimitRaw !== '' ? Math.max(1, parseInt(totalLimitRaw) || 1) : null;
+
+      // Smart Auto-Time Fallback (never blocks publish when schedule fields are empty or invalid)
+      const nowIso = new Date().toISOString();
       const startDateRaw = document.getElementById('annStartDate').value;
+      let startIso = startDateRaw ? (tashkentInputToUtcIso(startDateRaw) || nowIso) : nowIso;
       const endDateRaw = document.getElementById('annEndDate').value;
+      const defaultEndIso = new Date(Date.parse(startIso) + 7 * 86400 * 1000).toISOString();
+      let endIso = endDateRaw ? (tashkentInputToUtcIso(endDateRaw) || defaultEndIso) : defaultEndIso;
+      let usedAutoTimeFallback = !startDateRaw || !endDateRaw;
+      if (Date.parse(endIso) <= Date.parse(startIso)) {
+        endIso = defaultEndIso;
+        usedAutoTimeFallback = true;
+        showToast('Tugash vaqti noto‘g‘ri edi — avtomatik +7 kun qo‘llandi.', 'warning');
+      }
+      const computedFrequency = maxDailyShows === 1 ? 'once_per_day'
+        : (maxDailyShows === 2 ? 'twice_per_day'
+          : (maxDailyShows === 3 ? 'thrice_per_day'
+            : (totalLimit === 1 ? 'once' : 'once_per_day')));
       const showCloseButton = document.getElementById('annShowCloseButton').checked;
       const isActive = asDraft ? false : (document.getElementById('annIsActive').checked !== false);
 
@@ -12604,7 +12604,7 @@
           repeatIntervalMinutes,
           maxDailyShows,
           totalLimit,
-          frequency: 'every_open',
+          frequency: computedFrequency,
         },
         layers: Array.isArray(window._canvasLayers) ? window._canvasLayers : [],
       };
@@ -12622,6 +12622,7 @@
         buttonAction: buttonRoute || '/kids/home',
         delaySeconds,
         autoCloseSeconds,
+        frequency: computedFrequency,
         priority,
         audience,
         showCloseButton,
@@ -12631,8 +12632,9 @@
         maxDailyShows,
         totalLimit,
         animationType: animEnter,
-        startDate: startDateRaw ? tashkentInputToUtcIso(startDateRaw) : undefined,
-        endDate: endDateRaw ? tashkentInputToUtcIso(endDateRaw) : null,
+        startDate: startIso,
+        endDate: endIso,
+        autoTimeFallbackApplied: usedAutoTimeFallback,
         discountPercent: showPrice ? discountPercent : null,
         discountPrice: showPrice ? discountPrice : null,
         originalPrice: showPrice ? originalPrice : null,
@@ -14387,7 +14389,7 @@
     function getEffectiveAdminTheme() {
       const saved = localStorage.getItem('mathcity_admin_theme');
       if (saved === 'dark' || saved === 'light') return saved;
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      return 'light';
     }
 
     function applyAdminTheme(mode, persist = false) {
