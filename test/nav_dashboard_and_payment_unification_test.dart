@@ -430,7 +430,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
-      expect(find.textContaining('MAX • 1 yillik tarif'), findsOneWidget);
+      expect(find.text('MAX Premium'), findsOneWidget);
+      expect(find.textContaining('1 yillik obuna'), findsOneWidget);
       expect(find.textContaining('256-bit'), findsNothing);
       expect(find.text('Tezkor'), findsNothing);
     });
@@ -479,7 +480,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
-      expect(find.textContaining('MAX • 1 oylik tarif'), findsOneWidget);
+      expect(find.text('MAX Premium'), findsOneWidget);
+      expect(find.textContaining('1 oylik obuna'), findsOneWidget);
       expect(find.textContaining('256-bit'), findsNothing);
 
       // Reset widget tree cleanly so modal sheet route from PaywallSheet does not persist
@@ -607,7 +609,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('56 000 UZS'), findsWidgets);
+      expect(find.textContaining('56 000 UZS'), findsWidgets);
       final ctaButton =
           tester.widget<FilledButton>(find.byType(FilledButton).first);
       expect(ctaButton.onPressed, isNotNull);

@@ -6,7 +6,7 @@ import 'package:mathcity_ai/app/app.dart';
 void main() {
   testWidgets('MathCity AI app smoke test and brand verification',
       (WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'mc_welcome_seen_v2': true});
 
     // Build MathCityApp within ProviderScope
     await tester.pumpWidget(

@@ -152,9 +152,9 @@ class PromoDialogController {
     // Fetch freshest authoritative offer data from server
     DateTime expiresAt = DateTime.now().add(const Duration(days: 7));
     int discountPercent = 30;
-    int monthlyOriginal = 29000;
-    int monthlyDiscounted = 20300;
-    int yearlyOriginal = 348000;
+    int monthlyOriginal = 52000;
+    int monthlyDiscounted = 41600;
+    int yearlyOriginal = 624000;
     int yearlyDiscounted = 243600;
 
     try {
@@ -186,11 +186,11 @@ class PromoDialogController {
 
         discountPercent = (pData['discountPercent'] as num?)?.toInt() ?? 30;
         monthlyOriginal =
-            (pData['baseMonthlyPrice'] as num?)?.toInt() ?? 29000;
+            (pData['baseMonthlyPrice'] as num?)?.toInt() ?? 52000;
         monthlyDiscounted =
-            (pData['monthlyPrice'] as num?)?.toInt() ?? 20300;
+            (pData['monthlyPrice'] as num?)?.toInt() ?? 41600;
         yearlyOriginal =
-            (pData['baseYearlyPrice'] as num?)?.toInt() ?? 348000;
+            (pData['baseYearlyPrice'] as num?)?.toInt() ?? 624000;
         yearlyDiscounted =
             (pData['yearlyPrice'] as num?)?.toInt() ?? 243600;
       } else {

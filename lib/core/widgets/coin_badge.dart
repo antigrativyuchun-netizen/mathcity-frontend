@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../theme/seasonal_theme.dart';
 import 'coin_icon.dart';
 
 export 'coin_icon.dart';
 
-/// Reusable Coin Badge displaying the official gold coin ($) and animated balance count.
+/// Reusable Coin Badge displaying the official 3D gold coin ($) and animated
+/// count-up balance inside a frosted Liquid Glass golden pill.
 class CoinBadge extends StatefulWidget {
   final int count;
   final double size;
@@ -51,7 +53,9 @@ class _CoinBadgeState extends State<CoinBadge>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.count != widget.count) {
       _previousCount = oldWidget.count;
-      _bounceController.forward(from: 0.0);
+      if (!LiquidGlassMotion.shouldPauseAnimations(context)) {
+        _bounceController.forward(from: 0.0);
+      }
     }
   }
 
@@ -63,54 +67,66 @@ class _CoinBadgeState extends State<CoinBadge>
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.maybeOf(context);
-    final disableAnimations = media?.disableAnimations ?? false;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final countStyle = TextStyle(
+      fontFamily: 'Nunito',
+      color: isDark ? const Color(0xFFFFF4D6) : const Color(0xFF291A04),
+      fontWeight: FontWeight.w900,
+      fontSize: 16,
+      letterSpacing: 0.2,
+    );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF5DF),
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  const Color(0xCC3B2B10),
+                  const Color(0xB82A1D0B),
+                ]
+              : [
+                  const Color(0xEEFFF9EC),
+                  const Color(0xE8FFEFC8),
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFFFE8B8), width: 1.5),
+        border: Border.all(
+          color: isDark
+              ? LiquidGlassPalette.gold.withValues(alpha: 0.45)
+              : Colors.white.withValues(alpha: 0.92),
+          width: 1.35,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFF59E0B).withOpacity(0.18),
+            color: LiquidGlassPalette.goldWarm
+                .withValues(alpha: isDark ? 0.24 : 0.20),
             blurRadius: 14,
-            offset: const Offset(0, 3),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.8),
-            blurRadius: 6,
-            offset: const Offset(0, -1),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Official Golden MathCity Coin with dynamic bounce
           ScaleTransition(
             scale: disableAnimations
                 ? const AlwaysStoppedAnimation(1.0)
                 : _bounceAnimation,
             child: CoinIcon(
               size: widget.size,
-              floating: widget.animate,
-              popOnAppear: widget.animate,
-              sparkle: widget.animate,
+              floating: widget.animate && !disableAnimations,
+              popOnAppear: widget.animate && !disableAnimations,
+              sparkle: widget.animate && !disableAnimations,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           if (disableAnimations)
-            Text(
-              '${widget.count}',
-              style: const TextStyle(
-                color: Color(0xFF291A04),
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-                letterSpacing: 0.2,
-              ),
-            )
+            Text('${widget.count}', style: countStyle)
           else
             TweenAnimationBuilder<double>(
               tween: Tween<double>(
@@ -119,15 +135,7 @@ class _CoinBadgeState extends State<CoinBadge>
               duration: const Duration(milliseconds: 600),
               curve: Curves.easeOutCubic,
               builder: (context, value, child) {
-                return Text(
-                  '${value.round()}',
-                  style: const TextStyle(
-                    color: Color(0xFF291A04),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                    letterSpacing: 0.2,
-                  ),
-                );
+                return Text('${value.round()}', style: countStyle);
               },
             ),
         ],

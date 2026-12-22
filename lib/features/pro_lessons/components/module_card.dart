@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
+import '../../../../core/theme/seasonal_theme.dart';
 import 'locked_lesson_card.dart';
 
 /// Module container with circular progress, chips (darslar soni, vaqt, daraja),
@@ -49,13 +50,25 @@ class _ModuleCardState extends State<ModuleCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1F2B) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  LiquidGlassPalette.midnightNavy.withValues(alpha: 0.84),
+                  LiquidGlassPalette.darkLavender.withValues(alpha: 0.72),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.88),
+                  LiquidGlassPalette.iceBlue.withValues(alpha: 0.48),
+                ],
+        ),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : const Color(0xFFE2E5EF),
-          width: 1.0,
+              ? Colors.white.withValues(alpha: 0.16)
+              : Colors.white.withValues(alpha: 0.86),
+          width: 1.2,
         ),
         boxShadow: GamesProTheme.softShadow(isDark),
       ),

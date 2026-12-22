@@ -111,7 +111,9 @@ void main() {
 
   group('Tariff 30-Day Progress, Expiry & PlanStatusCard Tests', () {
     test('StudentModel calculates 30-day monthly base accurately and auto-expires to FREE', () {
-      final exp30 = DateTime.now().add(const Duration(days: 30)).toIso8601String();
+      final exp30 = DateTime.now()
+          .add(const Duration(days: 30, seconds: 60))
+          .toIso8601String();
       final maxStudent = StudentModel.fromJson({
         'id': 'u1',
         'email': 'u1@example.com',
@@ -171,7 +173,9 @@ void main() {
     });
 
     testWidgets('PlanStatusCard renders "MathCity Max faol" with 30 kun qoldi on 30-day base', (tester) async {
-      final exp30 = DateTime.now().add(const Duration(days: 30)).toIso8601String();
+      final exp30 = DateTime.now()
+          .add(const Duration(days: 30, seconds: 60))
+          .toIso8601String();
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

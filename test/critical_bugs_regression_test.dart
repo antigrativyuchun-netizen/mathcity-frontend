@@ -214,7 +214,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Tez kunda'), findsNWidgets(2));
-      expect(find.byType(TextField), findsNothing);
+      // Only the promo code TextField is allowed; zero card/expiry/CVC inputs.
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byKey(const Key('promo_code_input')), findsOneWidget);
     });
   });
 }

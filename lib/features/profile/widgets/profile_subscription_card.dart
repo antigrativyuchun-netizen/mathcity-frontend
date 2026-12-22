@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/billing/play_billing_service.dart';
 import '../../../core/pricing/payment_policy.dart';
+import '../../../core/subscription/subscription_service.dart';
+import '../../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../../shared/models/student_model.dart';
 import '../../../shared/providers/student_provider.dart';
 import '../../settings/mathcity_pro_screen.dart';
@@ -79,15 +81,6 @@ class _ProfileSubscriptionCardState
   String? _localFeedback;
   bool _localFeedbackIsError = false;
 
-  String _formatDate(String? raw) {
-    if (raw == null || raw.isEmpty) return '—';
-    final dt = DateTime.tryParse(raw);
-    if (dt == null) return raw;
-    final dd = dt.day.toString().padLeft(2, '0');
-    final mm = dt.month.toString().padLeft(2, '0');
-    return '$dd.$mm.${dt.year}';
-  }
-
   Future<void> _handleRestorePurchases() async {
     if (_isRestoring) return;
     setState(() {
@@ -134,6 +127,9 @@ class _ProfileSubscriptionCardState
     final student =
         widget.studentOverride ?? ref.watch(studentProvider).student;
     final sub = student?.subscription;
+    final snap = widget.studentOverride != null
+        ? SubscriptionSnapshot.fromStudent(widget.studentOverride)
+        : ref.watch(subscriptionSnapshotProvider);
     final playState = ref.watch(playBillingProvider);
     final isPlay = PaymentPolicy.isGooglePlayDistribution(
       googlePlayOverride: widget.googlePlayBuildOverride,
@@ -141,22 +137,15 @@ class _ProfileSubscriptionCardState
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final visualState = ProfileSubscriptionCard.resolveVisualState(student);
 
-    final isMax = student?.isMax == true ||
+    final isMax = snap.isMax ||
         (sub?.isMaxActive == true && !(sub?.isOnHoldOrPaused ?? false));
-    final isPro = (student?.isPro == true ||
+    final isPro = (snap.isPro ||
             (sub?.isProActive == true && !isMax)) &&
         !(sub?.isOnHoldOrPaused ?? false);
     final isPaidTier = isMax || isPro;
 
-    final isYearly = (sub?.planPeriod ?? '').toUpperCase() == 'YEARLY' ||
-        (sub?.planName ?? '').toUpperCase().contains('YILLIK') ||
-        (student?.proDaysRemaining ?? 0) > 35;
-    final cycleLabel = isYearly ? 'Yillik' : 'Oylik';
-
-    final expiresAt = student?.planExpiresAt ?? sub?.proExpiresAt;
-    final daysRemaining = student?.proDaysRemaining ?? sub?.proDaysRemaining ?? 0;
-    final totalDays = (student?.planTotalDays ?? sub?.totalDays ?? 30).clamp(1, 3650);
-    final progress = (daysRemaining / totalDays).clamp(0.04, 1.0);
+    final cycleLabel = snap.billingCycle == 'YEARLY' ? 'Yillik' : 'Oylik';
+    final progress = snap.cycleProgress.clamp(0.04, 1.0);
 
     final proMonthlyOffer = playState.offersByPlanId['pro_monthly'];
     final maxMonthlyOffer = playState.offersByPlanId['max_monthly'];
@@ -343,26 +332,29 @@ class _ProfileSubscriptionCardState
                   children: [
                     Flexible(
                       child: Text(
-                        visualState ==
-                                ProfileSubscriptionVisualState
-                                    .canceledUntilExpiry
-                            ? 'Tugash sanasi: ${_formatDate(expiresAt)}'
-                            : 'Keyingi yangilanish: ${_formatDate(expiresAt)}',
+                        snap.renewalOrExpiryLabel,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
+                          color: Colors.white.withValues(alpha: 0.90),
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '$daysRemaining kun qoldi',
-                      style: TextStyle(
-                        color: spec.progressColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          snap.formatCountdownFull(),
+                          style: TextStyle(
+                            color: spec.progressColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -599,9 +591,11 @@ class _ProfileSubscriptionCardState
     // Active / Grace / Canceled-until-expiry states
     if (isPro && !isMax) {
       buttons.add(
-        _PrimaryCtaButton(
+        PremiumGlassButton(
           label: "Max'ga o'tish",
           icon: Icons.workspace_premium_rounded,
+          height: 50,
+          borderRadius: 16,
           onPressed: purchaseButtonDisabled
               ? null
               : () => _openPlanSelectionScreen(initialPlan: 'MAX'),

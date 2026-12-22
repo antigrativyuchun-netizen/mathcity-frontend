@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - Entrance: Bottom spring slide & scale (0.9 -> 1.0, 450ms, Curves.easeOutBack) with backdrop blur
 /// - Header: Bright Indigo -> Purple gradient with floating, rotating math symbols (+ − × ÷ π √)
 /// - Badge: "-30%" pulsing (1.0 <-> 1.08) with continuous diagonal shimmer sweep
-/// - Count-up price animation on plan switch (29 000 -> 20 300) with strikethrough original price
+/// - Count-up price animation on plan switch (52 000 -> 41 600) with strikethrough original price
 /// - Interactive Monthly / Yearly cards with scale & animated border; "Eng tejamkor" shining badge
 /// - Timer: Digit flip/slide animation; turns vivid RED in the final hour (< 1h)
 /// - CTA Button: Gradient + breathing glow, haptic bounce on tap, particle spark/confetti burst
@@ -32,9 +32,9 @@ class NewUserDiscountDialog extends ConsumerStatefulWidget {
     super.key,
     required this.expiresAt,
     this.discountPercent = 30,
-    this.monthlyOriginalPrice = 29000,
-    this.monthlyDiscountedPrice = 20300,
-    this.yearlyOriginalPrice = 348000,
+    this.monthlyOriginalPrice = 52000,
+    this.monthlyDiscountedPrice = 41600,
+    this.yearlyOriginalPrice = 624000,
     this.yearlyDiscountedPrice = 243600,
     this.autoCloseDuration = const Duration(seconds: 5),
     this.onDismiss,
@@ -46,9 +46,9 @@ class NewUserDiscountDialog extends ConsumerStatefulWidget {
     BuildContext context, {
     required DateTime expiresAt,
     int discountPercent = 30,
-    int monthlyOriginalPrice = 29000,
-    int monthlyDiscountedPrice = 20300,
-    int yearlyOriginalPrice = 348000,
+    int monthlyOriginalPrice = 52000,
+    int monthlyDiscountedPrice = 41600,
+    int yearlyOriginalPrice = 624000,
     int yearlyDiscountedPrice = 243600,
     Duration autoCloseDuration = const Duration(seconds: 5),
     ValueChanged<String>? onClaimWithPlan,

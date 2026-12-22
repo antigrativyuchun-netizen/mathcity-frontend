@@ -395,7 +395,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    context.push('/tariflar');
+                    context.push('/kids/pro');
                   },
                 ),
               ),
@@ -1611,7 +1611,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    context.push('/tariflar');
+                    context.push('/kids/pro');
                   },
                   child: const Text(
                     'Boshqarish',
@@ -1712,7 +1712,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    context.push('/tariflar');
+                    context.push('/kids/pro');
                   },
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1801,7 +1801,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                     Text(
-                      'Oyiga 20 300 so‘mdan boshlab',
+                      'Oyiga 41 600 so‘mdan boshlab',
                       style:
                           TextStyle(fontSize: 12, color: Colors.white70),
                     ),

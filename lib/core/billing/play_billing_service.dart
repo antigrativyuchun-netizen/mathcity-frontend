@@ -325,7 +325,15 @@ class DioPlayBillingBackendClient implements PlayBillingBackendClient {
     if (raw is Map && raw['success'] == true && raw['data'] is Map) {
       return Map<String, dynamic>.from(raw['data'] as Map);
     }
-    final serverErr = raw is Map ? raw['error']?.toString() : null;
+    String? serverErr;
+    if (raw is Map) {
+      final errObj = raw['error'];
+      if (errObj is Map) {
+        serverErr = (errObj['message'] ?? errObj['code'])?.toString();
+      } else if (errObj != null) {
+        serverErr = errObj.toString();
+      }
+    }
     throw StateError(
       (serverErr != null && serverErr.isNotEmpty) ? serverErr : fallbackError,
     );
@@ -472,7 +480,14 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
       final configuredPlans = rawPlans
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
-          .where((p) => p['configured'] == true && p['productId'] is String)
+          .where(
+            (p) =>
+                p['configured'] != false &&
+                p['productId'] is String &&
+                (p['productId'] as String).trim().isNotEmpty &&
+                p['basePlanId'] is String &&
+                (p['basePlanId'] as String).trim().isNotEmpty,
+          )
           .toList();
 
       final productIds =

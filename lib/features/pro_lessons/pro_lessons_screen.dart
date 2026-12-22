@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../shared/providers/student_provider.dart';
 import '../settings/mathcity_pro_screen.dart';
 import 'components/module_card.dart';
@@ -641,7 +642,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     final activeCategory = _selectedTabIndex == 0 ? satCategory : mentalCategory;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: Colors.transparent,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
         child: Container(
@@ -795,8 +796,11 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: Column(
+      body: NewYearBackground(
+        isDark: isDark,
+        seasonalOverride: true,
+        child: SafeArea(
+          child: Column(
           children: [
             // Pill ko'rinishidagi segmented tab (SAT Tayyorlov / Mental Arifmetika)
             Container(
@@ -977,6 +981,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                     ),
             ),
           ],
+        ),
         ),
       ),
     );

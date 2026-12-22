@@ -1959,6 +1959,33 @@
             </div>
           </button>
 
+          <button type="button" onclick="navigate('/campaigns')" id="nav-campaigns" data-route="/campaigns"
+            class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #ec4899; --nav-tint: rgba(236, 72, 153, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Aksiyalar va chegirmalar</span>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigate('/promos')" id="nav-promos" data-route="/promos"
+            class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #f59e0b; --nav-tint: rgba(245, 158, 11, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Promokodlar</span>
+            </div>
+          </button>
+
           <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports"
             class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
@@ -2235,12 +2262,16 @@
                       class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center">PRO</span>
                     <div>
                       <h3 class="text-sm font-extrabold text-slate-900">PRO Tarif Bloki</h3>
-                      <p class="text-[11px] text-slate-400">29 000 UZS/oy · 348 000 UZS/yil</p>
+                      <p id="ov-pro-price-label" class="text-[11px] text-slate-400">52 000 UZS/oy · 624 000 UZS/yil</p>
                     </div>
                   </div>
-                  <span id="rev-pro-sales"
-                    class="text-[11px] font-black px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">0 ta
-                    sotuv</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="rev-pro-sales"
+                      class="text-[11px] font-black px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">0 ta
+                      sotuv</span>
+                    <button type="button" onclick="navigate('/campaigns')" title="PRO tarifini tahrirlash"
+                      class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs transition">✏️</button>
+                  </div>
                 </div>
                 <div id="rev-pro-revenue" class="text-2xl font-black text-indigo-700 mb-3 mc-skeleton">--- UZS</div>
                 <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -2276,11 +2307,15 @@
                       class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 font-black text-xs flex items-center justify-center">MAX</span>
                     <div>
                       <h3 class="text-sm font-extrabold text-slate-900">MAX Tarif Bloki</h3>
-                      <p class="text-[11px] text-slate-400">56 000 UZS/oy · 672 000 UZS/yil</p>
+                      <p id="ov-max-price-label" class="text-[11px] text-slate-400">80 000 UZS/oy · 960 000 UZS/yil</p>
                     </div>
                   </div>
-                  <span id="rev-max-sales"
-                    class="text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">0 ta sotuv</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="rev-max-sales"
+                      class="text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">0 ta sotuv</span>
+                    <button type="button" onclick="navigate('/campaigns')" title="Tariflarni boshqarish"
+                      class="w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs transition">✏️</button>
+                  </div>
                 </div>
                 <div id="rev-max-revenue" class="text-2xl font-black text-amber-600 mb-3 mc-skeleton">--- UZS</div>
                 <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -4665,6 +4700,479 @@
         </section>
 
         <!-- =====================================================================
+             VIEW: AKSIYALAR VA CHEGIRMALAR (CAMPAIGNS & TARIFF PRICING)
+             ===================================================================== -->
+        <section id="view-campaigns" class="hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Aksiyalar va chegirmalar</h3>
+              <p class="text-xs mt-0.5" style="color: var(--mc-muted)">
+                PRO va MAX bazaviy tarif narxlari (yillik avtomatik × 12), Yangi yil aksiyalari, countdown taymer va jonli ko‘rinish.
+              </p>
+            </div>
+            <button type="button" onclick="loadCampaignsView()"
+              class="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              Yangilash
+            </button>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="rounded-2xl p-4 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-emerald-500">Faol aksiyalar</div>
+              <div id="campStatActive" class="text-2xl font-black mt-1 text-emerald-500">0</div>
+            </div>
+            <div class="rounded-2xl p-4 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-amber-500">Rejalashtirilgan</div>
+              <div id="campStatScheduled" class="text-2xl font-black mt-1 text-amber-500">0</div>
+            </div>
+            <div class="rounded-2xl p-4 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-rose-500">Tugagan</div>
+              <div id="campStatExpired" class="text-2xl font-black mt-1 text-rose-500">0</div>
+            </div>
+            <div class="rounded-2xl p-4 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-indigo-500">Tasdiqlangan xaridlar</div>
+              <div id="campStatPaid" class="text-2xl font-black mt-1 text-indigo-500">0</div>
+            </div>
+          </div>
+
+          <!-- Base Subscription Tariff Prices Editor (yearly = monthly × 12) -->
+          <div class="rounded-2xl p-5 border shadow-sm space-y-4" style="background: var(--mc-surface); border-color: var(--mc-border)">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold" style="color: var(--mc-text)">Tarif narxlari (oylik → yillik avtomatik × 12)</div>
+                <p class="text-[11px]" style="color: var(--mc-muted)">Oylik narx saqlansa, yillik narx avtomatik 12 ga ko‘paytirilib Supabase bazasida yangilanadi.</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500">FREE: Bepul</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl border space-y-3" style="background: var(--mc-bg); border-color: var(--mc-border)">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-black text-indigo-500">PRO TARIF</span>
+                  <span id="planProYearlyPreview" class="text-xs font-extrabold" style="color: var(--mc-text)">Yillik: 624 000 UZS</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="planProMonthlyInput" type="number" min="1000" step="1000" value="52000"
+                    oninput="updatePlanPricePreviews()"
+                    class="flex-1 px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-surface); border-color: var(--mc-border); color: var(--mc-text)">
+                  <button type="button" onclick="saveSubscriptionPlanPrice('PRO')"
+                    class="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                    Saqlash
+                  </button>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl border space-y-3" style="background: var(--mc-bg); border-color: var(--mc-border)">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-black text-amber-500">MAX TARIF</span>
+                  <span id="planMaxYearlyPreview" class="text-xs font-extrabold" style="color: var(--mc-text)">Yillik: 960 000 UZS</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="planMaxMonthlyInput" type="number" min="1000" step="1000" value="80000"
+                    oninput="updatePlanPricePreviews()"
+                    class="flex-1 px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-surface); border-color: var(--mc-border); color: var(--mc-text)">
+                  <button type="button" onclick="saveSubscriptionPlanPrice('MAX')"
+                    class="px-4 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 transition">
+                    Saqlash
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campaign Form + Live Preview -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <form id="campaignForm" onsubmit="saveCampaign(event)"
+              class="xl:col-span-2 rounded-2xl p-5 border shadow-sm space-y-4"
+              style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="flex items-center justify-between">
+                <div id="campaignFormTitle" class="text-sm font-extrabold" style="color: var(--mc-text)">Yangi aksiya yaratish / tahrirlash</div>
+                <button type="button" onclick="resetCampaignForm()" class="text-[11px] font-bold text-indigo-500">Tozalash</button>
+              </div>
+              <input type="hidden" id="campIdInput" value="">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Aksiya nomi *</label>
+                  <input id="campNameInput" type="text" required placeholder="Yangi yil aksiyasi 2027"
+                    oninput="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Chegirma foizi (%) *</label>
+                  <input id="campDiscountInput" type="number" required min="0" max="90" value="20"
+                    oninput="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs font-black rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Banner sarlavhasi</label>
+                  <input id="campBannerInput" type="text" placeholder="🎄 YANGI YIL MEGA CHEGIRMASI!"
+                    oninput="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tavsif</label>
+                  <input id="campDescInput" type="text" placeholder="Barcha PRO va MAX tariflariga 20% chegirma!"
+                    oninput="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Boshlanish (Toshkent UTC+5)</label>
+                  <input id="campStartsAtInput" type="datetime-local" onchange="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tugash (Toshkent UTC+5) *</label>
+                  <input id="campEndsAtInput" type="datetime-local" required onchange="renderCampaignPreview()"
+                    class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tarif qamrovi</label>
+                  <select id="campTierSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                    <option value="ALL">PRO va MAX</option>
+                    <option value="PRO">Faqat PRO</option>
+                    <option value="MAX">Faqat MAX</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Obuna davri</label>
+                  <select id="campCycleSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                    <option value="ALL">Oylik va Yillik</option>
+                    <option value="monthly">Faqat Oylik</option>
+                    <option value="yearly">Faqat Yillik</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-4 text-xs font-bold" style="color: var(--mc-text)">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="campActiveCheck" type="checkbox" checked class="rounded accent-emerald-500">
+                  Faol
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="campCountdownCheck" type="checkbox" checked class="rounded accent-indigo-500">
+                  Countdown taymer
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="campFestiveCheck" type="checkbox" checked class="rounded accent-amber-500">
+                  Bayram dizayni (qor/oltin)
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="campStackableCheck" type="checkbox" checked class="rounded accent-pink-500">
+                  Promokod bilan birga ishlaydi
+                </label>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit"
+                  class="px-5 py-2.5 text-xs font-black rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md hover:opacity-95 transition">
+                  Aksiyani saqlash
+                </button>
+              </div>
+            </form>
+
+            <!-- Live Preview -->
+            <div class="rounded-2xl p-5 border shadow-sm space-y-4" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--mc-muted)">Jonli ko‘rinish (Preview)</div>
+              <div id="campLivePreviewBanner"
+                class="rounded-2xl p-4 text-center text-white border border-amber-300/70 shadow-lg"
+                style="background: linear-gradient(135deg, #4C1D95, #7C1D3E, #1E3A5F)">
+                <div id="campPreviewTitle" class="text-sm font-black text-amber-200">🎄 YANGI YIL MEGA CHEGIRMASI!</div>
+                <div id="campPreviewDesc" class="text-[11px] font-semibold text-white/90 mt-1">Barcha PRO va MAX tariflariga 20% chegirma!</div>
+                <div class="text-[10px] font-bold text-white/80 mt-2">⏳ Aksiya tugashiga qoldi</div>
+                <div id="campPreviewCountdown" class="mt-2 flex justify-center gap-1.5 font-black text-xs">
+                  <span class="px-2 py-1.5 rounded-lg bg-slate-950/70 text-amber-200 border border-amber-300/40">00 KUN</span>
+                  <span class="px-2 py-1.5 rounded-lg bg-slate-950/70 text-amber-200 border border-amber-300/40">00 SOAT</span>
+                  <span class="px-2 py-1.5 rounded-lg bg-slate-950/70 text-amber-200 border border-amber-300/40">00 DAQ</span>
+                  <span class="px-2 py-1.5 rounded-lg bg-slate-950/70 text-amber-200 border border-amber-300/40">00 SON</span>
+                </div>
+              </div>
+              <div class="text-[11px] space-y-1.5 p-3 rounded-xl border" style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                <div class="font-extrabold mb-1">Narx misoli (+5% promokod):</div>
+                <div class="flex justify-between"><span>PRO 1 oy:</span><span id="prevProM" class="font-black text-emerald-500">41 600 → 39 520 UZS</span></div>
+                <div class="flex justify-between"><span>PRO 1 yil:</span><span id="prevProY" class="font-black text-emerald-500">499 200 → 474 240 UZS</span></div>
+                <div class="flex justify-between"><span>MAX 1 oy:</span><span id="prevMaxM" class="font-black text-emerald-500">64 000 → 60 800 UZS</span></div>
+                <div class="flex justify-between"><span>MAX 1 yil:</span><span id="prevMaxY" class="font-black text-emerald-500">768 000 → 729 600 UZS</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campaigns List -->
+          <div class="rounded-2xl border overflow-hidden shadow-sm" style="background: var(--mc-surface); border-color: var(--mc-border)">
+            <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--mc-border)">
+              <div class="text-sm font-extrabold" style="color: var(--mc-text)">Barcha aksiyalar</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b uppercase text-[10px]" style="border-color: var(--mc-border); color: var(--mc-muted)">
+                    <th class="px-4 py-3">Aksiya</th>
+                    <th class="px-4 py-3">Chegirma</th>
+                    <th class="px-4 py-3">Qamrov</th>
+                    <th class="px-4 py-3">Muddat (Toshkent)</th>
+                    <th class="px-4 py-3">Holat</th>
+                    <th class="px-4 py-3 text-right">Amallar</th>
+                  </tr>
+                </thead>
+                <tbody id="campaignsTableBody" class="divide-y" style="border-color: var(--mc-border)">
+                  <tr><td colspan="6" class="px-4 py-8 text-center" style="color: var(--mc-muted)">Yuklanmoqda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW: PROMOKODLAR (PROMO CODES MANAGEMENT)
+             ===================================================================== -->
+        <section id="view-promos" class="hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Promokodlar boshqaruvi</h3>
+              <p class="text-xs mt-0.5" style="color: var(--mc-muted)">
+                Chegirma kodlari, muddat (Asia/Tashkent → UTC), tarif mosligi, Google Play Offer ID, statistika va audit tarixi.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="loadPromoAuditLogs()"
+                class="px-3.5 py-2 text-xs font-bold rounded-xl border transition"
+                style="border-color: var(--mc-border); color: var(--mc-text)">
+                Audit tarixi
+              </button>
+              <button type="button" onclick="loadPromoCodes()"
+                class="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                Yangilash
+              </button>
+            </div>
+          </div>
+
+          <!-- 7 Top Stats Cards -->
+          <div id="promoStatsGrid" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase" style="color: var(--mc-muted)">Jami kodlar</div>
+              <div id="promoStatTotal" class="text-xl font-black mt-1" style="color: var(--mc-text)">0</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-emerald-500">Faol</div>
+              <div id="promoStatActive" class="text-xl font-black mt-1 text-emerald-500">0</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-rose-500">Muddati tugagan</div>
+              <div id="promoStatExpired" class="text-xl font-black mt-1 text-rose-500">0</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-sky-500">Rejalashtirilgan</div>
+              <div id="promoStatScheduled" class="text-xl font-black mt-1 text-sky-500">0</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-amber-500">Ishlatishlar</div>
+              <div id="promoStatUses" class="text-xl font-black mt-1 text-amber-500">0</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase" style="color: var(--mc-muted)">Chegirmalar</div>
+              <div id="promoStatDiscount" class="text-base font-black mt-1" style="color: var(--mc-text)">0 UZS</div>
+            </div>
+            <div class="rounded-2xl p-3.5 border" style="background: var(--mc-surface); border-color: var(--mc-border)">
+              <div class="text-[10px] font-bold uppercase text-indigo-500">Tasdiqlangan tushum</div>
+              <div id="promoStatRevenue" class="text-base font-black mt-1 text-indigo-500">0 UZS</div>
+            </div>
+          </div>
+
+          <!-- Create / Edit Promo Code Card -->
+          <div class="rounded-2xl p-5 border shadow-sm space-y-4" style="background: var(--mc-surface); border-color: var(--mc-border)">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-extrabold" style="color: var(--mc-text)">Yangi promokod yaratish</div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600">
+                Google Play eslatma: foizli chegirma Play Console offer bilan bog‘lanishi kerak
+              </span>
+            </div>
+            <form id="promoCreateForm" onsubmit="createPromoCode(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Promokod nomi</label>
+                <input id="promoNameInput" type="text" maxlength="80" placeholder="Yangi yil 2027"
+                  class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Kod *</label>
+                <div class="flex gap-1.5">
+                  <input id="promoCodeInput" type="text" required minlength="2" maxlength="32" placeholder="2027"
+                    class="w-full px-3 py-2 text-xs font-extrabold uppercase rounded-xl border outline-none"
+                    style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                  <button type="button" onclick="generateRandomPromoCode()"
+                    class="px-2.5 py-2 text-[10px] font-extrabold rounded-xl border whitespace-nowrap hover:bg-indigo-500/10 text-indigo-500 transition"
+                    style="border-color: var(--mc-border)">
+                    Generatsiya
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Chegirma turi</label>
+                <select id="promoDiscountTypeSelect" onchange="togglePromoDiscountType()"
+                  class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                  <option value="PERCENT">Foiz (%)</option>
+                  <option value="FIXED">Belgilangan summa (UZS)</option>
+                </select>
+              </div>
+              <div>
+                <label id="promoAmountLabel" class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Chegirma foizi (%)</label>
+                <input id="promoPercentInput" type="number" required min="1" max="90" value="5"
+                  class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tarif</label>
+                <select id="promoTierSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                  <option value="ALL">Barchasi (PRO & MAX)</option>
+                  <option value="PRO">Faqat PRO</option>
+                  <option value="MAX">Faqat MAX</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Obuna davri</label>
+                <select id="promoCycleSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                  <option value="ALL">Oylik va Yillik</option>
+                  <option value="monthly">Faqat Oylik</option>
+                  <option value="yearly">Faqat Yillik</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Boshlanish (Toshkent)</label>
+                <input id="promoStartsAtInput" type="datetime-local"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tugash (bo‘sh = cheksiz)</label>
+                <input id="promoExpiresAtInput" type="datetime-local"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Maks. jami foydalanish</label>
+                <input id="promoMaxUsesInput" type="number" min="1" placeholder="Cheksiz"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">1 foydalanuvchi limiti</label>
+                <input id="promoPerUserInput" type="number" min="1" value="1" placeholder="Cheksiz"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Auditoriya</label>
+                <select id="promoAudienceSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+                  <option value="ALL">Barcha foydalanuvchilar</option>
+                  <option value="NEW">Faqat yangi foydalanuvchilar</option>
+                  <option value="EXISTING">Faqat mavjud obunachilar</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Play Offer ID (ixtiyoriy)</label>
+                <input id="promoPlayOfferInput" type="text" placeholder="new-year-10pct"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Play Product ID</label>
+                <input id="promoPlayProductInput" type="text" placeholder="mathcity_max"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Play Base Plan ID</label>
+                <input id="promoPlayBasePlanInput" type="text" placeholder="monthly"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold mb-1" style="color: var(--mc-muted)">Tavsif</label>
+                <input id="promoDescInput" type="text" maxlength="160" placeholder="Yangi yil bayrami uchun maxsus chegirma!"
+                  class="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style="background: var(--mc-bg); border-color: var(--mc-border); color: var(--mc-text)">
+              </div>
+              <div class="md:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap items-center gap-4">
+                  <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer" style="color: var(--mc-text)">
+                    <input id="promoAnnounceCheck" type="checkbox" class="rounded accent-amber-500 w-4 h-4">
+                    E‘lonlarda chiqarish
+                  </label>
+                  <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer" style="color: var(--mc-text)">
+                    <input id="promoStackableCheck" type="checkbox" class="rounded accent-indigo-500 w-4 h-4">
+                    Boshqa chegirma bilan birlashtirish
+                  </label>
+                </div>
+                <button type="submit"
+                  class="px-5 py-2.5 text-xs font-extrabold rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition">
+                  + Promokod yaratish
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <input id="promoSearchInput" type="text" oninput="renderPromoCodesTable()" placeholder="Kod yoki nom bo‘yicha qidirish..."
+              class="px-3.5 py-2 text-xs rounded-xl border outline-none min-w-[240px]"
+              style="background: var(--mc-surface); border-color: var(--mc-border); color: var(--mc-text)">
+            <select id="promoFilterSelect" onchange="renderPromoCodesTable()"
+              class="px-3 py-2 text-xs font-bold rounded-xl border outline-none"
+              style="background: var(--mc-surface); border-color: var(--mc-border); color: var(--mc-text)">
+              <option value="ALL">Barcha holatlar</option>
+              <option value="ACTIVE">Faol</option>
+              <option value="SCHEDULED">Rejalashtirilgan</option>
+              <option value="EXPIRED">Muddati tugagan</option>
+              <option value="INACTIVE">To‘xtatilgan</option>
+              <option value="ARCHIVED">Arxivlangan</option>
+            </select>
+          </div>
+
+          <!-- Promo Codes Table -->
+          <div class="rounded-2xl border overflow-hidden shadow-sm" style="background: var(--mc-surface); border-color: var(--mc-border)">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider border-b" style="color: var(--mc-muted); border-color: var(--mc-border)">
+                    <th class="px-4 py-3 font-extrabold">Kod / Nom</th>
+                    <th class="px-4 py-3 font-extrabold">Chegirma</th>
+                    <th class="px-4 py-3 font-extrabold">Tarif / Davr</th>
+                    <th class="px-4 py-3 font-extrabold">Muddat (Toshkent)</th>
+                    <th class="px-4 py-3 font-extrabold">Ishlatish</th>
+                    <th class="px-4 py-3 font-extrabold">Play Offer</th>
+                    <th class="px-4 py-3 font-extrabold">Holat</th>
+                    <th class="px-4 py-3 font-extrabold text-right">Amallar</th>
+                  </tr>
+                </thead>
+                <tbody id="promoCodesTableBody" class="text-xs divide-y" style="border-color: var(--mc-border)">
+                  <tr><td colspan="8" class="px-4 py-6 text-center" style="color: var(--mc-muted)">Yuklanmoqda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Audit Logs Panel -->
+          <div id="promoAuditCard" class="hidden rounded-2xl p-4 border shadow-sm space-y-2" style="background: var(--mc-surface); border-color: var(--mc-border)">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-extrabold" style="color: var(--mc-text)">Promokod o‘zgarishlari audit tarixi</div>
+              <button type="button" onclick="document.getElementById('promoAuditCard').classList.add('hidden')"
+                class="text-xs font-bold" style="color: var(--mc-muted)">Yopish</button>
+            </div>
+            <div id="promoAuditList" class="text-xs space-y-1.5 max-h-60 overflow-y-auto"></div>
+          </div>
+        </section>
+
+        <!-- =====================================================================
              VIEW: REKLAMALAR VA E'LONLAR (ANNOUNCEMENTS & ADS)
              ===================================================================== -->
         <section id="view-announcements" class="space-y-5 hidden">
@@ -4798,6 +5306,13 @@
                   placeholder="Nom, matn yoki yo‘nalish bo‘yicha qidirish..." class="mc-ad-input pl-3" />
               </div>
               <div class="flex items-center gap-2">
+                <select id="annRangeSelect" onchange="loadAnnouncements()"
+                  class="mc-ad-input w-auto text-xs font-bold">
+                  <option value="all">Davr: Barchasi</option>
+                  <option value="today">Bugun</option>
+                  <option value="7d">Oxirgi 7 kun</option>
+                  <option value="30d">Oxirgi 30 kun</option>
+                </select>
                 <select id="annSortSelect" onchange="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
                   class="mc-ad-input w-auto text-xs font-bold">
                   <option value="priority">Saralash: Ustuvorlik (Drag & Drop)</option>
@@ -5778,6 +6293,8 @@
           Tugmalar</button>
         <button type="button" onclick="switchAnnStudioTab('rules')" id="annTab-rules" class="mc-sec-btn">10.
           Qoidalar</button>
+        <button type="button" onclick="switchAnnStudioTab('canvas')" id="annTab-canvas" class="mc-sec-btn">11.
+          Visual Canvas</button>
       </div>
 
       <input type="hidden" id="annEditId" value="" />
@@ -5791,18 +6308,19 @@
           <div id="annPane-basic" class="mc-ad-subbox p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2"
               style="border-bottom: 1px solid var(--mc-border)">
-              <span class="font-extrabold text-sm" style="color: var(--mc-text)">1. Asosiy ma‘lumotlar va
-                Shablonlar</span>
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">1. Asosiy ma‘lumotlar va Tayyor shablonlar (20 ta)</span>
               <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="toggleAdTemplateGallery()"
+                  class="mc-ad-action-btn text-[11px] font-black text-indigo-500 border-indigo-400/40">🎨 20 ta tayyor shablon</button>
                 <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')"
-                  class="mc-ad-action-btn text-[11px]">⚡ 30% Chegirma</button>
+                  class="mc-ad-action-btn text-[11px]">⚡ Chegirma</button>
                 <button type="button" onclick="applyAnnouncementPreset('COMPETITION')"
                   class="mc-ad-action-btn text-[11px]">🏆 Musobaqa</button>
-                <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn text-[11px]">✨
-                  Yangilik</button>
-                <button type="button" onclick="applyAnnouncementPreset('WARNING')"
-                  class="mc-ad-action-btn text-[11px]">⚠️ Ogohlantirish</button>
               </div>
+            </div>
+            <div id="adTemplateGalleryWrap" class="hidden p-3 rounded-xl border space-y-2" style="background: var(--mc-bg); border-color: var(--mc-border)">
+              <div class="text-[11px] font-extrabold" style="color: var(--mc-text)">Shablonni tanlang — barcha rang, matn, animatsiya va tugmalar avtomatik yuklanadi:</div>
+              <div id="adTemplateGalleryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1"></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -5903,10 +6421,11 @@
               <div id="annBgUploadStatus" class="text-[11px] mt-1" style="color: var(--mc-muted)">Serverga doimiy
                 saqlanadi</div>
             </div>
+            <input type="hidden" id="annStoragePath" value="" />
             <div class="flex items-center gap-2">
               <input type="url" id="annImageUrl" placeholder="Yoki rasm URL kiriting: https://..."
                 oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
-              <button type="button" onclick="document.getElementById('annImageUrl').value=''; updateLivePreview();"
+              <button type="button" onclick="document.getElementById('annImageUrl').value=''; document.getElementById('annStoragePath').value=''; updateLivePreview();"
                 class="mc-ad-action-btn shrink-0">Tozalash</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -6241,6 +6760,31 @@
               </label>
             </div>
           </div>
+
+          <!-- SECTION 11: CANVA-STYLE VISUAL CANVAS (Drag & Drop, Resize, Layers, Undo/Redo) -->
+          <div id="annPane-canvas" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid var(--mc-border)">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">11. Visual Canvas — Elementlar va Qatlamlar</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="canvasUndo()" class="mc-ad-action-btn text-[11px]" title="Undo">↩ Undo</button>
+                <button type="button" onclick="canvasRedo()" class="mc-ad-action-btn text-[11px]" title="Redo">↪ Redo</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="addCanvasLayer('heading')" class="mc-ad-action-btn text-[10px]">+ Sarlavha</button>
+              <button type="button" onclick="addCanvasLayer('text')" class="mc-ad-action-btn text-[10px]">+ Matn</button>
+              <button type="button" onclick="addCanvasLayer('badge')" class="mc-ad-action-btn text-[10px]">+ Badge</button>
+              <button type="button" onclick="addCanvasLayer('button')" class="mc-ad-action-btn text-[10px]">+ Tugma</button>
+              <button type="button" onclick="addCanvasLayer('image')" class="mc-ad-action-btn text-[10px]">+ Rasm / Logo</button>
+              <button type="button" onclick="addCanvasLayer('shape')" class="mc-ad-action-btn text-[10px]">+ Shakl</button>
+              <button type="button" onclick="addCanvasLayer('divider')" class="mc-ad-action-btn text-[10px]">+ Divider</button>
+            </div>
+            <div class="text-[10px]" style="color: var(--mc-muted)">
+              💡 O‘ngdagi mobil preview ichida istalgan elementni sichqoncha bilan sudrab (Drag & Drop) X/Y joylashuvini o‘zgartiring.
+            </div>
+            <div id="canvasLayersList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+            <div id="canvasLayerProps" class="hidden p-3 rounded-xl border space-y-2.5" style="background: var(--mc-bg); border-color: var(--mc-border)"></div>
+          </div>
         </div>
 
         <!-- RIGHT COLUMN: Real-Time 1:1 Mobile Preview (5 cols) -->
@@ -6274,6 +6818,7 @@
               <div id="previewBgImageLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
               <div id="previewBgOverlayLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
               <div id="previewEffectsLayer" class="absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
+              <div id="previewCustomLayers" class="absolute inset-0 z-[15] pointer-events-none"></div>
 
               <div class="relative z-10">
                 <div id="previewCloseBtn"
@@ -6348,11 +6893,11 @@
         style="border-top: 1px solid var(--mc-border)">
         <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-4 py-2.5 min-h-[42px]">Bekor
           qilish</button>
-        <button type="button" onclick="saveAnnouncementSubmit(true)"
+        <button type="button" id="annSaveDraftBtn" onclick="saveAnnouncementSubmit(true)"
           class="mc-ad-action-btn px-5 py-2.5 min-h-[42px] text-amber-500 border-amber-400/40 font-extrabold">
           📝 Qoralama sifatida saqlash
         </button>
-        <button type="button" onclick="saveAnnouncementSubmit(false)"
+        <button type="button" id="annSavePublishBtn" onclick="saveAnnouncementSubmit(false)"
           class="brand-purple hover:opacity-95 text-white font-black px-6 py-2.5 min-h-[42px] rounded-2xl transition shadow-md shadow-indigo-500/20 text-xs">
           🚀 Saqlash va Chiqarish
         </button>
@@ -7211,6 +7756,20 @@
         title: 'Moliya va Karta',
         subtitle: 'MathCity Pro obuna xaridlari va tasdiqlangan daromad',
         load: () => loadFinance(),
+      },
+      {
+        key: 'campaigns',
+        path: '/campaigns',
+        title: 'Aksiyalar va chegirmalar',
+        subtitle: 'Tarif narxlari, Yangi yil aksiyasi, countdown taymer va jonli preview',
+        load: () => loadCampaignsView(),
+      },
+      {
+        key: 'promos',
+        path: '/promos',
+        title: 'Promokodlar',
+        subtitle: 'Chegirma promokodlari, muddat va E‘lonlar bilan sinxronlash',
+        load: () => loadPromoCodes(),
       },
       {
         key: 'reports',
@@ -9466,611 +10025,50 @@
               PENDING: 'Kutilmoqda',
               CANCELED: 'Bekor',
               FAILED: 'Xato',
-              SUCCESS: 'To‘langan',
             };
-            const createdAt = transaction.createdAt
-              ? new Date(transaction.createdAt).toLocaleString('uz-UZ')
-              : '—';
-            const expiresAt = transaction.subscriptionExpiresAt
-              ? new Date(transaction.subscriptionExpiresAt).toLocaleString('uz-UZ')
-              : '—';
-            return `<tr>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(createdAt)}</td>
-              <td class="px-3 py-3"><b>${escapeHtml(transaction.username || '—')}</b><span class="block text-slate-400 break-all">${escapeHtml(transaction.userId || '')}</span></td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(planText)}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${formatUzsInt(transaction.ordinaryPriceUzs || transaction.baseAmountUzs || 0)}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(discountText)}</td>
-              <td class="px-3 py-3 whitespace-nowrap font-bold">${formatUzsInt(transaction.amountUzs || 0)}</td>
-              <td class="px-3 py-3 font-bold">${escapeHtml(transaction.provider || '—')}</td>
-              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(transaction.providerTransactionId || '—')}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(expiresAt)}</td>
-              <td class="px-3 py-3">${escapeHtml(statusLabels[transaction.status] || transaction.status || '—')}</td>
-            </tr>`;
-          }).join('') : '<tr><td colspan="10" class="px-3 py-8 text-center text-slate-400">Tranzaksiya topilmadi.</td></tr>';
-        }
-
-        const playData = data.googlePlay || {};
-        setBillingValue('playBillingActiveCount', String(playData.activePurchaseCount || 0));
-        setBillingValue('playBillingPurchaseCount', String(playData.verifiedPurchaseCount || 0));
-        const playEst = playData.estimated || {};
-        const playPeriods = playEst.periods || {};
-        const playStates = playEst.byState || {};
-        const playTiers = playEst.byTierCycle || {};
-        const playVerified = playData.googleVerifiedFinancialReport || {};
-        const commPct = Number.isFinite(Number(playEst.commissionPercent)) ? Number(playEst.commissionPercent) : 15;
-        setBillingValue('playEstLabel', playEst.label || 'TAXMINIY (ilova narxlari asosida)');
-        setBillingValue('playEstGrossUzs', formatUzsInt(playEst.estimatedGrossUzs || 0));
-        setBillingValue('playEstCommissionLabel', `Taxminiy komissiya (${commPct}%)`);
-        setBillingValue('playEstCommissionUzs', formatUzsInt(playEst.estimatedCommissionUzs || 0));
-        setBillingValue('playEstNetUzs', formatUzsInt(playEst.estimatedNetUzs || 0));
-        setBillingValue(
-          'playPeriodCounts',
-          `${playPeriods.todayCount || 0} / ${playPeriods.weekCount || 0} / ${playPeriods.monthCount || 0} / ${playPeriods.yearCount || 0}`
-        );
-        setBillingValue(
-          'playStateCounts',
-          `${playStates.active || 0} / ${playStates.inGracePeriod || 0} / ${playStates.onHold || 0} / ${playStates.canceled || 0} / ${playStates.revoked || 0}`
-        );
-        setBillingValue(
-          'playTierCycleCounts',
-          `${playTiers.proMonthly || 0} / ${playTiers.proYearly || 0} · ${playTiers.maxMonthly || 0} / ${playTiers.maxYearly || 0}`
-        );
-        if (playEst.disclaimer) {
-          setBillingValue('playEstDisclaimer', playEst.disclaimer);
-        }
-        setBillingValue('playVerifiedStatus', playVerified.status || 'BLOCKED');
-        if (playVerified.reason) {
-          setBillingValue('playVerifiedReason', playVerified.reason);
-        }
-        const playConsoleLink = document.getElementById('playConsoleFinanceLink');
-        if (playConsoleLink && playVerified.consoleUrl) {
-          playConsoleLink.setAttribute('href', playVerified.consoleUrl);
-        }
-        const playTbody = document.getElementById('googlePlayBillingTableBody');
-        if (playTbody) {
-          const playPurchases = playData.purchases || [];
-          playTbody.innerHTML = playPurchases.length ? playPurchases.map((purchase) => {
-            const quote = purchase.quote || {};
-            const discountText = Number(quote.discountPercent) > 0
-              ? `-${Number(quote.discountPercent)}% · `
-              : '';
-            const quoteText = quote.finalPriceUzs != null
-              ? `${discountText}${formatUzsInt(quote.finalPriceUzs)} · tushum emas`
-              : '—';
-            const state = String(purchase.state || '—').replace('SUBSCRIPTION_STATE_', '');
-            const expiresAt = purchase.expiresAt
-              ? new Date(purchase.expiresAt).toLocaleString('uz-UZ')
-              : '—';
-            const checkedAt = purchase.lastVerifiedAt
-              ? new Date(purchase.lastVerifiedAt).toLocaleString('uz-UZ')
-              : '—';
-            const eventName = purchase.latestEvent?.eventType || '—';
-            const testLabel = purchase.testPurchase ? ' · TEST' : '';
-            return `<tr>
-              <td class="px-3 py-3"><b>${escapeHtml(purchase.username || '—')}</b><span class="block text-slate-400 break-all">${escapeHtml(purchase.userId || '')}</span></td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(`${purchase.plan || '—'} ${purchase.billingCycle || ''}`.trim())}</td>
-              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(purchase.productId || '—')}</td>
-              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(purchase.latestOrderId || '—')}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(quoteText)}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(state + testLabel)}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(expiresAt)}</td>
-              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(checkedAt)}</td>
-              <td class="px-3 py-3">${escapeHtml(eventName)}</td>
-            </tr>`;
-          }).join('') : '<tr><td colspan="9" class="px-3 py-8 text-center text-slate-400">Google Play tasdiqlangan xaridlari topilmadi.</td></tr>';
-        }
-
-        const pagination = data.pagination || {};
-        const total = Number(pagination.total) || 0;
-        providerBillingTotalPages = Math.max(1, Math.ceil(total / (Number(pagination.limit) || 15)));
-        setBillingValue('billingTxTotal', `${total.toLocaleString()} ta tranzaksiya`);
-        setBillingValue('providerBillingPageInfo', `Sahifa ${currentProviderBillingPage} / ${providerBillingTotalPages}`);
-        const previousButton = document.getElementById('providerBillingPrev');
-        const nextButton = document.getElementById('providerBillingNext');
-        if (previousButton) previousButton.disabled = currentProviderBillingPage <= 1;
-        if (nextButton) nextButton.disabled = currentProviderBillingPage >= providerBillingTotalPages;
-      } catch (error) {
-        console.error('loadProviderBilling error:', error);
-        if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="10" class="px-3 py-8 text-center text-rose-600">${escapeHtml(error.message || 'Billing ma’lumotlarini yuklab bo‘lmadi.')}</td></tr>`;
-        }
-      }
-    }
-
-    async function loadFinance(silent = false) {
-      const skel = document.getElementById('finKpiSkeleton');
-      const kpiWrap = document.getElementById('finKpiCards');
-      if (!silent && !document.getElementById('fin-success-count')?.dataset.loaded) {
-        if (skel) skel.classList.remove('hidden');
-        if (kpiWrap) kpiWrap.classList.add('hidden');
-      }
-
-      try {
-        const qs = getFinanceQueryParams();
-        const res = await apiFetch(`/api/admin/finance/summary?${qs}`, {
-          headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-        const json = await res.json();
-        if (json.success && json.data) {
-          const d = json.data;
-          const cntEl = document.getElementById('fin-success-count');
-          if (cntEl) cntEl.dataset.loaded = '1';
-
-          // 1. Real paid revenue & net
-          animateAdminNumber(cntEl, d.totalSalesCount ?? d.successfulTransactionsCount ?? 0, ' ta');
-          animateAdminNumber(document.getElementById('fin-gross-revenue'), d.verifiedRevenueUzs ?? d.totalRevenueUzs ?? 0, ' so‘m');
-          animateAdminNumber(document.getElementById('fin-net-proceeds'), d.netProceedsUzs || 0, ' so‘m');
-
-          // 2. Monthly & Today revenue + MoM growth %
-          animateAdminNumber(document.getElementById('fin-month-revenue'), d.thisMonthRevenueUzs || 0, ' so‘m');
-          animateAdminNumber(document.getElementById('fin-today-revenue'), d.todayRevenueUzs || 0, ' so‘m');
-          const lastMoEl = document.getElementById('fin-last-month-revenue');
-          if (lastMoEl) lastMoEl.textContent = `O‘tgan oy: ${formatUzsInt(d.lastMonthRevenueUzs || 0)}`;
-          const deltaBadge = document.getElementById('fin-delta-badge');
-          if (deltaBadge) {
-            const g = Number(d.monthlyGrowthPercent ?? d.growthPercent ?? 0);
-            deltaBadge.textContent = `${g >= 0 ? '+' : ''}${g}%`;
-            deltaBadge.className = g >= 0
-              ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700'
-              : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700';
-          }
-
-          // 3. PRO & MAX sales + active users
-          animateAdminNumber(document.getElementById('fin-pro-revenue'), d.proRevenueUzs ?? d.pro?.revenueUzs ?? 0, ' so‘m');
-          animateAdminNumber(document.getElementById('fin-pro-sales'), d.proSalesCount ?? d.pro?.salesCount ?? 0, ' ta');
-          animateAdminNumber(document.getElementById('fin-active-pro'), d.activeProUsersCount ?? d.proSubscribers ?? 0, ' ta');
-
-          animateAdminNumber(document.getElementById('fin-max-revenue'), d.maxRevenueUzs ?? d.max?.revenueUzs ?? 0, ' so‘m');
-          animateAdminNumber(document.getElementById('fin-max-sales'), d.maxSalesCount ?? d.max?.salesCount ?? 0, ' ta');
-          animateAdminNumber(document.getElementById('fin-active-max'), d.activeMaxUsersCount ?? d.maxSubscribers ?? 0, ' ta');
-
-          // 4. Paid vs Free & Gifts (0 so'm)
-          animateAdminNumber(document.getElementById('fin-paid-users'), d.totalPaidUsersCount ?? d.totalSubscribers ?? 0, '');
-          animateAdminNumber(document.getElementById('fin-free-users'), d.freeUsersCount ?? 0, '');
-          animateAdminNumber(document.getElementById('fin-gift-count'), d.giftPlansCount ?? d.adminGranted?.plansCount ?? 0, ' ta');
-          const giftSubEl = document.getElementById('fin-gift-coins-sub');
-          if (giftSubEl && d.adminGranted) {
-            giftSubEl.textContent = `Jami berilgan bonus coinlar: ${(d.adminGranted.totalCoinsGranted || 0).toLocaleString()} coin`;
-          }
-
-          const avgEl = document.getElementById('fin-avg-check');
-          if (avgEl) avgEl.textContent = `O‘rtacha chek: ${formatUzsInt(d.avgCheckUzs || 0)}`;
-          const shareEl = document.getElementById('fin-tier-share');
-          if (shareEl) shareEl.textContent = `PRO: ${d.proSharePercent || 0}% · MAX: ${d.maxSharePercent || 0}%`;
-          const splitEl = document.getElementById('fin-tier-split-uzs');
-          if (splitEl) splitEl.textContent = `Pro: ${formatUzsInt(d.proRevenueUzs ?? d.pro?.revenueUzs ?? 0)} · Max: ${formatUzsInt(d.maxRevenueUzs ?? d.max?.revenueUzs ?? 0)}`;
-          const feeEl = document.getElementById('fin-fee-subtitle');
-          if (feeEl) feeEl.textContent = `${d.commissionPercent ?? 2}% komissiya (${formatUzsInt(d.totalFeesUzs || 0)}) chegirilgan`;
-
-          const pendEl = document.getElementById('fin-pending-count');
-          if (pendEl) pendEl.textContent = `${d.pendingCount || 0} kutilmoqda (${formatUzsInt(d.pendingAmountUzs || 0)})`;
-          const refEl = document.getElementById('fin-refunded-summary');
-          if (refEl) refEl.textContent = `Qaytarilgan: ${d.refundedCount || 0} ta (${formatUzsInt(d.refundedAmountUzs || 0)})`;
-
-          // Render Charts
-          renderFinanceRevenueComboChart(d.revenueSeries || d.dailyChart || []);
-          renderFinanceTierDonut(d.tierComparison || {
-            proCount: d.pro?.salesCount || 0,
-            maxCount: d.max?.salesCount || 0,
-            proRevenueUzs: d.pro?.revenueUzs || 0,
-            maxRevenueUzs: d.max?.revenueUzs || 0,
-            proPercent: d.proSharePercent || 0,
-            maxPercent: d.maxSharePercent || 0,
-          });
-          renderFinanceProviderBreakdown(d.providerBreakdown || {});
-
-          // Owner Card & Payouts
-          const card = d.ownerCard || {};
-          const cardEl = document.getElementById('fin-owner-card');
-          if (cardEl) cardEl.textContent = card.maskedCard || d.ownerMaskedCard || '4916 •••• •••• 7821';
-          const holderEl = document.getElementById('fin-owner-holder');
-          if (holderEl) holderEl.textContent = card.holderName || 'MATHCITY AI';
-          const brandEl = document.getElementById('finOwnerCardBrand');
-          if (brandEl) {
-            const br = card.brand || 'HUMO';
-            brandEl.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-black tracking-wider">${escapeHtml(br)}</span>`;
-          }
-          const nextDateEl = document.getElementById('finNextPayoutDate');
-          if (nextDateEl && d.nextPayoutDate) {
-            nextDateEl.textContent = new Date(d.nextPayoutDate).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
-          }
-          const pendPayEl = document.getElementById('finPendingPayoutUzs');
-          if (pendPayEl) pendPayEl.textContent = formatUzsInt(d.pendingPayoutUzs || 0);
-
-          renderPayoutsHistory(d.payouts || []);
-
-          if (d.bonusLimits) {
-            const lb = document.getElementById('finBonusLimitBadge');
-            if (lb) lb.textContent = `Kunlik limit: ${(d.bonusLimits.dailyCoinsUsed || 0).toLocaleString()} / ${(d.bonusLimits.dailyCoinLimit || 5000).toLocaleString()} coin`;
-          }
-
-          const updEl = document.getElementById('finLastUpdatedAt');
-          if (updEl) updEl.textContent = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const st = statusLabels[transaction.status] || transaction.status || '—';
+            const paidDt = transaction.paidAt || transaction.createdAt;
+            const dtText = paidDt ? new Date(paidDt).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 text-xs font-bold text-slate-800">${escapeHtml(transaction.displayName || transaction.username || '—')}</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml(transaction.provider || '—')}</td>
+                <td class="px-4 py-3 text-xs font-bold">${escapeHtml(planText)}</td>
+                <td class="px-4 py-3 text-xs font-black text-indigo-700">${formatUzsInt(transaction.amountUzs || 0)}</td>
+                <td class="px-4 py-3 text-xs text-emerald-600">${escapeHtml(discountText)}</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml(st)}</td>
+                <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(dtText)}</td>
+              </tr>
+            `;
+          }).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 text-xs">Tranzaksiyalar topilmadi.</td></tr>';
         }
       } catch (err) {
-        console.error('loadFinance summary error:', err);
-      } finally {
-        if (skel) skel.classList.add('hidden');
-        if (kpiWrap) kpiWrap.classList.remove('hidden');
+        console.error('loadProviderBilling error:', err);
       }
-
-      await Promise.all([
-        loadFinanceTransactions(currentFinancePage),
-        loadFinanceSubscriptions(),
-        loadBonusHistory(),
-        loadProviderBilling(currentProviderBillingPage),
-      ]);
-    }
-
-    function renderFinanceRevenueComboChart(series) {
-      const host = document.getElementById('finRevenueChartHost');
-      if (!host) return;
-      if (!Array.isArray(series) || series.length === 0) {
-        host.innerHTML = '<div class="text-slate-400">Tanlangan oraliqda daromad ma’lumotlari yo‘q</div>';
-        return;
-      }
-      const hasAnyRevenue = series.some(s => (Number(s.totalRevenue) || 0) > 0);
-      const maxVal = Math.max(...series.map(s => Number(s.totalRevenue) || 0), 1);
-
-      const W = 560;
-      const H = 190;
-      const padL = 8;
-      const padR = 8;
-      const padT = 16;
-      const padB = 28;
-      const chartW = W - padL - padR;
-      const chartH = H - padT - padB;
-      const slotW = chartW / series.length;
-      const barW = Math.max(8, Math.min(28, slotW * 0.54));
-
-      const points = [];
-      const barsHtml = series.map((pt, idx) => {
-        const pro = Number(pt.proRevenue) || 0;
-        const maxR = Number(pt.maxRevenue) || 0;
-        const tot = Number(pt.totalRevenue) || (pro + maxR);
-        const cx = padL + idx * slotW + slotW / 2;
-        const barX = cx - barW / 2;
-
-        const totH = tot > 0 ? Math.max(4, Math.round((tot / maxVal) * chartH)) : 2;
-        const maxH = tot > 0 && maxR > 0 ? Math.max(2, Math.round((maxR / maxVal) * chartH)) : 0;
-        const proH = Math.max(0, totH - maxH);
-
-        const proY = padT + chartH - proH;
-        const maxY = proY - maxH;
-        const topY = padT + chartH - totH;
-        points.push({ x: cx, y: topY, label: pt.label, pro, maxR, tot, count: pt.count || 0 });
-
-        const tip = `${escapeHtml(pt.label)}: ${formatUzsInt(tot)} (PRO: ${formatUzsInt(pro)}, MAX: ${formatUzsInt(maxR)}, ${pt.count || 0} ta)`;
-        return `
-          <g class="group cursor-pointer">
-            <title>${tip}</title>
-            <rect x="${barX.toFixed(1)}" y="${proY.toFixed(1)}" width="${barW.toFixed(1)}" height="${proH.toFixed(1)}" rx="3" fill="#5b4cf0" opacity="0.88" />
-            ${maxH > 0 ? `<rect x="${barX.toFixed(1)}" y="${maxY.toFixed(1)}" width="${barW.toFixed(1)}" height="${maxH.toFixed(1)}" rx="3" fill="#9333ea" opacity="0.92" />` : ''}
-            <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="currentColor" class="text-slate-400 font-semibold">${escapeHtml(pt.label)}</text>
-          </g>
-        `;
-      }).join('');
-
-      const polyPts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const dotsHtml = points.map(p => `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5">
-          <title>${escapeHtml(p.label)}: ${formatUzsInt(p.tot)}</title>
-        </circle>
-      `).join('');
-
-      const emptyBanner = !hasAnyRevenue
-        ? '<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="px-3 py-1 rounded-full bg-slate-100/90 text-slate-500 text-[11px] font-bold">Tanlangan davrda pullik sotuvlar yo‘q</span></div>'
-        : '';
-
-      host.innerHTML = `
-        <div class="relative w-full h-full">
-          <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
-            <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="rgba(148,163,184,0.35)" stroke-width="1" />
-            <line x1="${padL}" y1="${padT + chartH / 2}" x2="${W - padR}" y2="${padT + chartH / 2}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3 3" stroke-width="1" />
-            ${barsHtml}
-            ${points.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />` : ''}
-            ${dotsHtml}
-          </svg>
-          ${emptyBanner}
-        </div>
-      `;
-    }
-
-    function renderFinanceTierDonut(comp) {
-      const host = document.getElementById('finTierDonutHost');
-      const legend = document.getElementById('finTierDonutLegend');
-      if (!host || !legend) return;
-
-      const proRev = Number(comp.proRevenueUzs) || 0;
-      const maxRev = Number(comp.maxRevenueUzs) || 0;
-      const tot = proRev + maxRev;
-      const proPct = tot > 0 ? Math.round((proRev / tot) * 100) : 0;
-      const maxPct = tot > 0 ? Math.max(0, 100 - proPct) : 0;
-
-      const r = 46;
-      const c = 2 * Math.PI * r;
-      const proDash = tot > 0 ? (proPct / 100) * c : 0;
-      const maxDash = tot > 0 ? c - proDash : 0;
-
-      host.innerHTML = `
-        <div class="relative w-32 h-32 flex items-center justify-center">
-          <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
-            <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="14" />
-            ${tot > 0 ? `
-              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#5b4cf0" stroke-width="14"
-                stroke-dasharray="${proDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="0" />
-              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#9333ea" stroke-width="14"
-                stroke-dasharray="${maxDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-proDash).toFixed(1)}" />
-            ` : ''}
-          </svg>
-          <div class="absolute text-center">
-            <div class="text-sm font-black text-slate-900">${(comp.proCount || 0) + (comp.maxCount || 0)} ta</div>
-            <div class="text-[10px] font-bold text-slate-400">sotuv</div>
-          </div>
-        </div>
-      `;
-
-      legend.innerHTML = `
-        <div class="flex items-center justify-between">
-          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> PRO (${proPct}%)</span>
-          <span class="font-extrabold text-slate-900">${formatUzsInt(proRev)}</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> MAX (${maxPct}%)</span>
-          <span class="font-extrabold text-slate-900">${formatUzsInt(maxRev)}</span>
-        </div>
-      `;
-    }
-
-    function renderFinanceProviderBreakdown(pb) {
-      const host = document.getElementById('finProviderBreakdownHost');
-      if (!host) return;
-      const items = [
-        { key: 'CLICK', label: 'Click (Uzcard / Humo)', color: 'bg-sky-500', data: pb.CLICK || { count: 0, revenueUzs: 0, percent: 0 } },
-        { key: 'PAYME', label: 'Payme', color: 'bg-teal-500', data: pb.PAYME || { count: 0, revenueUzs: 0, percent: 0 } },
-      ];
-      if (pb.OTHER && (pb.OTHER.count > 0 || pb.OTHER.revenueUzs > 0)) {
-        items.push({ key: 'OTHER', label: 'Boshqa usullar', color: 'bg-slate-400', data: pb.OTHER });
-      }
-      const totalAll = items.reduce((s, x) => s + (Number(x.data.revenueUzs) || 0), 0);
-      if (totalAll === 0) {
-        host.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">Hozircha to‘lov usullari bo‘yicha ma’lumot yo‘q</div>';
-        return;
-      }
-
-      host.innerHTML = items.map(it => {
-        const pct = Number(it.data.percent) || 0;
-        return `
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-800">${escapeHtml(it.label)} <span class="text-slate-400">(${it.data.count || 0} ta)</span></span>
-              <span class="font-extrabold text-slate-900">${pct}%</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-              <div class="${it.color} h-full rounded-full transition-all duration-500" style="width: ${Math.max(pct, it.data.count > 0 ? 4 : 0)}%"></div>
-            </div>
-            <div class="text-[11px] font-semibold text-slate-500">${formatUzsInt(it.data.revenueUzs || 0)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderPayoutsHistory(payouts) {
-      const host = document.getElementById('finPayoutsList');
-      if (!host) return;
-      if (!payouts || payouts.length === 0) {
-        host.innerHTML = '<div class="text-slate-400">Hozircha o‘tkazmalar tarixi yo‘q.</div>';
-        return;
-      }
-      host.innerHTML = payouts.slice(0, 6).map(p => {
-        const badgeCls = p.status === 'SETTLED'
-          ? 'bg-emerald-50 text-emerald-700'
-          : (p.status === 'PROCESSING' ? 'bg-amber-50 text-amber-700' : 'bg-indigo-50 text-indigo-700');
-        const statusTxt = p.status === 'SETTLED' ? 'O‘tkazilgan' : (p.status === 'PROCESSING' ? 'Jarayonda' : 'Rejada');
-        return `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <div class="min-w-0">
-              <div class="font-bold text-slate-800 truncate">${escapeHtml(p.settlementBatchId)} · ${escapeHtml(p.maskedCard)}</div>
-              <div class="text-[10px] text-slate-400">${new Date(p.settledAt || p.createdAt).toLocaleDateString('uz-UZ')}</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-extrabold text-slate-900">${formatUzsInt(p.netPayoutUzs || 0)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${statusTxt}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function loadFinanceTransactions(page = 1) {
-      currentFinancePage = Math.max(1, page);
-      const search = document.getElementById('finTxSearch')?.value || '';
-      const tier = document.getElementById('finTxTier')?.value || 'ALL';
-      const method = document.getElementById('finTxMethod')?.value || 'ALL';
-      const status = document.getElementById('finTxStatus')?.value || 'ALL';
-      const sortRaw = (document.getElementById('finTxSort')?.value || 'createdAt:desc').split(':');
-
-      const qs = getFinanceQueryParams({
-        search,
-        tier,
-        method,
-        status,
-        sortBy: sortRaw[0],
-        sortDir: sortRaw[1],
-        page: currentFinancePage,
-        limit: 15,
-      });
-
-      try {
-        const res = await apiFetch(`/api/admin/finance/transactions?${qs}`, {
-          headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-        const json = await res.json();
-        if (json.success && json.data) {
-          currentFinanceTxList = json.data.transactions || [];
-          allFinanceTransactions = currentFinanceTxList;
-          currentFinanceTotalPages = json.data.totalPages || 1;
-          const totBadge = document.getElementById('finTxTotalBadge');
-          if (totBadge) totBadge.textContent = `${json.data.total || 0} ta tranzaksiya`;
-          const pageInfo = document.getElementById('finTxPageInfo');
-          if (pageInfo) pageInfo.textContent = `Sahifa ${currentFinancePage} / ${currentFinanceTotalPages}`;
-          const prevBtn = document.getElementById('finPrevBtn');
-          const nextBtn = document.getElementById('finNextBtn');
-          if (prevBtn) prevBtn.disabled = currentFinancePage <= 1;
-          if (nextBtn) nextBtn.disabled = currentFinancePage >= currentFinanceTotalPages;
-          renderFinanceTable();
-        }
-      } catch (err) {
-        console.error('loadFinanceTransactions error:', err);
-      }
-    }
-
-    function changeFinancePage(delta) {
-      const next = currentFinancePage + delta;
-      if (next < 1 || next > currentFinanceTotalPages) return;
-      loadFinanceTransactions(next);
-    }
-
-    function txStatusBadgeHtml(t) {
-      if (t.status === 'GIFT' || t.source === 'gift' || t.paymentMethod === 'GIFT') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">🎁 Sovg‘a</span>';
-      }
-      if (t.status === 'SUCCESS' || t.status === 'CONFIRMED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">To‘langan</span>';
-      }
-      if (t.status === 'REFUNDED' || t.status === 'REVERSED' || t.status === 'CANCELED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Bekor</span>';
-      }
-      if (t.status === 'FAILED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Bekor / Xato</span>';
-      }
-      return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Kutilmoqda</span>';
-    }
-
-    function formatMethodLabel(t) {
-      const m = String(t.paymentMethod || 'CLICK').toUpperCase();
-      if (t.source === 'gift' || m === 'GIFT') return 'Admin sovg‘a';
-      if (m.includes('PAYME')) return 'Payme';
-      if (m.includes('CLICK')) return 'Click';
-      return m;
-    }
-
-    function renderFinanceTable() {
-      const tbody = document.getElementById('financeTableBody');
-      const mobileHost = document.getElementById('financeMobileCards');
-      if (!tbody || !mobileHost) return;
-
-      if (!currentFinanceTxList || currentFinanceTxList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">Tanlangan filtr bo‘yicha tranzaksiyalar topilmadi.</td></tr>';
-        mobileHost.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tranzaksiyalar topilmadi.</div>';
-        return;
-      }
-
-      tbody.innerHTML = currentFinanceTxList.map(t => {
-        const txKey = escapeHtml(t.transactionId || t.id);
-        const flashCls = finHighlightTxId === (t.transactionId || t.id) ? 'bg-emerald-50/90' : '';
-        const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
-        const periodLbl = t.periodLabel || (t.billingCycle === 'YEARLY' ? '1 yil' : '30 kun');
-        const tierBadge = (t.planTier || 'PRO') === 'MAX'
-          ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-extrabold">MAX</span>'
-          : '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">PRO</span>';
-        const isGift = t.source === 'gift' || t.paymentMethod === 'GIFT' || t.status === 'GIFT';
-
-        return `
-          <tr onclick="openFinanceTxDrawer('${txKey}')" class="hover:bg-slate-50 cursor-pointer transition ${flashCls}">
-            <td class="px-4 py-3.5">
-              <div class="text-slate-700 font-semibold">${dateStr}</div>
-              <div class="font-mono text-[10px] text-slate-400">${txKey}</div>
-            </td>
-            <td class="px-4 py-3.5">
-              <div class="font-bold text-slate-900">${escapeHtml(t.displayName || 'O‘quvchi')}</div>
-              <div class="text-[11px] text-slate-400">@${escapeHtml(t.username || '—')}</div>
-            </td>
-            <td class="px-4 py-3.5">${tierBadge}</td>
-            <td class="px-4 py-3.5 text-slate-600 font-semibold">${escapeHtml(periodLbl)}</td>
-            <td class="px-4 py-3.5">
-              <div class="font-extrabold ${isGift ? 'text-amber-700' : 'text-slate-900'}">${formatUzsInt(t.amountUzs || 0)}</div>
-              ${!isGift ? `<div class="text-[10px] text-slate-400">Sof: ${formatUzsInt(t.netAmountUzs || 0)}</div>` : ''}
-            </td>
-            <td class="px-4 py-3.5">
-              <div class="font-bold text-slate-700">${escapeHtml(formatMethodLabel(t))}</div>
-              <div class="text-[10px] text-slate-400 font-mono">${escapeHtml(t.maskedCard || '—')}</div>
-            </td>
-            <td class="px-4 py-3.5">${txStatusBadgeHtml(t)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      mobileHost.innerHTML = currentFinanceTxList.map(t => {
-        const txKey = escapeHtml(t.transactionId || t.id);
-        const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
-        const periodLbl = t.periodLabel || (t.billingCycle === 'YEARLY' ? '1 yil' : '30 kun');
-        return `
-          <div onclick="openFinanceTxDrawer('${txKey}')" class="p-4 space-y-2 cursor-pointer active:bg-slate-50">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-xs text-slate-900">${escapeHtml(t.displayName || 'O‘quvchi')} (@${escapeHtml(t.username || '—')})</span>
-              ${txStatusBadgeHtml(t)}
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-extrabold text-indigo-700">${escapeHtml(t.planTier || 'PRO')} (${escapeHtml(periodLbl)}) · ${formatUzsInt(t.amountUzs || 0)}</span>
-              <span class="text-slate-500 font-semibold">${escapeHtml(formatMethodLabel(t))}</span>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-              <span class="truncate max-w-[180px]">${txKey}</span>
-              <span>${dateStr}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
     }
 
     async function loadFinanceSubscriptions() {
-      const tier = document.getElementById('finSubTierFilter')?.value || 'ALL';
-      const search = document.getElementById('finSubSearch')?.value || '';
-      const params = new URLSearchParams({ tier, search });
-      const tbody = document.getElementById('finSubscriptionsBody');
-      const mobile = document.getElementById('finSubscriptionsMobile');
+      const tbody = document.getElementById('finSubsTableBody');
+      const mobile = document.getElementById('finSubsMobileList');
       const histHost = document.getElementById('finSubHistoryList');
-      if (!tbody) return;
-
       try {
-        const res = await apiFetch(`/api/admin/finance/subscriptions?${params.toString()}`, {
-          headers: { 'Authorization': `Bearer ${currentToken}` }
+        const res = await apiFetch('/api/admin/finance/subscriptions', {
+          headers: { 'Authorization': `Bearer ${currentToken}` },
         });
         const json = await res.json();
-        if (!json.success || !json.data) return;
-
-        const subs = json.data.subscriptions || [];
-        const history = json.data.history || [];
-        const badge = document.getElementById('finSubCountBadge');
-        if (badge) badge.textContent = `${subs.length} ta faol (PRO: ${json.data.proActiveCount || 0} · MAX: ${json.data.maxActiveCount || 0})`;
-
-        if (subs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Faol PRO/MAX obunalar topilmadi.</td></tr>';
-          if (mobile) mobile.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Faol obunalar yo‘q.</div>';
-        } else {
+        const subs = json.data?.subscriptions || [];
+        const history = json.data?.history || [];
+        if (tbody) {
           tbody.innerHTML = subs.map(s => {
-            const planBadge = s.plan === 'MAX'
-              ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-extrabold">MAX</span>'
-              : '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">PRO</span>';
-            const sourceBadge = s.source === 'gift'
-              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">🎁 Sovg‘a (0 so‘m)</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">💳 Pullik to‘lov</span>';
             const expDate = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-            const leftCls = s.daysRemaining <= 3 ? 'text-rose-600 font-extrabold' : 'text-emerald-700 font-bold';
             const safeName = escapeHtml((s.displayName || 'O‘quvchi').replace(/'/g, ''));
             const safeUser = escapeHtml((s.username || '—').replace(/'/g, ''));
             return `
-              <tr class="hover:bg-slate-50 transition">
-                <td class="px-4 py-3.5">
-                  <div class="font-bold text-slate-900">${escapeHtml(s.displayName)}</div>
-                  <div class="text-[11px] text-slate-400">@${escapeHtml(s.username)}</div>
-                </td>
-                <td class="px-4 py-3.5">${planBadge} <span class="text-[11px] text-slate-500 ml-1">${s.period === 'YEARLY' ? 'Yillik' : 'Oylik'}</span></td>
-                <td class="px-4 py-3.5">${sourceBadge}</td>
-                <td class="px-4 py-3.5 font-semibold text-slate-700">${expDate}</td>
-                <td class="px-4 py-3.5 ${leftCls}">${s.daysRemaining} kun qoldi</td>
-                <td class="px-4 py-3.5 text-right">
+              <tr>
+                <td class="px-4 py-3 text-xs font-bold">${escapeHtml(s.displayName)} (@${escapeHtml(s.username)})</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml(s.plan)}</td>
+                <td class="px-4 py-3 text-xs">${expDate} (${s.daysRemaining} kun)</td>
+                <td class="px-4 py-3 text-right">
                   <button type="button" onclick="openCancelSubModal('${escapeHtml(s.userId)}', '${safeName}', '${safeUser}', '${escapeHtml(s.plan)}')"
                     class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] transition">
                     Tarifni bekor qilish
@@ -11583,7 +11581,7 @@
     let annDragSourceId = null;
     let cachedLivePricing = null;
 
-    const ANN_STUDIO_TABS = ['basic', 'layout', 'bgimg', 'colors', 'effects', 'anims', 'timer', 'pricing', 'buttons', 'rules'];
+    const ANN_STUDIO_TABS = ['basic', 'layout', 'bgimg', 'colors', 'effects', 'anims', 'timer', 'pricing', 'buttons', 'rules', 'canvas'];
 
     const ANN_COLOR_ELEMENTS = [
       { key: 'title', label: 'Sarlavha', def: '#FFFFFF' },
@@ -11893,28 +11891,104 @@
       if (file) uploadAnnBgImageFile(file);
     }
 
+    const AD_TEMPLATES_20 = [
+      { id: 'new_year_magic', name: 'New Year Magic', emoji: '🎄', type: 'SPECIAL_OFFER', badge: 'YANGI YIL 2027', title: 'Yangi yil mo‘jizasi — 20% chegirma!', text: 'Qor, archa va bayram sovg‘alari bilan bilim olish yanada zavqli!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4C1D95,#7C1D3E,#1E3A5F)', anim: 'snowfall', btn: 'Chegirmani olish', route: '/pro' },
+      { id: 'christmas_gifts', name: 'Christmas Gifts', emoji: '🎁', type: 'SPECIAL_OFFER', badge: 'BAYRAM SOVG‘ASI', title: 'Sovg‘alar va chiroqlar mavsumi', text: 'Kunlik mukofotlarni oling va bonus coinlar yuting.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7F1D1D,#B91C1C,#B45309)', anim: 'gift_opening', btn: 'Sovg‘ani ko‘rish', route: '/kids/home' },
+      { id: 'winter_wonderland', name: 'Winter Wonderland', emoji: '❄️', type: 'NEWS', badge: 'QISHKI MAVSUM', title: 'Qishki ertak yangilanishi', text: 'Yangi qorli dizayn va tezkor AI Ustoz endi ilovada!', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0C4A6E,#1D4ED8,#312E81)', anim: 'snowfall', btn: 'Ochish', route: '/kids/home' },
+      { id: 'golden_premium', name: 'Golden Premium', emoji: '👑', type: 'SPECIAL_OFFER', badge: 'VIP PREMIUM', title: 'Oltin darajaga ko‘tariling', text: '5x Coin va XP, barcha Premium darslar va cheksiz AI Ustoz.', theme: 'custom', customBg: '#1C1408', bg: 'linear-gradient(135deg,#1C1408,#78350F,#D97706)', anim: 'shimmer', btn: 'MAX olish', route: '/pro?plan=MAX' },
+      { id: 'mathcity_pro', name: 'MathCity PRO', emoji: '⚡', type: 'SPECIAL_OFFER', badge: 'PRO TARIF', title: 'MathCity PRO — Eng ommabop', text: 'Kuniga 50 AI savol, 1–11-sinf darslari va 2x mukofot!', theme: 'theme-neon', bg: 'linear-gradient(135deg,#4338CA,#7357FF)', anim: 'pulse', btn: 'PRO ga o‘tish', route: '/pro?plan=PRO' },
+      { id: 'mathcity_max', name: 'MathCity MAX', emoji: '💎', type: 'SPECIAL_OFFER', badge: 'MAX TARIF', title: 'MathCity MAX — Cheksiz kuch', text: 'SAT, Mental arifmetika, cheksiz AI Ustoz va 5x Coinlar!', theme: 'custom', customBg: '#2E1065', bg: 'linear-gradient(135deg,#2E1065,#6D28D9,#F59E0B)', anim: 'glow', btn: 'MAX ga o‘tish', route: '/pro?plan=MAX' },
+      { id: 'discount_30', name: '30% Special Discount', emoji: '🔥', type: 'SPECIAL_OFFER', badge: 'CHEGIRMA -30%', title: 'Maxsus 30% chegirma!', text: 'Cheklangan vaqt ichida barcha obuna tariflarida maxsus narx.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#991B1B,#EA580C)', anim: 'bounce', btn: 'Tariflarni ko‘rish', route: '/pro' },
+      { id: 'discount_50', name: '50% Special Discount', emoji: '💥', type: 'SPECIAL_OFFER', badge: 'MEGA -50%', title: 'Yarim narx — 50% aksiya!', text: 'Faqat aksiya muddati davomida katta tejamkorlik.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#831843,#BE123C,#F59E0B)', anim: 'jelly', btn: 'Foydalanish', route: '/pro' },
+      { id: 'luxury_car', name: 'Luxury Car Theme', emoji: '🏎️', type: 'AD', badge: 'MOTIVATSIYA', title: 'Katta maqsadlar sari tezlik!', text: 'Misollar yechib, bilim poygasida yetakchi bo‘ling. (Illyustrativ mavzu)', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0F172A,#1E293B,#334155)', anim: 'slide_left', btn: 'O‘yinlarni ochish', route: '/kids/games' },
+      { id: 'dream_house', name: 'Dream House', emoji: '🏡', type: 'NEWS', badge: 'MENING SHAHRIM', title: 'Orzuyingizdagi uyni quring!', text: 'Coin yig‘ing va Mening Shahrim bo‘limida binolaringizni yangilang.', theme: 'theme-emerald', bg: 'linear-gradient(135deg,#064E3B,#059669,#10B981)', anim: 'floating', btn: 'Shaharga o‘tish', route: '/kids/city' },
+      { id: 'gift_box', name: 'Gift Box 3D', emoji: '🎀', type: 'NEWS', badge: 'SOVG‘A', title: 'Sizga yangi topshiriq tayyor!', text: 'Bugungi vazifalarni bajarib, kunlik mukofotni qo‘lga kiriting.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#701A75,#9333EA)', anim: 'gift_opening', btn: 'Vazifalar', route: '/kids/home' },
+      { id: 'coin_rewards', name: 'Coin Rewards', emoji: '🪙', type: 'NEWS', badge: 'COIN BONUS', title: 'Ko‘proq Coin yig‘ing!', text: 'Har bir to‘g‘ri misol uchun Coin va XP darhol hisobingizga tushadi.', theme: 'custom', customBg: '#451A03', bg: 'linear-gradient(135deg,#451A03,#B45309,#F59E0B)', anim: 'sparkles', btn: 'Misol yechish', route: '/kids/home' },
+      { id: 'math_competition', name: 'Math Competition', emoji: '🏆', type: 'COMPETITION', badge: 'MUSOBAQA', title: '30 kunlik Reyting musobaqasi!', text: 'Top 3 o‘rin egalariga maxsus Coin sovrinlari.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#312E81,#5B21B6,#D97706)', anim: 'confetti', btn: 'Reytingni ko‘rish', route: '/kids/leaderboard' },
+      { id: 'ai_robot', name: 'AI Robot Ustoz', emoji: '🤖', type: 'NEWS', badge: 'AI USTOZ', title: 'Shaxsiy AI Ustoz doim yoningizda', text: 'Qiyin misolni suratga oling yoki yozing — qadamma-qadam yechamiz.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#0F172A,#1E40AF,#06B6D4)', anim: 'zoom_in', btn: 'AI Ustozni ochish', route: '/kids/ai' },
+      { id: 'space_adventure', name: 'Space Adventure', emoji: '🚀', type: 'NEWS', badge: 'KOSMOS', title: 'Matematik sayohat boshlandi!', text: 'Yangi darslar va mantiqiy o‘yinlar bilan cho‘qqiga chiqing.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#020617,#1E1B4B,#4C1D95)', anim: 'slide_up', btn: 'Darslarni ochish', route: '/kids/lessons' },
+      { id: 'neon_tech', name: 'Neon Technology', emoji: '💠', type: 'AD', badge: 'YANGI FUNKSIYA', title: 'Zamonaviy ta’lim platformasi', text: 'Tezkor sinxronizatsiya va Realtime yangilanishlar.', theme: 'theme-dark', bg: 'linear-gradient(135deg,#0B1020,#0E7490,#7C3AED)', anim: 'glow', btn: 'Ko‘rish', route: '/kids/home' },
+      { id: 'glassmorphism', name: 'Glassmorphism', emoji: '✨', type: 'NEWS', badge: 'PREMIUM UI', title: 'Yangilangan shaffof dizayn', text: 'Endi barcha bo‘limlar yanada qulay va chiroyli ko‘rinishda.', theme: 'theme-light', bg: 'linear-gradient(135deg,#6366F1,#8B5CF6,#EC4899)', anim: 'fade_in', btn: 'Sinab ko‘rish', route: '/kids/home' },
+      { id: 'minimal_education', name: 'Minimal Education', emoji: '📚', type: 'NEWS', badge: 'TA’LIM', title: 'Bugungi darsni o‘tkazib yubormang', text: 'Kuniga 15 daqiqa mashq — ajoyib natija garovi.', theme: 'theme-blue', bg: 'linear-gradient(135deg,#1E3A8A,#2563EB)', anim: 'slide_down', btn: 'Darsga o‘tish', route: '/kids/lessons' },
+      { id: 'birthday_celebration', name: 'Birthday Celebration', emoji: '🎂', type: 'NEWS', badge: 'BAYRAM', title: 'Bayramingiz muborak!', text: 'Sizga yaxshi kayfiyat va yangi yutuqlar tilaymiz.', theme: 'theme-neon', bg: 'linear-gradient(135deg,#BE185D,#7C3AED,#F59E0B)', anim: 'fireworks', btn: 'Rahmat!', route: 'dismiss' },
+      { id: 'important_announcement', name: 'Important Announcement', emoji: '📢', type: 'URGENT_ANNOUNCEMENT', badge: 'MUHIM E’LON', title: 'Muhim yangilik!', text: 'Ilovaning yangi versiyasini o‘rnatib, barcha imkoniyatlardan foydalaning.', theme: 'theme-fire', bg: 'linear-gradient(135deg,#7C2D12,#DC2626)', anim: 'spring', btn: 'Tushunarli', route: 'dismiss' },
+    ];
+
+    function toggleAdTemplateGallery() {
+      const wrap = document.getElementById('adTemplateGalleryWrap');
+      const grid = document.getElementById('adTemplateGalleryGrid');
+      if (!wrap || !grid) return;
+      const willOpen = wrap.classList.contains('hidden');
+      wrap.classList.toggle('hidden', !willOpen);
+      if (willOpen && !grid.dataset.ready) {
+        grid.dataset.ready = '1';
+        grid.innerHTML = AD_TEMPLATES_20.map(t => `
+          <button type="button" onclick="applyAdTemplate20('${t.id}')"
+            class="p-2 rounded-xl border text-left text-white transition hover:scale-[1.02] shadow-sm"
+            style="background: ${t.bg}; border-color: rgba(255,255,255,0.2)">
+            <div class="text-base leading-none">${t.emoji}</div>
+            <div class="text-[10px] font-black mt-1 leading-tight truncate">${escapeHtml(t.name)}</div>
+          </button>
+        `).join('');
+      }
+    }
+
+    function applyAdTemplate20(id) {
+      const t = AD_TEMPLATES_20.find(x => x.id === id);
+      if (!t) return;
+      const setVal = (eid, val) => { const el = document.getElementById(eid); if (el) el.value = val; };
+      setVal('annTitle', t.title);
+      setVal('annType', t.type);
+      setVal('annText', t.text);
+      setVal('annBadgeText', t.badge);
+      setVal('annTheme', t.theme);
+      if (t.customBg) setVal('annCustomBg', t.customBg);
+      setVal('annAnimEnter', t.anim);
+      setVal('annButtonText', t.btn);
+      setVal('annButtonRoute', t.route);
+      handleThemeChange();
+      handleTypeChange();
+      updateLivePreview();
+      showToast(`"${t.name}" shabloni muharrirga yuklandi!`);
+    }
+
     async function uploadAnnBgImageFile(file) {
       if (!file) return;
+      const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      if (!allowed.includes((file.type || '').toLowerCase())) {
+        const msg = 'Faqat PNG, JPG, JPEG yoki WebP rasmlar qabul qilinadi.';
+        const status = document.getElementById('annBgUploadStatus');
+        if (status) status.textContent = msg;
+        showToast(msg, 'error');
+        return;
+      }
       const status = document.getElementById('annBgUploadStatus');
       if (status) status.textContent = `Yuklanmoqda (${Math.round(file.size / 1024)} KB)...`;
       try {
         const fd = new FormData();
         fd.append('file', file);
+        fd.append('role', 'background');
         const res = await apiFetch('/api/admin/ads/upload-image', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${currentToken}` },
           body: fd,
         });
         const json = await res.json();
-        if (json.success && json.data?.url) {
+        if (res.ok && json.success && json.data?.url) {
           document.getElementById('annImageUrl').value = json.data.url;
-          if (status) status.textContent = 'Rasm saqlandi va previewda yangilandi!';
+          const sp = document.getElementById('annStoragePath');
+          if (sp) sp.value = json.data.storagePath || '';
+          if (status) status.textContent = '✅ Rasm Supabase Storage ga saqlandi va previewda yangilandi!';
+          showToast('Rasm muvaffaqiyatli yuklandi!');
           updateLivePreview();
         } else {
-          if (status) status.textContent = json.error || 'Yuklab bo‘lmadi';
+          const errMsg = (typeof json.error === 'object' ? json.error?.message : json.error) || `Yuklab bo‘lmadi (${res.status})`;
+          if (status) status.textContent = '❌ ' + errMsg;
+          showToast(errMsg, 'error');
         }
       } catch (err) {
-        if (status) status.textContent = err.message || 'Rasm yuklash xatoligi';
+        if (status) status.textContent = '❌ ' + (err.message || 'Rasm yuklash xatoligi');
+        showToast(err.message || 'Rasm yuklash xatoligi', 'error');
       }
     }
 
@@ -12309,6 +12383,7 @@
       handleTypeChange();
       handleThemeChange();
       handleTimerModeChange();
+      initCanvasLayersFromItem(editId ? announcementsList.find(x => x.id === editId) : null);
       updateLivePreview();
       replayAnnPreviewAnimation();
     }
@@ -12415,6 +12490,7 @@
       handleTypeChange();
       handleThemeChange();
       handleTimerModeChange();
+      initCanvasLayersFromItem(editId ? announcementsList.find(x => x.id === editId) : null);
       updateLivePreview();
       replayAnnPreviewAnimation();
 
@@ -12438,21 +12514,26 @@
     }
 
     async function saveAnnouncementSubmit(asDraft = false) {
+      const pubBtn = document.getElementById('annSavePublishBtn');
+      const drfBtn = document.getElementById('annSaveDraftBtn');
       const editId = document.getElementById('annEditId').value;
       const title = document.getElementById('annTitle').value.trim();
       const type = document.getElementById('annType').value;
       const text = document.getElementById('annText').value.trim();
       const badgeText = document.getElementById('annBadgeText')?.value.trim() || '';
       const imageUrl = (document.getElementById('annImageUrl')?.value || '').trim();
+      const storagePath = (document.getElementById('annStoragePath')?.value || '').trim();
       const buttonText = document.getElementById('annButtonText').value.trim();
       const buttonRoute = document.getElementById('annButtonRoute').value.trim();
       const btn2Text = document.getElementById('annButton2Text').value.trim();
       const btn2Route = document.getElementById('annButton2Route').value.trim();
 
       if (!title || !text) {
-        alert('Iltimos, reklama nomi va tavsif matnini kiriting.');
+        showToast('Iltimos, reklama nomi va tavsif matnini kiriting.', 'error');
         return;
       }
+      if (pubBtn) { pubBtn.disabled = true; if (!asDraft) pubBtn.textContent = '⏳ Saqlanmoqda...'; }
+      if (drfBtn) { drfBtn.disabled = true; if (asDraft) drfBtn.textContent = '⏳ Saqlanmoqda...'; }
 
       const layout = document.getElementById('annLayout').value;
       const theme = document.getElementById('annTheme').value;
@@ -12470,7 +12551,7 @@
       const timerLabel = document.getElementById('annTimerLabel').value.trim();
       const timerDurationDays = Math.max(1, parseInt(document.getElementById('annTimerDurationDays').value) || 7);
       const timerEndRaw = document.getElementById('annTimerEndAt').value;
-      const timerEndAt = timerEndRaw ? new Date(timerEndRaw).toISOString() : null;
+      const timerEndAt = timerEndRaw ? tashkentInputToUtcIso(timerEndRaw) : null;
 
       const showPrice = document.getElementById('annLivePricing').checked;
       const discountPercent = Math.max(0, Math.min(100, parseInt(document.getElementById('annDiscountPercent').value) || 0));
@@ -12495,6 +12576,7 @@
       const isActive = asDraft ? false : (document.getElementById('annIsActive').checked !== false);
 
       const design = {
+        schemaVersion: 2,
         isDraft: !!asDraft,
         layout,
         theme,
@@ -12509,6 +12591,7 @@
         },
         backgroundImage: {
           url: imageUrl,
+          storagePath: storagePath || null,
           fit: document.getElementById('annBgFit').value,
           position: document.getElementById('annBgPosition').value,
           blur: parseInt(document.getElementById('annBgBlur').value) || 0,
@@ -12523,7 +12606,7 @@
           show: showTimer,
           mode: timerMode,
           label: timerLabel || 'Taklif tugashiga qoldi:',
-          durationDays,
+          durationDays: timerDurationDays,
           endAt: timerEndAt,
         },
         livePricing: showPrice,
@@ -12550,6 +12633,7 @@
           totalLimit,
           frequency: 'every_open',
         },
+        layers: Array.isArray(window._canvasLayers) ? window._canvasLayers : [],
       };
 
       const payload = {
@@ -12558,9 +12642,11 @@
         text,
         body: text,
         badgeText,
-        imageUrl: imageUrl || undefined,
+        imageUrl: imageUrl || null,
+        storagePath: storagePath || null,
         buttonText: buttonText || 'Batafsil',
         buttonRoute: buttonRoute || '/kids/home',
+        buttonAction: buttonRoute || '/kids/home',
         delaySeconds,
         autoCloseSeconds,
         priority,
@@ -12572,11 +12658,11 @@
         maxDailyShows,
         totalLimit,
         animationType: animEnter,
-        startDate: startDateRaw ? new Date(startDateRaw).toISOString() : undefined,
-        endDate: endDateRaw ? new Date(endDateRaw).toISOString() : undefined,
-        discountPercent: showPrice ? discountPercent : undefined,
-        discountPrice: showPrice ? discountPrice : undefined,
-        originalPrice: showPrice ? originalPrice : undefined,
+        startDate: startDateRaw ? tashkentInputToUtcIso(startDateRaw) : undefined,
+        endDate: endDateRaw ? tashkentInputToUtcIso(endDateRaw) : null,
+        discountPercent: showPrice ? discountPercent : null,
+        discountPrice: showPrice ? discountPrice : null,
+        originalPrice: showPrice ? originalPrice : null,
         isActive,
         isDraft: !!asDraft,
         design,
@@ -12591,14 +12677,19 @@
           body: JSON.stringify(payload),
         });
         const json = await res.json();
-        if (json.success) {
+        if (res.ok && json.success) {
+          showToast(asDraft ? '📝 Qoralama sifatida saqlandi!' : '🚀 Reklama saqlandi va Realtime orqali chiqarildi!');
           closeAnnouncementModal();
           await loadAnnouncements();
         } else {
-          alert(json.error || 'Saqlashda xatolik yuz berdi');
+          const msg = typeof json.error === 'object' ? (json.error?.message || json.error?.code) : json.error;
+          showToast(msg || `Saqlashda xatolik (${res.status})`, 'error');
         }
       } catch (err) {
-        alert(err.message || 'Tarmoq xatoligi');
+        showToast(err.message || 'Tarmoq xatoligi', 'error');
+      } finally {
+        if (pubBtn) { pubBtn.disabled = false; pubBtn.textContent = '🚀 Saqlash va Chiqarish'; }
+        if (drfBtn) { drfBtn.disabled = false; drfBtn.textContent = '📝 Qoralama sifatida saqlash'; }
       }
     }
 
@@ -12699,22 +12790,292 @@
       if (badge) badge.textContent = `${filtered.length} ta`;
     }
 
+    // --- CANVA-STYLE VISUAL CANVAS ENGINE (Drag & Drop, Resize, Layers, Undo/Redo) ---
+    window._canvasLayers = [];
+    window._canvasSelectedId = null;
+    window._canvasUndoStack = [];
+    window._canvasRedoStack = [];
+    let _canvasDragState = null;
+
+    function pushCanvasHistory() {
+      window._canvasUndoStack.push(JSON.stringify(window._canvasLayers));
+      if (window._canvasUndoStack.length > 30) window._canvasUndoStack.shift();
+      window._canvasRedoStack = [];
+    }
+
+    function canvasUndo() {
+      if (!window._canvasUndoStack.length) return;
+      window._canvasRedoStack.push(JSON.stringify(window._canvasLayers));
+      window._canvasLayers = JSON.parse(window._canvasUndoStack.pop());
+      renderCanvasAll();
+    }
+
+    function canvasRedo() {
+      if (!window._canvasRedoStack.length) return;
+      window._canvasUndoStack.push(JSON.stringify(window._canvasLayers));
+      window._canvasLayers = JSON.parse(window._canvasRedoStack.pop());
+      renderCanvasAll();
+    }
+
+    function initCanvasLayersFromItem(item) {
+      const layers = Array.isArray(item?.design?.layers) ? item.design.layers : [];
+      window._canvasLayers = JSON.parse(JSON.stringify(layers));
+      window._canvasSelectedId = window._canvasLayers[0]?.id || null;
+      window._canvasUndoStack = [];
+      window._canvasRedoStack = [];
+      renderCanvasAll();
+    }
+
+    function addCanvasLayer(type) {
+      pushCanvasHistory();
+      const id = 'lyr-' + Math.random().toString(36).slice(2, 8);
+      const defaults = {
+        heading: { label: 'Sarlavha', text: 'Yangi sarlavha', x: 24, y: 24, width: 220, height: 34, fontSize: 18, color: '#FFFFFF', bgColor: 'transparent', borderRadius: 6, align: 'center', opacity: 100, shadow: true },
+        text: { label: 'Matn', text: 'Qo‘shimcha tavsif matni', x: 24, y: 72, width: 220, height: 36, fontSize: 12, color: '#E2E8F0', bgColor: 'transparent', borderRadius: 6, align: 'center', opacity: 100, shadow: false },
+        badge: { label: 'Badge', text: 'YANGI', x: 90, y: 12, width: 88, height: 22, fontSize: 10, color: '#1C1450', bgColor: '#FFD66B', borderRadius: 99, align: 'center', opacity: 100, shadow: true },
+        button: { label: 'Tugma', text: 'Batafsil', x: 54, y: 220, width: 160, height: 36, fontSize: 12, color: '#FFFFFF', bgColor: '#7357FF', borderRadius: 12, align: 'center', opacity: 100, shadow: true, route: '/pro' },
+        image: { label: 'Rasm / Logo', text: '', src: document.getElementById('annImageUrl')?.value || '', x: 98, y: 112, width: 72, height: 72, fontSize: 12, color: '#FFFFFF', bgColor: 'rgba(255,255,255,0.12)', borderRadius: 16, align: 'center', opacity: 100, shadow: true },
+        shape: { label: 'Shakl', text: '', x: 16, y: 16, width: 80, height: 80, fontSize: 12, color: '#FFFFFF', bgColor: '#7357FF', borderRadius: 99, align: 'center', opacity: 35, shadow: false },
+        divider: { label: 'Divider', text: '', x: 32, y: 160, width: 204, height: 2, fontSize: 10, color: '#FFFFFF', bgColor: 'rgba(255,255,255,0.35)', borderRadius: 99, align: 'center', opacity: 80, shadow: false },
+      };
+      const base = defaults[type] || defaults.text;
+      window._canvasLayers.push({ id, type, visible: true, locked: false, padding: 4, ...base });
+      window._canvasSelectedId = id;
+      renderCanvasAll();
+      showToast(`"${base.label}" qatlami qo‘shildi`);
+    }
+
+    function selectCanvasLayer(id) {
+      window._canvasSelectedId = id;
+      renderCanvasAll();
+    }
+
+    function moveCanvasLayer(id, delta) {
+      const idx = window._canvasLayers.findIndex(l => l.id === id);
+      const next = idx + delta;
+      if (idx < 0 || next < 0 || next >= window._canvasLayers.length) return;
+      pushCanvasHistory();
+      const [item] = window._canvasLayers.splice(idx, 1);
+      window._canvasLayers.splice(next, 0, item);
+      renderCanvasAll();
+    }
+
+    function toggleCanvasLayerFlag(id, flag) {
+      const l = window._canvasLayers.find(x => x.id === id);
+      if (!l) return;
+      pushCanvasHistory();
+      l[flag] = !l[flag];
+      renderCanvasAll();
+    }
+
+    function duplicateCanvasLayer(id) {
+      const l = window._canvasLayers.find(x => x.id === id);
+      if (!l) return;
+      pushCanvasHistory();
+      const copy = JSON.parse(JSON.stringify(l));
+      copy.id = 'lyr-' + Math.random().toString(36).slice(2, 8);
+      copy.x = (copy.x || 0) + 12;
+      copy.y = (copy.y || 0) + 12;
+      window._canvasLayers.push(copy);
+      window._canvasSelectedId = copy.id;
+      renderCanvasAll();
+    }
+
+    function deleteCanvasLayer(id) {
+      pushCanvasHistory();
+      window._canvasLayers = window._canvasLayers.filter(x => x.id !== id);
+      window._canvasSelectedId = window._canvasLayers[0]?.id || null;
+      renderCanvasAll();
+    }
+
+    function updateCanvasLayerProp(id, key, val) {
+      const l = window._canvasLayers.find(x => x.id === id);
+      if (!l) return;
+      l[key] = val;
+      renderCanvasPreview();
+    }
+
+    async function uploadCanvasLayerImage(id, file) {
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('role', 'logo');
+      try {
+        const res = await apiFetch('/api/admin/ads/upload-image', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+          body: fd,
+        });
+        const json = await res.json();
+        if (res.ok && json.success && json.data?.url) {
+          pushCanvasHistory();
+          updateCanvasLayerProp(id, 'src', json.data.url);
+          updateCanvasLayerProp(id, 'storagePath', json.data.storagePath || '');
+          showToast('Qatlam rasmi yuklandi!');
+          renderCanvasAll();
+        } else {
+          showToast('Rasm yuklanmadi', 'error');
+        }
+      } catch (e) {
+        showToast(e.message || 'Xatolik', 'error');
+      }
+    }
+
+    function renderCanvasPreview() {
+      const host = document.getElementById('previewCustomLayers');
+      if (!host) return;
+      host.innerHTML = '';
+      window._canvasLayers.forEach((l, idx) => {
+        if (l.visible === false) return;
+        const el = document.createElement('div');
+        const isSel = l.id === window._canvasSelectedId;
+        el.style.position = 'absolute';
+        el.style.left = `${l.x || 0}px`;
+        el.style.top = `${l.y || 0}px`;
+        el.style.width = `${l.width || 120}px`;
+        el.style.height = `${l.height || 32}px`;
+        el.style.zIndex = String(10 + idx);
+        el.style.opacity = String((l.opacity ?? 100) / 100);
+        el.style.borderRadius = `${l.borderRadius ?? 8}px`;
+        el.style.padding = `${l.padding ?? 0}px`;
+        el.style.background = l.bgColor || 'transparent';
+        el.style.color = l.color || '#FFFFFF';
+        el.style.fontSize = `${l.fontSize || 12}px`;
+        el.style.fontWeight = (l.type === 'heading' || l.type === 'badge' || l.type === 'button') ? '900' : '600';
+        el.style.textAlign = l.align || 'center';
+        el.style.display = 'flex';
+        el.style.alignItems = 'center';
+        el.style.justifyContent = l.align === 'left' ? 'flex-start' : (l.align === 'right' ? 'flex-end' : 'center');
+        el.style.boxShadow = l.shadow ? '0 4px 14px rgba(0,0,0,0.35)' : 'none';
+        el.style.pointerEvents = 'auto';
+        el.style.userSelect = 'none';
+        el.style.overflow = 'hidden';
+        el.style.cursor = l.locked ? 'not-allowed' : 'move';
+        if (isSel) el.style.outline = '1.5px dashed #FFD66B';
+
+        if (l.type === 'image' && l.src) {
+          const img = document.createElement('img');
+          img.src = l.src;
+          img.style.width = '100%';
+          img.style.height = '100%';
+          img.style.objectFit = 'cover';
+          img.style.borderRadius = `${l.borderRadius ?? 8}px`;
+          img.draggable = false;
+          el.appendChild(img);
+        } else if (l.type !== 'shape' && l.type !== 'divider') {
+          el.textContent = l.text || '';
+        }
+
+        el.onmousedown = (ev) => {
+          ev.stopPropagation();
+          selectCanvasLayer(l.id);
+          if (l.locked) return;
+          pushCanvasHistory();
+          _canvasDragState = {
+            id: l.id,
+            startX: ev.clientX,
+            startY: ev.clientY,
+            origX: l.x || 0,
+            origY: l.y || 0,
+          };
+        };
+        host.appendChild(el);
+      });
+    }
+
+    document.addEventListener('mousemove', (ev) => {
+      if (!_canvasDragState) return;
+      const l = window._canvasLayers.find(x => x.id === _canvasDragState.id);
+      if (!l) return;
+      l.x = Math.round(_canvasDragState.origX + (ev.clientX - _canvasDragState.startX));
+      l.y = Math.round(_canvasDragState.origY + (ev.clientY - _canvasDragState.startY));
+      renderCanvasPreview();
+      const xIn = document.getElementById('clp-x');
+      const yIn = document.getElementById('clp-y');
+      if (xIn) xIn.value = l.x;
+      if (yIn) yIn.value = l.y;
+    });
+    document.addEventListener('mouseup', () => { _canvasDragState = null; });
+
+    function renderCanvasAll() {
+      renderCanvasPreview();
+      const list = document.getElementById('canvasLayersList');
+      const props = document.getElementById('canvasLayerProps');
+      if (list) {
+        list.innerHTML = window._canvasLayers.length ? window._canvasLayers.map((l, idx) => `
+          <div onclick="selectCanvasLayer('${l.id}')" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border cursor-pointer text-[11px] ${l.id === window._canvasSelectedId ? 'border-amber-400 bg-indigo-500/10' : ''}" style="border-color: var(--mc-border); color: var(--mc-text)">
+            <span class="font-bold truncate">${idx + 1}. ${escapeHtml(l.label || l.type)} ${l.text ? '· ' + escapeHtml(l.text.slice(0, 14)) : ''}</span>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              <button type="button" onclick="moveCanvasLayer('${l.id}', 1)" class="px-1 rounded border text-[9px]" style="border-color: var(--mc-border)">↑</button>
+              <button type="button" onclick="moveCanvasLayer('${l.id}', -1)" class="px-1 rounded border text-[9px]" style="border-color: var(--mc-border)">↓</button>
+              <button type="button" onclick="toggleCanvasLayerFlag('${l.id}', 'visible')" class="px-1 rounded text-[10px]">${l.visible === false ? '🙈' : '👁'}</button>
+              <button type="button" onclick="toggleCanvasLayerFlag('${l.id}', 'locked')" class="px-1 rounded text-[10px]">${l.locked ? '🔒' : '🔓'}</button>
+              <button type="button" onclick="duplicateCanvasLayer('${l.id}')" class="px-1 rounded text-[10px]">⧉</button>
+              <button type="button" onclick="deleteCanvasLayer('${l.id}')" class="px-1 rounded text-[10px] text-rose-500">✕</button>
+            </div>
+          </div>
+        `).join('') : '<div class="text-[11px] text-center py-2" style="color: var(--mc-muted)">Yuqoridagi tugmalardan element qo‘shing.</div>';
+      }
+      if (!props) return;
+      const sel = window._canvasLayers.find(x => x.id === window._canvasSelectedId);
+      if (!sel) {
+        props.classList.add('hidden');
+        return;
+      }
+      props.classList.remove('hidden');
+      props.innerHTML = `
+        <div class="text-[11px] font-black" style="color: var(--mc-text)">Tanlangan: ${escapeHtml(sel.label || sel.type)}</div>
+        ${sel.type !== 'image' && sel.type !== 'shape' && sel.type !== 'divider' ? `
+          <input type="text" value="${escapeHtml(sel.text || '')}" oninput="updateCanvasLayerProp('${sel.id}','text',this.value)" class="mc-ad-input text-xs" placeholder="Matn..." />
+        ` : ''}
+        ${sel.type === 'image' ? `
+          <input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadCanvasLayerImage('${sel.id}', this.files[0])" class="text-[10px] w-full" />
+        ` : ''}
+        <div class="grid grid-cols-4 gap-2 text-[10px]">
+          <label>X <input id="clp-x" type="number" value="${sel.x || 0}" oninput="updateCanvasLayerProp('${sel.id}','x',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Y <input id="clp-y" type="number" value="${sel.y || 0}" oninput="updateCanvasLayerProp('${sel.id}','y',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Keng <input type="number" value="${sel.width || 120}" oninput="updateCanvasLayerProp('${sel.id}','width',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Bal <input type="number" value="${sel.height || 32}" oninput="updateCanvasLayerProp('${sel.id}','height',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Shrift <input type="number" min="10" max="72" value="${sel.fontSize || 12}" oninput="updateCanvasLayerProp('${sel.id}','fontSize',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Radius <input type="number" min="0" max="99" value="${sel.borderRadius ?? 8}" oninput="updateCanvasLayerProp('${sel.id}','borderRadius',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Shaffof <input type="number" min="0" max="100" value="${sel.opacity ?? 100}" oninput="updateCanvasLayerProp('${sel.id}','opacity',Number(this.value))" class="mc-ad-input text-[10px] px-1.5 py-1" /></label>
+          <label>Tekislash
+            <select onchange="updateCanvasLayerProp('${sel.id}','align',this.value)" class="mc-ad-input text-[10px] px-1 py-1">
+              <option value="left" ${sel.align === 'left' ? 'selected' : ''}>Chap</option>
+              <option value="center" ${sel.align !== 'left' && sel.align !== 'right' ? 'selected' : ''}>Markaz</option>
+              <option value="right" ${sel.align === 'right' ? 'selected' : ''}>O‘ng</option>
+            </select>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[10px]">
+          <label class="inline-flex items-center gap-1">Matn <input type="color" value="${sel.color?.startsWith('#') ? sel.color : '#FFFFFF'}" oninput="updateCanvasLayerProp('${sel.id}','color',this.value)" class="w-6 h-6 rounded border-0 cursor-pointer" /></label>
+          <label class="inline-flex items-center gap-1">Fon <input type="color" value="${sel.bgColor?.startsWith('#') ? sel.bgColor : '#7357FF'}" oninput="updateCanvasLayerProp('${sel.id}','bgColor',this.value)" class="w-6 h-6 rounded border-0 cursor-pointer" /></label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" ${sel.shadow ? 'checked' : ''} onchange="updateCanvasLayerProp('${sel.id}','shadow',this.checked)" /> Soya</label>
+        </div>
+      `;
+    }
+
     async function loadAnnouncements() {
       const skel = document.getElementById('annListSkeleton');
       if (skel && !announcementsList.length) skel.classList.remove('hidden');
+      const range = document.getElementById('annRangeSelect')?.value || 'all';
       try {
-        const res = await apiFetch('/api/admin/announcements', {
+        const res = await apiFetch(`/api/admin/announcements?range=${encodeURIComponent(range)}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
           announcementsList = json.data;
+          window._annRangeStats = json.rangeStats || {};
           const navBadge = document.getElementById('badge-total-announcements');
-          if (navBadge) navBadge.textContent = announcementsList.length;
+          if (navBadge) navBadge.textContent = announcementsList.filter(a => !a.archivedAt).length;
           filterAnnouncementsByType(currentAnnouncementTypeFilter);
+        } else {
+          showToast(json.error?.message || 'Reklamalarni yuklab bo‘lmadi', 'error');
         }
       } catch (err) {
         console.error('loadAnnouncements error:', err);
+        showToast(err.message || 'Tarmoq xatoligi', 'error');
       } finally {
         if (skel) skel.classList.add('hidden');
       }
@@ -12836,11 +13197,17 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span class="text-[11px] font-semibold" style="color: var(--mc-muted)">Prioritet: <b>${item.priority ?? 0}</b></span>
+            <div class="flex items-center gap-2 text-[11px] font-semibold" style="color: var(--mc-muted)">
+              <span>Prioritet: <b>${item.priority ?? 0}</b></span>
+              <span>·</span>
+              <span class="text-rose-500 font-bold">❤️ ${Number(item.likesCount || 0)}</span>
+              ${Number(item.uniqueViewsCount || 0) > 0 ? `<span>·</span><span>👤 ${Number(item.uniqueViewsCount)}</span>` : ''}
+            </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button onclick="previewAnnouncementById('${item.id}')" class="mc-ad-action-btn">Ko‘rish</button>
               <button onclick="duplicateAnnouncement('${item.id}')" class="mc-ad-action-btn">Nusxa</button>
               <button onclick="openAnnouncementModal('${item.id}')" class="mc-ad-action-btn">Tahrirlash</button>
+              <button onclick="archiveAnnouncement('${item.id}', ${Boolean(item.archivedAt)})" class="mc-ad-action-btn">${item.archivedAt ? 'Tiklash' : 'Arxiv'}</button>
               <button onclick="deleteAnnouncement('${item.id}')" class="mc-ad-action-btn is-danger">O‘chirish</button>
             </div>
           </div>
@@ -12880,45 +13247,66 @@
       updateLivePreview();
     }
 
-    async function deleteAnnouncement(id) {
-      if (!confirm('Ushbu reklama / e‘lonni o‘chirishni xohlaysizmi?')) return;
+    async function archiveAnnouncement(id, isRestore = false) {
       try {
-        const res = await apiFetch(`/api/admin/announcements/${id}`, {
+        const res = await apiFetch(`/api/admin/announcements/${encodeURIComponent(id)}/archive`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ restore: isRestore }),
+        });
+        const json = await res.json();
+        if (res.ok && json.success) {
+          showToast(isRestore ? 'Reklama arxivdan tiklandi!' : 'Reklama arxivlandi (ilovadan yashirildi).');
+          await loadAnnouncements();
+        } else {
+          showToast(json.error?.message || 'Arxivlab bo‘lmadi', 'error');
+        }
+      } catch (err) {
+        showToast(err.message || 'Xatolik', 'error');
+      }
+    }
+
+    async function deleteAnnouncement(id) {
+      if (!confirm('Ushbu reklama / e‘lonni BUTUNLAY o‘chirishni xohlaysizmi? Bu amalni ortga qaytarib bo‘lmaydi.')) return;
+      try {
+        const res = await apiFetch(`/api/admin/announcements/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
-        if (json.success) {
+        if (res.ok && json.success) {
+          showToast('Reklama o‘chirildi va Realtime orqali ilovadan olib tashlandi.');
           await loadAnnouncements();
         } else {
-          alert(json.error || 'O‘chirib bo‘lmadi');
+          showToast(json.error?.message || 'O‘chirib bo‘lmadi', 'error');
         }
       } catch (err) {
-        alert(err.message || 'Xatolik');
+        showToast(err.message || 'Xatolik', 'error');
       }
     }
 
     async function toggleAnnouncementStatus(id, isActive) {
       try {
-        const res = await apiFetch(`/api/admin/announcements/${id}/toggle`, {
+        const res = await apiFetch(`/api/admin/announcements/${encodeURIComponent(id)}/toggle`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
           body: JSON.stringify({ isActive })
         });
         const json = await res.json();
-        if (json.success) {
+        if (res.ok && json.success) {
           const idx = announcementsList.findIndex(x => x.id === id);
           if (idx !== -1) {
             announcementsList[idx].isActive = isActive;
             announcementsList[idx].isDraft = false;
           }
+          showToast(isActive ? '✅ Reklama yoqildi (Realtime yuborildi).' : '⏸ Reklama to‘xtatildi (ochiq oynalar yopiladi).');
           filterAnnouncementsByType(currentAnnouncementTypeFilter);
         } else {
-          alert(json.error || 'Holatni yangilab bo‘lmadi');
+          showToast(json.error?.message || 'Holatni yangilab bo‘lmadi', 'error');
           await loadAnnouncements();
         }
       } catch (err) {
-        alert(err.message || 'Xatolik');
+        showToast(err.message || 'Xatolik', 'error');
         await loadAnnouncements();
       }
     }
@@ -16748,6 +17136,576 @@
         openSupportChat(thread.userId, thread.username, thread.displayName, thread.plan);
       } else {
         openSupportChat(studentId, 'student', 'O‘quvchi', 'FREE');
+      }
+    }
+
+    function escapePromoHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function togglePromoCustomDays() {
+      const sel = document.getElementById('promoDurationSelect');
+      const wrap = document.getElementById('promoCustomDaysWrap');
+      if (!sel || !wrap) return;
+      wrap.classList.toggle('hidden', sel.value !== 'custom');
+    }
+
+    let _promoCache = [];
+
+    function togglePromoDiscountType() {
+      const sel = document.getElementById('promoDiscountTypeSelect');
+      const lbl = document.getElementById('promoAmountLabel');
+      const inp = document.getElementById('promoPercentInput');
+      if (!sel || !lbl || !inp) return;
+      if (sel.value === 'FIXED') {
+        lbl.textContent = 'Chegirma summasi (UZS)';
+        inp.min = '1000';
+        inp.max = '5000000';
+        inp.value = '10000';
+      } else {
+        lbl.textContent = 'Chegirma foizi (%)';
+        inp.min = '1';
+        inp.max = '90';
+        inp.value = '5';
+      }
+    }
+
+    function generateRandomPromoCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'MC';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      const el = document.getElementById('promoCodeInput');
+      if (el) el.value = code;
+      showToast(`Tasodifiy promokod yaratildi: ${code}`);
+    }
+
+    let _campaignsCache = [];
+    let _campPreviewTimer = null;
+
+    function utcIsoToTashkentInput(raw) {
+      if (!raw) return '';
+      const iso = raw.endsWith('Z') || raw.includes('+') ? raw : `${raw}Z`;
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const tashkent = new Date(d.getTime() + 5 * 3600 * 1000);
+      return tashkent.toISOString().slice(0, 16);
+    }
+
+    function updatePlanPricePreviews() {
+      const proM = Number(document.getElementById('planProMonthlyInput')?.value || 0);
+      const maxM = Number(document.getElementById('planMaxMonthlyInput')?.value || 0);
+      const proY = document.getElementById('planProYearlyPreview');
+      const maxY = document.getElementById('planMaxYearlyPreview');
+      if (proY) proY.textContent = `Yillik: ${(proM * 12).toLocaleString('uz-UZ')} UZS`;
+      if (maxY) maxY.textContent = `Yillik: ${(maxM * 12).toLocaleString('uz-UZ')} UZS`;
+      renderCampaignPreview();
+    }
+
+    async function saveSubscriptionPlanPrice(tier) {
+      const inputId = tier === 'MAX' ? 'planMaxMonthlyInput' : 'planProMonthlyInput';
+      const monthlyPriceUzs = Math.round(Number(document.getElementById(inputId)?.value || 0));
+      if (!Number.isFinite(monthlyPriceUzs) || monthlyPriceUzs < 1000) {
+        showToast('Oylik narx kamida 1 000 UZS bo‘lishi kerak', 'error');
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/admin/subscription-plans/${tier}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({ monthlyPriceUzs })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(`${tier} narxi saqlandi: ${monthlyPriceUzs.toLocaleString('uz-UZ')} / oy (${(monthlyPriceUzs * 12).toLocaleString('uz-UZ')} / yil)`);
+          loadCampaignsView();
+        } else {
+          showToast(json.error?.message || 'Narx saqlanmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    function renderCampaignPreview() {
+      const pct = Math.max(0, Math.min(90, Number(document.getElementById('campDiscountInput')?.value || 0)));
+      const banner = document.getElementById('campBannerInput')?.value?.trim() || '🎄 YANGI YIL MEGA CHEGIRMASI!';
+      const desc = document.getElementById('campDescInput')?.value?.trim() || `Barcha PRO va MAX tariflariga ${pct}% chegirma!`;
+      const tEl = document.getElementById('campPreviewTitle');
+      const dEl = document.getElementById('campPreviewDesc');
+      if (tEl) tEl.textContent = banner;
+      if (dEl) dEl.textContent = desc;
+
+      const proM = Number(document.getElementById('planProMonthlyInput')?.value || 52000);
+      const maxM = Number(document.getElementById('planMaxMonthlyInput')?.value || 80000);
+      const fmt = (base) => {
+        const afterCamp = Math.round(base * (100 - pct) / 100);
+        const afterPromo = Math.round(afterCamp * 0.95);
+        return `${afterCamp.toLocaleString('uz-UZ')} → ${afterPromo.toLocaleString('uz-UZ')} UZS`;
+      };
+      const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      setTxt('prevProM', fmt(proM));
+      setTxt('prevProY', fmt(proM * 12));
+      setTxt('prevMaxM', fmt(maxM));
+      setTxt('prevMaxY', fmt(maxM * 12));
+
+      const endsRaw = document.getElementById('campEndsAtInput')?.value;
+      const cdEl = document.getElementById('campPreviewCountdown');
+      if (cdEl && endsRaw) {
+        const endIso = tashkentInputToUtcIso(endsRaw);
+        const diffSec = Math.max(0, Math.floor((Date.parse(endIso) - Date.now()) / 1000));
+        const d = String(Math.floor(diffSec / 86400)).padStart(2, '0');
+        const h = String(Math.floor((diffSec % 86400) / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+        const s = String(diffSec % 60).padStart(2, '0');
+        cdEl.innerHTML = [
+          `${d} KUN`, `${h} SOAT`, `${m} DAQ`, `${s} SON`
+        ].map(lbl => `<span class="px-2 py-1.5 rounded-lg bg-slate-950/70 text-amber-200 border border-amber-300/40">${lbl}</span>`).join('');
+      }
+    }
+
+    async function loadCampaignsView() {
+      const tbody = document.getElementById('campaignsTableBody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center" style="color: var(--mc-muted)">Yuklanmoqda...</td></tr>';
+      }
+      try {
+        const res = await apiFetch('/api/admin/promotions', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        _campaignsCache = Array.isArray(json.data) ? json.data : [];
+        const plans = Array.isArray(json.plans) ? json.plans : [];
+        for (const p of plans) {
+          if (p.id === 'pro_monthly') {
+            const el = document.getElementById('planProMonthlyInput');
+            if (el) el.value = p.basePriceUzs;
+          }
+          if (p.id === 'max_monthly') {
+            const el = document.getElementById('planMaxMonthlyInput');
+            if (el) el.value = p.basePriceUzs;
+          }
+        }
+        updatePlanPricePreviews();
+
+        const nowMs = Date.now();
+        let activeCnt = 0, schedCnt = 0, expCnt = 0;
+        for (const c of _campaignsCache) {
+          if (c.archived_at) continue;
+          const sMs = Date.parse((c.starts_at || '').endsWith('Z') ? c.starts_at : `${c.starts_at}Z`);
+          const eMs = Date.parse((c.ends_at || '').endsWith('Z') ? c.ends_at : `${c.ends_at}Z`);
+          if (eMs < nowMs) expCnt++;
+          else if (sMs > nowMs && c.is_active) schedCnt++;
+          else if (c.is_active) activeCnt++;
+        }
+        const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        setTxt('campStatActive', activeCnt);
+        setTxt('campStatScheduled', schedCnt);
+        setTxt('campStatExpired', expCnt);
+        setTxt('campStatPaid', json.paidCount ?? 0);
+
+        if (_campPreviewTimer) clearInterval(_campPreviewTimer);
+        _campPreviewTimer = setInterval(renderCampaignPreview, 1000);
+        renderCampaignsTable();
+      } catch (err) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-rose-500">Xatolik: ${escapePromoHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderCampaignsTable() {
+      const tbody = document.getElementById('campaignsTableBody');
+      if (!tbody) return;
+      const rows = _campaignsCache.filter(c => !c.archived_at);
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center" style="color: var(--mc-muted)">Aksiyalar mavjud emas.</td></tr>';
+        return;
+      }
+      const nowMs = Date.now();
+      tbody.innerHTML = rows.map(c => {
+        const sIso = c.starts_at ? (c.starts_at.endsWith('Z') ? c.starts_at : `${c.starts_at}Z`) : '';
+        const eIso = c.ends_at ? (c.ends_at.endsWith('Z') ? c.ends_at : `${c.ends_at}Z`) : '';
+        const sMs = Date.parse(sIso);
+        const eMs = Date.parse(eIso);
+        const expired = Number.isFinite(eMs) && eMs < nowMs;
+        const scheduled = Number.isFinite(sMs) && sMs > nowMs;
+        const badge = expired
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500">🔴 Tugagan</span>'
+          : (scheduled && c.is_active
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500">🟡 Rejalashtirilgan</span>'
+            : (c.is_active
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">🟢 Faol</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-400">⚪ To‘xtatilgan</span>'));
+        const safeId = escapePromoHtml(c.id);
+        return `<tr style="border-color: var(--mc-border)">
+          <td class="px-4 py-3">
+            <div class="font-black" style="color: var(--mc-text)">${escapePromoHtml(c.name)}</div>
+            <div class="text-[10px]" style="color: var(--mc-muted)">${escapePromoHtml(c.banner_text || '')}</div>
+          </td>
+          <td class="px-4 py-3 font-black text-emerald-500">-${Number(c.discount_percent || 0)}%</td>
+          <td class="px-4 py-3 font-semibold" style="color: var(--mc-text)">${escapePromoHtml(c.applicable_tier || 'ALL')} • ${escapePromoHtml(c.billing_cycle || 'ALL')}</td>
+          <td class="px-4 py-3 text-[11px]" style="color: var(--mc-muted)">${sIso ? new Date(sIso).toLocaleString('uz-UZ') : '—'}<br>→ ${eIso ? new Date(eIso).toLocaleString('uz-UZ') : '—'}</td>
+          <td class="px-4 py-3">${badge}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="editCampaign('${safeId}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500">Tahrir</button>
+            <button type="button" onclick="patchCampaign('${safeId}', { isActive: ${!c.is_active} })" class="px-2 py-1 rounded-lg text-[10px] font-bold border" style="border-color: var(--mc-border); color: var(--mc-text)">${c.is_active ? 'To‘xtatish' : 'Faollashtirish'}</button>
+            <button type="button" onclick="extendCampaign7Days('${safeId}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-500">+7 kun</button>
+            <button type="button" onclick="patchCampaign('${safeId}', { endNow: true })" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-500/10 text-rose-500">Tugatish</button>
+            <button type="button" onclick="patchCampaign('${safeId}', { archived: true })" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-500/10 text-slate-400">Arxiv</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function editCampaign(id) {
+      const c = _campaignsCache.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('campIdInput').value = c.id;
+      document.getElementById('campNameInput').value = c.name || '';
+      document.getElementById('campDiscountInput').value = c.discount_percent ?? 20;
+      document.getElementById('campBannerInput').value = c.banner_text || '';
+      document.getElementById('campDescInput').value = c.description || '';
+      document.getElementById('campStartsAtInput').value = utcIsoToTashkentInput(c.starts_at);
+      document.getElementById('campEndsAtInput').value = utcIsoToTashkentInput(c.ends_at);
+      document.getElementById('campTierSelect').value = c.applicable_tier || 'ALL';
+      document.getElementById('campCycleSelect').value = c.billing_cycle || 'ALL';
+      document.getElementById('campActiveCheck').checked = c.is_active !== false;
+      document.getElementById('campCountdownCheck').checked = c.countdown_enabled !== false;
+      document.getElementById('campFestiveCheck').checked = c.festive_theme_enabled !== false;
+      document.getElementById('campStackableCheck').checked = c.stackable_with_promo !== false;
+      document.getElementById('campaignFormTitle').textContent = `Aksiyani tahrirlash: ${c.name}`;
+      renderCampaignPreview();
+      document.getElementById('campaignForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetCampaignForm() {
+      document.getElementById('campaignForm')?.reset();
+      document.getElementById('campIdInput').value = '';
+      document.getElementById('campDiscountInput').value = '20';
+      document.getElementById('campaignFormTitle').textContent = 'Yangi aksiya yaratish / tahrirlash';
+      renderCampaignPreview();
+    }
+
+    async function saveCampaign(e) {
+      e.preventDefault();
+      const id = (document.getElementById('campIdInput')?.value || '').trim();
+      const payload = {
+        id: id || undefined,
+        name: document.getElementById('campNameInput')?.value?.trim(),
+        description: document.getElementById('campDescInput')?.value?.trim() || '',
+        bannerText: document.getElementById('campBannerInput')?.value?.trim() || '🎄 YANGI YIL MEGA CHEGIRMASI!',
+        discountPercent: Number(document.getElementById('campDiscountInput')?.value || 0),
+        startsAt: tashkentInputToUtcIso(document.getElementById('campStartsAtInput')?.value || ''),
+        endsAt: tashkentInputToUtcIso(document.getElementById('campEndsAtInput')?.value || ''),
+        applicableTier: document.getElementById('campTierSelect')?.value || 'ALL',
+        billingCycle: document.getElementById('campCycleSelect')?.value || 'ALL',
+        isActive: document.getElementById('campActiveCheck')?.checked === true,
+        countdownEnabled: document.getElementById('campCountdownCheck')?.checked === true,
+        festiveThemeEnabled: document.getElementById('campFestiveCheck')?.checked === true,
+        stackableWithPromo: document.getElementById('campStackableCheck')?.checked === true,
+      };
+      try {
+        const res = await apiFetch('/api/admin/promotions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Aksiya saqlandi va real vaqtda ilovaga yuborildi!');
+          resetCampaignForm();
+          loadCampaignsView();
+        } else {
+          showToast(json.error?.message || 'Aksiya saqlanmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function patchCampaign(id, body) {
+      try {
+        const res = await apiFetch(`/api/admin/promotions/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Aksiya yangilandi!');
+          loadCampaignsView();
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function extendCampaign7Days(id) {
+      const c = _campaignsCache.find(x => x.id === id);
+      if (!c) return;
+      const eIso = c.ends_at ? (c.ends_at.endsWith('Z') ? c.ends_at : `${c.ends_at}Z`) : new Date().toISOString();
+      const baseMs = Math.max(Date.now(), Date.parse(eIso) || Date.now());
+      await patchCampaign(id, { endsAt: new Date(baseMs + 7 * 86400 * 1000).toISOString(), isActive: true });
+    }
+
+    function tashkentInputToUtcIso(val) {
+      if (!val) return null;
+      // datetime-local represents Asia/Tashkent (UTC+5)
+      const iso = val.length === 16 ? `${val}:00+05:00` : `${val}+05:00`;
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    async function loadPromoCodes() {
+      const tbody = document.getElementById('promoCodesTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center" style="color: var(--mc-muted)">Yuklanmoqda...</td></tr>';
+      try {
+        const res = await apiFetch('/api/admin/promo-codes', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        _promoCache = Array.isArray(json.data) ? json.data : [];
+        const s = json.stats || {};
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('promoStatTotal', s.total ?? _promoCache.length);
+        setTxt('promoStatActive', s.active ?? 0);
+        setTxt('promoStatExpired', s.expired ?? 0);
+        setTxt('promoStatScheduled', s.scheduled ?? 0);
+        setTxt('promoStatUses', s.totalUses ?? 0);
+        setTxt('promoStatDiscount', `${Number(s.totalDiscountUzs || 0).toLocaleString('uz-UZ')} UZS`);
+        setTxt('promoStatRevenue', `${Number(s.totalRevenueUzs || 0).toLocaleString('uz-UZ')} UZS`);
+        renderPromoCodesTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-rose-500">Xatolik: ${escapePromoHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderPromoCodesTable() {
+      const tbody = document.getElementById('promoCodesTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('promoSearchInput')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('promoFilterSelect')?.value || 'ALL';
+      const nowMs = Date.now();
+
+      const filtered = _promoCache.filter(p => {
+        if (q && !String(p.code || '').toLowerCase().includes(q) && !String(p.name || '').toLowerCase().includes(q)) {
+          return false;
+        }
+        const archived = Boolean(p.archived_at);
+        const startMs = p.starts_at ? Date.parse(p.starts_at) : 0;
+        const endMs = p.expires_at ? Date.parse(p.expires_at) : null;
+        const expired = endMs !== null && Number.isFinite(endMs) && endMs < nowMs;
+        const scheduled = Number.isFinite(startMs) && startMs > nowMs;
+        if (filter === 'ARCHIVED') return archived;
+        if (archived && filter !== 'ALL') return false;
+        if (filter === 'EXPIRED') return expired;
+        if (filter === 'SCHEDULED') return scheduled && p.is_active === true;
+        if (filter === 'ACTIVE') return p.is_active === true && !expired && !scheduled;
+        if (filter === 'INACTIVE') return p.is_active !== true && !expired;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center" style="color: var(--mc-muted)">Mos promokodlar topilmadi.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const isActive = p.is_active === true;
+        const archived = Boolean(p.archived_at);
+        const isFixed = String(p.discount_type || 'PERCENT').toUpperCase() === 'FIXED';
+        const discLabel = isFixed
+          ? `-${Number(p.discount_amount_uzs || 0).toLocaleString('uz-UZ')} UZS`
+          : `-${Number(p.discount_percent || 0)}%`;
+        const startTxt = p.starts_at ? new Date(p.starts_at).toLocaleDateString('uz-UZ') : '—';
+        const endTxt = p.expires_at ? new Date(p.expires_at).toLocaleDateString('uz-UZ') : 'Cheksiz';
+        const expired = p.expires_at && new Date(p.expires_at).getTime() < nowMs;
+        const scheduled = p.starts_at && new Date(p.starts_at).getTime() > nowMs;
+        const uses = p.max_uses ? `${Number(p.used_count || 0)} / ${Number(p.max_uses)}` : `${Number(p.used_count || 0)} / ∞`;
+        const safeId = escapePromoHtml(p.id);
+        const safeCode = escapePromoHtml(p.code);
+        const statusBadge = archived
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/20 text-slate-400">Arxiv</span>'
+          : (expired
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500">Tugagan</span>'
+            : (scheduled && isActive
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-500">Rejada</span>'
+              : (isActive
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Faol</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-400">To‘xtagan</span>')));
+
+        return `<tr style="border-color: var(--mc-border)">
+          <td class="px-4 py-3">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 font-black tracking-wide">${safeCode}</span>
+            <div class="text-[10px] font-bold mt-1" style="color: var(--mc-text)">${escapePromoHtml(p.name || '')}</div>
+          </td>
+          <td class="px-4 py-3 font-black text-emerald-600">${discLabel}</td>
+          <td class="px-4 py-3 font-semibold" style="color: var(--mc-text)">${escapePromoHtml(p.applicable_tier || 'ALL')} • ${escapePromoHtml(p.billing_cycle || 'ALL')}</td>
+          <td class="px-4 py-3 text-[11px]" style="color: var(--mc-muted)">${startTxt} → ${endTxt}</td>
+          <td class="px-4 py-3 font-bold" style="color: var(--mc-text)">${uses}</td>
+          <td class="px-4 py-3 text-[10px]" style="color: var(--mc-muted)">${p.google_play_offer_id ? `<span class="text-indigo-500 font-bold">${escapePromoHtml(p.google_play_offer_id)}</span>` : 'Bog‘lanmagan'}</td>
+          <td class="px-4 py-3">${statusBadge}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            ${!archived ? `<button type="button" onclick="togglePromoCode('${safeId}', ${!isActive})" class="px-2 py-1 rounded-lg text-[10px] font-bold border" style="border-color: var(--mc-border); color: var(--mc-text)">${isActive ? 'To‘xtatish' : 'Yoqish'}</button>` : ''}
+            <button type="button" onclick="duplicatePromoCode('${safeId}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500">Nusxa</button>
+            <button type="button" onclick="deletePromoCode('${safeId}', '${safeCode}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-500/10 text-rose-500">🗑</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadPromoAuditLogs() {
+      const card = document.getElementById('promoAuditCard');
+      const list = document.getElementById('promoAuditList');
+      if (!card || !list) return;
+      card.classList.remove('hidden');
+      list.innerHTML = 'Yuklanmoqda...';
+      try {
+        const res = await apiFetch('/api/admin/promo-codes/audit', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        const logs = Array.isArray(json.data) ? json.data : [];
+        if (logs.length === 0) {
+          list.innerHTML = '<div style="color: var(--mc-muted)">Audit yozuvlari yo‘q.</div>';
+          return;
+        }
+        list.innerHTML = logs.map(l => {
+          const dt = l.created_at ? new Date(l.created_at).toLocaleString('uz-UZ') : '';
+          return `<div class="p-2 rounded-lg border flex justify-between gap-2" style="border-color: var(--mc-border)">
+            <span><b>${escapePromoHtml(l.action)}</b> • ${escapePromoHtml(l.admin_username || 'admin')}</span>
+            <span style="color: var(--mc-muted)">${escapePromoHtml(dt)}</span>
+          </div>`;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<div class="text-rose-500">Xatolik: ${escapePromoHtml(err.message)}</div>`;
+      }
+    }
+
+    async function duplicatePromoCode(id) {
+      const orig = _promoCache.find(p => p.id === id);
+      if (!orig) return;
+      const newCode = `${orig.code}_COPY`;
+      document.getElementById('promoNameInput').value = `${orig.name || orig.code} (nusxa)`;
+      document.getElementById('promoCodeInput').value = newCode;
+      document.getElementById('promoPercentInput').value = orig.discount_percent || 10;
+      document.getElementById('promoDescInput').value = orig.description || '';
+      showToast(`"${newCode}" shabloni formaga nusxalandi`);
+    }
+
+    async function createPromoCode(e) {
+      e.preventDefault();
+      const name = (document.getElementById('promoNameInput')?.value || '').trim();
+      const code = (document.getElementById('promoCodeInput')?.value || '').trim().toUpperCase();
+      const discountType = document.getElementById('promoDiscountTypeSelect')?.value || 'PERCENT';
+      const val = Number(document.getElementById('promoPercentInput')?.value || 10);
+      const applicableTier = document.getElementById('promoTierSelect')?.value || 'ALL';
+      const billingCycle = document.getElementById('promoCycleSelect')?.value || 'ALL';
+      const startsAt = tashkentInputToUtcIso(document.getElementById('promoStartsAtInput')?.value || '');
+      const expiresAt = tashkentInputToUtcIso(document.getElementById('promoExpiresAtInput')?.value || '');
+      const maxUsesVal = Number(document.getElementById('promoMaxUsesInput')?.value || 0);
+      const perUserVal = Number(document.getElementById('promoPerUserInput')?.value || 0);
+      const audience = document.getElementById('promoAudienceSelect')?.value || 'ALL';
+      const googlePlayOfferId = (document.getElementById('promoPlayOfferInput')?.value || '').trim();
+      const googlePlayProductId = (document.getElementById('promoPlayProductInput')?.value || '').trim();
+      const googlePlayBasePlanId = (document.getElementById('promoPlayBasePlanInput')?.value || '').trim();
+      const description = (document.getElementById('promoDescInput')?.value || '').trim();
+      const showInAnnouncements = document.getElementById('promoAnnounceCheck')?.checked === true;
+      const stackable = document.getElementById('promoStackableCheck')?.checked === true;
+
+      try {
+        const res = await apiFetch('/api/admin/promo-codes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({
+            name,
+            code,
+            discountType,
+            discountPercent: discountType === 'PERCENT' ? val : 1,
+            discountAmountUzs: discountType === 'FIXED' ? val : null,
+            applicableTier,
+            billingCycle,
+            startsAt,
+            expiresAt,
+            maxUses: maxUsesVal > 0 ? maxUsesVal : null,
+            perUserLimit: perUserVal > 0 ? perUserVal : null,
+            audience,
+            stackable,
+            googlePlayOfferId: googlePlayOfferId || null,
+            googlePlayProductId: googlePlayProductId || null,
+            googlePlayBasePlanId: googlePlayBasePlanId || null,
+            description,
+            showInAnnouncements,
+            isActive: true
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(`Promokod ${code} yaratildi!`);
+          document.getElementById('promoCreateForm')?.reset();
+          togglePromoDiscountType();
+          loadPromoCodes();
+        } else {
+          const msg = typeof json.error === 'object' ? (json.error?.message || json.error?.code) : json.error;
+          showToast(msg || 'Promokod yaratilmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function togglePromoCode(id, nextActive) {
+      try {
+        const res = await apiFetch(`/api/admin/promo-codes/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({ isActive: nextActive })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(nextActive ? 'Promokod yoqildi' : 'Promokod o‘chirildi');
+          loadPromoCodes();
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function deletePromoCode(id, code) {
+      if (!confirm(`${code} promokodini o‘chirishni tasdiqlaysizmi?`)) return;
+      try {
+        const res = await apiFetch(`/api/admin/promo-codes/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(`${code} o‘chirildi`);
+          loadPromoCodes();
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
       }
     }
   </script>

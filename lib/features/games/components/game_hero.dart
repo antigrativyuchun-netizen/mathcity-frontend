@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
+import '../../../../core/theme/seasonal_theme.dart';
 
 /// "Bugungi o‘yin" Hero Banner for Math Games Hub matching Figma Design
 class GameHero extends StatefulWidget {
@@ -51,9 +52,6 @@ class _GameHeroState extends State<GameHero>
     final reward = widget.game['rewardBadge'] as String? ?? '+20 coin';
     final String imageAsset = widget.game['bannerAsset'] as String? ??
         GamesProTheme.tenglamaTarozisiBannerAsset;
-    final List<Color> gradient = isDark
-        ? GamesProTheme.bannerGradientDark
-        : GamesProTheme.bannerGradientLight;
     final IconData icon = widget.game['icon'] as IconData? ?? Icons.balance_rounded;
 
     // Display title on 2 lines matching Figma
@@ -75,15 +73,23 @@ class _GameHeroState extends State<GameHero>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             gradient: LinearGradient(
-              colors: gradient,
+              colors: isDark
+                  ? [
+                      LiquidGlassPalette.midnightNavy.withValues(alpha: 0.88),
+                      const Color(0xFF322368).withValues(alpha: 0.88),
+                    ]
+                  : [
+                      Colors.white.withValues(alpha: 0.86),
+                      LiquidGlassPalette.lavender.withValues(alpha: 0.42),
+                    ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             border: Border.all(
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : const Color(0xFFD8D2EE),
-              width: 1.0,
+                  ? Colors.white.withValues(alpha: 0.18)
+                  : Colors.white.withValues(alpha: 0.90),
+              width: 1.3,
             ),
             boxShadow: GamesProTheme.softShadow(isDark),
           ),
@@ -172,14 +178,28 @@ class _GameHeroState extends State<GameHero>
                                           ),
                                         ],
                                 ),
-                                child: const Text(
-                                  'BUGUNGI O‘YIN',
-                                  style: TextStyle(
-                                    color: GamesProTheme.primaryPurple,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.6,
-                                    fontFamily: 'Nunito',
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.ac_unit_rounded,
+                                        size: 12,
+                                        color: GamesProTheme.primaryPurple,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'BUGUNGI O‘YIN',
+                                        style: TextStyle(
+                                          color: GamesProTheme.primaryPurple,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.6,
+                                          fontFamily: 'Nunito',
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

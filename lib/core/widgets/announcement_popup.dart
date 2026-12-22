@@ -8,12 +8,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../branding/app_branding.dart';
 import '../network/api_client.dart';
 import '../pricing/payment_policy.dart';
 import '../pricing/pricing_provider.dart';
-import '../../shared/providers/student_provider.dart';
+import '../supabase/supabase_client_service.dart';
+import '../theme/seasonal_theme.dart';
 import 'ad_effects_renderer.dart';
+import 'liquid_glass/liquid_glass.dart';
 import 'urgent_announcement_dialog.dart';
 
 class AnnouncementButtonConfig {
@@ -60,6 +63,7 @@ class AnnouncementDesign {
   final Map<String, dynamic> animations;
   final Map<String, dynamic> timer;
   final Map<String, dynamic> price;
+  final List<Map<String, dynamic>> layers;
 
   AnnouncementDesign({
     this.layout = 'popup',
@@ -79,6 +83,7 @@ class AnnouncementDesign {
     this.animations = const {},
     this.timer = const {},
     this.price = const {},
+    this.layers = const [],
   });
 
   factory AnnouncementDesign.fromJson(Map<String, dynamic> json) {
@@ -132,6 +137,119 @@ class AnnouncementDesign {
           : const {},
       timer: timerMap,
       price: priceMap,
+      layers: (json['layers'] is List)
+          ? (json['layers'] as List)
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList()
+          : const [],
+    );
+  }
+}
+
+/// Renders custom Canva-style positioned layers created in the Admin Visual Canvas.
+class AnnouncementCustomLayersOverlay extends StatelessWidget {
+  final List<Map<String, dynamic>> layers;
+  final VoidCallback? onButtonTap;
+
+  const AnnouncementCustomLayersOverlay({
+    super.key,
+    required this.layers,
+    this.onButtonTap,
+  });
+
+  Color _parseHex(dynamic raw, Color fallback) {
+    final s = (raw ?? '').toString().trim();
+    if (!s.startsWith('#') || (s.length != 7 && s.length != 9)) return fallback;
+    final hex = s.length == 7 ? 'FF${s.substring(1)}' : s.substring(1);
+    final v = int.tryParse(hex, radix: 16);
+    return v == null ? fallback : Color(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = layers.where((l) => l['visible'] != false).toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Stack(
+      children: visible.map((l) {
+        final type = (l['type'] ?? 'text').toString();
+        final x = (l['x'] as num?)?.toDouble() ?? 0;
+        final y = (l['y'] as num?)?.toDouble() ?? 0;
+        final w = (l['width'] as num?)?.toDouble() ?? 120;
+        final h = (l['height'] as num?)?.toDouble() ?? 32;
+        final opacity = (((l['opacity'] as num?)?.toDouble() ?? 100) / 100).clamp(0.0, 1.0);
+        final radius = (l['borderRadius'] as num?)?.toDouble() ?? 8;
+        final fontSize = ((l['fontSize'] as num?)?.toDouble() ?? 12).clamp(10.0, 72.0);
+        final fg = _parseHex(l['color'], Colors.white);
+        final bgRaw = (l['bgColor'] ?? '').toString();
+        final bg = bgRaw == 'transparent' ? Colors.transparent : _parseHex(bgRaw, Colors.transparent);
+        final alignStr = (l['align'] ?? 'center').toString();
+        final textAlign = alignStr == 'left'
+            ? TextAlign.left
+            : (alignStr == 'right' ? TextAlign.right : TextAlign.center);
+        final alignment = alignStr == 'left'
+            ? Alignment.centerLeft
+            : (alignStr == 'right' ? Alignment.centerRight : Alignment.center);
+        final hasShadow = l['shadow'] == true;
+        final text = (l['text'] ?? '').toString();
+        final src = (l['src'] ?? '').toString();
+
+        Widget child;
+        if (type == 'image' && src.isNotEmpty) {
+          child = ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: Image.network(src, fit: BoxFit.cover, width: w, height: h, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          );
+        } else if (type == 'shape' || type == 'divider') {
+          child = const SizedBox.expand();
+        } else {
+          child = Text(
+            text,
+            textAlign: textAlign,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 3,
+            style: TextStyle(
+              color: fg,
+              fontSize: fontSize,
+              fontWeight: (type == 'heading' || type == 'badge' || type == 'button')
+                  ? FontWeight.w900
+                  : FontWeight.w600,
+            ),
+          );
+        }
+
+        final box = Opacity(
+          opacity: opacity,
+          child: Container(
+            width: w,
+            height: h,
+            alignment: alignment,
+            padding: EdgeInsets.all((l['padding'] as num?)?.toDouble() ?? 0),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(radius),
+              boxShadow: hasShadow
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.32),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: child,
+          ),
+        );
+
+        return Positioned(
+          left: x,
+          top: y,
+          child: type == 'button'
+              ? GestureDetector(onTap: onButtonTap, child: box)
+              : box,
+        );
+      }).toList(),
     );
   }
 }
@@ -167,6 +285,13 @@ class AnnouncementItem {
   final String? competitionStartDate;
   final int? competitionTotalDays;
   final int? daysElapsed;
+  final int likesCount;
+  final bool likedByMe;
+  final String? storagePath;
+  final String? logoUrl;
+  final String? bannerUrl;
+  final String? primaryImageUrl;
+  final int schemaVersion;
 
   AnnouncementItem({
     required this.id,
@@ -198,6 +323,13 @@ class AnnouncementItem {
     this.competitionStartDate,
     this.competitionTotalDays,
     this.daysElapsed,
+    this.likesCount = 0,
+    this.likedByMe = false,
+    this.storagePath,
+    this.logoUrl,
+    this.bannerUrl,
+    this.primaryImageUrl,
+    this.schemaVersion = 2,
   });
 
   factory AnnouncementItem.fromJson(Map<String, dynamic> json) {
@@ -277,79 +409,314 @@ class AnnouncementItem {
       competitionStartDate: json['competitionStartDate'] as String?,
       competitionTotalDays: (json['competitionTotalDays'] as num?)?.toInt(),
       daysElapsed: (json['daysElapsed'] as num?)?.toInt(),
+      likesCount: (json['likesCount'] ?? json['likes_count'] as num?)?.toInt() ?? 0,
+      likedByMe: json['likedByMe'] == true,
+      storagePath: (json['storagePath'] ?? json['storage_path']) as String?,
+      logoUrl: json['logoUrl'] as String?,
+      bannerUrl: json['bannerUrl'] as String?,
+      primaryImageUrl: json['primaryImageUrl'] as String?,
+      schemaVersion: (json['schemaVersion'] ?? json['schema_version'] as num?)?.toInt() ?? 2,
     );
   }
 }
 
 class AnnouncementManager {
   static final Set<String> _dismissedAnnouncementIds = {};
-  static bool _urgentShownThisSession = false;
-  static bool _specialOfferScheduled = false;
+  static final Set<String> _shownThisSessionIds = {};
+  static final List<AnnouncementItem> _activeQueue = [];
+  static String? _currentlyOpenAdId;
+  static VoidCallback? _closeActiveDialog;
+  static DateTime? _openStartedAt;
+  static bool _isForeground = true;
+  static int _activeForegroundSeconds = 0;
+  static Timer? _foregroundTicker;
   static Timer? _pollingTimer;
+  static RealtimeChannel? _realtimeChannel;
   static DateTime? _lastFailedCheckAt;
+  static DateTime? _lastShownAt;
+
+  static String? get currentlyOpenAdId => _currentlyOpenAdId;
+  static int get activeForegroundSeconds => _activeForegroundSeconds;
+  static List<AnnouncementItem> get cachedActiveAds =>
+      List.unmodifiable(_activeQueue);
+
+  static void setForegroundState(bool isForeground) {
+    _isForeground = isForeground;
+  }
+
+  static void registerOpenDialog(String adId, VoidCallback closeFn) {
+    _currentlyOpenAdId = adId;
+    _closeActiveDialog = closeFn;
+    _openStartedAt = DateTime.now();
+    _lastShownAt = DateTime.now();
+  }
+
+  static void unregisterOpenDialog(String adId) {
+    if (_currentlyOpenAdId == adId) {
+      if (_openStartedAt != null) {
+        final durMs = DateTime.now().difference(_openStartedAt!).inMilliseconds;
+        recordDuration(adId, durMs);
+      }
+      _currentlyOpenAdId = null;
+      _closeActiveDialog = null;
+      _openStartedAt = null;
+    }
+  }
 
   static void markDismissed(String id) {
     _dismissedAnnouncementIds.add(id);
+    _activeQueue.removeWhere((e) => e.id == id);
   }
 
+  static void removeFromCacheAndCloseIfOpen(String id) {
+    _dismissedAnnouncementIds.remove(id);
+    _activeQueue.removeWhere((e) => e.id == id);
+    if (_currentlyOpenAdId == id && _closeActiveDialog != null) {
+      final close = _closeActiveDialog;
+      _currentlyOpenAdId = null;
+      _closeActiveDialog = null;
+      close?.call();
+    }
+  }
+
+  static bool get _isFlutterTest =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   static void recordView(String id) {
+    if (_isFlutterTest) return;
     try {
-      ApiClient().dio.post('/announcements/$id/view').ignore();
+      ApiClient().dio.post('/announcements/$id/view', data: {
+        'sessionId': DateTime.now().toIso8601String().substring(0, 16),
+      }).ignore();
     } catch (_) {}
   }
 
   static void recordClick(String id) {
+    if (_isFlutterTest) return;
     try {
-      ApiClient().dio.post('/announcements/$id/click').ignore();
+      ApiClient().dio.post('/announcements/$id/click', data: {
+        'sessionId': DateTime.now().toIso8601String().substring(0, 16),
+      }).ignore();
     } catch (_) {}
+  }
+
+  static void recordDuration(String id, int durationMs) {
+    if (_isFlutterTest || durationMs <= 0) return;
+    try {
+      ApiClient().dio.post('/announcements/$id/duration', data: {
+        'durationMs': durationMs,
+      }).ignore();
+    } catch (_) {}
+  }
+
+  static Future<({bool liked, int likesCount})?> toggleLike(String id) async {
+    if (_isFlutterTest) return null;
+    try {
+      final res = await ApiClient().dio.post('/announcements/$id/like');
+      if (res.statusCode == 200 &&
+          res.data is Map &&
+          res.data['success'] == true &&
+          res.data['data'] is Map) {
+        final d = res.data['data'] as Map;
+        return (
+          liked: d['liked'] == true,
+          likesCount: (d['likesCount'] as num?)?.toInt() ?? 0,
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Pure rule evaluator — safe for unit tests (checks frequency, daily limit, min interval, foreground seconds).
+  static bool isEligibleByDisplayRules({
+    required AnnouncementItem item,
+    required SharedPreferences prefs,
+    required int activeForegroundSec,
+    required DateTime now,
+    bool ignoreSessionShown = false,
+  }) {
+    if (_dismissedAnnouncementIds.contains(item.id)) return false;
+    if (!ignoreSessionShown &&
+        item.frequency == 'once_per_session' &&
+        _shownThisSessionIds.contains(item.id)) {
+      return false;
+    }
+    final todayStr = now.toIso8601String().substring(0, 10);
+    if (item.frequency == 'once') {
+      if (prefs.getBool('announcement_viewed_${item.id}') == true) return false;
+    } else if (item.frequency == 'once_per_day') {
+      if (prefs.getString('announcement_last_viewed_date_${item.id}') ==
+          todayStr) {
+        return false;
+      }
+    } else if (item.frequency == 'twice_per_day' ||
+        item.frequency == 'thrice_per_day' ||
+        item.maxDailyShows != null) {
+      final cap = item.maxDailyShows ??
+          (item.frequency == 'twice_per_day'
+              ? 2
+              : (item.frequency == 'thrice_per_day' ? 3 : 99));
+      final shownToday =
+          prefs.getInt('announcement_count_${item.id}_$todayStr') ?? 0;
+      if (shownToday >= cap) return false;
+    }
+    if (item.delaySeconds > 0 && activeForegroundSec < item.delaySeconds) {
+      return false;
+    }
+    if (_lastShownAt != null && item.sessionGapSec > 0) {
+      final elapsed = now.difference(_lastShownAt!).inSeconds;
+      if (elapsed < item.sessionGapSec) return false;
+    }
+    return true;
   }
 
   static void startLivePolling(BuildContext context, WidgetRef ref) {
     _pollingTimer?.cancel();
+    _foregroundTicker?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (context.mounted) {
+      if (context.mounted && _isForeground) {
         checkAndShowAnnouncements(context, ref);
       }
     });
+    _foregroundTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_isForeground) {
+        _activeForegroundSeconds++;
+      }
+      if (context.mounted && _isForeground && _currentlyOpenAdId == null) {
+        _tryShowEligibleFromQueue(context, ref);
+      }
+    });
+    _attachRealtime(context, ref);
+  }
+
+  static void _attachRealtime(BuildContext context, WidgetRef ref) {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_realtimeChannel != null) return;
+    final client = SupabaseClientService.clientOrNull;
+    if (client == null) return;
+    try {
+      final ch = client.channel('mathcity-announcements-live');
+      ch.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'announcements',
+        callback: (payload) {
+          final rec = payload.newRecord;
+          final oldRec = payload.oldRecord;
+          final adId = (rec['id'] ?? oldRec['id'] ?? '').toString();
+          if (payload.eventType == PostgresChangeEvent.delete ||
+              rec['is_active'] == false ||
+              rec['archived_at'] != null ||
+              rec['is_draft'] == true) {
+            if (adId.isNotEmpty) {
+              removeFromCacheAndCloseIfOpen(adId);
+            }
+          } else {
+            _lastFailedCheckAt = null;
+            if (context.mounted) {
+              checkAndShowAnnouncements(context, ref, forceRefresh: true);
+            }
+          }
+        },
+      );
+      ch.subscribe();
+      _realtimeChannel = ch;
+    } catch (_) {
+      _realtimeChannel = null;
+    }
   }
 
   static void stopLivePolling() {
     _pollingTimer?.cancel();
     _pollingTimer = null;
+    _foregroundTicker?.cancel();
+    _foregroundTicker = null;
+    if (_realtimeChannel != null) {
+      unawaited(
+        SupabaseClientService.clientOrNull
+                ?.removeChannel(_realtimeChannel!) ??
+            Future.value(),
+      );
+      _realtimeChannel = null;
+    }
   }
 
-  /// Call once when home screen is initialized, on app resume, or periodically.
-  /// Backend endpoint: GET /api/announcements/active
+  static Future<void> _tryShowEligibleFromQueue(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    if (_currentlyOpenAdId != null || _activeQueue.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final todayStr = now.toIso8601String().substring(0, 10);
+
+    for (final item in List<AnnouncementItem>.from(_activeQueue)) {
+      if (!isEligibleByDisplayRules(
+        item: item,
+        prefs: prefs,
+        activeForegroundSec: _activeForegroundSeconds,
+        now: now,
+      )) {
+        continue;
+      }
+      if (!context.mounted || _currentlyOpenAdId != null) return;
+      _shownThisSessionIds.add(item.id);
+      if (item.frequency == 'once') {
+        await prefs.setBool('announcement_viewed_${item.id}', true);
+      } else if (item.frequency == 'once_per_day') {
+        await prefs.setString(
+            'announcement_last_viewed_date_${item.id}', todayStr);
+      }
+      final cntKey = 'announcement_count_${item.id}_$todayStr';
+      await prefs.setInt(cntKey, (prefs.getInt(cntKey) ?? 0) + 1);
+      recordView(item.id);
+
+      if (!context.mounted) return;
+      final isSpecial = item.type == 'special_offer' ||
+          item.type == 'SPECIAL_OFFER' ||
+          item.type == 'PROMO';
+      if (isSpecial) {
+        showSpecialOfferDialog(context, item);
+      } else {
+        showUrgentAnnouncementDialog(context, item);
+      }
+      return;
+    }
+  }
+
+  /// Fetch active announcements from backend on startup, resume, or Realtime event.
   static Future<void> checkAndShowAnnouncements(
-      BuildContext context, WidgetRef ref) async {
+    BuildContext context,
+    WidgetRef ref, {
+    bool forceRefresh = false,
+  }) async {
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
-    if (_lastFailedCheckAt != null &&
+    if (!forceRefresh &&
+        _lastFailedCheckAt != null &&
         DateTime.now().isBefore(_lastFailedCheckAt!)) {
       return;
     }
     try {
       dynamic responseData;
-
       try {
         final res = await ApiClient().dio.get(
               '/announcements/active',
               options: Options(
                 validateStatus: (status) => true,
-                sendTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
+                sendTimeout: const Duration(seconds: 6),
+                receiveTimeout: const Duration(seconds: 6),
               ),
             );
         if (res.statusCode == 200 && res.data != null) {
           responseData = res.data;
           _lastFailedCheckAt = null;
         } else if (res.statusCode == 404) {
-          // Server has not deployed announcements route yet; back off for 30 minutes
           _lastFailedCheckAt = DateTime.now().add(const Duration(minutes: 30));
         } else {
-          _lastFailedCheckAt = DateTime.now().add(const Duration(minutes: 5));
+          _lastFailedCheckAt = DateTime.now().add(const Duration(minutes: 2));
         }
-      } catch (e) {
-        _lastFailedCheckAt = DateTime.now().add(const Duration(minutes: 5));
+      } catch (_) {
+        _lastFailedCheckAt = DateTime.now().add(const Duration(minutes: 2));
       }
 
       if (responseData == null ||
@@ -359,109 +726,122 @@ class AnnouncementManager {
       }
 
       final rawList = responseData['data'] as List;
-      final prefs = await SharedPreferences.getInstance();
-      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-
       final announcements = rawList
-          .map((e) => AnnouncementItem.fromJson(e as Map<String, dynamic>))
-          .where((a) {
-        if (_dismissedAnnouncementIds.contains(a.id)) return false;
-        if (a.frequency == 'once') {
-          final viewed = prefs.getBool('announcement_viewed_${a.id}') ?? false;
-          if (viewed) return false;
-        } else if (a.frequency == 'once_per_day') {
-          final lastDate =
-              prefs.getString('announcement_last_viewed_date_${a.id}');
-          if (lastDate == todayStr) return false;
-        }
-        return true;
-      }).toList();
+          .whereType<Map<String, dynamic>>()
+          .map(AnnouncementItem.fromJson)
+          .where((a) => !a.isDraft)
+          .toList()
+        ..sort((a, b) => b.priority.compareTo(a.priority));
 
-      final meta = responseData['meta'] as Map<String, dynamic>? ?? {};
-      final hasNewUserDiscount = meta['hasNewUserDiscount'] == true;
-
-      // 1. Check Urgent Announcement (Show on open if not shown this session)
-      if (!_urgentShownThisSession) {
-        final urgentItem = announcements.cast<AnnouncementItem?>().firstWhere(
-              (a) =>
-                  a?.type == 'urgent' ||
-                  a?.type == 'URGENT_ANNOUNCEMENT' ||
-                  a?.type == 'ANNOUNCEMENT' ||
-                  a?.type == 'info',
-              orElse: () => null,
-            );
-
-        if (urgentItem != null && context.mounted) {
-          _urgentShownThisSession = true;
-          final delayMs = urgentItem.delaySeconds > 0
-              ? (urgentItem.delaySeconds * 1000)
-              : 700;
-          Future.delayed(Duration(milliseconds: delayMs), () async {
-            if (context.mounted &&
-                !_dismissedAnnouncementIds.contains(urgentItem.id)) {
-              if (urgentItem.frequency == 'once') {
-                await prefs.setBool(
-                    'announcement_viewed_${urgentItem.id}', true);
-              } else if (urgentItem.frequency == 'once_per_day') {
-                await prefs.setString(
-                    'announcement_last_viewed_date_${urgentItem.id}', todayStr);
-              }
-              recordView(urgentItem.id);
-              showUrgentAnnouncementDialog(context, urgentItem);
-            }
-          });
-        }
+      // Remove any ad from local queue / close open dialog if backend no longer returns it
+      final liveIds = announcements.map((e) => e.id).toSet();
+      if (_currentlyOpenAdId != null && !liveIds.contains(_currentlyOpenAdId)) {
+        removeFromCacheAndCloseIfOpen(_currentlyOpenAdId!);
       }
+      _activeQueue
+        ..clear()
+        ..addAll(announcements);
 
-      // 2. Check Special Offer Announcement (Show after delay if user registered <= 7 days ago and not Pro)
-      if (!_specialOfferScheduled && hasNewUserDiscount) {
-        final student = ref.read(studentProvider).student;
-        if (student != null && student.isPro) {
-          return;
-        }
-
-        final specialOfferItem =
-            announcements.cast<AnnouncementItem?>().firstWhere(
-                  (a) =>
-                      a?.type == 'special_offer' || a?.type == 'SPECIAL_OFFER',
-                  orElse: () => null,
-                );
-
-        if (specialOfferItem != null) {
-          final todayKey = 'offer_shown_$todayStr';
-          final shownToday = prefs.getInt(todayKey) ?? 0;
-          if (shownToday >= 3) return;
-
-          _specialOfferScheduled = true;
-          final delaySec = specialOfferItem.delaySeconds > 0
-              ? specialOfferItem.delaySeconds
-              : 2;
-
-          Timer(Duration(seconds: delaySec), () async {
-            if (!context.mounted) return;
-            if (_dismissedAnnouncementIds.contains(specialOfferItem.id)) return;
-            final currentStudent = ref.read(studentProvider).student;
-            if (currentStudent != null && currentStudent.isPro) return;
-
-            if (specialOfferItem.frequency == 'once') {
-              await prefs.setBool(
-                  'announcement_viewed_${specialOfferItem.id}', true);
-            } else if (specialOfferItem.frequency == 'once_per_day') {
-              await prefs.setString(
-                  'announcement_last_viewed_date_${specialOfferItem.id}',
-                  todayStr);
-            }
-            await prefs.setInt(todayKey, shownToday + 1);
-            recordView(specialOfferItem.id);
-            if (context.mounted) {
-              showSpecialOfferDialog(context, specialOfferItem);
-            }
-          });
-        }
+      if (context.mounted && _currentlyOpenAdId == null) {
+        await _tryShowEligibleFromQueue(context, ref);
       }
     } catch (_) {
-      // Graceful fallback
+      // Graceful fallback — never crash app on bad ad JSON
     }
+  }
+}
+
+/// Optional reusable "Yoqdi" Like button for any announcement card/dialog.
+class AdLikeButton extends StatefulWidget {
+  final String adId;
+  final int initialCount;
+  final bool initialLiked;
+  final Color? textColor;
+
+  const AdLikeButton({
+    super.key,
+    required this.adId,
+    this.initialCount = 0,
+    this.initialLiked = false,
+    this.textColor,
+  });
+
+  @override
+  State<AdLikeButton> createState() => _AdLikeButtonState();
+}
+
+class _AdLikeButtonState extends State<AdLikeButton> {
+  late bool _liked;
+  late int _count;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _liked = widget.initialLiked;
+    _count = widget.initialCount;
+  }
+
+  Future<void> _onTap() async {
+    if (_busy) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _busy = true;
+      _liked = !_liked;
+      _count = (_count + (_liked ? 1 : -1)).clamp(0, 99999999);
+    });
+    final res = await AnnouncementManager.toggleLike(widget.adId);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (res != null) {
+        _liked = res.liked;
+        _count = res.likesCount;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _liked
+        ? const Color(0xFFEF4444)
+        : (widget.textColor ?? Colors.white70);
+    return InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: _onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: _liked ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+            color: _liked
+                ? const Color(0xFFEF4444).withValues(alpha: 0.55)
+                : Colors.white.withValues(alpha: 0.16),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              size: 15,
+              color: color,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              _count > 0 ? '$_count' : 'Yoqdi',
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -770,10 +1150,14 @@ class _SpecialOfferDialogState extends ConsumerState<_SpecialOfferDialog>
     _floatingOffset = Tween<double>(begin: -3.0, end: 4.0).animate(
       CurvedAnimation(parent: _floatingController, curve: Curves.easeInOutSine),
     );
+    AnnouncementManager.registerOpenDialog(widget.item.id, () {
+      if (mounted) Navigator.of(context, rootNavigator: true).maybePop();
+    });
   }
 
   @override
   void dispose() {
+    AnnouncementManager.unregisterOpenDialog(widget.item.id);
     _springController.dispose();
     _floatingController.dispose();
     super.dispose();
@@ -789,10 +1173,10 @@ class _SpecialOfferDialogState extends ConsumerState<_SpecialOfferDialog>
     final hasActiveDiscount = pricing.hasActiveDiscount;
     final discountPrice = hasActiveDiscount
         ? pricing.monthlyPlan.finalPrice
-        : (widget.item.discountPrice ?? 20300);
+        : (widget.item.discountPrice ?? 41600);
     final originalPrice = pricing.monthlyPlan.basePrice > 0
         ? pricing.monthlyPlan.basePrice
-        : (widget.item.originalPrice ?? 29000);
+        : (widget.item.originalPrice ?? 52000);
     final savings = originalPrice - discountPrice;
 
     // Remaining duration based on authoritative server clock offset
@@ -1377,6 +1761,9 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
         }
       });
     }
+    AnnouncementManager.registerOpenDialog(widget.item.id, () {
+      _closeSelf(clicked: false);
+    });
 
     if (autoSec > 0 || _isTimerEnabled) {
       _countdownTick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -1468,6 +1855,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
 
   @override
   void dispose() {
+    AnnouncementManager.unregisterOpenDialog(widget.item.id);
     _countdownTick?.cancel();
     _autoCloseController?.dispose();
     super.dispose();
@@ -1608,9 +1996,9 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
             : d.livePricing)
         : (isOffer && item.discountPrice != null);
     final oldPriceVal =
-        (d?.price['oldPrice'] as num?)?.toInt() ?? item.originalPrice ?? 29000;
+        (d?.price['oldPrice'] as num?)?.toInt() ?? item.originalPrice ?? 52000;
     final newPriceVal =
-        (d?.price['newPrice'] as num?)?.toInt() ?? item.discountPrice ?? 20300;
+        (d?.price['newPrice'] as num?)?.toInt() ?? item.discountPrice ?? 41600;
     final discPct = (d?.price['discountPercent'] as num?)?.toInt() ??
         item.discountPercent ??
         30;
@@ -1654,345 +2042,508 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     final maxCardHeight =
         isFullScreen ? screenSize.height * 0.88 : screenSize.height * 0.78;
 
-    final dialogCore = BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-      child: SafeArea(
-        child: Align(
-          alignment: align,
-          child: Padding(
-            padding: isBottom || isTop
-                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
-                : const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: AdEntranceAnimator(
-              animationType: enterAnim,
-              speedMs: animSpeed,
-              delayMs: animDelay,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: isFullScreen ? 460 : 420,
-                  maxHeight: maxCardHeight,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: gradColors,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.55),
-                        width: 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
+    // Render upgraded Liquid Glass + New Year 2027 festive dialog when seasonal
+    // mode is active for centered popups without a custom admin backdrop photo.
+    final useNewYearGlassShell = SeasonalTheme.isNewYear &&
+        !isBottom &&
+        !isTop &&
+        resolvedImgUrl.isEmpty;
+
+    Widget dialogCore;
+    if (useNewYearGlassShell) {
+      final parsedRewards = _extractPodiumRewards(d, item);
+      final showFestivePodium = isComp || parsedRewards != null;
+      final festiveBadge =
+          (d?.badgeText != null && d!.badgeText!.trim().isNotEmpty)
+              ? d.badgeText!.trim()
+              : (isComp ? '✨ YANGI YIL 2027' : badgeLabel);
+
+      Widget? timerWidget;
+      if (_isTimerEnabled) {
+        timerWidget = _buildTimerBox(
+          label: (d?.timer['label'] ?? 'Taklif tugashiga qoldi:').toString(),
+          labelColor: d?.textColors.containsKey('timerLabel') == true
+              ? timerLabelColor
+              : const Color(0xFFFDE68A),
+          digitsColor: d?.textColors.containsKey('timerDigits') == true
+              ? timerDigitsColor
+              : Colors.white,
+        );
+      }
+
+      Widget? priceWidget;
+      if (showPrice) {
+        priceWidget = Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Column(
+            children: [
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    '${_formatMoney(oldPriceVal)} so‘m',
+                    style: TextStyle(
+                      color: oldPriceColor,
+                      fontSize: 12.5,
+                      decoration: TextDecoration.lineThrough,
                     ),
-                    child: ClipRRect(
-                      borderRadius: radius,
-                      child: Stack(
-                        children: [
-                          if (resolvedImgUrl.isNotEmpty)
-                            Positioned.fill(
-                              child: Opacity(
-                                opacity: (bgVisPct / 100.0).clamp(0.0, 1.0),
-                                child: ImageFiltered(
-                                  imageFilter: ImageFilter.blur(
-                                    sigmaX: bgBlur,
-                                    sigmaY: bgBlur,
-                                  ),
-                                  child: Image.network(
-                                    resolvedImgUrl,
-                                    fit: bgFit,
-                                    alignment: bgPos,
-                                    errorBuilder: (_, __, ___) =>
-                                        const SizedBox.shrink(),
+                  ),
+                  Text(
+                    '${_formatMoney(newPriceVal)} so‘m',
+                    style: TextStyle(
+                      color: d?.textColors.containsKey('newPrice') == true
+                          ? newPriceColor
+                          : LiquidGlassPalette.gold,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+              if (savingsVal > 0) ...[
+                const SizedBox(height: 3),
+                Text(
+                  'Siz ${_formatMoney(savingsVal)} so‘m tejaysiz',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: d?.textColors.containsKey('savingsText') == true
+                        ? savingsTextColor
+                        : LiquidGlassPalette.emerald,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }
+
+      dialogCore = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          color: Colors.black.withValues(alpha: 0.28),
+          child: NewYearAdvertisementDialog(
+            badgeLabel: festiveBadge,
+            title: item.title,
+            subtitle: item.text,
+            titleColor:
+                d?.textColors.containsKey('title') == true ? titleColor : null,
+            subtitleColor:
+                d?.textColors.containsKey('body') == true ? bodyColor : null,
+            podiumEntries:
+                parsedRewards ?? PodiumRewardEntry.defaultNewYear2027,
+            showPodium: showFestivePodium,
+            primaryButtonLabel: primaryBtnText,
+            onPrimaryPressed: () {
+              AnnouncementManager.recordClick(item.id);
+              _handleRoute(primaryBtnRoute);
+            },
+            secondaryButtonLabel: secondaryBtn?.text,
+            onSecondaryPressed: secondaryBtn == null
+                ? null
+                : () => _handleRoute(secondaryBtn.route),
+            showCloseButton: item.showCloseButton,
+            onClose: () => _closeSelf(clicked: false),
+            timerWidget: timerWidget,
+            priceWidget: priceWidget,
+            effectsOverlay: (d?.effects.isNotEmpty ?? false)
+                ? AdEffectsOverlay(
+                    effects: d!.effects,
+                    borderRadius: 27,
+                  )
+                : null,
+            autoCloseCaption: _autoCloseController == null
+                ? null
+                : Text(
+                    'Avtomatik yopilish: ${_remainingAutoCloseSec}s',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+            autoCloseProgressBar: _autoCloseController == null
+                ? null
+                : AnimatedBuilder(
+                    animation: _autoCloseController!,
+                    builder: (context, _) {
+                      return LinearProgressIndicator(
+                        value:
+                            (1.0 - _autoCloseController!.value).clamp(0.0, 1.0),
+                        minHeight: 4,
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          LiquidGlassPalette.gold,
+                        ),
+                      );
+                    },
+                  ),
+            maxWidth: isFullScreen ? 460 : 420,
+          ),
+        ),
+      );
+    } else {
+      dialogCore = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: SafeArea(
+          child: Align(
+            alignment: align,
+            child: Padding(
+              padding: isBottom || isTop
+                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                  : const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: AdEntranceAnimator(
+                animationType: enterAnim,
+                speedMs: animSpeed,
+                delayMs: animDelay,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isFullScreen ? 460 : 420,
+                    maxHeight: maxCardHeight,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: gradColors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: radius,
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.55),
+                          width: 1.4,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: radius,
+                        child: Stack(
+                          children: [
+                            if (resolvedImgUrl.isNotEmpty)
+                              Positioned.fill(
+                                child: Opacity(
+                                  opacity: (bgVisPct / 100.0).clamp(0.0, 1.0),
+                                  child: ImageFiltered(
+                                    imageFilter: ImageFilter.blur(
+                                      sigmaX: bgBlur,
+                                      sigmaY: bgBlur,
+                                    ),
+                                    child: Image.network(
+                                      resolvedImgUrl,
+                                      fit: bgFit,
+                                      alignment: bgPos,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox.shrink(),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          if (effectiveOverlayAlpha > 0)
-                            Positioned.fill(
-                              child: Container(
-                                color: Colors.black.withValues(
-                                  alpha: effectiveOverlayAlpha,
+                            if (effectiveOverlayAlpha > 0)
+                              Positioned.fill(
+                                child: Container(
+                                  color: Colors.black.withValues(
+                                    alpha: effectiveOverlayAlpha,
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (d?.effects.isNotEmpty ?? false)
-                            Positioned.fill(
-                              child: AdEffectsOverlay(
-                                effects: d!.effects,
-                                borderRadius: cardRadiusValue,
+                            if (d?.effects.isNotEmpty ?? false)
+                              Positioned.fill(
+                                child: AdEffectsOverlay(
+                                  effects: d!.effects,
+                                  borderRadius: cardRadiusValue,
+                                ),
                               ),
-                            ),
-                          SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (resolvedImgUrl.isEmpty) ...[
-                                  Container(
-                                    width: 52,
-                                    height: 52,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color:
-                                          accentColor.withValues(alpha: 0.16),
-                                      border: Border.all(
+                            if (d?.layers.isNotEmpty ?? false)
+                              Positioned.fill(
+                                child: AnnouncementCustomLayersOverlay(
+                                  layers: d!.layers,
+                                  onButtonTap: () => _handleRoute(
+                                    widget.item.buttonAction,
+                                  ),
+                                ),
+                              ),
+                            SingleChildScrollView(
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (resolvedImgUrl.isEmpty) ...[
+                                    Container(
+                                      width: 52,
+                                      height: 52,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
                                         color:
-                                            accentColor.withValues(alpha: 0.6),
-                                        width: 1.4,
+                                            accentColor.withValues(alpha: 0.16),
+                                        border: Border.all(
+                                          color: accentColor.withValues(
+                                              alpha: 0.6),
+                                          width: 1.4,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        isOffer
+                                            ? Icons.bolt_rounded
+                                            : (isComp
+                                                ? Icons.emoji_events_rounded
+                                                : (isUrgent
+                                                    ? Icons.campaign_rounded
+                                                    : Icons
+                                                        .auto_awesome_rounded)),
+                                        color: accentColor,
+                                        size: 26,
                                       ),
                                     ),
-                                    child: Icon(
-                                      isOffer
-                                          ? Icons.bolt_rounded
-                                          : (isComp
-                                              ? Icons.emoji_events_rounded
-                                              : (isUrgent
-                                                  ? Icons.campaign_rounded
-                                                  : Icons
-                                                      .auto_awesome_rounded)),
+                                    const SizedBox(height: 10),
+                                  ],
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 4),
+                                    decoration: BoxDecoration(
                                       color: accentColor,
-                                      size: 26,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      badgeLabel,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: badgeTextColor,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.4,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                ],
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: accentColor,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    badgeLabel,
+                                  Text(
+                                    item.title,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: badgeTextColor,
-                                      fontSize: 10.5,
+                                      fontFamily: 'Nunito',
+                                      color: titleColor,
+                                      fontSize: 19,
                                       fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.4,
+                                      height: 1.2,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  item.title,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    color: titleColor,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w900,
-                                    height: 1.2,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    item.text,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      color: bodyColor,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.4,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  item.text,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    color: bodyColor,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.4,
-                                  ),
-                                ),
-                                if (_isTimerEnabled) ...[
-                                  const SizedBox(height: 12),
-                                  _buildTimerBox(
-                                    label: (d?.timer['label'] ??
-                                            'Taklif tugashiga qoldi:')
-                                        .toString(),
-                                    labelColor: timerLabelColor,
-                                    digitsColor: timerDigitsColor,
-                                  ),
-                                ],
-                                if (showPrice) ...[
-                                  const SizedBox(height: 12),
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.25),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.1),
+                                  if (_isTimerEnabled) ...[
+                                    const SizedBox(height: 12),
+                                    _buildTimerBox(
+                                      label: (d?.timer['label'] ??
+                                              'Taklif tugashiga qoldi:')
+                                          .toString(),
+                                      labelColor: timerLabelColor,
+                                      digitsColor: timerDigitsColor,
+                                    ),
+                                  ],
+                                  if (showPrice) ...[
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.25),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.1),
+                                        ),
                                       ),
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Wrap(
-                                          alignment: WrapAlignment.center,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          spacing: 8,
-                                          runSpacing: 4,
-                                          children: [
-                                            Text(
-                                              '${_formatMoney(oldPriceVal)} so‘m',
-                                              style: TextStyle(
-                                                color: oldPriceColor,
-                                                fontSize: 12.5,
-                                                decoration:
-                                                    TextDecoration.lineThrough,
+                                      child: Column(
+                                        children: [
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 4,
+                                            children: [
+                                              Text(
+                                                '${_formatMoney(oldPriceVal)} so‘m',
+                                                style: TextStyle(
+                                                  color: oldPriceColor,
+                                                  fontSize: 12.5,
+                                                  decoration: TextDecoration
+                                                      .lineThrough,
+                                                ),
                                               ),
-                                            ),
+                                              Text(
+                                                '${_formatMoney(newPriceVal)} so‘m',
+                                                style: TextStyle(
+                                                  color: newPriceColor,
+                                                  fontSize: 19,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (savingsVal > 0) ...[
+                                            const SizedBox(height: 3),
                                             Text(
-                                              '${_formatMoney(newPriceVal)} so‘m',
+                                              'Siz ${_formatMoney(savingsVal)} so‘m tejaysiz',
+                                              textAlign: TextAlign.center,
                                               style: TextStyle(
-                                                color: newPriceColor,
-                                                fontSize: 19,
-                                                fontWeight: FontWeight.w900,
+                                                color: savingsTextColor,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
                                               ),
                                             ),
                                           ],
-                                        ),
-                                        if (savingsVal > 0) ...[
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            'Siz ${_formatMoney(savingsVal)} so‘m tejaysiz',
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: savingsTextColor,
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
                                         ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 16),
-                                AdButtonAnimator(
-                                  animationType: btnAnim,
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    height: 46,
-                                    child: ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor:
-                                            const Color(0xFF6D28D9),
-                                        foregroundColor: primaryBtnColor,
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                        ),
-                                      ),
-                                      onPressed: () {
-                                        HapticFeedback.lightImpact();
-                                        AnnouncementManager.recordClick(
-                                            item.id);
-                                        _handleRoute(primaryBtnRoute);
-                                      },
-                                      child: Text(
-                                        primaryBtnText,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: 'Nunito',
-                                          color: primaryBtnColor,
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w900,
-                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                if (secondaryBtn != null) ...[
-                                  const SizedBox(height: 8),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 40,
-                                    child: TextButton(
-                                      onPressed: () =>
-                                          _handleRoute(secondaryBtn.route),
-                                      child: Text(
-                                        secondaryBtn.text,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: secondaryBtnColor,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
+                                  ],
+                                  const SizedBox(height: 16),
+                                  AdButtonAnimator(
+                                    animationType: btnAnim,
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      height: 46,
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              const Color(0xFF6D28D9),
+                                          foregroundColor: primaryBtnColor,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.lightImpact();
+                                          AnnouncementManager.recordClick(
+                                              item.id);
+                                          _handleRoute(primaryBtnRoute);
+                                        },
+                                        child: Text(
+                                          primaryBtnText,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'Nunito',
+                                            color: primaryBtnColor,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ],
-                                if (_autoCloseController != null) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Avtomatik yopilish: ${_remainingAutoCloseSec}s',
-                                    style: TextStyle(
-                                      color: bodyColor.withValues(alpha: 0.72),
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
+                                  if (secondaryBtn != null) ...[
+                                    const SizedBox(height: 8),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 40,
+                                      child: TextButton(
+                                        onPressed: () =>
+                                            _handleRoute(secondaryBtn.route),
+                                        child: Text(
+                                          secondaryBtn.text,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: secondaryBtnColor,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
+                                  if (_autoCloseController != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Avtomatik yopilish: ${_remainingAutoCloseSec}s',
+                                      style: TextStyle(
+                                        color:
+                                            bodyColor.withValues(alpha: 0.72),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                          ),
-                          if (item.showCloseButton)
-                            Positioned(
-                              top: 6,
-                              right: 6,
-                              child: IconButton(
-                                tooltip: 'Yopish',
-                                constraints: const BoxConstraints(
-                                    minWidth: 40, minHeight: 40),
-                                style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.black.withValues(alpha: 0.24),
-                                ),
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: closeBtnColor,
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  _closeSelf(clicked: false);
-                                },
                               ),
                             ),
-                          if (_autoCloseController != null)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: AnimatedBuilder(
-                                animation: _autoCloseController!,
-                                builder: (context, _) {
-                                  return LinearProgressIndicator(
-                                    value: (1.0 - _autoCloseController!.value)
-                                        .clamp(0.0, 1.0),
-                                    minHeight: 4,
+                            if (item.showCloseButton)
+                              Positioned(
+                                top: 6,
+                                right: 6,
+                                child: IconButton(
+                                  tooltip: 'Yopish',
+                                  constraints: const BoxConstraints(
+                                      minWidth: 40, minHeight: 40),
+                                  style: IconButton.styleFrom(
                                     backgroundColor:
-                                        Colors.white.withValues(alpha: 0.14),
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                        accentColor),
-                                  );
-                                },
+                                        Colors.black.withValues(alpha: 0.24),
+                                  ),
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: closeBtnColor,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    _closeSelf(clicked: false);
+                                  },
+                                ),
                               ),
-                            ),
-                        ],
+                            if (_autoCloseController != null)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: AnimatedBuilder(
+                                  animation: _autoCloseController!,
+                                  builder: (context, _) {
+                                    return LinearProgressIndicator(
+                                      value: (1.0 - _autoCloseController!.value)
+                                          .clamp(0.0, 1.0),
+                                      minHeight: 4,
+                                      backgroundColor:
+                                          Colors.white.withValues(alpha: 0.14),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          accentColor),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -2001,8 +2552,8 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
     if (screenSize.width < 600) return dialogCore;
     return CallbackShortcuts(
       bindings: {
@@ -2078,5 +2629,45 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
         ),
       ],
     );
+  }
+
+  /// Dynamically extracts Top-3 contest coin rewards from admin design/text if
+  /// specified (e.g. `1-o'rin 500 coin, 2-o'rin 250, 3-o'rin 150`), or null.
+  List<PodiumRewardEntry>? _extractPodiumRewards(
+    AnnouncementDesign? design,
+    AnnouncementItem item,
+  ) {
+    final rewardsRaw = design?.price['rewards'];
+    if (rewardsRaw is List && rewardsRaw.length >= 3) {
+      return List.generate(3, (i) {
+        final raw = rewardsRaw[i];
+        final coins = raw is num
+            ? raw.toInt()
+            : (raw is Map ? ((raw['coins'] as num?)?.toInt() ?? 0) : 0);
+        return PodiumRewardEntry(
+          rank: i + 1,
+          rankLabel: '${i + 1}-O‘RIN',
+          coinReward: coins > 0
+              ? coins
+              : PodiumRewardEntry.defaultNewYear2027[i].coinReward,
+        );
+      });
+    }
+    final matches = RegExp(r'\b(5\d{2}|[1-9]\d{2,3})\s*(?:coin|COIN)\b')
+        .allMatches('${item.title} ${item.text}')
+        .map((m) => int.tryParse(m.group(1) ?? '') ?? 0)
+        .where((v) => v >= 50)
+        .toList();
+    if (matches.length >= 3) {
+      return [
+        PodiumRewardEntry(
+            rank: 1, rankLabel: '1-O‘RIN', coinReward: matches[0]),
+        PodiumRewardEntry(
+            rank: 2, rankLabel: '2-O‘RIN', coinReward: matches[1]),
+        PodiumRewardEntry(
+            rank: 3, rankLabel: '3-O‘RIN', coinReward: matches[2]),
+      ];
+    }
+    return null;
   }
 }

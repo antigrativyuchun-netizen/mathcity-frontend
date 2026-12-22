@@ -117,9 +117,9 @@ class _GlassBottomNavState extends State<GlassBottomNav>
   bool _hasInit = false;
 
   static const SpringDescription _lensSpring = SpringDescription(
-    mass: 1.0,
-    stiffness: 320.0,
-    damping: 23.0,
+    mass: 0.95,
+    stiffness: 340.0,
+    damping: 22.0,
   );
 
   @override
@@ -135,9 +135,14 @@ class _GlassBottomNavState extends State<GlassBottomNav>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final target = widget.currentIndex.clamp(0, GlassBottomNav.defaultItems.length - 1);
     if (!_hasInit) {
       _hasInit = true;
+      _activeTab = target;
       _lensController.value = _activeTab.toDouble();
+    } else if (_activeTab != target) {
+      _activeTab = target;
+      _animateLensTo(target.toDouble());
     }
   }
 
@@ -145,7 +150,7 @@ class _GlassBottomNavState extends State<GlassBottomNav>
   void didUpdateWidget(covariant GlassBottomNav oldWidget) {
     super.didUpdateWidget(oldWidget);
     final target = widget.currentIndex.clamp(0, GlassBottomNav.defaultItems.length - 1);
-    if (oldWidget.currentIndex != widget.currentIndex && _activeTab != target) {
+    if (_activeTab != target) {
       setState(() => _activeTab = target);
       _animateLensTo(target.toDouble());
     }
@@ -200,24 +205,26 @@ class _GlassBottomNavState extends State<GlassBottomNav>
     final itemCount = GlassBottomNav.defaultItems.length;
 
     final double blurSigma = widget.lowPowerFallback
-        ? 8.0
-        : (kIsWeb ? 16.0 : 20.0);
+        ? 10.0
+        : (kIsWeb ? 18.0 : 22.0);
 
+    // True Apple App Store / iOS Liquid Glass translucency: lets scrolling cards
+    // and ambient aurora softly show through the frosted pill.
     final List<Color> glassFill = isDark
         ? [
-            const Color(0xFF28205C).withValues(alpha: widget.lowPowerFallback ? 0.88 : 0.68),
-            const Color(0xFF141034).withValues(alpha: widget.lowPowerFallback ? 0.84 : 0.56),
+            const Color(0xFF2B2168).withValues(alpha: widget.lowPowerFallback ? 0.80 : 0.44),
+            const Color(0xFF15103B).withValues(alpha: widget.lowPowerFallback ? 0.74 : 0.32),
           ]
         : [
-            Colors.white.withValues(alpha: widget.lowPowerFallback ? 0.90 : 0.72),
-            const Color(0xFFF3EEFF).withValues(alpha: widget.lowPowerFallback ? 0.84 : 0.58),
+            Colors.white.withValues(alpha: widget.lowPowerFallback ? 0.80 : 0.46),
+            const Color(0xFFEAE4FF).withValues(alpha: widget.lowPowerFallback ? 0.70 : 0.30),
           ];
 
     final Color activeColor =
         isDark ? const Color(0xFFFFFFFF) : const Color(0xFF4C2AD9);
     final Color inactiveColor = isDark
-        ? const Color(0xFFC5C0EA).withValues(alpha: 0.82)
-        : const Color(0xFF4C476B);
+        ? const Color(0xFFC5C0EA).withValues(alpha: 0.88)
+        : const Color(0xFF3F3963);
 
     final Widget pill = MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
@@ -311,7 +318,7 @@ class _GlassBottomNavState extends State<GlassBottomNav>
                                   final isPressedActive =
                                       _pressedIndex != null && _pressedIndex == _activeTab;
                                   final liftScale =
-                                      (!reduceMotion && isPressedActive) ? 1.03 : 1.0;
+                                      (!reduceMotion && isPressedActive) ? 1.07 : 1.0;
 
                                   final leftOffset = pos * slotW;
                                   return Stack(
@@ -324,7 +331,7 @@ class _GlassBottomNavState extends State<GlassBottomNav>
                                         width: slotW,
                                         child: Transform.scale(
                                           scaleX: (1.0 + stretch) * liftScale,
-                                          scaleY: (1.0 - stretch * 0.25) * liftScale,
+                                          scaleY: (1.0 - stretch * 0.22) * liftScale,
                                           child: Container(
                                             decoration: BoxDecoration(
                                               borderRadius: BorderRadius.circular(27),
@@ -333,21 +340,21 @@ class _GlassBottomNavState extends State<GlassBottomNav>
                                                 end: Alignment.bottomRight,
                                                 colors: isDark
                                                     ? [
-                                                        const Color(0xFF8B6BFF)
-                                                            .withValues(alpha: 0.38),
+                                                        const Color(0xFF9678FF)
+                                                            .withValues(alpha: 0.44),
                                                         const Color(0xFF6C47FF)
-                                                            .withValues(alpha: 0.20),
+                                                            .withValues(alpha: 0.22),
                                                       ]
                                                     : [
-                                                        Colors.white.withValues(alpha: 0.90),
-                                                        const Color(0xFFE9E2FF)
-                                                            .withValues(alpha: 0.72),
+                                                        Colors.white.withValues(alpha: 0.76),
+                                                        const Color(0xFFDDF3FF)
+                                                            .withValues(alpha: 0.46),
                                                       ],
                                               ),
                                               border: Border.all(
                                                 color: isDark
-                                                    ? Colors.white.withValues(alpha: 0.28)
-                                                    : Colors.white.withValues(alpha: 0.95),
+                                                    ? Colors.white.withValues(alpha: 0.36)
+                                                    : Colors.white.withValues(alpha: 0.92),
                                                 width: 1.1,
                                               ),
                                               boxShadow: [

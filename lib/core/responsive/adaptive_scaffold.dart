@@ -279,7 +279,7 @@ class AdaptiveScaffold extends ConsumerWidget {
             MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
-                onTap: () => context.push('/tariflar'),
+                onTap: () => context.push('/kids/pro'),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

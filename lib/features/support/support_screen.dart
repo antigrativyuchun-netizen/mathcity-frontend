@@ -1970,8 +1970,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                               _isAdminTyping
                                   ? 'yozmoqda...'
                                   : (_isConnected
-                                      ? (_isAdminOnline ? 'Admin onlayn' : 'Admin oflayn · xabar qoldiring')
-                                      : 'Qayta ulanmoqda...'),
+                                      ? (_isAdminOnline
+                                          ? 'Admin onlayn'
+                                          : 'Admin oflayn · xabar qoldiring')
+                                      : (_isLoading
+                                          ? 'Ulanmoqda...'
+                                          : 'Qayta ulanmoqda...')),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _nunito(
@@ -2969,7 +2973,60 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                 ),
 
               if (isVoice)
-                _buildVoicePlayerTile(msg, isAdmin, isDark, textPrimary),
+                _buildVoicePlayerTile(msg, isAdmin, isDark, textPrimary)
+              else if (msg.isVoice && !isVoice)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.mic_off_rounded,
+                      size: 16,
+                      color: isAdmin ? textPrimary.withOpacity(0.75) : Colors.white70,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        msg.text.isNotEmpty
+                            ? msg.text
+                            : 'Ovozli xabar yuklanmadi',
+                        style: _nunito(
+                          13,
+                          weight: FontWeight.w600,
+                          color: isAdmin ? textPrimary.withOpacity(0.85) : Colors.white.withOpacity(0.9),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else if (!hasImg && msg.type == 'image' && msg.text.isEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.image_not_supported_rounded,
+                      size: 16,
+                      color: isAdmin ? textPrimary.withOpacity(0.75) : Colors.white70,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Rasm yuklanmadi',
+                      style: _nunito(
+                        13,
+                        weight: FontWeight.w600,
+                        color: isAdmin ? textPrimary.withOpacity(0.85) : Colors.white.withOpacity(0.9),
+                      ),
+                    ),
+                  ],
+                )
+              else if (!hasImg && msg.text.isEmpty)
+                Text(
+                  'Media xabar',
+                  style: _nunito(
+                    13,
+                    weight: FontWeight.w600,
+                    color: isAdmin ? textPrimary.withOpacity(0.75) : Colors.white.withOpacity(0.85),
+                  ),
+                ),
 
               if (!isVoice && msg.text.isNotEmpty)
                 Text(

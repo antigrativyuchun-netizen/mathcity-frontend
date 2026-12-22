@@ -13,8 +13,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/announcement_popup.dart';
 import '../../core/widgets/popup_manager.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/mathcity_logo.dart';
 import '../../core/widgets/new_year_decor.dart';
 import '../../core/widgets/kids_shell_layout.dart';
@@ -25,7 +25,10 @@ import '../../core/widgets/user_avatar.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/weekly_activity_provider.dart';
+import '../daily_rewards/daily_rewards_service.dart';
+import '../daily_rewards/daily_rewards_sheet.dart';
 import '../games/screens/games_section.dart';
+import '../practice/exercise_difficulty_sheet.dart';
 import '../pro_lessons/components/pro_lessons_card.dart';
 import 'kids_desktop_screen.dart';
 import 'kids_tablet_screen.dart';
@@ -52,7 +55,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _mathAnimController;
   int _completedTasksCount = 0;
-  int _totalTasksCount = 4;
+  int _totalTasksCount = 3;
+  bool _hasLoadedDailyTasks = false;
   String _taskProgressText = '5 ta matematika masalasini to‘g‘ri yeching';
   int _houseStage = 0;
   bool _isLoadingHouse = false;
@@ -64,7 +68,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
     _mathAnimController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
     _loadDailyTasks();
     _loadHouseProgress();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -72,6 +76,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
         PopupManager.onDashboardLoaded(context, ref);
         PopupManager.startLivePolling(context, ref);
         _checkActiveMiniTestResume();
+        _maybeAutoOpenDailyRewards();
       }
     });
   }
@@ -137,6 +142,31 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
     }
   }
 
+  int _quotaForPlan(String? plan) {
+    final upper = (plan ?? 'FREE').toUpperCase();
+    if (upper == 'MAX') return 10;
+    if (upper == 'PRO') return 6;
+    return 3;
+  }
+
+  Future<void> _maybeAutoOpenDailyRewards() async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final student = ref.read(studentProvider).student;
+    if (student == null || student.id.isEmpty) return;
+
+    final notifier = ref.read(dailyRewardsProvider.notifier);
+    final status = await notifier.loadStatus();
+    if (!mounted || status == null || !status.canClaimToday) return;
+
+    final shouldShow =
+        await notifier.shouldAutoShowToday(student.id, status.serverDate);
+    if (!mounted || !shouldShow) return;
+
+    await notifier.markAutoShownForDate(student.id, status.serverDate);
+    if (!mounted) return;
+    await showDailyRewardsPopup(context, isAutoLaunch: true);
+  }
+
   Future<void> _loadDailyTasks() async {
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
@@ -162,11 +192,24 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
         }
         setState(() {
           _completedTasksCount = completed;
-          _totalTasksCount = missions.isNotEmpty ? missions.length : 4;
+          _totalTasksCount = missions.isNotEmpty
+              ? missions.length
+              : _quotaForPlan(ref.read(studentProvider).student?.effectivePlan);
+          _hasLoadedDailyTasks = true;
           _taskProgressText = taskDesc;
         });
       }
     } catch (_) {}
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LiquidGlassMotion.shouldPauseAnimations(context, ref: ref)) {
+      if (_mathAnimController.isAnimating) _mathAnimController.stop();
+    } else if (!_mathAnimController.isAnimating) {
+      _mathAnimController.repeat();
+    }
   }
 
   @override
@@ -217,10 +260,14 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
     final compactDecor = MediaQuery.sizeOf(context).width <= 390;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor:
+          isDark ? LiquidGlassPalette.deepNight : LiquidGlassPalette.snowWhite,
       body: Stack(
         children: [
-          AnimatedMathBackground(isDark: isDark),
+          NewYearBackground(
+            isDark: isDark,
+            seasonalOverride: showNewYearDecor,
+          ),
           SafeArea(
             bottom: !KidsNavShellScope.of(context),
             child: SingleChildScrollView(
@@ -238,63 +285,130 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                 children: [
                   Row(
                     children: [
-                      MathCityLogo(
-                        size: 28,
-                        showText: false,
-                        seasonalOverride: widget.seasonalBrandingOverride,
+                      AnimatedBuilder(
+                        animation: _mathAnimController,
+                        builder: (context, child) {
+                          final dy = disableAnim
+                              ? 0.0
+                              : math.sin(
+                                      _mathAnimController.value * math.pi * 2) *
+                                  -2.4;
+                          return Transform.translate(
+                            offset: Offset(0, dy),
+                            child: child,
+                          );
+                        },
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            MathCityLogo(
+                              size: 30,
+                              showText: false,
+                              seasonalOverride: widget.seasonalBrandingOverride,
+                            ),
+                            if (showNewYearDecor)
+                              const Positioned(
+                                top: -6,
+                                right: -4,
+                                child: IgnorePointer(
+                                  child: Text(
+                                    '🎅',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'MathCity AI',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 17.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
+                            color: colors.ink,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'MathCity AI',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink,
-                        ),
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final rewardsState = ref.watch(dailyRewardsProvider);
+                          final canClaim =
+                              rewardsState.status?.canClaimToday ?? false;
+                          return GestureDetector(
+                            onTap: () => showDailyRewardsPopup(context),
+                            child: LiquidGlassPill(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              backgroundColor: canClaim
+                                  ? const Color(0xFFFFBE23)
+                                      .withValues(alpha: 0.22)
+                                  : null,
+                              borderColor: canClaim
+                                  ? const Color(0xFFFFBE23)
+                                      .withValues(alpha: 0.65)
+                                  : null,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.card_giftcard_rounded,
+                                    size: 16,
+                                    color: canClaim
+                                        ? const Color(0xFFE09F00)
+                                        : LiquidGlassPalette.primaryPurple,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Mukofot',
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  if (canClaim) ...[
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF16C784),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   // ==============================================================
-                  // 1. TOP HEADER: Username Pill + XP & Coin Pills (No Overflow at 320px)
+                  // 1. TOP HEADER: Liquid Glass Username Pill + XP Glow & 3D Coin Pills
                   // ==============================================================
                   Row(
                     children: [
-                      // Username pill
+                      // Username & PRO pill
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Container(
+                            child: LiquidGlassPill(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF160E36)
-                                        .withValues(alpha: 0.85)
-                                    : colors.card,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isDark
-                                      ? const Color(0xFF8B5CF6)
-                                          .withValues(alpha: 0.35)
-                                      : colors.border,
-                                  width: 1.2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark
-                                        ? const Color(0xFF7C3AED)
-                                            .withValues(alpha: 0.15)
-                                        : Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
+                                  horizontal: 11, vertical: 6),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -328,21 +442,39 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                         ),
                       ),
                       const SizedBox(width: 6),
-                      // XP & Coin pills
+                      // XP Glow & 3D Coin pills
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            XpBadge(count: xp, size: 22),
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: LiquidGlassPalette.primaryPurple
+                                        .withValues(
+                                            alpha: isDark ? 0.34 : 0.16),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: XpBadge(count: xp, size: 22),
+                            ),
                             const SizedBox(width: 6),
                             NewYearCoinOverlay(
                               enabled: showNewYearDecor,
                               animation: _mathAnimController,
                               reduceMotion: disableAnim,
                               compact: compactDecor,
-                              child: CoinBadge(count: coins, size: 22),
+                              child: CoinBadge(
+                                count: coins,
+                                size: 22,
+                                animate: true,
+                              ),
                             ),
                           ],
                         ),
@@ -352,7 +484,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   const SizedBox(height: 14),
 
                   // ==============================================================
-                  // 2. AVATAR + WEEKLY STREAK IN ONE COMPACT ROW (NO SALOM TEXT)
+                  // 2. ANIMATED GRADIENT AVATAR + LIQUID GLASS WEEKLY STREAK
                   // ==============================================================
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -365,32 +497,34 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                             UserAvatar(
                               avatarUrl: student?.avatarUrl,
                               displayName: name,
-                              size: 56,
-                              borderColor: const Color(0xFFA855F7),
-                              borderWidth: 2.2,
+                              size: 58,
+                              borderWidth: 2.6,
+                              useAnimatedGradientRing: true,
                             ),
                             Positioned(
                               bottom: -4,
                               right: -4,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
+                                    horizontal: 6.5, vertical: 2.5),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
                                     colors: [
-                                      Color(0xFF8B5CF6),
-                                      Color(0xFF6D28D9)
+                                      LiquidGlassPalette.primaryPurple,
+                                      LiquidGlassPalette.royalPurple,
                                     ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
                                   ),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                       color: Colors.white, width: 1.5),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF8B5CF6)
-                                          .withValues(alpha: 0.4),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
+                                      color: LiquidGlassPalette.primaryPurple
+                                          .withValues(alpha: 0.45),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
                                     ),
                                   ],
                                 ),
@@ -417,11 +551,15 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   const SizedBox(height: 12),
 
                   // ==============================================================
-                  // 3. MILESTONE PILL (Level Progress with XpCoin)
+                  // 3. ANIMATED XP PROGRESS BAR (With Purple Glow & Level Confetti)
                   // ==============================================================
                   HomeStaggerReveal(
                     index: 1,
-                    child: _buildMilestonePill(xp, level, colors),
+                    child: AnimatedXPBar(
+                      currentXp: xp,
+                      level: level,
+                      isDark: isDark,
+                    ),
                   ),
                   const SizedBox(height: 14),
 
@@ -439,68 +577,56 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   const SizedBox(height: 14),
 
                   // ==============================================================
-                  // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish"
+                  // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish" (Liquid Glass)
                   // ==============================================================
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Card 1: Reyting
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => context.go('/kids/leaderboard'),
-                            borderRadius: BorderRadius.circular(24),
-                            child: Container(
+                  HomeStaggerReveal(
+                    index: 3,
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Card 1: Reyting
+                          Expanded(
+                            child: LiquidGlassCard(
+                              onTap: () => context.go('/kids/leaderboard'),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 16),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF160E36)
-                                        .withValues(alpha: 0.85)
-                                    : colors.card,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: isDark
-                                      ? const Color(0xFFFFD66B)
-                                          .withValues(alpha: 0.4)
-                                      : colors.border,
-                                  width: 1.3,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark
-                                        ? const Color(0xFFF59E0B)
-                                            .withValues(alpha: 0.08)
-                                        : Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
+                                  horizontal: 15, vertical: 15),
+                              borderRadius: 24,
+                              blurSigma: 17,
+                              tintColor: isDark
+                                  ? LiquidGlassPalette.gold
+                                      .withValues(alpha: 0.25)
+                                  : null,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Container(
-                                    width: 42,
-                                    height: 42,
+                                    width: 44,
+                                    height: 44,
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
                                         colors: [
                                           Color(0xFFFFE082),
-                                          Color(0xFFFFB300)
+                                          LiquidGlassPalette.gold,
+                                          LiquidGlassPalette.goldWarm,
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                       ),
                                       borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.6),
+                                        width: 1,
+                                      ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFFFFB300)
-                                              .withValues(alpha: 0.3),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
+                                          color: LiquidGlassPalette.goldWarm
+                                              .withValues(alpha: 0.34),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
                                         ),
                                       ],
                                     ),
@@ -523,6 +649,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
+                                          fontFamily: 'Nunito',
                                           fontSize: 15,
                                           fontWeight: FontWeight.w900,
                                           color: colors.ink,
@@ -536,9 +663,10 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
+                                          fontFamily: 'Nunito',
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFFFBBF24),
+                                          fontWeight: FontWeight.w800,
+                                          color: LiquidGlassPalette.goldWarm,
                                         ),
                                       ),
                                     ],
@@ -547,65 +675,47 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
+                          const SizedBox(width: 12),
 
-                        // Card 2: Uy qurish
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => context.push('/kids/house-building'),
-                            borderRadius: BorderRadius.circular(24),
-                            child: Container(
+                          // Card 2: Uy qurish
+                          Expanded(
+                            child: LiquidGlassCard(
+                              onTap: () => context.push('/kids/house-building'),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 16),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF160E36)
-                                        .withValues(alpha: 0.85)
-                                    : colors.card,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: isDark
-                                      ? const Color(0xFFA855F7)
-                                          .withValues(alpha: 0.4)
-                                      : colors.border,
-                                  width: 1.3,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark
-                                        ? const Color(0xFF7C3AED)
-                                            .withValues(alpha: 0.12)
-                                        : Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
+                                  horizontal: 15, vertical: 15),
+                              borderRadius: 24,
+                              blurSigma: 17,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Container(
-                                    width: 42,
-                                    height: 42,
+                                    width: 44,
+                                    height: 44,
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
                                         colors: [
-                                          Color(0xFF8B5CF6),
-                                          Color(0xFF6D28D9)
+                                          Color(0xFF936EFF),
+                                          LiquidGlassPalette.primaryPurple,
+                                          LiquidGlassPalette.royalPurple,
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                       ),
                                       borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.45),
+                                        width: 1,
+                                      ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFF8B5CF6)
+                                          color: LiquidGlassPalette
+                                              .primaryPurple
                                               .withValues(alpha: 0.35),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
                                         ),
                                       ],
                                     ),
@@ -628,6 +738,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
+                                          fontFamily: 'Nunito',
                                           fontSize: 15,
                                           fontWeight: FontWeight.w900,
                                           color: colors.ink,
@@ -641,11 +752,12 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
+                                          fontFamily: 'Nunito',
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                           color: isDark
-                                              ? const Color(0xFFC084FC)
-                                              : colors.primary,
+                                              ? LiquidGlassPalette.lavender
+                                              : LiquidGlassPalette.royalPurple,
                                         ),
                                       ),
                                     ],
@@ -654,8 +766,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -668,7 +780,9 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     child: HomeAiAndTasksGrid(
                       colors: colors,
                       completedTasksCount: _completedTasksCount,
-                      totalTasksCount: _totalTasksCount,
+                      totalTasksCount: _hasLoadedDailyTasks
+                          ? _totalTasksCount
+                          : _quotaForPlan(student?.effectivePlan),
                       taskProgressText: _taskProgressText,
                       onTapAiTutor: () => context.go('/kids/ai-tutor'),
                       onTapDailyTasks: () => context.push('/kids/daily-tasks'),
@@ -708,8 +822,12 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
 
   Widget _buildExercisesHeroCard(bool disableAnim) {
     final student = ref.watch(studentProvider).student;
+    final showFestive = SeasonalTheme.resolve(
+      context,
+      override: widget.seasonalDecorationsOverride,
+    );
     return HomePressableCard(
-      onTap: () => context.push('/kids/exercise'),
+      onTap: () => showExerciseDifficultyPicker(context),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
@@ -747,8 +865,10 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       final progress =
                           disableAnim ? 0.0 : _mathAnimController.value;
                       return CustomPaint(
-                        painter:
-                            _FloatingMathSymbolsPainter(progress: progress),
+                        painter: _FloatingMathSymbolsPainter(
+                          progress: progress,
+                          showFestive: showFestive,
+                        ),
                       );
                     },
                   ),
@@ -797,33 +917,38 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ),
                         ),
                         const SizedBox(width: 6),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const XpCoin(size: 16, showGlow: false),
-                              const SizedBox(width: 4),
-                              Text(
-                                '+${student?.baseXpPerCorrect ?? 10} XP',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12,
-                                ),
+                        Flexible(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const XpCoin(size: 16, showGlow: false),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '+${student?.baseXpPerCorrect ?? 10} XP',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const CoinIcon(size: 16),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '+${student?.baseCoinsPerCorrect ?? 1} coin',
+                                    style: const TextStyle(
+                                      color: Colors.amberAccent,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              const CoinIcon(size: 16),
-                              const SizedBox(width: 4),
-                              Text(
-                                '+${student?.baseCoinsPerCorrect ?? 1} coin',
-                                style: const TextStyle(
-                                  color: Colors.amberAccent,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -863,7 +988,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ),
                         ),
                         onPressed: () {
-                          context.push('/kids/exercise');
+                          showExerciseDifficultyPicker(context);
                         },
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -895,157 +1020,17 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
       ),
     );
   }
-
-  Widget _buildMilestonePill(int xp, int level, AppThemeColors colors) {
-    final xpInCurrentLevel = xp % 100;
-    final remainingXP = 100 - xpInCurrentLevel;
-    final progress = (xpInCurrentLevel / 100.0).clamp(0.0, 1.0);
-    final isDark = colors.isDark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF160E36).withValues(alpha: 0.85)
-            : colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFF8B5CF6).withValues(alpha: 0.25)
-              : colors.border,
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: Row(
-        children: [
-          const XpCoin(size: 22, showGlow: false),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Keyingi darajaga $remainingXP XP qoldi',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? const Color(0xFFE9D5FF) : colors.ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$xpInCurrentLevel / 100 XP',
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color:
-                            isDark ? const Color(0xFFC084FC) : colors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Builder(builder: (context) {
-                  final disableAnim =
-                      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      height: 8,
-                      width: double.infinity,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : const Color(0xFFEDE9FE),
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween<double>(begin: 0.0, end: progress),
-                        duration: disableAnim
-                            ? Duration.zero
-                            : const Duration(milliseconds: 650),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, animatedProgress, _) {
-                          return FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: animatedProgress.clamp(0.03, 1.0),
-                            child: Stack(
-                              children: [
-                                Container(
-                                  decoration: const BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Color(0xFF7C3AED),
-                                        Color(0xFFA855F7),
-                                        Color(0xFFC084FC),
-                                      ],
-                                    ),
-                                    borderRadius:
-                                        BorderRadius.all(Radius.circular(999)),
-                                  ),
-                                ),
-                                if (!disableAnim)
-                                  AnimatedBuilder(
-                                    animation: _mathAnimController,
-                                    builder: (context, _) {
-                                      final sx = -1.5 +
-                                          ((_mathAnimController.value * 2) %
-                                                  1.0) *
-                                              3.0;
-                                      return FractionallySizedBox(
-                                        alignment: Alignment(sx, 0),
-                                        widthFactor: 0.45,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                Colors.transparent,
-                                                Colors.white
-                                                    .withValues(alpha: 0.45),
-                                                Colors.transparent,
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Custom painter for floating mathematical symbols and light beams
 class _FloatingMathSymbolsPainter extends CustomPainter {
   final double progress; // 0.0 to 1.0
+  final bool showFestive;
 
-  const _FloatingMathSymbolsPainter({required this.progress});
+  const _FloatingMathSymbolsPainter({
+    required this.progress,
+    this.showFestive = false,
+  });
 
   static const List<({String symbol, double x, double y, double size})>
       _symbols = [
@@ -1085,9 +1070,25 @@ class _FloatingMathSymbolsPainter extends CustomPainter {
       final posY = (s.y * size.height) + waveY;
       textPainter.paint(canvas, Offset(posX, posY));
     }
+
+    if (showFestive) {
+      final snowPaint = Paint()..color = Colors.white.withValues(alpha: 0.24);
+      final goldPaint = Paint()
+        ..color = const Color(0xFFFFD66B).withValues(alpha: 0.28);
+      for (int i = 0; i < 10; i++) {
+        final dx = ((i * 0.19 + 0.07) % 0.94) * size.width;
+        final drift = ((i * 0.27 + progress) % 1.0) * size.height;
+        canvas.drawCircle(
+          Offset(dx, drift),
+          i.isEven ? 2.1 : 1.5,
+          i % 3 == 0 ? goldPaint : snowPaint,
+        );
+      }
+    }
   }
 
   @override
   bool shouldRepaint(covariant _FloatingMathSymbolsPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress ||
+      oldDelegate.showFestive != showFestive;
 }

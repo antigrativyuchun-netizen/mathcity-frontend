@@ -124,6 +124,8 @@ class ConversationSummary {
   final String preview;
   final int messageCount;
   final String updatedAt;
+  final bool isPinned;
+  final bool hasFormula;
 
   ConversationSummary({
     required this.id,
@@ -131,15 +133,19 @@ class ConversationSummary {
     required this.preview,
     required this.messageCount,
     required this.updatedAt,
+    this.isPinned = false,
+    this.hasFormula = false,
   });
 
   factory ConversationSummary.fromJson(Map<String, dynamic> json) {
     return ConversationSummary(
-      id: json['id'] ?? '',
-      title: json['title'] ?? 'Yangi suhbat',
-      preview: json['preview'] ?? '',
-      messageCount: json['messageCount'] ?? 0,
-      updatedAt: json['updatedAt'] ?? '',
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? 'Yangi suhbat').toString(),
+      preview: (json['preview'] ?? '').toString(),
+      messageCount: (json['messageCount'] as num?)?.toInt() ?? 0,
+      updatedAt: (json['updatedAt'] ?? '').toString(),
+      isPinned: json['isPinned'] == true || json['is_pinned'] == true,
+      hasFormula: json['hasFormula'] == true,
     );
   }
 }
@@ -1627,6 +1633,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
               preview: c.preview,
               messageCount: c.messageCount,
               updatedAt: c.updatedAt,
+              isPinned: c.isPinned,
+              hasFormula: c.hasFormula,
             ))
         .toList();
     showRightAiHistoryDrawer(
@@ -1637,9 +1645,55 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       onSelectConversation: _loadConversation,
       onNewConversation: _startNewConversation,
       onDeleteConversations: _batchDeleteConversations,
+      onRenameConversation: _renameConversation,
+      onTogglePinConversation: _togglePinConversation,
+      onClearAllConversations: _clearAllConversations,
       onFetchPage: _fetchConversationPage,
       hasMore: _hasMoreConversations,
     );
+  }
+
+  Future<bool> _renameConversation(String convId, String newTitle) async {
+    try {
+      final res = await ApiClient().dio.patch(
+        '/ai/conversations/$convId',
+        data: {'title': newTitle},
+      );
+      if (res.data?['success'] == true) {
+        _fetchConversations();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<bool> _togglePinConversation(String convId, bool isPinned) async {
+    try {
+      final res = await ApiClient().dio.patch(
+        '/ai/conversations/$convId',
+        data: {'isPinned': isPinned},
+      );
+      if (res.data?['success'] == true) {
+        _fetchConversations();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<bool> _clearAllConversations() async {
+    try {
+      final res = await ApiClient().dio.post('/ai/conversations/clear-all');
+      if (res.data?['success'] == true && mounted) {
+        setState(() {
+          _conversations.clear();
+          _activeConversationId = null;
+          _messages.clear();
+        });
+        return true;
+      }
+    } catch (_) {}
+    return false;
   }
 
   void _copySolution(MessageItem msg) {

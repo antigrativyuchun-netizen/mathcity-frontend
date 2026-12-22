@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/seasonal_theme.dart';
 
 class UserAvatar extends StatelessWidget {
   final String? avatarUrl;
@@ -10,6 +12,7 @@ class UserAvatar extends StatelessWidget {
   final double borderWidth;
   final bool showCameraBadge;
   final VoidCallback? onCameraTap;
+  final bool useAnimatedGradientRing;
 
   const UserAvatar({
     super.key,
@@ -20,6 +23,7 @@ class UserAvatar extends StatelessWidget {
     this.borderWidth = 2.0,
     this.showCameraBadge = false,
     this.onCameraTap,
+    this.useAnimatedGradientRing = false,
   });
 
   String get _initial {
@@ -100,25 +104,33 @@ class UserAvatar extends StatelessWidget {
       imageContent = _buildFallbackInitial(colors, isDark);
     }
 
-    final avatarCircle = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.card,
-        border: Border.all(color: effectiveBorderColor, width: borderWidth),
-        boxShadow: [
-          BoxShadow(
-            color: effectiveBorderColor.withOpacity(0.18),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: ClipOval(
-        child: imageContent,
-      ),
-    );
+    final Widget avatarCircle = useAnimatedGradientRing
+        ? _AnimatedAvatarRing(
+            size: size,
+            borderWidth: borderWidth,
+            backgroundColor: colors.card,
+            child: ClipOval(child: imageContent),
+          )
+        : Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.card,
+              border:
+                  Border.all(color: effectiveBorderColor, width: borderWidth),
+              boxShadow: [
+                BoxShadow(
+                  color: effectiveBorderColor.withValues(alpha: 0.18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: imageContent,
+            ),
+          );
 
     if (!showCameraBadge) {
       return avatarCircle;
@@ -182,6 +194,97 @@ class UserAvatar extends StatelessWidget {
           color: isDark ? const Color(0xFFC7B3FF) : const Color(0xFF6C47FF),
         ),
       ),
+    );
+  }
+}
+
+class _AnimatedAvatarRing extends StatefulWidget {
+  final double size;
+  final double borderWidth;
+  final Color backgroundColor;
+  final Widget child;
+
+  const _AnimatedAvatarRing({
+    required this.size,
+    required this.borderWidth,
+    required this.backgroundColor,
+    required this.child,
+  });
+
+  @override
+  State<_AnimatedAvatarRing> createState() => _AnimatedAvatarRingState();
+}
+
+class _AnimatedAvatarRingState extends State<_AnimatedAvatarRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ringController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ringController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LiquidGlassMotion.shouldPauseAnimations(context)) {
+      _ringController.stop();
+    } else if (!_ringController.isAnimating) {
+      _ringController.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ringController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = widget.borderWidth.clamp(2.0, 4.0);
+    return AnimatedBuilder(
+      animation: _ringController,
+      builder: (context, inner) {
+        final angle = _ringController.value * math.pi * 2;
+        return Container(
+          width: widget.size,
+          height: widget.size,
+          padding: EdgeInsets.all(pad),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SweepGradient(
+              transform: GradientRotation(angle),
+              colors: const [
+                LiquidGlassPalette.primaryPurple,
+                LiquidGlassPalette.lavender,
+                LiquidGlassPalette.gold,
+                LiquidGlassPalette.royalPurple,
+                LiquidGlassPalette.primaryPurple,
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: LiquidGlassPalette.primaryPurple.withValues(alpha: 0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: widget.backgroundColor,
+            ),
+            child: inner,
+          ),
+        );
+      },
+      child: widget.child,
     );
   }
 }

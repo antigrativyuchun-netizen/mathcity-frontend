@@ -10,8 +10,8 @@ import '../../core/responsive/responsive.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/pricing/pricing_provider.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
@@ -19,6 +19,8 @@ import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
+import '../daily_rewards/daily_rewards_sheet.dart';
+import '../daily_tasks/daily_tasks_screen.dart';
 import 'widgets/profile_subscription_card.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -689,13 +691,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     }
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: Stack(
           children: [
             Positioned.fill(
-              child: AnimatedMathBackground(isDark: isDark),
+              child: NewYearBackground(
+                isDark: isDark,
+                seasonalOverride: true,
+              ),
             ),
             // Scrollable Content
             Positioned.fill(
@@ -1514,11 +1519,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               ),
                               _buildDivider(colors),
                               _buildMenuItem(
+                                icon: Icons.card_giftcard_rounded,
+                                tileColor: const Color(0xFFFFF3CC),
+                                iconColor: const Color(0xFFE09F00),
+                                title: 'Kunlik mukofot',
+                                subtitle: 'Har kuni kiring va XP mukofot yig‘ing',
+                                colors: colors,
+                                onTap: () => showDailyRewardsPopup(context),
+                              ),
+                              _buildDivider(colors),
+                              _buildMenuItem(
                                 icon: Icons.checklist_rounded,
                                 tileColor: const Color(0xFFE1F6EC),
                                 iconColor: const Color(0xFF10B981),
                                 title: 'Kunlik vazifalar',
-                                subtitle: '3 ta vazifa · Tangalar yuting',
+                                subtitle:
+                                    '${dailyTaskQuotaForPlan(student?.effectivePlan)} ta vazifa · Tangalar yuting',
                                 colors: colors,
                                 onTap: () => context.push('/kids/daily-tasks'),
                               ),
@@ -1735,8 +1751,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           currentNavIndex: 4,
           title: 'Mening profilim',
           phoneBody: const SizedBox.shrink(),
-          tabletBody: bodyWidget,
-          desktopBody: bodyWidget,
+          tabletBody: NewYearBackground(
+            isDark: isDark,
+            seasonalOverride: true,
+            child: bodyWidget,
+          ),
+          desktopBody: NewYearBackground(
+            isDark: isDark,
+            seasonalOverride: true,
+            child: bodyWidget,
+          ),
         );
       },
     );
@@ -2327,11 +2351,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ),
           _buildDivider(colors),
           _buildMenuItem(
+            icon: Icons.card_giftcard_rounded,
+            tileColor: const Color(0xFFFFF3CC),
+            iconColor: const Color(0xFFE09F00),
+            title: 'Kunlik mukofot',
+            subtitle: 'Har kuni kiring va XP mukofot yig‘ing',
+            colors: colors,
+            onTap: () => showDailyRewardsPopup(context),
+          ),
+          _buildDivider(colors),
+          _buildMenuItem(
             icon: Icons.checklist_rounded,
             tileColor: const Color(0xFFE1F6EC),
             iconColor: const Color(0xFF10B981),
             title: 'Kunlik vazifalar',
-            subtitle: '3 ta vazifa · Tangalar yuting',
+            subtitle:
+                '${dailyTaskQuotaForPlan(student?.effectivePlan)} ta vazifa · Tangalar yuting',
             colors: colors,
             onTap: () => context.push('/kids/daily-tasks'),
           ),

@@ -142,26 +142,18 @@ void main() {
       expect(find.text('Kvadrat tenglama'), findsOneWidget);
       expect(find.text('Tarixni tozalash'), findsOneWidget);
 
-      // Enter Selection Mode
+      // Trigger clear-all confirmation dialog directly (redesigned drawer UX)
       await tester.tap(find.text('Tarixni tozalash'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Hammasi'), findsOneWidget);
-      expect(find.text('Tozalash (0)'), findsOneWidget);
-
-      // Select all -> 2 selected -> Confirm dialog
-      await tester.tap(find.text('Hammasi'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tozalash (2)'), findsOneWidget);
-
-      await tester.tap(find.text('Tozalash (2)'));
-      await tester.pumpAndSettle();
       expect(
-        find.text('2 ta suhbat o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.'),
+        find.text(
+          'Faqat sizning barcha AI Ustoz suhbatlaringiz o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.',
+        ),
         findsOneWidget,
       );
 
-      await tester.tap(find.text('O‘chirish'));
+      await tester.tap(find.text('Barchasini o‘chirish'));
       await tester.pumpAndSettle();
       expect(deletedBatch, containsAll(['c1', 'c2']));
       expect(find.text('Hali suhbatlar yo‘q'), findsOneWidget);

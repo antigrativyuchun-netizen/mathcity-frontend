@@ -3,7 +3,9 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../network/api_client.dart';
+import '../supabase/supabase_client_service.dart';
 import 'pricing_model.dart';
 
 class PricingState {
@@ -16,7 +18,7 @@ class PricingState {
     this.isLoading = false,
     this.error,
   });
-
+ 
   PricingState copyWith({
     PricingData? data,
     bool? isLoading,
@@ -32,26 +34,73 @@ class PricingState {
 
 class PricingNotifier extends StateNotifier<PricingState> {
   Timer? _countdownTicker;
+  RealtimeChannel? _realtimeChannel;
+  bool _realtimeAttached = false;
 
   PricingNotifier() : super(PricingState(data: PricingData.initial())) {
     refreshPricing();
+    _attachRealtime();
   }
 
   @override
   void dispose() {
     _countdownTicker?.cancel();
+    if (_realtimeChannel != null) {
+      unawaited(
+        SupabaseClientService.clientOrNull
+            ?.removeChannel(_realtimeChannel!) ??
+            Future.value(),
+      );
+      _realtimeChannel = null;
+    }
     super.dispose();
+  }
+
+  void _attachRealtime() {
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTestEnv || _realtimeAttached) return;
+    final client = SupabaseClientService.clientOrNull;
+    if (client == null) return;
+    _realtimeAttached = true;
+
+    try {
+      final ch = client.channel('mathcity-pricing-live');
+      ch.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'promotions',
+        callback: (_) {
+          if (mounted) unawaited(refreshPricing());
+        },
+      );
+      ch.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'subscription_plans',
+        callback: (_) {
+          if (mounted) unawaited(refreshPricing());
+        },
+      );
+      ch.subscribe();
+      _realtimeChannel = ch;
+    } catch (_) {
+      _realtimeAttached = false;
+    }
   }
 
   void _startCountdownTicker() {
     _countdownTicker?.cancel();
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTestEnv) return;
     if (state.data.hasActiveDiscount) {
       _countdownTicker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         if (!state.data.hasActiveDiscount) {
           _countdownTicker?.cancel();
         }
-        // Force state update to notify countdown consumers with millisecond-exact ticking
+        // Zero network calls per second — purely local server-offset clock tick!
         state = state.copyWith(data: state.data);
       });
     }
@@ -65,55 +114,61 @@ class PricingNotifier extends StateNotifier<PricingState> {
     final isTestEnv =
         !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTestEnv) {
-      // In tests, provide mock 30% discount data
       final now = DateTime.now();
       state = state.copyWith(
         data: PricingData(
           serverNow: now,
           serverOffset: Duration.zero,
-          discountEndsAt: now.add(const Duration(days: 31)),
+          startsAt: now.subtract(const Duration(days: 1)),
+          discountEndsAt: now.add(const Duration(days: 7, hours: 14)),
           isEligible: true,
-          eligibilityReason: 'NEW_YEAR_31_DAYS',
-          campaignName: 'Yangi yil chegirmasi',
+          eligibilityReason: 'NEW_YEAR_20_PERCENT',
+          campaignName: 'Yangi yil mega chegirmasi',
+          description: 'Barcha PRO va MAX tariflariga 20% chegirma!',
+          bannerText: '🎄 YANGI YIL MEGA CHEGIRMASI!',
+          discountPercent: 20,
           discountDays: 31,
+          countdownEnabled: true,
+          festiveThemeEnabled: true,
+          stackableWithPromo: true,
           monthlyPlan: const PricingPlan(
-            id: 'monthly',
+            id: 'pro_monthly',
             name: '1 oylik',
-            basePrice: 29000,
-            finalPrice: 20300,
-            discountPercent: 30,
+            basePrice: 52000,
+            finalPrice: 41600,
+            discountPercent: 20,
             isDiscounted: true,
-            savings: 8700,
+            savings: 10400,
             billingCycle: 'month',
           ),
           yearlyPlan: const PricingPlan(
-            id: 'yearly',
+            id: 'pro_yearly',
             name: '1 yillik',
-            basePrice: 348000,
-            finalPrice: 243600,
-            discountPercent: 30,
+            basePrice: 624000,
+            finalPrice: 499200,
+            discountPercent: 20,
             isDiscounted: true,
-            savings: 104400,
+            savings: 124800,
             billingCycle: 'year',
           ),
           maxMonthlyPlan: const PricingPlan(
             id: 'max_monthly',
             name: 'Max 1 oylik',
-            basePrice: 56000,
-            finalPrice: 39200,
-            discountPercent: 30,
+            basePrice: 80000,
+            finalPrice: 64000,
+            discountPercent: 20,
             isDiscounted: true,
-            savings: 16800,
+            savings: 16000,
             billingCycle: 'month',
           ),
           maxYearlyPlan: const PricingPlan(
             id: 'max_yearly',
             name: 'Max 1 yillik',
-            basePrice: 672000,
-            finalPrice: 470400,
-            discountPercent: 30,
+            basePrice: 960000,
+            finalPrice: 768000,
+            discountPercent: 20,
             isDiscounted: true,
-            savings: 201600,
+            savings: 192000,
             billingCycle: 'year',
           ),
         ),
@@ -131,8 +186,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
               '/user/offer',
               options: Options(
                 validateStatus: (status) => true,
-                sendTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
+                sendTimeout: const Duration(seconds: 6),
+                receiveTimeout: const Duration(seconds: 6),
               ),
             );
       } catch (_) {
@@ -144,8 +199,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
               '/pricing',
               options: Options(
                 validateStatus: (status) => true,
-                sendTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
+                sendTimeout: const Duration(seconds: 6),
+                receiveTimeout: const Duration(seconds: 6),
               ),
             );
       }
@@ -158,15 +213,11 @@ class PricingNotifier extends StateNotifier<PricingState> {
         final rawMap = (res.data is Map<String, dynamic>)
             ? res.data as Map<String, dynamic>
             : (res.data['data'] as Map<String, dynamic>);
-        final parsed = PricingData.fromJson(
-          rawMap,
-          receivedAt,
-        );
+        final parsed = PricingData.fromJson(rawMap, receivedAt);
         state = state.copyWith(data: parsed, isLoading: false, error: null);
         _startCountdownTicker();
         return;
       } else {
-        // Safe fallback pricing so UI always displays smoothly without hanging
         state = state.copyWith(
             data: createFallbackData(), isLoading: false, error: null);
         _startCountdownTicker();

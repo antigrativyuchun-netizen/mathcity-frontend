@@ -246,6 +246,24 @@ class StorageService {
     }
   }
 
+  static const String _keyWelcomeSeen = 'mc_welcome_seen_v2';
+
+  static Future<bool> hasSeenWelcome() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_keyWelcomeSeen) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> markWelcomeSeen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_keyWelcomeSeen, true);
+    } catch (_) {}
+  }
+
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/games_pro_theme.dart';
+import '../../../../core/theme/seasonal_theme.dart';
 
 /// Professional Game Card for Math Games Hub matching Figma Design (2-column grid)
 class GameCard extends StatelessWidget {
@@ -39,10 +40,9 @@ class GameCard extends StatelessWidget {
     final List<Color> gradient = game['gradient'] as List<Color>? ??
         GamesProTheme.tenglamaTarozisiGradient;
 
-    final cardColor = isDark ? const Color(0xFF1E1F2B) : Colors.white;
     final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : const Color(0xFFEEEEF8);
+        ? Colors.white.withValues(alpha: 0.16)
+        : Colors.white.withValues(alpha: 0.85);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -60,18 +60,32 @@ class GameCard extends StatelessWidget {
             opacity: isLimitReached ? 0.88 : 1.0,
             child: Container(
               decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          LiquidGlassPalette.midnightNavy
+                              .withValues(alpha: 0.82),
+                          LiquidGlassPalette.darkLavender
+                              .withValues(alpha: 0.72),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.86),
+                          LiquidGlassPalette.iceBlue.withValues(alpha: 0.52),
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: isLimitReached
-                      ? borderColor.withValues(alpha: 0.6)
+                      ? borderColor.withValues(alpha: 0.55)
                       : borderColor,
-                  width: 1.0,
+                  width: 1.2,
                 ),
                 boxShadow: GamesProTheme.softShadow(isDark),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 child: Column(
                   mainAxisSize: hasFiniteHeight ? MainAxisSize.max : MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,6 +192,51 @@ class GameCard extends StatelessWidget {
                                     ),
                                   );
                                 }),
+                              ),
+                            ),
+                          ),
+
+                          // Bottom-Left: Frosty XP reward pill
+                          Positioned(
+                            bottom: 7,
+                            left: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF2B1E5C)
+                                        .withValues(alpha: 0.90)
+                                    : Colors.white.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: LiquidGlassPalette.primaryPurple
+                                      .withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.bolt_rounded,
+                                    size: 11,
+                                    color: isDark
+                                        ? const Color(0xFFC4B5FD)
+                                        : LiquidGlassPalette.primaryPurple,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '+25 XP',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: isDark
+                                          ? const Color(0xFFE0D7FF)
+                                          : LiquidGlassPalette.royalPurple,
+                                      fontFamily: 'Nunito',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),

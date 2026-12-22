@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../shared/providers/student_provider.dart';
 import 'components/game_card.dart';
 import 'components/game_hero.dart';
@@ -406,7 +407,8 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
     final heroGame = _catalog[0]; // Tenglama tarozisi as featured daily hero game
 
     return Scaffold(
-      backgroundColor: GamesProTheme.pageBg(isDark),
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -417,53 +419,49 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
           child: Center(
             child: ScaleTap(
               onTap: () => context.pop(),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1F2B) : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : const Color(0xFFEEEEF8),
-                    width: 1.0,
+              child: LiquidGlassPill(
+                padding: EdgeInsets.zero,
+                child: SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 20,
+                    color: GamesProTheme.textInk(isDark),
                   ),
-                  boxShadow: GamesProTheme.softShadow(isDark),
-                ),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 20,
-                  color: GamesProTheme.textInk(isDark),
                 ),
               ),
             ),
           ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Math Games',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: GamesProTheme.textInk(isDark),
-                letterSpacing: -0.3,
-                fontFamily: 'Nunito',
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Math Games',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: GamesProTheme.textInk(isDark),
+                  letterSpacing: -0.3,
+                  fontFamily: 'Nunito',
+                ),
               ),
-            ),
-            Text(
-              'O‘yna • Coin yig‘',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: GamesProTheme.textMuted(isDark),
-                fontFamily: 'Nunito',
+              Text(
+                'O‘yna • Coin yig‘',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: GamesProTheme.textMuted(isDark),
+                  fontFamily: 'Nunito',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           Padding(
@@ -510,19 +508,29 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
           ),
         ],
       ),
-      body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final screenWidth = constraints.maxWidth;
-                  final bool isSmall = screenWidth < 340;
-                  final double horizontalPadding = isSmall ? 16.0 : 20.0;
-                  final double cardExtent = isSmall ? 275.0 : 290.0;
+      body: NewYearBackground(
+        isDark: isDark,
+        seasonalOverride: true,
+        child: SafeArea(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final screenWidth = constraints.maxWidth;
+                    final bool isSmall = screenWidth < 340;
+                    final double horizontalPadding =
+                        screenWidth >= 900 ? 32.0 : (isSmall ? 16.0 : 20.0);
+                    final int crossAxisCount = screenWidth >= 920
+                        ? 4
+                        : (screenWidth >= 620 ? 3 : 2);
+                    final double cardExtent = isSmall ? 275.0 : 292.0;
 
-                  return RefreshIndicator(
-                    onRefresh: _loadStatus,
-                    child: CustomScrollView(
+                    return RefreshIndicator(
+                      onRefresh: _loadStatus,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1020),
+                          child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
@@ -626,20 +634,47 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                                       }
                                     },
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 9),
                                       decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? GamesProTheme.primaryPurple
-                                            : (isDark ? const Color(0xFF1E1F2B) : Colors.white),
-                                        borderRadius: BorderRadius.circular(12),
+                                        gradient: isSelected
+                                            ? const LinearGradient(
+                                                colors: [
+                                                  Color(0xFF7047F9),
+                                                  Color(0xFF5928E5),
+                                                ],
+                                              )
+                                            : LinearGradient(
+                                                colors: isDark
+                                                    ? [
+                                                        Colors.white.withValues(
+                                                            alpha: 0.10),
+                                                        Colors.white.withValues(
+                                                            alpha: 0.05),
+                                                      ]
+                                                    : [
+                                                        Colors.white.withValues(
+                                                            alpha: 0.78),
+                                                        Colors.white.withValues(
+                                                            alpha: 0.50),
+                                                      ],
+                                              ),
+                                        borderRadius: BorderRadius.circular(14),
                                         border: Border.all(
                                           color: isSelected
                                               ? GamesProTheme.primaryPurple
-                                              : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFEEEEF8)),
-                                          width: 1.0,
+                                              : (isDark
+                                                  ? Colors.white.withValues(
+                                                      alpha: 0.16)
+                                                  : Colors.white.withValues(
+                                                      alpha: 0.85)),
+                                          width: 1.1,
                                         ),
                                         boxShadow: isSelected
-                                            ? GamesProTheme.glowShadow(GamesProTheme.primaryPurple, opacity: 0.28, blur: 8)
+                                            ? GamesProTheme.glowShadow(
+                                                GamesProTheme.primaryPurple,
+                                                opacity: 0.28,
+                                                blur: 8)
                                             : null,
                                       ),
                                       child: Text(
@@ -665,8 +700,9 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                         SliverPadding(
                           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                           sliver: SliverGrid(
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
                               crossAxisSpacing: 12,
                               mainAxisSpacing: 14,
                               mainAxisExtent: cardExtent,
@@ -725,9 +761,12 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                         ),
                       ],
                     ),
+                        ),
+                      ),
                   );
                 },
               ),
+        ),
       ),
     );
   }

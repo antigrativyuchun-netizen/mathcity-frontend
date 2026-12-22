@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/seasonal_theme.dart';
+import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
 
-/// Smooth staggered bottom-up entrance animation (transform + opacity only).
+/// Smooth staggered bottom-up entrance animation (50–80ms cadence, transform + opacity only).
 class HomeStaggerReveal extends StatefulWidget {
   final int index;
   final Widget child;
@@ -28,7 +30,7 @@ class _HomeStaggerRevealState extends State<HomeStaggerReveal>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 280),
     );
     final curved = CurvedAnimation(
       parent: _controller,
@@ -36,17 +38,27 @@ class _HomeStaggerRevealState extends State<HomeStaggerReveal>
     );
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.04),
+      begin: const Offset(0, 0.045),
       end: Offset.zero,
     ).animate(curved);
+  }
 
-    final delayMs = (widget.index * 30).clamp(0, 180);
-    if (delayMs == 0) {
-      _controller.forward();
-    } else {
-      Future.delayed(Duration(milliseconds: delayMs), () {
-        if (mounted) _controller.forward();
-      });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LiquidGlassMotion.shouldPauseAnimations(context)) {
+      _controller.value = 1.0;
+      return;
+    }
+    if (_controller.status == AnimationStatus.dismissed) {
+      final delayMs = (widget.index * 55).clamp(0, 260);
+      if (delayMs == 0) {
+        _controller.forward();
+      } else {
+        Future.delayed(Duration(milliseconds: delayMs), () {
+          if (mounted) _controller.forward();
+        });
+      }
     }
   }
 
@@ -71,7 +83,7 @@ class _HomeStaggerRevealState extends State<HomeStaggerReveal>
   }
 }
 
-/// Tactile scale 0.97 press feedback wrapper for Home cards and buttons.
+/// Tactile scale 0.96 spring press feedback wrapper for Home cards and buttons.
 class HomePressableCard extends StatefulWidget {
   final VoidCallback onTap;
   final Widget child;
@@ -93,9 +105,9 @@ class _HomePressableCardState extends State<HomePressableCard> {
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return AnimatedScale(
-      scale: (!disableAnim && _isPressed) ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOutCubic,
+      scale: (!disableAnim && _isPressed) ? 0.96 : 1.0,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutBack,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _isPressed = true),
@@ -138,7 +150,17 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
     _shineController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LiquidGlassMotion.shouldPauseAnimations(context)) {
+      _shineController.stop();
+    } else if (!_shineController.isAnimating) {
+      _shineController.repeat();
+    }
   }
 
   @override
@@ -164,8 +186,7 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
           child: Stack(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   gradient: isMax
                       ? const LinearGradient(
@@ -313,8 +334,8 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
                     animation: _shineController,
                     builder: (context, _) {
                       return FractionallySizedBox(
-                        alignment: Alignment(
-                            -2.2 + (_shineController.value * 4.4), 0),
+                        alignment:
+                            Alignment(-2.2 + (_shineController.value * 4.4), 0),
                         widthFactor: 0.4,
                         child: Container(
                           decoration: BoxDecoration(
@@ -372,7 +393,17 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
     _onlinePulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LiquidGlassMotion.shouldPauseAnimations(context)) {
+      _onlinePulseController.stop();
+    } else if (!_onlinePulseController.isAnimating) {
+      _onlinePulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -390,274 +421,252 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
     final done = widget.completedTasksCount.clamp(0, total);
     final taskRatio = (done / total).clamp(0.0, 1.0);
 
-    final cardDecoration = BoxDecoration(
-      color: isDark ? const Color(0xFF160E36).withValues(alpha: 0.90) : colors.card,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: isDark
-            ? const Color(0xFF8B5CF6).withValues(alpha: 0.28)
-            : colors.border,
-        width: 1.1,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: isDark
-              ? const Color(0xFF5B21B6).withValues(alpha: 0.16)
-              : const Color(0xFF5B4CF0).withValues(alpha: 0.06),
-          blurRadius: 14,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    );
-
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // LEFT CARD: AI USTOZ
+          // LEFT CARD: AI USTOZ (Liquid Glass)
           Expanded(
-            child: HomePressableCard(
+            child: LiquidGlassCard(
               onTap: widget.onTapAiTutor,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: cardDecoration,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+              padding: const EdgeInsets.all(14),
+              borderRadius: 24,
+              blurSigma: 17,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF7C3AED)
+                                  .withValues(alpha: 0.34),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF7C3AED)
-                                    .withValues(alpha: 0.34),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            'assets/images/ai_ustoz_logo.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.smart_toy_rounded,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Pulsing Green Online Indicator
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (disableAnim)
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color(0xFF22C55E),
+                                  ),
+                                )
+                              else
+                                AnimatedBuilder(
+                                  animation: _onlinePulseController,
+                                  builder: (context, _) {
+                                    final glow = 0.25 +
+                                        (_onlinePulseController.value * 0.45);
+                                    final scale = 0.92 +
+                                        (_onlinePulseController.value * 0.22);
+                                    return Transform.scale(
+                                      scale: scale,
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: const Color(0xFF36D98A),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF36D98A)
+                                                  .withValues(alpha: glow),
+                                              blurRadius: 7,
+                                              spreadRadius: 1.5,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                'Onlayn',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF22C55E),
+                                ),
                               ),
                             ],
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(
-                              'assets/images/ai_ustoz_logo.png',
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.smart_toy_rounded,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                            ),
-                          ),
                         ),
-                        // Pulsing Green Online Indicator
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (disableAnim)
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Color(0xFF22C55E),
-                                    ),
-                                  )
-                                else
-                                  AnimatedBuilder(
-                                    animation: _onlinePulseController,
-                                    builder: (context, _) {
-                                      final glow =
-                                          0.25 + (_onlinePulseController.value * 0.45);
-                                      final scale =
-                                          0.92 + (_onlinePulseController.value * 0.22);
-                                      return Transform.scale(
-                                        scale: scale,
-                                        child: Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: const Color(0xFF36D98A),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: const Color(0xFF36D98A)
-                                                    .withValues(alpha: glow),
-                                                blurRadius: 7,
-                                                spreadRadius: 1.5,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                const SizedBox(width: 4),
-                                const Text(
-                                  'Onlayn',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF22C55E),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'AI Ustoz',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AI Ustoz',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: colors.ink,
-                          ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Matematika ustozing',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: colors.muted,
+                          height: 1.25,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Matematika ustozing',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: colors.muted,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
 
           const SizedBox(width: 12),
 
-          // RIGHT CARD: BUGUNGI VAZIFALAR
+          // RIGHT CARD: BUGUNGI VAZIFALAR (Liquid Glass)
           Expanded(
-            child: HomePressableCard(
+            child: LiquidGlassCard(
               onTap: widget.onTapDailyTasks,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: cardDecoration,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(begin: 0, end: taskRatio),
-                            duration: disableAnim
-                                ? Duration.zero
-                                : const Duration(milliseconds: 600),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, val, _) {
-                              return Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 42,
-                                    height: 42,
-                                    child: CircularProgressIndicator(
-                                      value: val,
-                                      strokeWidth: 4.2,
-                                      strokeCap: StrokeCap.round,
-                                      backgroundColor: isDark
-                                          ? Colors.white.withValues(alpha: 0.12)
-                                          : const Color(0xFFEDE9FE),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFF7C3AED),
-                                      ),
+              padding: const EdgeInsets.all(14),
+              borderRadius: 24,
+              blurSigma: 17,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(begin: 0, end: taskRatio),
+                          duration: disableAnim
+                              ? Duration.zero
+                              : const Duration(milliseconds: 600),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, val, _) {
+                            return Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 42,
+                                  height: 42,
+                                  child: CircularProgressIndicator(
+                                    value: val,
+                                    strokeWidth: 4.2,
+                                    strokeCap: StrokeCap.round,
+                                    backgroundColor: isDark
+                                        ? Colors.white.withValues(alpha: 0.12)
+                                        : const Color(0xFFEDE9FE),
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                      LiquidGlassPalette.primaryPurple,
                                     ),
                                   ),
-                                  Text(
-                                    '$done/$total',
-                                    style: TextStyle(
-                                      fontFamily: 'Nunito',
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: colors.ink,
-                                    ),
+                                ),
+                                Text(
+                                  '$done/$total',
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    color: colors.ink,
                                   ),
-                                ],
-                              );
-                            },
-                          ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 13,
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 13,
+                        color: colors.muted,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bugungi vazifalar',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.taskProgressText,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                           color: colors.muted,
+                          height: 1.25,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bugungi vazifalar',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
-                            color: colors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          widget.taskProgressText,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: colors.muted,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

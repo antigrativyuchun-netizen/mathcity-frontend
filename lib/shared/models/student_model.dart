@@ -8,6 +8,7 @@ class SubscriptionModel {
   final String planName;
   final int priceMonthlyUzs;
   final String? proExpiresAt;
+  final String? startedAt;
   final String? trialExpiresAt;
 
   final bool hasNewUserDiscount;
@@ -37,10 +38,11 @@ class SubscriptionModel {
     required this.planName,
     required this.priceMonthlyUzs,
     this.proExpiresAt,
+    this.startedAt,
     this.trialExpiresAt,
     this.hasNewUserDiscount = false,
     this.discountPercent = 30,
-    this.discountPriceUzs = 20300,
+    this.discountPriceUzs = 41600,
     this.coinMultiplier = 1,
     this.xpMultiplier = 1,
     this.proDaysRemaining = 0,
@@ -115,8 +117,8 @@ class SubscriptionModel {
     int daysRem = 0;
     if (!isExpired && (isPro || isMax)) {
       if (parsedExpiry != null) {
-        final diff = parsedExpiry.difference(DateTime.now());
-        daysRem = diff.isNegative ? 0 : (diff.inSeconds / 86400).ceil();
+        final diffSec = parsedExpiry.toUtc().difference(DateTime.now().toUtc()).inSeconds;
+        daysRem = diffSec <= 0 ? 0 : diffSec ~/ 86400;
       } else {
         daysRem = (json['proDaysRemaining'] as num?)?.toInt() ?? 0;
       }
@@ -170,12 +172,13 @@ class SubscriptionModel {
       plan: normalizedPlan,
       planName: resolvedPlanName,
       priceMonthlyUzs: (json['priceMonthlyUzs'] as num?)?.toInt() ??
-          (isMax ? 56000 : 29000),
+          (isMax ? 80000 : 52000),
       proExpiresAt: isExpired ? null : expiresRaw,
+      startedAt: (json['startedAt'] ?? json['started_at'])?.toString(),
       trialExpiresAt: json['trialExpiresAt']?.toString(),
       hasNewUserDiscount: json['hasNewUserDiscount'] == true,
       discountPercent: (json['discountPercent'] as num?)?.toInt() ?? 30,
-      discountPriceUzs: (json['discountPriceUzs'] as num?)?.toInt() ?? 20300,
+      discountPriceUzs: (json['discountPriceUzs'] as num?)?.toInt() ?? 41600,
       coinMultiplier: multiplier,
       xpMultiplier: xpMult,
       proDaysRemaining: daysRem,
@@ -231,6 +234,7 @@ class SubscriptionModel {
       planName: planName ?? this.planName,
       priceMonthlyUzs: priceMonthlyUzs ?? this.priceMonthlyUzs,
       proExpiresAt: clearProExpiresAt ? null : (proExpiresAt ?? this.proExpiresAt),
+      startedAt: startedAt,
       trialExpiresAt: trialExpiresAt,
       hasNewUserDiscount: hasNewUserDiscount ?? this.hasNewUserDiscount,
       discountPercent: discountPercent ?? this.discountPercent,
@@ -267,6 +271,7 @@ class SubscriptionModel {
       'planName': planName,
       'priceMonthlyUzs': priceMonthlyUzs,
       'proExpiresAt': proExpiresAt,
+      'startedAt': startedAt,
       'trialExpiresAt': trialExpiresAt,
       'coinMultiplier': coinMultiplier,
       'xpMultiplier': xpMultiplier,
@@ -415,8 +420,8 @@ class StudentModel {
     if (expStr != null && expStr.isNotEmpty) {
       final parsed = DateTime.tryParse(expStr);
       if (parsed != null) {
-        final diff = parsed.difference(DateTime.now());
-        return diff.isNegative ? 0 : (diff.inSeconds / 86400).ceil();
+        final diffSec = parsed.toUtc().difference(DateTime.now().toUtc()).inSeconds;
+        return diffSec <= 0 ? 0 : diffSec ~/ 86400;
       }
     }
     return subscription.proDaysRemaining;
@@ -482,7 +487,7 @@ class StudentModel {
             'planName': rawPlan == 'MAX'
                 ? 'MathCity Max'
                 : (rawPlan == 'PRO' ? 'MathCity Pro' : 'MathCity Free'),
-            'priceMonthlyUzs': rawPlan == 'MAX' ? 56000 : 29000,
+            'priceMonthlyUzs': rawPlan == 'MAX' ? 80000 : 52000,
             'proExpiresAt': planExpires,
             if (json['rewardPreview'] != null) 'rewardPreview': json['rewardPreview'],
             if (json['coinMultiplier'] != null) 'coinMultiplier': json['coinMultiplier'],

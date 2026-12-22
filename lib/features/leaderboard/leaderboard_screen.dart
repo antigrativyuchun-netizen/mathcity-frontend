@@ -10,8 +10,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/network/api_client.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_icon.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
@@ -358,7 +358,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
     if (context.isCompact) {
       return Scaffold(
-        backgroundColor: colors.bg,
+        backgroundColor: Colors.transparent,
         extendBody: true,
         bottomNavigationBar: KidsNavShellScope.of(context)
             ? null
@@ -395,7 +395,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return Stack(
       children: [
         Positioned.fill(
-          child: AnimatedMathBackground(isDark: isDark, isLeaderboard: true),
+          child: NewYearBackground(
+            isDark: isDark,
+            seasonalOverride: true,
+          ),
         ),
         Column(
           children: [
@@ -1176,6 +1179,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
@@ -1209,37 +1213,36 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   ],
                 ),
               ),
-              Flexible(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF8B5CF6).withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.timer_outlined,
-                          size: 12, color: Color(0xFF8B5CF6)),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          timerText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF8B5CF6),
-                          ),
-                        ),
-                      ),
-                    ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF8B5CF6).withOpacity(0.14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: const Color(0xFF8B5CF6).withOpacity(0.25),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.timer_outlined,
+                    size: 13, color: Color(0xFF8B5CF6)),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    timerText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF8B5CF6),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -1620,27 +1623,25 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
         const SizedBox(height: 14),
 
-        // Display Name + Plan Badge with clean horizontal breathing room
+        // Display Name + Plan Badge stacked cleanly to prevent truncation on 360px phones
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Flexible(
-                child: Text(
-                  displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: isMe ? const Color(0xFF6C55E0) : colors.ink,
-                  ),
+              Text(
+                displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: isMe ? const Color(0xFF6C55E0) : colors.ink,
                 ),
               ),
               if (user.plan == 'MAX' || user.plan == 'PRO') ...[
-                const SizedBox(width: 4),
+                const SizedBox(height: 2),
                 PlanBadge(plan: user.plan, compact: true),
               ],
             ],

@@ -57,17 +57,21 @@ class KidsShellLayout extends StatelessWidget {
   }) : assert(child != null || navigationShell != null);
 
   int _calculateIndex(BuildContext context) {
+    try {
+      final location = GoRouterState.of(context).uri.path;
+      if (location.startsWith('/kids/lessons')) {
+        return 1;
+      } else if (location.startsWith('/kids/ai-tutor')) {
+        return 2;
+      } else if (location.startsWith('/kids/leaderboard')) {
+        return 3;
+      } else if (location.startsWith('/kids/profile')) {
+        return 4;
+      } else if (location.startsWith('/kids/home')) {
+        return 0;
+      }
+    } catch (_) {}
     if (navigationShell != null) return navigationShell!.currentIndex;
-    final location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/kids/lessons')) {
-      return 1;
-    } else if (location.startsWith('/kids/ai-tutor')) {
-      return 2;
-    } else if (location.startsWith('/kids/leaderboard')) {
-      return 3;
-    } else if (location.startsWith('/kids/profile')) {
-      return 4;
-    }
     return 0;
   }
 
