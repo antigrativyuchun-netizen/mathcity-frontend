@@ -5187,16 +5187,8 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex items-center p-1 rounded-xl border"
-                style="background: var(--mc-panel); border-color: var(--mc-border)">
-                <button type="button" onclick="setAnnouncementsViewMode('cards')" id="btnAnnViewCards"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold brand-purple text-white shadow-xs transition">Kartochkalar</button>
-                <button type="button" onclick="setAnnouncementsViewMode('table')" id="btnAnnViewTable"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition"
-                  style="color: var(--mc-muted)">Jadval</button>
-              </div>
-              <button onclick="openAnnouncementModal()"
-                class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 min-h-[42px] rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
+              <button type="button" onclick="openAnnouncementModal()"
+                class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-5 py-2.5 min-h-[42px] rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                   stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 5v14M5 12h14" />
@@ -5335,26 +5327,8 @@
             <div class="mc-ad-card p-5 h-52 animate-pulse"></div>
           </div>
 
-          <!-- Cards View -->
+          <!-- Premium Cards Grid View -->
           <div id="announcementsListGrid" class="grid grid-cols-1 2xl:grid-cols-2 gap-4"></div>
-
-          <!-- Compact Table View -->
-          <div id="announcementsTableWrap" class="hidden mc-ad-card overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="border-b text-[11px] uppercase font-bold"
-                style="border-color: var(--mc-border); color: var(--mc-muted)">
-                <tr>
-                  <th class="px-4 py-3">E‘lon va Thumbnail</th>
-                  <th class="px-4 py-3">Turi & Auditoriya</th>
-                  <th class="px-4 py-3">Holati</th>
-                  <th class="px-4 py-3">Ko‘rish / Bosish / CTR</th>
-                  <th class="px-4 py-3">Tugash vaqti</th>
-                  <th class="px-4 py-3 text-right">Amallar</th>
-                </tr>
-              </thead>
-              <tbody id="announcementsTableBody" class="divide-y" style="border-color: var(--mc-border)"></tbody>
-            </table>
-          </div>
         </section>
 
         <!-- =====================================================================
@@ -8024,7 +7998,7 @@
         students: ['studentsTableBody'],
         lessons: ['lessonsTableBody'],
         questions: ['questionsTableBody'],
-        announcements: ['announcementsTableBody'],
+        announcements: ['announcementsListGrid'],
         finance: ['financeTableBody', 'bonusTableBody'],
         reports: ['repTransactionsTableBody'],
         ai: ['ragKnowledgeTableBody', 'aiLogsTableBody', 'aiReviewQueueBody'],
@@ -12383,7 +12357,6 @@
       handleTypeChange();
       handleThemeChange();
       handleTimerModeChange();
-      initCanvasLayersFromItem(editId ? announcementsList.find(x => x.id === editId) : null);
       updateLivePreview();
       replayAnnPreviewAnimation();
     }
@@ -12691,19 +12664,6 @@
         if (pubBtn) { pubBtn.disabled = false; pubBtn.textContent = '🚀 Saqlash va Chiqarish'; }
         if (drfBtn) { drfBtn.disabled = false; drfBtn.textContent = '📝 Qoralama sifatida saqlash'; }
       }
-    }
-
-    function setAnnouncementsViewMode(mode) {
-      annViewMode = mode === 'table' ? 'table' : 'cards';
-      const cBtn = document.getElementById('btnAnnViewCards');
-      const tBtn = document.getElementById('btnAnnViewTable');
-      const grid = document.getElementById('announcementsListGrid');
-      const tbl = document.getElementById('announcementsTableWrap');
-      if (cBtn) cBtn.classList.toggle('is-active', annViewMode === 'cards');
-      if (tBtn) tBtn.classList.toggle('is-active', annViewMode === 'table');
-      if (grid) grid.classList.toggle('hidden', annViewMode === 'table');
-      if (tbl) tbl.classList.toggle('hidden', annViewMode !== 'table');
-      filterAnnouncementsByType(currentAnnouncementTypeFilter);
     }
 
     function renderAnnouncementsAnalytics(list) {
