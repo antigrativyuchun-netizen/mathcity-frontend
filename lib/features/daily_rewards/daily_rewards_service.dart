@@ -1,0 +1,451 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/api_client.dart';
+import '../../shared/models/student_model.dart';
+import '../../shared/providers/student_provider.dart';
+
+class DailyRewardDay {
+  final int day;
+  final String title;
+  final int baseXp;
+  final int multiplier;
+  final int effectiveXp;
+  final String? badge;
+  final bool isClaimed;
+  final bool isToday;
+  final bool isLocked;
+
+  const DailyRewardDay({
+    required this.day,
+    required this.title,
+    required this.baseXp,
+    required this.multiplier,
+    required this.effectiveXp,
+    this.badge,
+    required this.isClaimed,
+    required this.isToday,
+    required this.isLocked,
+  });
+
+  factory DailyRewardDay.fromJson(Map<String, dynamic> json) {
+    final dayNum = (json['day'] as num?)?.toInt() ?? 1;
+    final baseXp = (json['baseXp'] as num?)?.toInt() ??
+        DailyRewardsStatus.scheduleForDay(dayNum);
+    final mult = (json['multiplier'] as num?)?.toInt() ?? 1;
+    final effXp = (json['effectiveXp'] as num?)?.toInt() ?? (baseXp * mult);
+    return DailyRewardDay(
+      day: dayNum,
+      title: (json['title'] ?? '$dayNum-kun').toString(),
+      baseXp: baseXp,
+      multiplier: mult,
+      effectiveXp: effXp,
+      badge: json['badge']?.toString(),
+      isClaimed: json['isClaimed'] == true,
+      isToday: json['isToday'] == true,
+      isLocked: json['isLocked'] == true,
+    );
+  }
+}
+
+class DailyRewardsStatus {
+  static const List<int> baseXpSchedule = <int>[
+    35, // 1-kun
+    70, // 2-kun
+    105, // 3-kun
+    105, // 4-kun
+    140, // 5-kun
+    175, // 6-kun
+    210, // 7-kun
+  ];
+
+  static int scheduleForDay(int day) {
+    final idx = (day - 1).clamp(0, baseXpSchedule.length - 1);
+    return baseXpSchedule[idx];
+  }
+
+  final String serverDate;
+  final bool claimedToday;
+  final bool canClaimToday;
+  final int currentDay;
+  final int cycleNumber;
+  final int streakCount;
+  final int longestStreak;
+  final String tier;
+  final bool isProActive;
+  final int multiplier;
+  final int todayClaimedXp;
+  final List<DailyRewardDay> days;
+  final bool serverSupported;
+
+  const DailyRewardsStatus({
+    required this.serverDate,
+    required this.claimedToday,
+    required this.canClaimToday,
+    required this.currentDay,
+    required this.cycleNumber,
+    required this.streakCount,
+    required this.longestStreak,
+    required this.tier,
+    required this.isProActive,
+    required this.multiplier,
+    required this.todayClaimedXp,
+    required this.days,
+    this.serverSupported = true,
+  });
+
+  factory DailyRewardsStatus.fallback({
+    StudentModel? student,
+    bool serverSupported = false,
+  }) {
+    final isRealMax = student?.isMax == true &&
+        !((student?.subscription.status ?? '')
+            .toUpperCase()
+            .contains('FREE_TRIAL'));
+    final isRealPro = !isRealMax &&
+        student?.isPro == true &&
+        !((student?.subscription.status ?? '')
+            .toUpperCase()
+            .contains('FREE_TRIAL'));
+    final isRealPaid = isRealMax || isRealPro;
+    final mult = isRealMax ? 5 : (isRealPro ? 2 : 1);
+    final nowTashkent = DateTime.now().toUtc().add(const Duration(hours: 5));
+    final dateStr = nowTashkent.toIso8601String().substring(0, 10);
+    return DailyRewardsStatus(
+      serverDate: dateStr,
+      claimedToday: false,
+      canClaimToday: serverSupported,
+      currentDay: 1,
+      cycleNumber: 1,
+      streakCount: student?.currentStreak ?? 0,
+      longestStreak: student?.longestStreak ?? 0,
+      tier: student?.effectivePlan ?? 'FREE',
+      isProActive: isRealPaid,
+      multiplier: mult,
+      todayClaimedXp: 0,
+      serverSupported: serverSupported,
+      days: List.generate(7, (i) {
+        final d = i + 1;
+        final baseXp = baseXpSchedule[i];
+        return DailyRewardDay(
+          day: d,
+          title: '$d-kun',
+          baseXp: baseXp,
+          multiplier: mult,
+          effectiveXp: baseXp * mult,
+          badge: d == 7 ? 'Haftalik Bonus' : null,
+          isClaimed: false,
+          isToday: d == 1,
+          isLocked: d > 1,
+        );
+      }),
+    );
+  }
+
+  factory DailyRewardsStatus.fromJson(Map<String, dynamic> json) {
+    final rawDays = (json['days'] as List<dynamic>? ?? [])
+        .map((e) => DailyRewardDay.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    final claimedToday = json['claimedToday'] == true;
+    final currentDay = ((json['currentDay'] as num?)?.toInt() ?? 1).clamp(1, 7);
+    final isPro = json['isProActive'] == true;
+    final tierUpper = (json['tier'] ?? 'FREE').toString().toUpperCase();
+    final mult = (json['multiplier'] as num?)?.toInt() ??
+        (isPro ? (tierUpper == 'MAX' ? 5 : 2) : 1);
+    final days = rawDays.length == 7
+        ? rawDays
+        : List.generate(7, (i) {
+            final d = i + 1;
+            final baseXp = baseXpSchedule[i];
+            return DailyRewardDay(
+              day: d,
+              title: '$d-kun',
+              baseXp: baseXp,
+              multiplier: mult,
+              effectiveXp: baseXp * mult,
+              badge: d == 7 ? 'Haftalik Bonus' : null,
+              isClaimed: claimedToday ? d <= currentDay : d < currentDay,
+              isToday: d == currentDay,
+              isLocked: d > currentDay,
+            );
+          });
+
+    return DailyRewardsStatus(
+      serverDate: (json['serverDate'] ?? '').toString(),
+      claimedToday: claimedToday,
+      canClaimToday: json['canClaimToday'] ?? !claimedToday,
+      currentDay: currentDay,
+      cycleNumber: (json['cycleNumber'] as num?)?.toInt() ?? 1,
+      streakCount: (json['streakCount'] as num?)?.toInt() ?? 0,
+      longestStreak: (json['longestStreak'] as num?)?.toInt() ?? 0,
+      tier: (json['tier'] ?? 'FREE').toString().toUpperCase(),
+      isProActive: isPro,
+      multiplier: mult,
+      todayClaimedXp: (json['todayClaimedXp'] as num?)?.toInt() ?? 0,
+      days: days,
+      serverSupported: true,
+    );
+  }
+}
+
+class DailyRewardsState {
+  final DailyRewardsStatus? status;
+  final bool isLoading;
+  final bool isClaiming;
+  final int? lastAwardedXp;
+  final String? errorMessage;
+
+  const DailyRewardsState({
+    this.status,
+    this.isLoading = false,
+    this.isClaiming = false,
+    this.lastAwardedXp,
+    this.errorMessage,
+  });
+
+  DailyRewardsState copyWith({
+    DailyRewardsStatus? status,
+    bool? isLoading,
+    bool? isClaiming,
+    int? lastAwardedXp,
+    bool clearLastAwarded = false,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return DailyRewardsState(
+      status: status ?? this.status,
+      isLoading: isLoading ?? this.isLoading,
+      isClaiming: isClaiming ?? this.isClaiming,
+      lastAwardedXp:
+          clearLastAwarded ? null : (lastAwardedXp ?? this.lastAwardedXp),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+typedef DailyRewardsStatusFetch = Future<Map<String, dynamic>?> Function();
+typedef DailyRewardsClaimPost = Future<Map<String, dynamic>?> Function(
+  String idempotencyKey,
+);
+
+class DailyRewardsNotifier extends StateNotifier<DailyRewardsState> {
+  final Ref _ref;
+
+  @visibleForTesting
+  DailyRewardsStatusFetch? fetchOverride;
+  @visibleForTesting
+  DailyRewardsClaimPost? claimOverride;
+
+  DailyRewardsNotifier(this._ref) : super(const DailyRewardsState());
+
+  static const String _autoShownPrefix = 'mc_daily_reward_auto_shown_';
+
+  Future<DailyRewardsStatus?> loadStatus({bool force = false}) async {
+    if (state.isLoading && !force) return state.status;
+    state = state.copyWith(isLoading: true, clearError: true);
+
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+    try {
+      Map<String, dynamic>? raw;
+      if (fetchOverride != null) {
+        raw = await fetchOverride!();
+      } else if (isTestEnv) {
+        final s = _ref.read(studentProvider).student;
+        final fallback = DailyRewardsStatus.fallback(
+          student: s,
+          serverSupported: true,
+        );
+        state = state.copyWith(status: fallback, isLoading: false);
+        return fallback;
+      } else {
+        final res = await ApiClient().dio.get(
+              '/daily-rewards/status',
+              options: Options(
+                validateStatus: (code) => code != null && code < 500,
+                sendTimeout: const Duration(seconds: 7),
+                receiveTimeout: const Duration(seconds: 7),
+              ),
+            );
+        if (res.statusCode == 200 &&
+            res.data is Map &&
+            res.data['success'] == true &&
+            res.data['data'] is Map) {
+          raw = Map<String, dynamic>.from(res.data['data'] as Map);
+        } else if (res.statusCode == 404) {
+          final fallback = DailyRewardsStatus.fallback(
+            student: _ref.read(studentProvider).student,
+            serverSupported: false,
+          );
+          state = state.copyWith(status: fallback, isLoading: false);
+          return fallback;
+        }
+      }
+
+      if (raw != null) {
+        final parsed = DailyRewardsStatus.fromJson(raw);
+        state = state.copyWith(status: parsed, isLoading: false);
+        return parsed;
+      }
+    } catch (e) {
+      debugPrint('ℹ️ [DailyRewards] Status xatosi: $e');
+    }
+
+    final fallback = DailyRewardsStatus.fallback(
+      student: _ref.read(studentProvider).student,
+      serverSupported: false,
+    );
+    state = state.copyWith(status: fallback, isLoading: false);
+    return fallback;
+  }
+
+  Future<({bool success, bool alreadyClaimed, int awardedXp, String message})>
+      claimToday() async {
+    if (state.isClaiming) {
+      return (
+        success: false,
+        alreadyClaimed: false,
+        awardedXp: 0,
+        message: 'Yuklanmoqda...',
+      );
+    }
+
+    state = state.copyWith(isClaiming: true, clearError: true);
+    final statusBefore = state.status;
+    final student = _ref.read(studentProvider).student;
+    final dateKey = statusBefore?.serverDate.isNotEmpty == true
+        ? statusBefore!.serverDate
+        : DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String().substring(0, 10);
+    final uid = student?.id ?? 'guest';
+    final idemKey = 'daily_reward:$uid:$dateKey';
+
+    try {
+      Map<String, dynamic>? payload;
+      if (claimOverride != null) {
+        payload = await claimOverride!(idemKey);
+      } else {
+        final res = await ApiClient().dio.post(
+          '/daily-rewards/claim',
+          data: {'idempotencyKey': idemKey},
+          options: Options(
+            validateStatus: (code) => code != null && code < 500,
+            sendTimeout: const Duration(seconds: 8),
+            receiveTimeout: const Duration(seconds: 8),
+          ),
+        );
+        if (res.statusCode == 200 &&
+            res.data is Map &&
+            res.data['success'] == true &&
+            res.data['data'] is Map) {
+          payload = Map<String, dynamic>.from(res.data['data'] as Map);
+        } else {
+          state = state.copyWith(
+            isClaiming: false,
+            errorMessage: 'Server bilan bog‘lanib bo‘lmadi.',
+          );
+          return (
+            success: false,
+            alreadyClaimed: false,
+            awardedXp: 0,
+            message: 'Kunlik mukofot hozir serverda tasdiqlanmadi. Keyinroq urinib ko‘ring.',
+          );
+        }
+      }
+
+      if (payload == null) {
+        state = state.copyWith(isClaiming: false);
+        return (
+          success: false,
+          alreadyClaimed: false,
+          awardedXp: 0,
+          message: 'Serverdan javob kelmadi.',
+        );
+      }
+
+      final alreadyClaimed = payload['alreadyClaimed'] == true;
+      final awardedXp =
+          alreadyClaimed ? 0 : ((payload['awardedXp'] as num?)?.toInt() ?? 0);
+      final newTotalXp = (payload['newTotalXP'] as num?)?.toInt();
+      final newLevel = (payload['newLevel'] as num?)?.toInt();
+      final newStreak = (payload['streakCount'] as num?)?.toInt();
+      final newLongest = (payload['longestStreak'] as num?)?.toInt();
+
+      DailyRewardsStatus? nextStatus;
+      if (payload['status'] is Map) {
+        nextStatus = DailyRewardsStatus.fromJson(
+          Map<String, dynamic>.from(payload['status'] as Map),
+        );
+      } else {
+        nextStatus = await loadStatus(force: true);
+      }
+
+      if (awardedXp > 0) {
+        _ref.read(studentProvider.notifier).applyDailyRewardXp(
+              awardedXp: awardedXp,
+              newTotalXP: newTotalXp,
+              newLevel: newLevel,
+              currentStreak: newStreak,
+              longestStreak: newLongest,
+            );
+      }
+
+      await markAutoShownForDate(uid, nextStatus?.serverDate ?? dateKey);
+
+      state = state.copyWith(
+        status: nextStatus,
+        isClaiming: false,
+        lastAwardedXp: awardedXp > 0 ? awardedXp : null,
+      );
+
+      if (alreadyClaimed || awardedXp <= 0) {
+        return (
+          success: true,
+          alreadyClaimed: true,
+          awardedXp: 0,
+          message: 'Bugungi kunlik mukofot allaqachon olingan!',
+        );
+      }
+      return (
+        success: true,
+        alreadyClaimed: false,
+        awardedXp: awardedXp,
+        message: 'Tabriklaymiz! +$awardedXp XP balansingizga qo‘shildi!',
+      );
+    } catch (e) {
+      debugPrint('ℹ️ [DailyRewards] Claim xatosi: $e');
+      state = state.copyWith(
+        isClaiming: false,
+        errorMessage: 'Mukofotni olishda xatolik yuz berdi.',
+      );
+      return (
+        success: false,
+        alreadyClaimed: false,
+        awardedXp: 0,
+        message: 'Tarmoq xatosi: mukofotni olib bo‘lmadi.',
+      );
+    }
+  }
+
+  /// Checks whether today's daily reward popup should auto-open once for this user & server day.
+  Future<bool> shouldAutoShowToday(String userId, String serverDate) async {
+    if (userId.isEmpty || serverDate.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final key = '$_autoShownPrefix${userId}_$serverDate';
+    return prefs.getBool(key) != true;
+  }
+
+  Future<void> markAutoShownForDate(String userId, String serverDate) async {
+    if (userId.isEmpty || serverDate.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_autoShownPrefix${userId}_$serverDate', true);
+  }
+}
+
+final dailyRewardsProvider =
+    StateNotifierProvider<DailyRewardsNotifier, DailyRewardsState>((ref) {
+  return DailyRewardsNotifier(ref);
+});

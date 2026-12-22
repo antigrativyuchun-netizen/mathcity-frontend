@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AiHistoryEntry {
   final String id;
@@ -8,6 +9,8 @@ class AiHistoryEntry {
   final String preview;
   final int messageCount;
   final String updatedAt;
+  final bool isPinned;
+  final bool hasFormula;
 
   const AiHistoryEntry({
     required this.id,
@@ -15,7 +18,28 @@ class AiHistoryEntry {
     required this.preview,
     required this.messageCount,
     required this.updatedAt,
+    this.isPinned = false,
+    this.hasFormula = false,
   });
+
+  AiHistoryEntry copyWith({
+    String? title,
+    String? preview,
+    int? messageCount,
+    String? updatedAt,
+    bool? isPinned,
+    bool? hasFormula,
+  }) {
+    return AiHistoryEntry(
+      id: id,
+      title: title ?? this.title,
+      preview: preview ?? this.preview,
+      messageCount: messageCount ?? this.messageCount,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isPinned: isPinned ?? this.isPinned,
+      hasFormula: hasFormula ?? this.hasFormula,
+    );
+  }
 
   factory AiHistoryEntry.fromJson(Map<String, dynamic> json) {
     return AiHistoryEntry(
@@ -24,12 +48,15 @@ class AiHistoryEntry {
       preview: (json['preview'] ?? '').toString(),
       messageCount: (json['messageCount'] as num?)?.toInt() ?? 0,
       updatedAt: (json['updatedAt'] ?? '').toString(),
+      isPinned: json['isPinned'] == true || json['is_pinned'] == true,
+      hasFormula: json['hasFormula'] == true,
     );
   }
 }
 
-/// Opens the modern right-hand slide-over AI conversation history drawer with
-/// blur backdrop, swipe-to-dismiss, date grouping, search, and batch deletion.
+/// Opens the modern right-hand slide-over AI conversation history drawer inspired
+/// by ChatGPT & Gemini with frosted blur, pinned chats, date groups, topic icons,
+/// 3-dot contextual menus (Rename / Pin / Delete), search, and clear-all confirm.
 Future<void> showRightAiHistoryDrawer({
   required BuildContext context,
   required List<AiHistoryEntry> conversations,
@@ -38,6 +65,9 @@ Future<void> showRightAiHistoryDrawer({
   required void Function(String conversationId) onSelectConversation,
   required VoidCallback onNewConversation,
   required Future<bool> Function(List<String> ids) onDeleteConversations,
+  Future<bool> Function(String id, String newTitle)? onRenameConversation,
+  Future<bool> Function(String id, bool isPinned)? onTogglePinConversation,
+  Future<bool> Function()? onClearAllConversations,
   Future<List<AiHistoryEntry>> Function(String query, int offset)? onFetchPage,
   bool hasMore = false,
 }) {
@@ -46,7 +76,7 @@ Future<void> showRightAiHistoryDrawer({
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Suhbatlar tarixi',
-    barrierColor: Colors.black.withValues(alpha: 0.42),
+    barrierColor: Colors.black.withValues(alpha: 0.44),
     transitionDuration:
         disableAnim ? Duration.zero : const Duration(milliseconds: 300),
     pageBuilder: (ctx, animation, secondaryAnimation) {
@@ -58,6 +88,9 @@ Future<void> showRightAiHistoryDrawer({
         onSelectConversation: onSelectConversation,
         onNewConversation: onNewConversation,
         onDeleteConversations: onDeleteConversations,
+        onRenameConversation: onRenameConversation,
+        onTogglePinConversation: onTogglePinConversation,
+        onClearAllConversations: onClearAllConversations,
         onFetchPage: onFetchPage,
         initialHasMore: hasMore,
       );
@@ -74,7 +107,7 @@ Future<void> showRightAiHistoryDrawer({
           FadeTransition(
             opacity: curved,
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
               child: const SizedBox.expand(),
             ),
           ),
@@ -99,6 +132,9 @@ class _RightAiHistoryDrawerHost extends StatefulWidget {
   final void Function(String conversationId) onSelectConversation;
   final VoidCallback onNewConversation;
   final Future<bool> Function(List<String> ids) onDeleteConversations;
+  final Future<bool> Function(String id, String newTitle)? onRenameConversation;
+  final Future<bool> Function(String id, bool isPinned)? onTogglePinConversation;
+  final Future<bool> Function()? onClearAllConversations;
   final Future<List<AiHistoryEntry>> Function(String query, int offset)?
       onFetchPage;
   final bool initialHasMore;
@@ -111,6 +147,9 @@ class _RightAiHistoryDrawerHost extends StatefulWidget {
     required this.onSelectConversation,
     required this.onNewConversation,
     required this.onDeleteConversations,
+    this.onRenameConversation,
+    this.onTogglePinConversation,
+    this.onClearAllConversations,
     required this.onFetchPage,
     required this.initialHasMore,
   });
@@ -126,9 +165,7 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
   final ScrollController _scrollCtrl = ScrollController();
 
   String _searchQuery = '';
-  bool _selectionMode = false;
-  final Set<String> _selectedIds = {};
-  bool _isDeleting = false;
+  bool _isBusy = false;
   bool _isLoadingMore = false;
   late bool _hasMore;
   Timer? _searchDebounce;
@@ -138,6 +175,7 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
   void initState() {
     super.initState();
     _items = List<AiHistoryEntry>.from(widget.initialConversations);
+    _sortItems();
     _hasMore = widget.initialHasMore;
     _scrollCtrl.addListener(_onScroll);
   }
@@ -148,6 +186,13 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
     _searchCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _sortItems() {
+    _items.sort((a, b) {
+      if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+      return b.updatedAt.compareTo(a.updatedAt);
+    });
   }
 
   void _onScroll() {
@@ -171,6 +216,7 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
             _items.add(entry);
           }
         }
+        _sortItems();
         _hasMore = more.length >= 25;
         _isLoadingMore = false;
       });
@@ -183,13 +229,14 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
     setState(() => _searchQuery = val.trim());
     if (widget.onFetchPage == null) return;
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 280), () async {
+    _searchDebounce = Timer(const Duration(milliseconds: 260), () async {
       if (!mounted) return;
       try {
         final res = await widget.onFetchPage!(_searchQuery, 0);
         if (mounted) {
           setState(() {
             _items = res;
+            _sortItems();
             _hasMore = res.length >= 25;
           });
         }
@@ -208,9 +255,9 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
   }
 
   String _dateGroupFor(AiHistoryEntry entry) {
+    if (entry.isPinned) return 'Mahkamlangan';
     final parsed = DateTime.tryParse(entry.updatedAt)?.toUtc();
-    if (parsed == null) return 'Oldinroq';
-    // Tashkent UTC+5 boundary calculation
+    if (parsed == null) return 'Avvalgi suhbatlar';
     final nowTash = DateTime.now().toUtc().add(const Duration(hours: 5));
     final itemTash = parsed.add(const Duration(hours: 5));
     final nowDay = DateTime.utc(nowTash.year, nowTash.month, nowTash.day);
@@ -219,7 +266,125 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
     if (diffDays <= 0) return 'Bugun';
     if (diffDays == 1) return 'Kecha';
     if (diffDays <= 7) return 'Shu hafta';
-    return 'Oldinroq';
+    if (diffDays <= 30) return 'Shu oy';
+    return 'Avvalgi suhbatlar';
+  }
+
+  String _relativeTimeFor(AiHistoryEntry entry) {
+    final parsed = DateTime.tryParse(entry.updatedAt)?.toUtc();
+    if (parsed == null) return '';
+    final diff = DateTime.now().toUtc().difference(parsed);
+    if (diff.inMinutes < 1) return 'Hozir';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} daq';
+    if (diff.inHours < 24) return '${diff.inHours} soat';
+    if (diff.inDays < 7) return '${diff.inDays} kun';
+    final local = parsed.add(const Duration(hours: 5));
+    return '${local.day.toString().padLeft(2, '0')}.${local.month.toString().padLeft(2, '0')}';
+  }
+
+  IconData _iconForTopic(AiHistoryEntry entry) {
+    final combined = '${entry.title} ${entry.preview}'.toLowerCase();
+    if (combined.contains('rasm') || combined.contains('kamera') || combined.contains('foto')) {
+      return Icons.photo_camera_rounded;
+    }
+    if (entry.hasFormula ||
+        RegExp(r'[+\-*/=^√π∫÷×]|hisob|tenglama|kasr|foiz|burchak|yuz|perimetr')
+            .hasMatch(combined)) {
+      return Icons.calculate_rounded;
+    }
+    if (combined.contains('funksiya') ||
+        combined.contains('geometr') ||
+        combined.contains('uchburchak')) {
+      return Icons.functions_rounded;
+    }
+    return Icons.chat_bubble_rounded;
+  }
+
+  Color _iconColorForTopic(AiHistoryEntry entry, Color accent) {
+    final combined = '${entry.title} ${entry.preview}'.toLowerCase();
+    if (combined.contains('rasm') || combined.contains('kamera')) {
+      return const Color(0xFF0EA5E9);
+    }
+    if (entry.hasFormula ||
+        RegExp(r'[+\-*/=^√π]|hisob|tenglama|kasr|foiz').hasMatch(combined)) {
+      return accent;
+    }
+    if (combined.contains('uchburchak') || combined.contains('geometr')) {
+      return const Color(0xFF10B981);
+    }
+    return const Color(0xFF8B5CF6);
+  }
+
+  Future<void> _showRenameDialog(AiHistoryEntry conv) async {
+    final ctrl = TextEditingController(text: conv.title);
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: widget.isDark ? const Color(0xFF171C36) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          'Nomini o‘zgartirish',
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.w900,
+            color: widget.isDark ? Colors.white : const Color(0xFF141838),
+          ),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 80,
+          decoration: InputDecoration(
+            hintText: 'Suhbat nomi',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Bekor qilish'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF6C47FF),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Saqlash'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (newTitle == null || newTitle.isEmpty || newTitle == conv.title) return;
+    if (widget.onRenameConversation != null) {
+      final ok = await widget.onRenameConversation!(conv.id, newTitle);
+      if (ok && mounted) {
+        setState(() {
+          final idx = _items.indexWhere((e) => e.id == conv.id);
+          if (idx >= 0) _items[idx] = _items[idx].copyWith(title: newTitle);
+        });
+      }
+    }
+  }
+
+  Future<void> _togglePin(AiHistoryEntry conv) async {
+    final nextPinned = !conv.isPinned;
+    HapticFeedback.selectionClick();
+    if (widget.onTogglePinConversation != null) {
+      final ok = await widget.onTogglePinConversation!(conv.id, nextPinned);
+      if (!ok || !mounted) return;
+    }
+    setState(() {
+      final idx = _items.indexWhere((e) => e.id == conv.id);
+      if (idx >= 0) {
+        _items[idx] = _items[idx].copyWith(isPinned: nextPinned);
+        _sortItems();
+      }
+    });
   }
 
   Future<void> _confirmSingleDelete(AiHistoryEntry conv) async {
@@ -231,13 +396,15 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
         title: Text(
           'Suhbat o‘chirilsinmi?',
           style: TextStyle(
-            fontWeight: FontWeight.w800,
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.w900,
             color: widget.isDark ? Colors.white : const Color(0xFF141838),
           ),
         ),
         content: Text(
-          '“${conv.title}” suhbati o‘chiriladi.',
+          '“${conv.title}” suhbati butunlay o‘chiriladi.',
           style: TextStyle(
+            fontFamily: 'Nunito',
             color: widget.isDark
                 ? Colors.white.withValues(alpha: 0.78)
                 : const Color(0xFF5C6286),
@@ -262,31 +429,39 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _runDelete([conv.id]);
+    setState(() => _isBusy = true);
+    final ok = await widget.onDeleteConversations([conv.id]);
+    if (!mounted) return;
+    setState(() {
+      _isBusy = false;
+      if (ok) _items.removeWhere((e) => e.id == conv.id);
+    });
   }
 
-  Future<void> _confirmBatchDelete() async {
-    final count = _selectedIds.length;
-    if (count == 0) return;
+  Future<void> _confirmClearAll() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: widget.isDark ? const Color(0xFF171C36) : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
-          'Suhbatlarni o‘chirish',
+          'Barcha suhbatlarni o‘chirmoqchimisiz?',
           style: TextStyle(
-            fontWeight: FontWeight.w800,
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.w900,
+            fontSize: 17,
             color: widget.isDark ? Colors.white : const Color(0xFF141838),
           ),
         ),
         content: Text(
-          '$count ta suhbat o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.',
+          'Faqat sizning barcha AI Ustoz suhbatlaringiz o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.',
           style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 13.5,
             color: widget.isDark
                 ? Colors.white.withValues(alpha: 0.78)
                 : const Color(0xFF5C6286),
-            height: 1.4,
+            height: 1.38,
           ),
         ),
         actions: [
@@ -302,66 +477,62 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            child: const Text('O‘chirish'),
+            child: const Text('Barchasini o‘chirish'),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _runDelete(_selectedIds.toList());
-  }
-
-  Future<void> _runDelete(List<String> ids) async {
-    if (ids.isEmpty) return;
-    setState(() => _isDeleting = true);
-    final ok = await widget.onDeleteConversations(ids);
+    setState(() => _isBusy = true);
+    bool ok = false;
+    if (widget.onClearAllConversations != null) {
+      ok = await widget.onClearAllConversations!();
+    } else {
+      ok = await widget.onDeleteConversations(_items.map((e) => e.id).toList());
+    }
     if (!mounted) return;
     setState(() {
-      _isDeleting = false;
-      if (ok) {
-        final idSet = ids.toSet();
-        _items.removeWhere((e) => idSet.contains(e.id));
-        _selectedIds.removeAll(idSet);
-        if (_items.isEmpty || _selectedIds.isEmpty) {
-          _selectionMode = false;
-        }
-      }
+      _isBusy = false;
+      if (ok) _items.clear();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final screenW = media.size.width;
-    final isWide = screenW >= 600;
-    final drawerWidth = isWide
-        ? 400.0
-        : (screenW * 0.88).clamp(280.0, 400.0);
+    final screenW = MediaQuery.of(context).size.width;
+    final drawerWidth =
+        screenW >= 600 ? 404.0 : (screenW * 0.89).clamp(286.0, 404.0);
 
-    final bgColor = widget.isDark ? const Color(0xFF12162B) : Colors.white;
-    final surfaceColor =
-        widget.isDark ? const Color(0xFF1B213D) : const Color(0xFFF5F6FC);
-    final borderColor =
-        widget.isDark ? const Color(0xFF2B3258) : const Color(0xFFE6E9F6);
+    final bgColor = widget.isDark
+        ? const Color(0xF5111428)
+        : const Color(0xF8FFFFFF);
+    final surfaceColor = widget.isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFF6F6FC);
+    final borderColor = widget.isDark
+        ? Colors.white.withValues(alpha: 0.11)
+        : const Color(0xFFE7E8F5);
     final textPrimary =
-        widget.isDark ? const Color(0xFFEEF0FF) : const Color(0xFF141838);
+        widget.isDark ? const Color(0xFFF1F3FF) : const Color(0xFF141838);
     final textSecondary =
-        widget.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    const accent = Color(0xFF5B4CF0);
+        widget.isDark ? const Color(0xFF9AA3C2) : const Color(0xFF64748B);
+    const accent = Color(0xFF6C47FF);
 
     final visible = _filteredItems;
-    final grouped = <String, List<AiHistoryEntry>>{};
-    const order = ['Bugun', 'Kecha', 'Shu hafta', 'Oldinroq'];
-    for (final k in order) {
-      grouped[k] = [];
-    }
+    const order = [
+      'Mahkamlangan',
+      'Bugun',
+      'Kecha',
+      'Shu hafta',
+      'Shu oy',
+      'Avvalgi suhbatlar',
+    ];
+    final grouped = <String, List<AiHistoryEntry>>{
+      for (final k in order) k: [],
+    };
     for (final item in visible) {
       grouped[_dateGroupFor(item)]!.add(item);
     }
-
-    final allVisibleIds = visible.map((e) => e.id).toSet();
-    final allSelected =
-        allVisibleIds.isNotEmpty && _selectedIds.containsAll(allVisibleIds);
 
     return Align(
       alignment: Alignment.centerRight,
@@ -375,336 +546,327 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
           }
           _dragDeltaX = 0;
         },
-        child: Material(
-          color: bgColor,
-          elevation: 24,
-          borderRadius: const BorderRadius.horizontal(left: Radius.circular(28)),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: drawerWidth,
-            height: double.infinity,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  // Drawer Header
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 12, 10),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(11),
-                            color: accent.withValues(alpha: 0.14),
-                          ),
-                          child: const Icon(
-                            Icons.history_rounded,
-                            color: accent,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _selectionMode
-                                ? '${_selectedIds.length} ta tanlandi'
-                                : 'Suhbatlar tarixi',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: textPrimary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Yangi suhbat',
-                          constraints: const BoxConstraints(
-                              minWidth: 44, minHeight: 44),
-                          icon: const Icon(Icons.add_rounded,
-                              color: accent, size: 24),
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            widget.onNewConversation();
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'Yopish',
-                          constraints: const BoxConstraints(
-                              minWidth: 44, minHeight: 44),
-                          icon: Icon(Icons.close_rounded,
-                              color: textSecondary, size: 22),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Search Field
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: borderColor),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: _onSearchChanged,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          color: textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Suhbatlardan qidirish...',
-                          hintStyle:
-                              TextStyle(color: textSecondary, fontSize: 13),
-                          prefixIcon: Icon(Icons.search_rounded,
-                              color: textSecondary, size: 19),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  icon: Icon(Icons.clear_rounded,
-                                      color: textSecondary, size: 18),
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    _onSearchChanged('');
-                                  },
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 11),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  Divider(height: 1, color: borderColor),
-
-                  // Scrollable Date-Grouped List
-                  Expanded(
-                    child: visible.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.forum_outlined,
-                                    size: 46,
-                                    color: textSecondary.withValues(alpha: 0.5),
+        child: ClipRRect(
+          borderRadius:
+              const BorderRadius.horizontal(left: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Material(
+              color: bgColor,
+              elevation: 24,
+              child: SizedBox(
+                width: drawerWidth,
+                height: double.infinity,
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      // Premium Header with AI Ustoz Robot Avatar
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(13),
+                                gradient: const LinearGradient(
+                                  colors: [accent, Color(0xFF4F2EE0)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: accent.withValues(alpha: 0.34),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
                                   ),
-                                  const SizedBox(height: 12),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.smart_toy_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    'Hali suhbatlar yo‘q',
-                                    textAlign: TextAlign.center,
+                                    'Suhbatlar tarixi',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Nunito',
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
                                       color: textPrimary,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
                                   Text(
-                                    'Yangi savol berib AI Ustoz bilan suhbat boshlang.',
-                                    textAlign: TextAlign.center,
+                                    '${_items.length} ta suhbat',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontFamily: 'Nunito',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
                                       color: textSecondary,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : ListView(
-                            controller: _scrollCtrl,
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
-                            children: [
-                              for (final group in order)
-                                if (grouped[group]!.isNotEmpty) ...[
-                                  Padding(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(6, 8, 6, 6),
-                                    child: Text(
-                                      group,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: textSecondary,
-                                        letterSpacing: 0.4,
-                                      ),
-                                    ),
+                            Tooltip(
+                              message: 'Yangi suhbat',
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  Navigator.of(context).pop();
+                                  widget.onNewConversation();
+                                },
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  for (final conv in grouped[group]!)
-                                    _buildConversationTile(
-                                      conv: conv,
-                                      isActive:
-                                          conv.id == widget.activeConversationId,
-                                      isChecked:
-                                          _selectedIds.contains(conv.id),
-                                      surfaceColor: surfaceColor,
-                                      borderColor: borderColor,
-                                      textPrimary: textPrimary,
-                                      textSecondary: textSecondary,
-                                      accent: accent,
-                                    ),
-                                ],
-                              if (_isLoadingMore)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 14),
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2.2),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                  ),
-
-                  // Bottom Footer Controls (Tarixni tozalash OR Selection Mode Bar)
-                  if (_items.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        border: Border(top: BorderSide(color: borderColor)),
-                      ),
-                      child: _selectionMode
-                          ? Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 8,
-                              children: [
-                                SizedBox(
-                                  height: 44,
-                                  child: TextButton(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10),
-                                    ),
-                                    onPressed: _isDeleting
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              if (allSelected) {
-                                                _selectedIds
-                                                    .removeAll(allVisibleIds);
-                                              } else {
-                                                _selectedIds
-                                                    .addAll(allVisibleIds);
-                                              }
-                                            });
-                                          },
-                                    child: Text(
-                                      allSelected ? 'Yechish' : 'Hammasi',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: 44,
-                                  child: TextButton(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10),
-                                    ),
-                                    onPressed: _isDeleting
-                                        ? null
-                                        : () => setState(() {
-                                              _selectionMode = false;
-                                              _selectedIds.clear();
-                                            }),
-                                    child: Text(
-                                      'Bekor qilish',
-                                      style: TextStyle(color: textSecondary),
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: 44,
-                                  child: ElevatedButton(
-                                    onPressed: (_selectedIds.isEmpty ||
-                                            _isDeleting)
-                                        ? null
-                                        : _confirmBatchDelete,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor:
-                                          const Color(0xFFEF4444),
-                                      foregroundColor: Colors.white,
-                                      disabledBackgroundColor:
-                                          const Color(0xFFEF4444)
-                                              .withValues(alpha: 0.35),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 14),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(13),
-                                      ),
-                                    ),
-                                    child: _isDeleting
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child:
-                                                CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : Text(
-                                            'Tozalash (${_selectedIds.length})',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : SizedBox(
-                              width: double.infinity,
-                              height: 44,
-                              child: OutlinedButton.icon(
-                                onPressed: () => setState(() {
-                                  _selectionMode = true;
-                                  _selectedIds.clear();
-                                }),
-                                icon: const Icon(Icons.delete_sweep_rounded,
-                                    color: Color(0xFFEF4444), size: 19),
-                                label: const Text(
-                                  'Tarixni tozalash',
-                                  style: TextStyle(
-                                    color: Color(0xFFEF4444),
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: const Color(0xFFEF4444)
-                                        .withValues(alpha: 0.4),
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
+                                  child: const Icon(Icons.edit_square,
+                                      color: accent, size: 19),
                                 ),
                               ),
                             ),
-                    ),
-                ],
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: 'Yopish',
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => Navigator.of(context).pop(),
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: surfaceColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: borderColor),
+                                  ),
+                                  child: Icon(Icons.close_rounded,
+                                      color: textSecondary, size: 20),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Modern Search Field
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        child: Container(
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: surfaceColor,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: TextField(
+                            controller: _searchCtrl,
+                            onChanged: _onSearchChanged,
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 13.5,
+                              color: textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Suhbat va xabarlardan qidirish...',
+                              hintStyle: TextStyle(
+                                fontFamily: 'Nunito',
+                                color: textSecondary,
+                                fontSize: 13,
+                              ),
+                              prefixIcon: Icon(Icons.search_rounded,
+                                  color: textSecondary, size: 19),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: Icon(Icons.clear_rounded,
+                                          color: textSecondary, size: 18),
+                                      onPressed: () {
+                                        _searchCtrl.clear();
+                                        _onSearchChanged('');
+                                      },
+                                    )
+                                  : null,
+                              border: InputBorder.none,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 11),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      Divider(height: 1, color: borderColor),
+
+                      // Date-grouped Conversation Cards
+                      Expanded(
+                        child: visible.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(28),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 64,
+                                        height: 64,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: accent.withValues(alpha: 0.12),
+                                        ),
+                                        child: Icon(
+                                          _searchQuery.isNotEmpty
+                                              ? Icons.search_off_rounded
+                                              : Icons.forum_outlined,
+                                          size: 30,
+                                          color: accent,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        _searchQuery.isNotEmpty
+                                            ? 'Hech narsa topilmadi'
+                                            : 'Hali suhbatlar yo‘q',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontFamily: 'Nunito',
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        _searchQuery.isNotEmpty
+                                            ? 'Boshqa kalit so‘z bilan qidirib ko‘ring.'
+                                            : 'Yangi savol berib AI Ustoz bilan suhbat boshlang.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontFamily: 'Nunito',
+                                          fontSize: 12.5,
+                                          color: textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView(
+                                controller: _scrollCtrl,
+                                physics: const BouncingScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                                children: [
+                                  for (final group in order)
+                                    if (grouped[group]!.isNotEmpty) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            8, 10, 8, 6),
+                                        child: Row(
+                                          children: [
+                                            if (group == 'Mahkamlangan') ...[
+                                              const Icon(
+                                                Icons.push_pin_rounded,
+                                                size: 13,
+                                                color: accent,
+                                              ),
+                                              const SizedBox(width: 4),
+                                            ],
+                                            Text(
+                                              group,
+                                              style: TextStyle(
+                                                fontFamily: 'Nunito',
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: group == 'Mahkamlangan'
+                                                    ? accent
+                                                    : textSecondary,
+                                                letterSpacing: 0.3,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      for (final conv in grouped[group]!)
+                                        _buildConversationTile(
+                                          conv: conv,
+                                          isActive: conv.id ==
+                                              widget.activeConversationId,
+                                          surfaceColor: surfaceColor,
+                                          borderColor: borderColor,
+                                          textPrimary: textPrimary,
+                                          textSecondary: textSecondary,
+                                          accent: accent,
+                                        ),
+                                    ],
+                                  if (_isLoadingMore)
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 14),
+                                      child: Center(
+                                        child: SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2.2),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                      ),
+
+                      // Subtle compact Footer: Clear History
+                      if (_items.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                          decoration: BoxDecoration(
+                            border: Border(top: BorderSide(color: borderColor)),
+                          ),
+                          child: Align(
+                            alignment: Alignment.center,
+                            child: TextButton.icon(
+                              onPressed: _isBusy ? null : _confirmClearAll,
+                              icon: _isBusy
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFFEF4444),
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.delete_sweep_rounded,
+                                      size: 17,
+                                      color: Color(0xFFEF4444),
+                                    ),
+                              label: const Text(
+                                'Tarixni tozalash',
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFEF4444),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -716,135 +878,186 @@ class _RightAiHistoryDrawerHostState extends State<_RightAiHistoryDrawerHost> {
   Widget _buildConversationTile({
     required AiHistoryEntry conv,
     required bool isActive,
-    required bool isChecked,
     required Color surfaceColor,
     required Color borderColor,
     required Color textPrimary,
     required Color textSecondary,
     required Color accent,
   }) {
-    final cardBorder = _selectionMode && isChecked
-        ? accent
-        : (isActive ? accent : borderColor);
-    final cardBg = (_selectionMode && isChecked) || isActive
-        ? accent.withValues(alpha: widget.isDark ? 0.2 : 0.09)
-        : surfaceColor;
+    final topicColor = _iconColorForTopic(conv, accent);
+    final relTime = _relativeTimeFor(conv);
+    final previewText = conv.preview.trim().isNotEmpty
+        ? conv.preview.trim()
+        : 'Suhbat hali boshlanmagan';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 7),
       child: Material(
-        color: cardBg,
+        color: isActive
+            ? accent.withValues(alpha: widget.isDark ? 0.22 : 0.10)
+            : surfaceColor,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            if (_selectionMode) {
-              setState(() {
-                if (isChecked) {
-                  _selectedIds.remove(conv.id);
-                } else {
-                  _selectedIds.add(conv.id);
-                }
-              });
-            } else {
-              Navigator.of(context).pop();
-              widget.onSelectConversation(conv.id);
-            }
-          },
-          onLongPress: () {
-            if (!_selectionMode) {
-              setState(() {
-                _selectionMode = true;
-                _selectedIds.add(conv.id);
-              });
-            }
+            HapticFeedback.selectionClick();
+            Navigator.of(context).pop();
+            widget.onSelectConversation(conv.id);
           },
           child: Container(
-            constraints: const BoxConstraints(minHeight: 58),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(11, 10, 4, 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: cardBorder,
-                width: isActive || (_selectionMode && isChecked) ? 1.5 : 1,
+                color: isActive ? accent.withValues(alpha: 0.72) : borderColor,
+                width: isActive ? 1.5 : 1,
               ),
             ),
             child: Row(
               children: [
-                if (_selectionMode)
-                  AnimatedContainer(
-                    duration: widget.reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    width: 24,
-                    height: 24,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(7),
-                      color: isChecked ? accent : Colors.transparent,
-                      border: Border.all(
-                        color: isChecked ? accent : textSecondary,
-                        width: 1.8,
-                      ),
-                    ),
-                    child: isChecked
-                        ? const Icon(Icons.check_rounded,
-                            color: Colors.white, size: 16)
-                        : null,
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      color: isActive ? accent : textSecondary,
-                      size: 19,
-                    ),
+                // Topic Icon
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: topicColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(11),
                   ),
+                  child: Icon(
+                    _iconForTopic(conv),
+                    color: topicColor,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Title + real preview + time
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          if (conv.isPinned) ...[
+                            Icon(Icons.push_pin_rounded,
+                                size: 12, color: accent),
+                            const SizedBox(width: 3),
+                          ],
+                          Expanded(
+                            child: Text(
+                              conv.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 13.5,
+                                fontWeight: isActive
+                                    ? FontWeight.w900
+                                    : FontWeight.w800,
+                                color: isActive ? accent : textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (relTime.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              relTime,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: textSecondary.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
                       Text(
-                        conv.title,
+                        previewText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight:
-                              isActive ? FontWeight.w800 : FontWeight.w700,
-                          color: isActive ? accent : textPrimary,
+                          fontFamily: 'Nunito',
+                          fontSize: 12,
+                          color: textSecondary,
+                          fontStyle: previewText == 'Suhbat hali boshlanmagan'
+                              ? FontStyle.italic
+                              : FontStyle.normal,
                         ),
                       ),
-                      if (conv.preview.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          conv.preview,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: textSecondary,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-                if (!_selectionMode)
-                  IconButton(
-                    tooltip: 'O‘chirish',
-                    constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: Color(0xFFEF4444),
-                      size: 19,
-                    ),
-                    onPressed: _isDeleting
-                        ? null
-                        : () => _confirmSingleDelete(conv),
+                // 3-dot Contextual Menu (Rename / Pin / Delete)
+                PopupMenuButton<String>(
+                  tooltip: 'Boshqa amallar',
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: textSecondary,
+                    size: 19,
                   ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  color: widget.isDark
+                      ? const Color(0xFF1E2342)
+                      : Colors.white,
+                  onSelected: (val) {
+                    if (val == 'rename') {
+                      _showRenameDialog(conv);
+                    } else if (val == 'pin') {
+                      _togglePin(conv);
+                    } else if (val == 'delete') {
+                      _confirmSingleDelete(conv);
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'rename',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_rounded, size: 17),
+                          SizedBox(width: 9),
+                          Text('Nomini o‘zgartirish'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'pin',
+                      child: Row(
+                        children: [
+                          Icon(
+                            conv.isPinned
+                                ? Icons.push_pin_outlined
+                                : Icons.push_pin_rounded,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 9),
+                          Text(
+                            conv.isPinned
+                                ? 'Mahkamdan yechish'
+                                : 'Yuqoriga mahkamlash',
+                          ),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline_rounded,
+                              size: 17, color: Color(0xFFEF4444)),
+                          SizedBox(width: 9),
+                          Text(
+                            'O‘chirish',
+                            style: TextStyle(color: Color(0xFFEF4444)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

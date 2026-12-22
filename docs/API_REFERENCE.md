@@ -2,9 +2,11 @@
 
 ## Hozirgi Supabase Edge qamrovi (2026-12-11)
 
-`mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hozir mavjud endpoint’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. Client endpoint’lar Bearer Auth talab qiladi; profile va AI history legacy identity mapping’ni tekshiradi. Anon profil/coin/AI history so‘rovlari 401 qaytardi; `/health` 200 qaytardi.
+`mathcity-v1` Edge Function Supabase’da **ACTIVE**. Hozir mavjud route pattern’lar: `GET /health`, `GET /students/me`, `GET /coins/balance`, `GET /lessons`, `GET /ai/conversations`, `GET /ai/conversations/:id` va CORS `OPTIONS`. `/lessons` route’ining hosted RPC’i faqat dars katalogini o‘qiydi, sahifalash va grade/search/category filtrlari bor; javobga savol javobi kiritilmaydi.
 
-Express inventarida 359 ta legacy marshrut/alias qayd etilgan. Supabase implementatsiyasi ularga API yoki business logic parity bermaydi. Flutter ilovasi, admin, lessons, reward yozuvlari, games, AI generation, payment, notification va Google Play webhook migratsiya qilinmagan. Quyidagi Express ro‘yxati source of truth va bajariladigan migration scope’idir; Supabase’da bor deb talqin qilinmasin. Production traffic Render’da qolmoqda.
+2026-12-11 live smoke test’da `/health` 200, `/api/lessons?page=1&limit=1` 200 va `total=15`; manba backend kodi 411 unikal dars saqlaydi. Statik curriculum importeri tayyor, ammo Supabase CLI login yo‘qligi sabab hosted dry-run/import hali bajarilmadi. Shuning uchun bu route’ni to‘liq katalog sifatida hisoblamang.
+
+Express inventarida 359 ta legacy marshrut/alias qayd etilgan. Supabase implementatsiyasi ularga API yoki business logic parity bermaydi. Flutter ilovasi, admin, lessons progress/quiz/reward yozuvlari, games, AI generation, payment, notification va Google Play webhook migratsiya qilinmagan. Quyidagi Express ro‘yxati source of truth va bajariladigan migration scope’idir; Supabase’da bor deb talqin qilinmasin. Production traffic Render’da qolmoqda.
 
 
 ## MathCity Edge v1
@@ -16,11 +18,12 @@ Asosiy manzil `https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-v1
 | `GET /health` | Ochiq worker liveness. DB readiness alohida tekshiriladi. |
 | `GET /students/me` | Supabase Bearer token va tasdiqlangan legacy identity talab qiladi. Javobda ID, username, display name, mode, sinf, shahar darajasi va mavjud wallet balansi beriladi. |
 | `GET /coins/balance` | Joriy o‘quvchining DB wallet balansi va `Oltin tanga` birligi. |
+| `GET /lessons` | Ochiq katalog; `grade` (1–11), `search`/`q`, `category`/`subject`, `page`, `limit` (1–200). 2026-12-11 live total 15; canonical backend source total 411. Static curriculum import pending. Correct answers/shaxsiy savol ma’lumoti javobga chiqmaydi. |
 | `GET /ai/conversations` | Faqat joriy o‘quvchining suhbatlari. Parametrlar `search`, `limit` (1–200), `offset`. |
 | `GET /ai/conversations/:id` | Faqat egasiga tegishli suhbat va xabarlar. Xabarlar `limit` va `offset` bilan sahifalanadi. |
 | `OPTIONS` | Faqat ruxsat berilgan origin’lar uchun CORS preflight. |
 
-Muvaffaqiyatli javob `{ success: true, data, requestId }`. Xatolar `{ success: false, error: { code }, requestId }`. 401 token yo‘q yoki yaroqsiz, 403 origin yoki ruxsat rad etildi, 404 marshrut yoki profil topilmadi, 405 metod yaroqsiz, 503 RPC ishlamadi. `X-Request-Id` diagnostika uchun. Profil RPC server tokenini ishlatmaydi. PostgREST Supabase foydalanuvchi tokenini tekshiradi.
+`/lessons` marshruti Bearer Auth’siz ham katalogni o‘qiydi; token bo‘lsa, `isCompleted` faqat moslangan o‘quvchi identiteti orqali hisoblanadi. Muvaffaqiyatli javob `{ success: true, data, requestId }`. Xatolar `{ success: false, error: { code }, requestId }`. 401 token yo‘q yoki yaroqsiz, 403 origin yoki ruxsat rad etildi, 404 marshrut yoki profil topilmadi, 405 metod yaroqsiz, 503 RPC ishlamadi. `X-Request-Id` diagnostika uchun. Profil RPC server tokenini ishlatmaydi. PostgREST Supabase foydalanuvchi tokenini tekshiradi.
 
 Quyidagi inventar backend migratsiya branchida saqlangan Express shartnomalaridan olindi. Edge bilan to‘liq marshrut mosligini tekshirish hali zarur.
 

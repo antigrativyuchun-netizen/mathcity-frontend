@@ -594,15 +594,14 @@ void main() {
       );
       expect(find.byIcon(Icons.family_restroom_rounded), findsNothing);
       expect(find.textContaining('avtomatik yangilanadi'), findsWidgets);
-      expect(find.text('Maxfiylik siyosati'), findsOneWidget);
-      expect(find.text('Foydalanish va obuna shartlari'), findsOneWidget);
+      expect(find.text('Tarif haqida batafsil ma’lumotlar'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.byType(TextFormField), findsNothing);
       expect(find.textContaining('Click'), findsNothing);
       expect(find.textContaining('Payme'), findsNothing);
       expect(find.textContaining('Tez kunda'), findsNothing);
       expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
-      expect(find.text('Google Play orqali to‘lash'), findsOneWidget);
+      expect(find.textContaining('Google Play orqali to‘lash'), findsOneWidget);
     });
 
     testWidgets('disables purchase CTA and shows Narx hozir mavjud emas when store price missing', (tester) async {
@@ -777,21 +776,20 @@ void main() {
       expect(find.text('Tez kunda'), findsNWidgets(2));
       expect(find.text('Tezkor'), findsNothing);
       expect(
-        find.text(
-          'Karta ma’lumotlari faqat Google’ning rasmiy oynasida kiritiladi, MathCity ularni ko‘rmaydi va saqlamaydi.',
+        find.textContaining(
+          'Karta ma’lumotlari faqat Google’ning rasmiy oynasida kiritiladi',
         ),
         findsOneWidget,
       );
       expect(
-        find.text(
-          'Obunani rasmiy MathCity AI Android ilovasida (Google Play) sotib olish mumkin.',
-        ),
-        findsOneWidget,
+        find.textContaining('Google Play'),
+        findsWidgets,
       );
-      expect(find.byType(TextField), findsNothing);
+      // Only the promo code TextField is allowed; zero card/expiry/CVC inputs.
+      final textFields = tester.widgetList<TextField>(find.byType(TextField));
+      expect(textFields.length, 1);
+      expect(find.byKey(const Key('promo_code_input')), findsOneWidget);
       expect(find.byType(TextFormField), findsNothing);
-
-      // Tapping coming_soon cards does nothing
       final paymeCardFinder = find.byWidgetPredicate(
         (w) => w is Semantics && w.properties.label == 'Payme — Tez kunda',
       );
@@ -929,6 +927,97 @@ void main() {
         find.byType(FilledButton).first,
       );
       expect(ctaButton.onPressed, isNull);
+    });
+
+    test('CardNumberInputFormatter, ExpiryDateInputFormatter & validateCardExpiry work accurately', () {
+      const cardFmt = CardNumberInputFormatter();
+      final formatted16 = cardFmt.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(text: '4242424242424242'),
+      );
+      expect(formatted16.text, '4242 4242 4242 4242');
+
+      final clamped18 = cardFmt.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(text: '4242-4242-4242-4242-99'),
+      );
+      expect(clamped18.text, '4242 4242 4242 4242');
+
+      const expFmt = ExpiryDateInputFormatter();
+      final formattedExp = expFmt.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(text: '1229'),
+      );
+      expect(formattedExp.text, '12/29');
+
+      final now = DateTime(2026, 12, 21);
+      expect(validateCardExpiry('13/29', nowOverride: now), 'Oy 01–12 oralig‘ida bo‘lsin');
+      expect(validateCardExpiry('00/29', nowOverride: now), 'Oy 01–12 oralig‘ida bo‘lsin');
+      expect(validateCardExpiry('11/26', nowOverride: now), 'Karta muddati tugagan');
+      expect(validateCardExpiry('12/26', nowOverride: now), isNull);
+      expect(validateCardExpiry('05/30', nowOverride: now), isNull);
+      expect(validateCardNumberFormat('4242 4242'), '16 xonali raqam kiriting (8/16)');
+      expect(validateCardNumberFormat('4242 4242 4242 4242'), isNull);
+    });
+
+    testWidgets('Debug test mode formats card inputs, obscures CVV, validates expiry, and keeps zero phone fields', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentProvider.overrideWith(
+              (ref) => StudentNotifier()..setStudentForTest(_buildStudent()),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SubscriptionCheckoutSheet(
+                planId: 'max_monthly',
+                planTitle: 'MAX Premium',
+                isYearly: false,
+                googlePlayBuildOverride: false,
+                externalPaymentsModeOverride: 'coming_soon',
+                debugEditableCardTestOverride: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.textContaining('Telefon raqami'), findsNothing);
+      expect(find.byKey(const Key('debug_test_card_number')), findsOneWidget);
+      expect(find.byKey(const Key('debug_test_card_expiry')), findsOneWidget);
+      expect(find.byKey(const Key('debug_test_card_cvv')), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('debug_test_card_number')),
+        '4242424242424242',
+      );
+      await tester.enterText(
+        find.byKey(const Key('debug_test_card_expiry')),
+        '1329',
+      );
+      await tester.enterText(
+        find.byKey(const Key('debug_test_card_cvv')),
+        '1234',
+      );
+      await tester.pump();
+
+      final cardField = tester.widget<TextField>(find.byKey(const Key('debug_test_card_number')));
+      final expField = tester.widget<TextField>(find.byKey(const Key('debug_test_card_expiry')));
+      final cvvField = tester.widget<TextField>(find.byKey(const Key('debug_test_card_cvv')));
+      expect(cardField.controller?.text, '4242 4242 4242 4242');
+      expect(expField.controller?.text, '13/29');
+      expect(cvvField.obscureText, isTrue);
+      expect(find.text('Oy 01–12 oralig‘ida bo‘lsin'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

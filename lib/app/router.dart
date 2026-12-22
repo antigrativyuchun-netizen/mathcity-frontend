@@ -40,6 +40,7 @@ import '../features/ai_teacher/ziyo_tutor_screen.dart';
 import '../features/ai_teacher/teen_ziyo_tutor_screen.dart';
 import '../features/city/teen_city_screen.dart';
 import '../features/daily_tasks/daily_tasks_screen.dart';
+import '../features/daily_rewards/daily_rewards_sheet.dart';
 import '../features/achievements/achievements_screen.dart';
 import '../features/analytics/analytics_screen.dart';
 import '../features/analytics/teen_analytics_screen.dart';
@@ -222,6 +223,7 @@ final GoRouter appRouter = GoRouter(
         questionId: state.pathParameters['id'],
         lessonId: state.uri.queryParameters['lessonId'],
         sectionId: state.uri.queryParameters['sectionId'],
+        initialLevel: int.tryParse(state.uri.queryParameters['level'] ?? ''),
       ),
     ),
     GoRoute(
@@ -229,6 +231,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => ExerciseScreen(
         lessonId: state.uri.queryParameters['lessonId'],
         sectionId: state.uri.queryParameters['sectionId'],
+        initialLevel: int.tryParse(state.uri.queryParameters['level'] ?? ''),
       ),
     ),
     GoRoute(
@@ -420,6 +423,11 @@ final GoRouter appRouter = GoRouter(
           },
         );
       },
+    ),
+    GoRoute(
+      path: '/kids/daily-rewards',
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const DailyRewardsScreen()),
     ),
     GoRoute(
       path: '/tariflar',

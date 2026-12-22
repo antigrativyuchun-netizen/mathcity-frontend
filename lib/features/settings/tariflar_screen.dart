@@ -6,8 +6,10 @@ import '../../core/billing/play_billing_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
+import '../../core/subscription/subscription_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_button.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../shared/providers/student_provider.dart';
@@ -159,6 +161,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
     final studentState = ref.watch(studentProvider);
     final student = studentState.student;
     final sub = student?.subscription;
+    final snap = ref.watch(subscriptionSnapshotProvider);
 
     final isMax = student?.isMax == true;
     final isPro = student?.isPro == true;
@@ -167,8 +170,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
     final trialDays = sub?.trialDaysRemaining ?? 30;
     final isTrialExpired = (sub?.status == 'FREE_TRIAL_EXPIRED');
     final trialExpiresAt = sub?.trialExpiresAt;
-    final proExpiresAt = student?.planExpiresAt ?? sub?.proExpiresAt;
-    final remainingDays = student?.proDaysRemaining ?? 0;
+    final remainingDays = snap.remainingDays;
 
     final planName = isMax
         ? 'MathCity Max faol'
@@ -182,9 +184,11 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
     final isDark = colors.isDark;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: colors.card,
+        backgroundColor: isDark
+            ? const Color(0xFF1A1436).withValues(alpha: 0.92)
+            : Colors.white.withValues(alpha: 0.88),
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.ink),
@@ -199,15 +203,50 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: ResponsiveContentContainer(
-            maxWidth: 640,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Current Plan Banner
+      body: NewYearBackground(
+        isDark: isDark,
+        seasonalOverride: true,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: ResponsiveContentContainer(
+              maxWidth: 640,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LiquidGlassPill(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    backgroundColor: const Color(0xFFFFBE23)
+                        .withValues(alpha: isDark ? 0.20 : 0.14),
+                    borderColor: const Color(0xFFFFBE23)
+                        .withValues(alpha: isDark ? 0.55 : 0.65),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.auto_awesome_rounded,
+                            size: 15, color: Color(0xFFE09F00)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Yangi yil 2027 • Qishki tariflar',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: colors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Current Plan Banner
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
@@ -324,7 +363,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       const SizedBox(height: 6),
                       Text(
                         isProOrMax
-                            ? 'Tugash sanasi: ${_formatDate(proExpiresAt)} ($remainingDays kun qoldi)'
+                            ? '${snap.renewalOrExpiryLabel} (${snap.formatCountdownFull()})'
                             : 'Sinov muddati tugaydi: ${_formatDate(trialExpiresAt)}',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
@@ -392,16 +431,22 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'MathCity Pro',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: colors.ink,
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'MathCity Pro',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: colors.ink,
+                                ),
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
@@ -682,6 +727,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

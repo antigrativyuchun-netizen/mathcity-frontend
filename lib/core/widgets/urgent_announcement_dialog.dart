@@ -184,6 +184,13 @@ class _UrgentAnnouncementDialogState extends State<UrgentAnnouncementDialog>
       duration: const Duration(milliseconds: 1500),
     );
     _rainController.forward();
+
+    AnnouncementManager.registerOpenDialog(widget.item.id, () {
+      if (mounted && !_isClosing) {
+        _isClosing = true;
+        Navigator.of(context, rootNavigator: true).maybePop();
+      }
+    });
   }
 
   void _initRainDrops() {
@@ -214,6 +221,7 @@ class _UrgentAnnouncementDialogState extends State<UrgentAnnouncementDialog>
 
   @override
   void dispose() {
+    AnnouncementManager.unregisterOpenDialog(widget.item.id);
     _entranceController.dispose();
     _flameController.dispose();
     _staggerController.dispose();

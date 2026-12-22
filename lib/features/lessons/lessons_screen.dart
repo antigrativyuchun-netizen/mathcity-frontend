@@ -9,8 +9,8 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/module_model.dart';
 import '../../shared/providers/student_provider.dart';
@@ -339,10 +339,13 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     return AppResponsiveScaffold(
       currentNavIndex: 1,
       phoneBody: Scaffold(
-        backgroundColor: colors.bg,
+        backgroundColor: Colors.transparent,
         body: Stack(
           children: [
-            const AnimatedMathBackground(),
+            NewYearBackground(
+              isDark: isDark,
+              seasonalOverride: true,
+            ),
             SafeArea(
               bottom: !KidsNavShellScope.of(context),
               child: Column(

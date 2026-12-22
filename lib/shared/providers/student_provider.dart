@@ -139,7 +139,10 @@ class StudentNotifier extends StateNotifier<StudentState>
     _planPollTimer?.cancel();
     _planPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       final token = ApiClient().authToken;
-      if (mounted && token != null && token.isNotEmpty && state.student != null) {
+      if (mounted &&
+          token != null &&
+          token.isNotEmpty &&
+          state.student != null) {
         unawaited(refreshProfile());
       }
     });
@@ -175,7 +178,7 @@ class StudentNotifier extends StateNotifier<StudentState>
             trialDaysRemaining: 30,
             isProActive: false,
             planName: 'MathCity Free Trial',
-            priceMonthlyUzs: 29000,
+            priceMonthlyUzs: 52000,
           ),
         ),
       );
@@ -316,7 +319,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     String provider = 'CLICK',
     String targetPlan = 'PRO',
   }) async {
-    const error = 'Obuna faqat provayder tasdiqlagan xariddan keyin faollashadi.';
+    const error =
+        'Obuna faqat provayder tasdiqlagan xariddan keyin faollashadi.';
     state = state.copyWith(isLoading: false, errorMessage: error);
     return {'success': false, 'error': error};
   }
@@ -556,18 +560,41 @@ class StudentNotifier extends StateNotifier<StudentState>
     try {
       final res = await ApiClient().dio.post('/daily-tasks/$idOrKey/claim');
       if (res.data['success'] == true) {
-        final d = res.data['data'];
-        final coins = d['coinsAwarded'] ?? d['rewardCoins'] ?? 0;
-        final newCoinBalance = d['newCoinBalance'];
-        if (newCoinBalance != null && state.student != null) {
+        final d = res.data['data'] as Map? ?? const {};
+        final alreadyClaimed = d['alreadyClaimed'] == true;
+        final coins = alreadyClaimed
+            ? 0
+            : ((d['coinsAwarded'] ?? d['rewardCoins'] ?? 0) as num).toInt();
+        final xp = alreadyClaimed
+            ? 0
+            : ((d['xpAwarded'] ?? d['rewardXP'] ?? 0) as num).toInt();
+        final newCoinBalance = (d['newCoinBalance'] as num?)?.toInt();
+        final newTotalXp = (d['newTotalXP'] as num?)?.toInt();
+        final newLevel = (d['newLevel'] as num?)?.toInt();
+        if (state.student != null && !alreadyClaimed) {
+          final updatedCoins =
+              newCoinBalance ?? (state.student!.coinBalance + coins);
+          final updatedXp = newTotalXp ?? (state.student!.totalXP + xp);
+          final updatedLevel = newLevel ?? ((updatedXp ~/ 100) + 1);
+          final updated = state.student!.copyWith(
+            coinBalance: updatedCoins,
+            totalXP: updatedXp,
+            level: updatedLevel,
+          );
           state = state.copyWith(
-            student: state.student!.copyWith(coinBalance: newCoinBalance),
+            student: updated,
             lastCoinsAwarded: coins,
           );
-        } else if (coins > 0) {
-          updateCoins(coins);
+          unawaited(_persistLocalCoinsAndXP(updatedCoins, updatedXp));
+          unawaited(_persistToCache(updated));
         }
-        return {'success': true, 'data': d};
+        return {
+          'success': true,
+          'alreadyClaimed': alreadyClaimed,
+          'rewardCoins': coins,
+          'rewardXP': xp,
+          'data': d,
+        };
       }
       return {
         'success': false,
@@ -771,6 +798,29 @@ class StudentNotifier extends StateNotifier<StudentState>
     }
   }
 
+  /// Applies server-verified Daily Reward XP & streak update to student state.
+  void applyDailyRewardXp({
+    required int awardedXp,
+    int? newTotalXP,
+    int? newLevel,
+    int? currentStreak,
+    int? longestStreak,
+  }) {
+    final s = state.student;
+    if (s == null) return;
+    final updatedXp = newTotalXP ?? (s.totalXP + awardedXp);
+    final updatedLevel = newLevel ?? ((updatedXp ~/ 100) + 1);
+    final updated = s.copyWith(
+      totalXP: updatedXp,
+      level: updatedLevel,
+      currentStreak: currentStreak ?? s.currentStreak,
+      longestStreak: longestStreak ?? s.longestStreak,
+    );
+    state = state.copyWith(student: updated);
+    unawaited(_persistLocalCoinsAndXP(updated.coinBalance, updatedXp));
+    unawaited(_persistToCache(updated));
+  }
+
   void setMode(String mode) {
     if (state.student != null) {
       state = state.copyWith(
@@ -803,6 +853,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     String? explanation,
     String difficulty = 'EASY',
     String? attemptId,
+    bool exactOneCoin = false,
   }) async {
     final String resolvedAttemptId = attemptId ??
         'att_${DateTime.now().microsecondsSinceEpoch}_${questionId.hashCode.abs()}';
@@ -810,10 +861,11 @@ class StudentNotifier extends StateNotifier<StudentState>
     final s = state.student;
     final String planTier = s?.effectivePlan ?? 'FREE';
     final int coinMult = s?.coinMultiplier ?? 1;
-    final int baseCoins = s?.baseCoinsPerCorrect ?? coinMult;
+    final int baseCoins =
+        exactOneCoin ? 1 : (s?.baseCoinsPerCorrect ?? coinMult);
     final int baseXp =
         s?.baseXpPerCorrect ?? (10 * (s?.xpMultiplier ?? coinMult));
-    final double diffCoeff = _difficultyCoeff(difficulty);
+    final double diffCoeff = exactOneCoin ? 1.0 : _difficultyCoeff(difficulty);
 
     final isTestEnv =
         !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -832,9 +884,12 @@ class StudentNotifier extends StateNotifier<StudentState>
           : await _syncAnswerToServer(
               questionId: questionId,
               answer: answer,
+              correctAnswer: correctAnswer,
+              isCorrectLocally: isCorrectLocally,
               attemptId: resolvedAttemptId,
               timeSpentMs: timeSpentMs,
               difficulty: difficulty,
+              exactOneCoin: exactOneCoin,
             );
 
       if (serverData == null) {
@@ -859,10 +914,12 @@ class StudentNotifier extends StateNotifier<StudentState>
       }
 
       final resolvedCorrect = serverData['isCorrect'] == true;
-      final coinsAwarded =
-          resolvedCorrect ? ((serverData['coinsAwarded'] as num?)?.toInt() ?? 0) : 0;
-      final xpAwarded =
-          resolvedCorrect ? ((serverData['xpAwarded'] as num?)?.toInt() ?? 0) : 0;
+      final coinsAwarded = resolvedCorrect
+          ? ((serverData['coinsAwarded'] as num?)?.toInt() ?? 0)
+          : 0;
+      final xpAwarded = resolvedCorrect
+          ? ((serverData['xpAwarded'] as num?)?.toInt() ?? 0)
+          : 0;
       final resolvedPlanTier =
           (serverData['planTier'] ?? planTier).toString().toUpperCase();
       final resolvedCoinMult =
@@ -878,9 +935,11 @@ class StudentNotifier extends StateNotifier<StudentState>
         final prevCoins = state.student!.coinBalance;
         final prevXp = state.student!.totalXP;
         final newCoins = (serverData['newCoinBalance'] as num?)?.toInt() ??
+            (serverData['coinBalance'] as num?)?.toInt() ??
             (prevCoins + coinsAwarded);
-        final newXP =
-            (serverData['newTotalXP'] as num?)?.toInt() ?? (prevXp + xpAwarded);
+        final newXP = (serverData['newTotalXP'] as num?)?.toInt() ??
+            (serverData['totalXP'] as num?)?.toInt() ??
+            (prevXp + xpAwarded);
         final newLevel =
             (serverData['newLevel'] as num?)?.toInt() ?? ((newXP ~/ 200) + 1);
         final newAttempted = state.student!.attemptedQuestionCount + 1;
@@ -916,8 +975,10 @@ class StudentNotifier extends StateNotifier<StudentState>
         'coinMultiplier': resolvedCoinMult,
         'difficultyCoeff': resolvedDiffCoeff,
         'newCoinBalance': (serverData['newCoinBalance'] as num?)?.toInt() ??
+            (serverData['coinBalance'] as num?)?.toInt() ??
             (state.student?.coinBalance ?? 0),
         'newTotalXP': (serverData['newTotalXP'] as num?)?.toInt() ??
+            (serverData['totalXP'] as num?)?.toInt() ??
             (state.student?.totalXP ?? 0),
         'newLevel': (serverData['newLevel'] as num?)?.toInt() ??
             (state.student?.level ?? 1),
@@ -933,7 +994,7 @@ class StudentNotifier extends StateNotifier<StudentState>
 
     // Legacy in-memory unit-test path when running without network override inside FLUTTER_TEST
     final bool alreadyAnswered = _answeredQuestionIds.contains(questionId);
-    if (!alreadyAnswered) {
+    if (isCorrectLocally && !alreadyAnswered) {
       _answeredQuestionIds.add(questionId);
     }
     final int coinsAwarded = (isCorrectLocally && !alreadyAnswered)
@@ -992,9 +1053,12 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<Map<String, dynamic>?> _syncAnswerToServer({
     required String questionId,
     required String answer,
+    String? correctAnswer,
+    bool isCorrectLocally = true,
     required String attemptId,
     int? timeSpentMs,
     String difficulty = 'EASY',
+    bool exactOneCoin = false,
   }) async {
     try {
       final res = await ApiClient().dio.post(
@@ -1003,8 +1067,15 @@ class StudentNotifier extends StateNotifier<StudentState>
               'questionId': questionId,
               'selectedOption': answer,
               'answer': answer,
+              if (correctAnswer != null) 'correctAnswer': correctAnswer,
+              'isCorrect': correctAnswer != null
+                  ? answer.trim().toLowerCase() ==
+                      correctAnswer.trim().toLowerCase()
+                  : isCorrectLocally,
+              'exactOneCoin': exactOneCoin,
               'difficulty': difficulty,
               'attemptId': attemptId,
+              'idempotencyKey': attemptId,
               if (timeSpentMs != null) 'timeSpentMs': timeSpentMs,
             },
             options: Options(
@@ -1118,6 +1189,59 @@ class StudentNotifier extends StateNotifier<StudentState>
       }
       await prefs.setStringList('offline_practice_answers', remaining);
     } catch (_) {}
+  }
+
+  /// Awards the exact +5 bonus coins when a student solves all 20 exercises
+  /// correctly in a session (`20 + 5 = 25 coins total`).
+  Future<int> awardPerfectExerciseBonus({
+    int bonusCoins = 5,
+    String? sessionId,
+  }) async {
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final idem = 'bonus_${sessionId ?? DateTime.now().microsecondsSinceEpoch}';
+
+    if (isTestEnv && submitPracticeOverride == null) {
+      updateCoins(bonusCoins);
+      return bonusCoins;
+    }
+
+    try {
+      final res = await ApiClient().dio.post(
+            '/practice/bonus',
+            data: {
+              'bonusCoins': bonusCoins,
+              'perfectCount': 20,
+              'idempotencyKey': idem,
+            },
+            options: Options(
+              sendTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 6),
+            ),
+          );
+      if (!mounted) return 0;
+      if (res.data['success'] == true && res.data['data'] != null) {
+        final data = Map<String, dynamic>.from(res.data['data'] as Map);
+        final awarded = (data['coinsAwarded'] as num?)?.toInt() ?? bonusCoins;
+        final newBalance = (data['coinBalance'] as num?)?.toInt() ??
+            (data['newCoinBalance'] as num?)?.toInt();
+        if (state.student != null) {
+          final updatedBalance =
+              newBalance ?? (state.student!.coinBalance + awarded);
+          state = state.copyWith(
+            lastCoinsAwarded: awarded,
+            student: state.student!.copyWith(coinBalance: updatedBalance),
+          );
+          unawaited(
+              _persistLocalCoinsAndXP(updatedBalance, state.student!.totalXP));
+          unawaited(_persistToCache(state.student!));
+        }
+        return awarded;
+      }
+    } catch (e) {
+      debugPrint('ℹ️ [StudentNotifier] 20/20 bonus sync xatosi: $e');
+    }
+    return 0;
   }
 
   Future<Map<String, dynamic>> submitQuestion(String questionId, String answer,

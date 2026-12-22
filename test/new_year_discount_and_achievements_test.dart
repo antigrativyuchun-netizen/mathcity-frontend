@@ -32,7 +32,7 @@ StudentModel _student({required String plan}) {
       isMaxActive: isMax,
       plan: plan,
       planName: isMax ? 'MathCity Max' : (isPro ? 'MathCity Pro' : 'Free'),
-      priceMonthlyUzs: isMax ? 56000 : 29000,
+      priceMonthlyUzs: isMax ? 80000 : 52000,
       coinMultiplier: isMax ? 5 : (isPro ? 2 : 1),
       proExpiresAt: isPro
           ? DateTime.now().add(const Duration(days: 19)).toIso8601String()
@@ -49,43 +49,43 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('PricingData.fromJson parses backend 31-day New Year 30% campaign for Pro and Max', () {
-    final now = DateTime.utc(2026, 12, 17, 6, 0, 0);
+  test('PricingData.fromJson parses backend New Year 20% campaign for Pro and Max', () {
+    final now = DateTime.utc(2026, 12, 22, 6, 0, 0);
     final payload = <String, dynamic>{
       'success': true,
       'data': <String, dynamic>{
         'currency': 'UZS',
         'campaignName': 'Yangi yil chegirmasi',
-        'discountPercent': 30,
+        'discountPercent': 20,
         'discountDays': 31,
         'eligible': true,
         'hasDiscount': true,
         'serverNow': now.toIso8601String(),
-        'expiresAt': now.add(const Duration(days: 31)).toIso8601String(),
+        'expiresAt': now.add(const Duration(days: 26)).toIso8601String(),
         'plans': [
           {
             'id': 'pro_monthly',
-            'basePriceUzs': 29000,
-            'discountedPriceUzs': 20300,
-            'discountPercent': 30,
+            'basePriceUzs': 52000,
+            'discountedPriceUzs': 41600,
+            'discountPercent': 20,
           },
           {
             'id': 'pro_yearly',
-            'basePriceUzs': 348000,
-            'discountedPriceUzs': 243600,
-            'discountPercent': 30,
+            'basePriceUzs': 624000,
+            'discountedPriceUzs': 499200,
+            'discountPercent': 20,
           },
           {
             'id': 'max_monthly',
-            'basePriceUzs': 56000,
-            'discountedPriceUzs': 39200,
-            'discountPercent': 30,
+            'basePriceUzs': 80000,
+            'discountedPriceUzs': 64000,
+            'discountPercent': 20,
           },
           {
             'id': 'max_yearly',
-            'basePriceUzs': 672000,
-            'discountedPriceUzs': 470400,
-            'discountPercent': 30,
+            'basePriceUzs': 960000,
+            'discountedPriceUzs': 768000,
+            'discountPercent': 20,
           },
         ],
       },
@@ -94,19 +94,19 @@ void main() {
     final pricing = PricingData.fromJson(payload, now);
     expect(pricing.isEligible, isTrue);
     expect(pricing.hasActiveDiscount, isTrue);
-    expect(pricing.discountDays, 31);
+    expect(pricing.discountPercent, 20);
     expect(pricing.campaignName, 'Yangi yil chegirmasi');
-    expect(pricing.monthlyPlan.basePrice, 29000);
-    expect(pricing.monthlyPlan.finalPrice, 20300);
-    expect(pricing.yearlyPlan.basePrice, 348000);
-    expect(pricing.yearlyPlan.finalPrice, 243600);
-    expect(pricing.maxMonthlyPlan.basePrice, 56000);
-    expect(pricing.maxMonthlyPlan.finalPrice, 39200);
-    expect(pricing.maxYearlyPlan.basePrice, 672000);
-    expect(pricing.maxYearlyPlan.finalPrice, 470400);
+    expect(pricing.monthlyPlan.basePrice, 52000);
+    expect(pricing.monthlyPlan.finalPrice, 41600);
+    expect(pricing.yearlyPlan.basePrice, 624000);
+    expect(pricing.yearlyPlan.finalPrice, 499200);
+    expect(pricing.maxMonthlyPlan.basePrice, 80000);
+    expect(pricing.maxMonthlyPlan.finalPrice, 64000);
+    expect(pricing.maxYearlyPlan.basePrice, 960000);
+    expect(pricing.maxYearlyPlan.finalPrice, 768000);
   });
 
-  testWidgets('Free user sees 31-day New Year 30% discount prices on Pro and Max (Oylik & Yillik) cleanly', (tester) async {
+  testWidgets('Free user sees New Year 20% discount prices & Flip Countdown on Pro and Max (Oylik & Yillik)', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -126,28 +126,29 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.textContaining('Yangi yil chegirmasi'), findsOneWidget);
+    expect(find.textContaining('YANGI YIL MEGA CHEGIRMASI'), findsOneWidget);
+    expect(find.text('Aksiya tugashiga qoldi'), findsOneWidget);
     expect(find.text('MathCity Pro'), findsOneWidget);
     expect(find.text('MathCity Max'), findsOneWidget);
-    expect(find.text('29 000 UZS'), findsOneWidget);
-    expect(find.text('20 300 UZS'), findsOneWidget);
-    expect(find.text('56 000 UZS'), findsOneWidget);
-    expect(find.text('39 200 UZS'), findsOneWidget);
-    expect(find.text('Max ga ulanish • 39 200 UZS'), findsOneWidget);
+    expect(find.text('52 000 UZS'), findsOneWidget);
+    expect(find.text('41 600 UZS'), findsOneWidget);
+    expect(find.text('80 000 UZS'), findsOneWidget);
+    expect(find.text('64 000 UZS'), findsOneWidget);
+    expect(find.text('Max ga ulanish • 64 000 UZS'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Yillik').first);
     await tester.tap(find.text('Yillik').first);
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('348 000 UZS'), findsOneWidget);
-    expect(find.text('243 600 UZS'), findsOneWidget);
-    expect(find.text('672 000 UZS'), findsOneWidget);
-    expect(find.text('470 400 UZS'), findsOneWidget);
-    expect(find.text('Max ga ulanish • 470 400 UZS'), findsOneWidget);
+    expect(find.text('624 000 UZS'), findsOneWidget);
+    expect(find.text('499 200 UZS'), findsOneWidget);
+    expect(find.text('960 000 UZS'), findsOneWidget);
+    expect(find.text('768 000 UZS'), findsOneWidget);
+    expect(find.text('Max ga ulanish • 768 000 UZS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PRO user upgrading to Max sees New Year 30% discount and Max ga o‘tish • 39 200 UZS / 470 400 UZS', (tester) async {
+  testWidgets('PRO user upgrading to Max sees New Year 20% discount and Max ga o‘tish • 64 000 UZS', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -167,18 +168,20 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.textContaining('Yangi yil chegirmasi'), findsOneWidget);
+    expect(find.textContaining('YANGI YIL MEGA CHEGIRMASI'), findsOneWidget);
+    expect(find.text('Aksiya tugashiga qoldi'), findsOneWidget);
     expect(find.text('MathCity Max'), findsOneWidget);
-    expect(find.text('56 000 UZS'), findsOneWidget);
-    expect(find.text('39 200 UZS'), findsOneWidget);
-    expect(find.text('Max ga o‘tish • 39 200 UZS'), findsOneWidget);
+    expect(find.text('80 000 UZS'), findsOneWidget);
+    expect(find.text('64 000 UZS'), findsOneWidget);
+    expect(find.text('Max ga o‘tish • 64 000 UZS'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Max ga o‘tish • 39 200 UZS'));
-    await tester.tap(find.text('Max ga o‘tish • 39 200 UZS'));
+    await tester.ensureVisible(find.text('Max ga o‘tish • 64 000 UZS'));
+    await tester.tap(find.text('Max ga o‘tish • 64 000 UZS'));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(SubscriptionCheckoutSheet), findsOneWidget);
-    expect(find.textContaining('39 200 UZS'), findsWidgets);
+    expect(find.byKey(const Key('checkout_price_breakdown')), findsOneWidget);
+    expect(find.textContaining('64 000 UZS'), findsWidgets);
     final paymeImgs = find.byWidgetPredicate(
       (w) =>
           w is Image &&

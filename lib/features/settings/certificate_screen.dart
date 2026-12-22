@@ -272,7 +272,7 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
               'Pro obunani ochish',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
-            onPressed: () => context.push('/tariflar'),
+            onPressed: () => context.push('/kids/pro'),
           ),
         ],
       ),

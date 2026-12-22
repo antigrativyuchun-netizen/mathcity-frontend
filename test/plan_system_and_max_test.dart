@@ -105,29 +105,29 @@ void main() {
       final maxMonthly = PricingPlan(
         id: 'max-monthly',
         name: 'MathCity Max (1 oylik)',
-        basePrice: 56000,
-        discountPercent: 30,
-        finalPrice: 39200,
+        basePrice: 80000,
+        discountPercent: 20,
+        finalPrice: 64000,
         isDiscounted: true,
-        savings: 16800,
+        savings: 16000,
         billingCycle: 'month',
       );
 
       final maxYearly = PricingPlan(
         id: 'max-yearly',
         name: 'MathCity Max (1 yillik)',
-        basePrice: 672000,
-        discountPercent: 30,
-        finalPrice: 470400,
+        basePrice: 960000,
+        discountPercent: 20,
+        finalPrice: 768000,
         isDiscounted: true,
-        savings: 201600,
+        savings: 192000,
         billingCycle: 'year',
       );
 
-      expect(maxMonthly.basePrice, 56000);
-      expect(maxMonthly.finalPrice, 39200);
-      expect(maxYearly.basePrice, 672000);
-      expect(maxYearly.finalPrice, 470400);
+      expect(maxMonthly.basePrice, 80000);
+      expect(maxMonthly.finalPrice, 64000);
+      expect(maxYearly.basePrice, 960000);
+      expect(maxYearly.finalPrice, 768000);
     });
 
     test('StudentState correctly derives isMax and isPro', () {

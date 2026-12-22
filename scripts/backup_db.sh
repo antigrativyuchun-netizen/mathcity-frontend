@@ -21,6 +21,8 @@ fi
 BACKUP_DIR="${BACKUP_DIR:-$HOME/.mathcity-backups/production}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+
+
 case "$BACKUP_DIR" in
   "$REPO_ROOT"|"$REPO_ROOT"/*)
     echo "ERROR: BACKUP_DIR ($BACKUP_DIR) must be outside the git repository ($REPO_ROOT)." >&2

@@ -114,30 +114,47 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF170F3A).withValues(alpha: 0.74)
-                : Colors.white.withValues(alpha: 0.80),
-            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              colors: isDark
+                  ? [
+                      const Color(0x78101B3D),
+                      const Color(0x5E28195C),
+                    ]
+                  : [
+                      Colors.white.withValues(alpha: 0.48),
+                      const Color(0x6EDDF3FF),
+                    ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isDark
-                  ? const Color(0xFF8B5CF6).withValues(alpha: 0.34)
-                  : const Color(0xFF7C3AED).withValues(alpha: 0.14),
-              width: 1.2,
+              color: streak > 0
+                  ? const Color(0xFFFFBE23).withValues(alpha: isDark ? 0.45 : 0.65)
+                  : (isDark
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : Colors.white.withValues(alpha: 0.90)),
+              width: streak > 0 ? 1.4 : 1.25,
             ),
             boxShadow: [
               BoxShadow(
                 color: isDark
-                    ? const Color(0xFF7C3AED).withValues(alpha: 0.16)
-                    : const Color(0xFF5B4CF0).withValues(alpha: 0.08),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                    ? Colors.black.withValues(alpha: 0.30)
+                    : const Color(0xFF7047F9).withValues(alpha: 0.11),
+                blurRadius: 20,
+                offset: const Offset(0, 7),
               ),
+              if (streak > 0)
+                BoxShadow(
+                  color: const Color(0xFFFFBE23).withValues(alpha: 0.14),
+                  blurRadius: 14,
+                ),
             ],
           ),
           child: Column(
@@ -211,7 +228,8 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                                   ),
                                 )
                               : TweenAnimationBuilder<int>(
-                                  tween: IntTween(begin: _previousStreak, end: streak),
+                                  tween: IntTween(
+                                      begin: _previousStreak, end: streak),
                                   duration: const Duration(milliseconds: 520),
                                   curve: Curves.easeOutCubic,
                                   builder: (context, val, _) {
@@ -238,8 +256,8 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(
                               alpha: statusText == 'Har kuni' ? 0.10 : 0.14),
@@ -268,7 +286,8 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                 children: List.generate(data.days.length, (index) {
                   final day = data.days[index];
                   return Expanded(
-                    child: _buildDayItem(day, isDark, colors, isProUser, disableAnim),
+                    child: _buildDayItem(
+                        day, isDark, colors, isProUser, disableAnim),
                   );
                 }),
               ),
@@ -306,7 +325,9 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                 fontSize: 9,
                 fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
                 color: isToday
-                    ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6C47FF))
+                    ? (isDark
+                        ? const Color(0xFFC4B5FD)
+                        : const Color(0xFF6C47FF))
                     : colors.muted,
               ),
             ),
@@ -539,9 +560,8 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
       ]),
       builder: (context, child) {
         final phase = math.sin(_flickerController.value * math.pi);
-        final flickerScale = isSuperFlame
-            ? (0.96 + phase * 0.09)
-            : (0.97 + phase * 0.05);
+        final flickerScale =
+            isSuperFlame ? (0.96 + phase * 0.09) : (0.97 + phase * 0.05);
         final popBoost = isToday && _celebrateController.isAnimating
             ? (math.sin(_celebrateController.value * math.pi) * 0.28)
             : 0.0;
@@ -616,160 +636,332 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF160E36) : colors.card,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFF8B5CF6).withValues(alpha: 0.3)
-                  : colors.border,
-            ),
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top handle
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.muted.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
+        final goalProgress = (day.score / 5.0).clamp(0.0, 1.0);
+        final heroColor = day.isFuture
+            ? const Color(0xFF38BDF8)
+            : (day.level == ActivityLevel.high
+                ? const Color(0xFFFF7A00)
+                : day.level == ActivityLevel.medium
+                    ? const Color(0xFFFFBE23)
+                    : day.level == ActivityLevel.low
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFF7047F9));
+        final heroIcon = day.isFuture
+            ? Icons.ac_unit_rounded
+            : (day.level == ActivityLevel.high
+                ? Icons.local_fire_department_rounded
+                : day.level == ActivityLevel.medium
+                    ? Icons.bolt_rounded
+                    : day.level == ActivityLevel.low
+                        ? Icons.auto_awesome_rounded
+                        : Icons.flag_rounded);
 
-                // Title row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${day.weekdayName}${day.date.isNotEmpty ? ' (${day.date})' : ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: badgeBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        badgeText,
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: badgeTextColor,
-                        ),
-                      ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? const [
+                            Color(0xF01C1338),
+                            Color(0xED10253A),
+                            Color(0xED102A24),
+                          ]
+                        : const [
+                            Color(0xFAFFFFFF),
+                            Color(0xF4F3F0FF),
+                            Color(0xF2EFFAF5),
+                          ],
+                  ),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: const Color(0xFFFFBE23).withValues(alpha: isDark ? 0.45 : 0.65),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7047F9).withValues(alpha: 0.24),
+                      blurRadius: 28,
+                      offset: const Offset(0, -6),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-
-                // Stats breakdown
-                _buildStatRow(
-                  icon: Icons.check_circle_rounded,
-                  iconColor: const Color(0xFF10B981),
-                  title: 'To‘g‘ri javoblar',
-                  value: '${day.correctAnswers} ta',
-                  sub: '+${day.correctAnswers} bal',
-                  colors: colors,
-                ),
-                const SizedBox(height: 10),
-                _buildStatRow(
-                  icon: Icons.menu_book_rounded,
-                  iconColor: const Color(0xFF8B5CF6),
-                  title: 'Tugatilgan darslar',
-                  value: '${day.lessonsCompleted} ta',
-                  sub: '+${day.lessonsCompleted * 5} bal',
-                  colors: colors,
-                ),
-                const SizedBox(height: 10),
-                _buildStatRow(
-                  icon: Icons.stars_rounded,
-                  iconColor: const Color(0xFFFBBF24),
-                  title: 'Jami kunlik bal',
-                  value: '${day.score} bal',
-                  sub: 'Daraja: ${day.level.labelUz}',
-                  colors: colors,
-                  isHighlight: true,
-                ),
-                const SizedBox(height: 16),
-
-                // Info note
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : colors.field,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text('💡', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Har bir to‘g‘ri javob 1 bal, dars tugatish 5 bal beradi. Kamida 1 bal to‘plasangiz seriya davom etadi.',
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colors.muted,
-                            height: 1.3,
+                      // Top handle
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: colors.muted.withValues(alpha: 0.30),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Festive Hero Header Card
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              heroColor.withValues(alpha: isDark ? 0.24 : 0.14),
+                              const Color(0xFF7047F9)
+                                  .withValues(alpha: isDark ? 0.18 : 0.08),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: heroColor.withValues(alpha: 0.38),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    heroColor,
+                                    Color.lerp(heroColor, Colors.white, 0.25)!,
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: heroColor.withValues(alpha: 0.42),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(heroIcon, color: Colors.white, size: 25),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    day.weekdayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  if (day.date.isNotEmpty)
+                                    Text(
+                                      day.date,
+                                      style: TextStyle(
+                                        fontFamily: 'Nunito',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: badgeBg,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: badgeTextColor.withValues(alpha: 0.32),
+                                ),
+                              ),
+                              child: Text(
+                                badgeText,
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: badgeTextColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Daily Score Progress Bar
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Yangi yil seriya jarayoni',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: colors.muted,
+                            ),
+                          ),
+                          Text(
+                            '${day.score} / 5 bal',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: heroColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: goalProgress,
+                          minHeight: 8,
+                          backgroundColor: isDark
+                              ? Colors.white.withValues(alpha: 0.10)
+                              : const Color(0xFFE7E3FB),
+                          valueColor: AlwaysStoppedAnimation<Color>(heroColor),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Stats breakdown
+                      _buildStatRow(
+                        icon: Icons.check_circle_rounded,
+                        iconColor: const Color(0xFF10B981),
+                        title: 'To‘g‘ri javoblar',
+                        value: '${day.correctAnswers} ta',
+                        sub: '+${day.correctAnswers} bal',
+                        colors: colors,
+                      ),
+                      const SizedBox(height: 9),
+                      _buildStatRow(
+                        icon: Icons.menu_book_rounded,
+                        iconColor: const Color(0xFF7047F9),
+                        title: 'Tugatilgan darslar',
+                        value: '${day.lessonsCompleted} ta',
+                        sub: '+${day.lessonsCompleted * 5} bal',
+                        colors: colors,
+                      ),
+                      const SizedBox(height: 9),
+                      _buildStatRow(
+                        icon: Icons.stars_rounded,
+                        iconColor: const Color(0xFFFFBE23),
+                        title: 'Jami kunlik bal',
+                        value: '${day.score} bal',
+                        sub: 'Daraja: ${day.level.labelUz}',
+                        colors: colors,
+                        isHighlight: true,
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Festive info note
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFBE23)
+                              .withValues(alpha: isDark ? 0.12 : 0.10),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFFFFBE23).withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 18,
+                              color: Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                'Har bir to‘g‘ri javob 1 bal, dars tugatish 5 bal beradi. Kamida 1 bal to‘plasangiz seriyangiz davom etadi!',
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.ink.withValues(alpha: 0.85),
+                                  height: 1.32,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Premium Gradient Close button
+                      SizedBox(
+                        height: 50,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFF7047F9),
+                                Color(0xFF5928E5),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF7047F9)
+                                    .withValues(alpha: 0.38),
+                                blurRadius: 14,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            child: const Text(
+                              'Tushundim',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // Close button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7C3AED),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Tushundim',
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -872,10 +1064,9 @@ class _SparkleParticlesPainter extends CustomPainter {
           ? (1.0 - progress).clamp(0.0, 1.0)
           : (0.45 + 0.55 * math.sin(progress * math.pi + i * 0.9).abs())
               .clamp(0.0, 1.0);
-      paint.color = (i.isEven
-              ? const Color(0xFFFFD60A)
-              : const Color(0xFFFF7A00))
-          .withValues(alpha: alpha);
+      paint.color =
+          (i.isEven ? const Color(0xFFFFD60A) : const Color(0xFFFF7A00))
+              .withValues(alpha: alpha);
 
       final offset = Offset(
         center.dx + math.cos(angle) * dist,

@@ -1,16 +1,19 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../core/branding/app_branding.dart';
 import '../../core/billing/play_billing_service.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
 import '../../core/pricing/pricing_model.dart';
 import '../../core/responsive/screen_size.dart';
+import '../../core/subscription/subscription_service.dart';
+import '../../core/widgets/flip_countdown_banner.dart';
+import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/providers/student_provider.dart';
 import '../payment/widgets/subscription_checkout_sheet.dart';
@@ -230,14 +233,34 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Tugash sanasi: ${_formatDate(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.planExpiresAt ?? student?.subscription.proExpiresAt)} kun qoldi)',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFFFD66B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Builder(
+                  builder: (context) {
+                    final snap = ref.watch(subscriptionSnapshotProvider);
+                    return Column(
+                      children: [
+                        Text(
+                          snap.renewalOrExpiryLabel,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFFFD66B),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'MAX obunasi yangilanishiga: ${snap.formatCountdownFull()}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFE9D5FF),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 4),
                 const Text(
@@ -276,13 +299,32 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             fontSize: 14.5,
                           ),
                         ),
-                        Text(
-                          'Tugash sanasi: ${_formatDate(student?.subscription.proExpiresAt)} (${_calculateRemainingDays(student?.subscription.proExpiresAt)} kun qoldi)',
-                          style: const TextStyle(
-                            color: Color(0xFFFFD66B),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final snap = ref.watch(subscriptionSnapshotProvider);
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  snap.renewalOrExpiryLabel,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD66B),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'PRO obunasi yangilanishiga: ${snap.formatCountdownFull()}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFD1FAE5),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -711,8 +753,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           playState.isLoading ? 'Yuklanmoqda...' : 'Narx hozir mavjud emas';
     }
 
+    // On Google Play builds, _buildPlayPriceStatusNotice already displays the
+    // unavailability reason with a retry button right above the CTA so avoid
+    // duplicating the exact same text inside every tier card.
     final unavailableReason = !hasPlayPrice &&
-            (!_isGooglePlayBuild || !playState.isLoading)
+            !_isGooglePlayBuild &&
+            !playState.isLoading
         ? playState.unavailableReasonForPlan(
             planId,
             googlePlayOverride: _isGooglePlayBuild,
@@ -841,35 +887,35 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     ),
                   ],
                 ),
-                if (isMaxTier) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                          ),
-                          borderRadius: BorderRadius.circular(8),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isMaxTier
+                              ? const [Color(0xFFFFB800), Color(0xFFFF8A00)]
+                              : const [Color(0xFF3B82F6), Color(0xFF7C3AED)],
                         ),
-                        child: const Text(
-                          'ENG YAXSHI',
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.3,
-                          ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        isMaxTier ? 'Maksimal imkoniyatlar' : 'Eng ommabop',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: isMaxTier ? Colors.black : Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.25,
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Text(
                   isMaxTier
@@ -963,6 +1009,17 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           ],
                         ],
                       ),
+                      if (hasCatalogPrice && catalogPlan.isDiscounted && catalogPlan.savings > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tejaysiz: ${_formatUzs(catalogPlan.savings)}',
+                          style: const TextStyle(
+                            color: Color(0xFF34D399),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                       if (unavailableReason != null) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -1223,10 +1280,20 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             stops: [0.0, 0.55, 1.0],
           ),
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
+        child: Stack(
+          children: [
+            if (hasActiveDiscount && pricing.festiveThemeEnabled)
+              const Positioned.fill(
+                child: SnowfallOverlay(
+                  flakeCount: 30,
+                  opacity: 0.55,
+                  isDark: true,
+                ),
+              ),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
               // Scrollable Body (never overlapped by sticky CTA bar)
               Expanded(
                 child: SingleChildScrollView(
@@ -1340,28 +1407,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                   12, _starController, 0.4, disableAnim),
                             ),
 
-                            // Robot Mascot Image
-                            RepaintBoundary(
-                              child: AnimatedBuilder(
-                                animation: _mascotController,
-                                builder: (context, child) {
-                                  final floatOffset = disableAnim
-                                      ? 0.0
-                                      : math.sin(_mascotController.value *
-                                              math.pi) *
-                                          6.0;
-                                  return Transform.translate(
-                                    offset: Offset(0, -floatOffset),
-                                    child: child,
-                                  );
-                                },
-                                child: Image.asset(
-                                  _brandLogoAsset,
-                                  width: 110,
-                                  height: 110,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
+                            // Circular Golden Brand Logo (1:1 aspect ratio, ClipOval, soft glow)
+                            _CircularGoldenBrandLogo(
+                              assetPath: _brandLogoAsset,
+                              size: 112,
+                              animation: _mascotController,
+                              disableAnim: disableAnim,
                             ),
                           ],
                         ),
@@ -1403,35 +1454,50 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
                       const SizedBox(height: 18),
 
-                      // Three Metrics Panel
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 14, horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.06),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.1),
-                            width: 1.2,
+                      // Three Metrics Panel (New Year 2027 Frosted Glass)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: BackdropFilter(
+                          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 14, horizontal: 10),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.14),
+                                  Colors.white.withValues(alpha: 0.05),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                    child: _buildMetricCol(
+                                        'AI Ustoz', '24/7 yordam')),
+                                Container(
+                                    width: 1,
+                                    height: 32,
+                                    color: Colors.white.withValues(alpha: 0.18)),
+                                Expanded(
+                                    child:
+                                        _buildMetricCol('Full', 'darsliklar')),
+                                Container(
+                                    width: 1,
+                                    height: 32,
+                                    color: Colors.white.withValues(alpha: 0.18)),
+                                Expanded(
+                                    child: _buildMetricCol('0', 'reklama')),
+                              ],
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                                child:
-                                    _buildMetricCol('AI Ustoz', '24/7 yordam')),
-                            Container(
-                                width: 1,
-                                height: 32,
-                                color: Colors.white.withOpacity(0.12)),
-                            Expanded(
-                                child: _buildMetricCol('Full', 'darsliklar')),
-                            Container(
-                                width: 1,
-                                height: 32,
-                                color: Colors.white.withOpacity(0.12)),
-                            Expanded(child: _buildMetricCol('0', 'reklama')),
-                          ],
                         ),
                       ),
 
@@ -1569,110 +1635,17 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 )
               else
                 const SafeArea(top: false, child: SizedBox.shrink()),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildDiscountHeaderRibbon(PricingData pricing) {
-    final remaining = pricing.remainingDiscountDuration;
-    final days = remaining.inDays;
-    final remHours = remaining.inHours % 24;
-    final hours = (remaining.inHours % 24).toString().padLeft(2, '0');
-    final mins = (remaining.inMinutes % 60).toString().padLeft(2, '0');
-    final secs = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-    final countdownStr = remaining.inHours >= 24
-        ? (remHours > 0 ? '$days kun $remHours soat qoldi' : '$days kun qoldi')
-        : 'Chegirma tugashiga: $hours:$mins:$secs';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF381566), Color(0xFF220E42)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-            color: const Color(0xFFFFD700).withOpacity(0.5), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFFD700).withOpacity(0.15),
-            blurRadius: 14,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  '-30%',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF3B1700),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Yangi yil chegirmasi • Barcha tariflarga 30% chegirma!',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.28),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.timer_outlined,
-                      color: Color(0xFFFFD700), size: 13),
-                  const SizedBox(width: 6),
-                  Text(
-                    countdownStr,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFFFD700),
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return FlipCountdownBanner(pricing: pricing, compact: false);
   }
 
   Widget _buildSparkle(double size, AnimationController controller,
@@ -1852,27 +1825,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     );
   }
 
-  int _calculateRemainingDays(String? raw) {
-    if (raw == null) return 30;
-    try {
-      final dt = DateTime.parse(raw);
-      final diff = dt.difference(DateTime.now()).inDays;
-      return diff > 0 ? diff : 0;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  String _formatDate(String? raw) {
-    if (raw == null) return '30 kun';
-    try {
-      final dt = DateTime.parse(raw);
-      return DateFormat('dd.MM.yyyy').format(dt);
-    } catch (_) {
-      return '30 kun';
-    }
-  }
-
   Widget _buildWideProScreen(
     BuildContext context, {
     required dynamic student,
@@ -1901,9 +1853,19 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             stops: [0.0, 0.55, 1.0],
           ),
         ),
-        child: SafeArea(
-          child: Column(
-            children: [
+        child: Stack(
+          children: [
+            if (hasActiveDiscount && pricing.festiveThemeEnabled)
+              const Positioned.fill(
+                child: SnowfallOverlay(
+                  flakeCount: 34,
+                  opacity: 0.50,
+                  isDark: true,
+                ),
+              ),
+            SafeArea(
+              child: Column(
+                children: [
               // Top Bar with Close button
               Padding(
                 padding:
@@ -1992,8 +1954,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   ),
                 ),
               ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2019,11 +1983,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Image.asset(
-                    _brandLogoAsset,
-                    width: 88,
-                    height: 88,
-                    fit: BoxFit.contain,
+                  _CircularGoldenBrandLogo(
+                    assetPath: _brandLogoAsset,
+                    size: 92,
+                    animation: _mascotController,
+                    disableAnim: disableAnim,
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -2311,12 +2275,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }) {
     return Column(
       children: [
-        // Mascot
-        Image.asset(
-          _brandLogoAsset,
-          width: 140,
-          height: 140,
-          fit: BoxFit.contain,
+        // Circular Golden Brand Logo
+        _CircularGoldenBrandLogo(
+          assetPath: _brandLogoAsset,
+          size: 128,
+          animation: _mascotController,
+          disableAnim: disableAnim,
         ),
         const SizedBox(height: 10),
         RichText(
@@ -2467,6 +2431,89 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         ),
         if (kDebugMode && _isGooglePlayBuild) _buildDebugDiagnosticsSection(),
       ],
+    );
+  }
+}
+
+/// Circular 1:1 MathCity AI brand logo with golden gradient ring, soft golden
+/// glow, and gentle floating + pulse motion (respecting Reduce Motion).
+class _CircularGoldenBrandLogo extends StatelessWidget {
+  final String assetPath;
+  final double size;
+  final AnimationController animation;
+  final bool disableAnim;
+
+  const _CircularGoldenBrandLogo({
+    required this.assetPath,
+    required this.size,
+    required this.animation,
+    required this.disableAnim,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final logoCore = Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFFE58F),
+            Color(0xFFFFBE23),
+            Color(0xFF7047F9),
+            Color(0xFFFFD66B),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFFBE23).withValues(alpha: 0.42),
+            blurRadius: size * 0.24,
+            spreadRadius: 2,
+          ),
+          BoxShadow(
+            color: const Color(0xFF7047F9).withValues(alpha: 0.36),
+            blurRadius: size * 0.28,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Container(
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Color(0xFF1C1450),
+        ),
+        child: ClipOval(
+          child: AspectRatio(
+            aspectRatio: 1.0,
+            child: Image.asset(
+              assetPath,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (disableAnim) return logoCore;
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) {
+          final dy = math.sin(animation.value * math.pi) * 5.5;
+          final scale = 1.0 + math.sin(animation.value * math.pi) * 0.025;
+          return Transform.translate(
+            offset: Offset(0, -dy),
+            child: Transform.scale(scale: scale, child: child),
+          );
+        },
+        child: logoCore,
+      ),
     );
   }
 }
