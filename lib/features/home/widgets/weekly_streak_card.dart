@@ -814,15 +814,20 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Yangi yil seriya jarayoni',
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: colors.muted,
+                          Flexible(
+                            child: Text(
+                              'Yangi yil seriya jarayoni',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: colors.muted,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             '${day.score} / 5 bal',
                             style: TextStyle(
