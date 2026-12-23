@@ -439,17 +439,9 @@ class StudentModel {
         : 30;
   }
 
-  /// Fail-closed check used to block camera, microphone, AI chat, and media
-  /// uploads for Kids Guest Mode and under-13 children until consent is verified.
-  bool get isBlockedByParentalConsent {
-    if (isGuest) return true;
-    if (age >= 13) return false;
-    final st = parentalConsentStatus.toUpperCase();
-    return st == 'PENDING' ||
-        st == 'PENDING_VERIFICATION' ||
-        st == 'REVOKED' ||
-        st == 'GUEST_NO_COLLECTION';
-  }
+  /// Kept for backward compatibility with existing model snapshots.
+  /// Forced parental-consent blocking UI has been removed from the app flow.
+  bool get isBlockedByParentalConsent => false;
 
   int get accuracyPercentage {
     if (attemptedQuestionCount == 0) return 100;

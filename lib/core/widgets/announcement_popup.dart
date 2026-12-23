@@ -692,7 +692,7 @@ class AnnouncementManager {
     bool forceRefresh = false,
   }) async {
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
-    if (ApiClient.isKidsGuestModeActive) return;
+    if (ApiClient.isGuestModeActive) return;
     final st = ref.read(studentProvider).student;
     if (st != null && st.isGuest) return;
     if (!forceRefresh &&

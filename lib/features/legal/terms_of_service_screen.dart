@@ -141,7 +141,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/welcome');
+              context.go('/kids/home');
             }
           },
         ),

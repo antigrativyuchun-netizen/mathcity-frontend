@@ -24,13 +24,51 @@ class ApiClient {
   /// Global notifiers when server is sleeping/waking up on Render free tier
   final ValueNotifier<bool> isServerWakingUp = ValueNotifier<bool>(false);
 
-  /// Hard privacy barrier for Kids Guest Mode (6-12 / below regional consent age).
-  /// When true, ApiClient blocks ALL outgoing HTTP requests so zero PII,
-  /// identifiers, telemetry, or profile data can leave the device.
-  static bool isKidsGuestModeActive = false;
+  /// In-memory session flag for Guest Mode.
+  /// When true, ApiClient blocks ALL cloud persistence/mutation calls and
+  /// strips any stale bearer token so guest progress, history, coins, tests,
+  /// and profile data are NEVER saved to Supabase/backend.
+  /// Public catalog reads (modules/lessons/health) and auth sign-in routes
+  /// remain accessible so guests can browse and upgrade to an account anytime.
+  static bool isGuestModeActive = false;
 
-  static void setKidsGuestMode(bool active) {
-    isKidsGuestModeActive = active;
+  static void setGuestMode(bool active) {
+    isGuestModeActive = active;
+  }
+
+  static bool _isAllowedForGuest(RequestOptions options) {
+    final method = options.method.toUpperCase();
+    final path = options.path;
+
+    // Auth upgrade routes are always allowed so guests can sign in anytime.
+    const authUpgradePaths = [
+      '/auth/login',
+      '/auth/register',
+      '/auth/google',
+      '/auth/apple',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+      '/auth/check-username',
+      '/health',
+      '/app-version',
+    ];
+    if (authUpgradePaths.any((p) => path.contains(p))) return true;
+
+    // Read-only public curriculum browsing is allowed for guests.
+    if (method == 'GET') {
+      const publicReadPrefixes = [
+        '/modules',
+        '/lessons',
+        '/courses',
+        '/leaderboard',
+        '/plans',
+      ];
+      if (publicReadPrefixes.any((p) => path.startsWith(p) || path.contains(p))) {
+        return true;
+      }
+    }
+
+    return false;
   }
   final ValueNotifier<String?> serverStatusMessage =
       ValueNotifier<String?>(null);
@@ -80,15 +118,15 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // Hard privacy barrier: block ALL network calls in Kids Guest Mode.
-          if (isKidsGuestModeActive) {
+          // Strict guest isolation: block all cloud persistence & private calls.
+          if (isGuestModeActive && !_isAllowedForGuest(options)) {
             return handler.reject(
               DioException(
                 requestOptions: options,
                 type: DioExceptionType.cancel,
-                error: 'KIDS_GUEST_NETWORK_BLOCKED',
+                error: 'GUEST_PERSISTENCE_BLOCKED',
                 message:
-                    'Kids Guest rejimida shaxsiy ma’lumotlar himoyasi uchun tarmoq so‘rovlari o‘chirilgan.',
+                    'Mehmon rejimida ma’lumotlar serverga saqlanmaydi.',
               ),
             );
           }
@@ -101,11 +139,12 @@ class ApiClient {
             options.headers['apikey'] = AppConfig.supabaseAnonKey;
           }
 
-          // Do not send Authorization header for public authentication routes
+          // Do not send Authorization header for public auth routes or guests
           final publicAuthPaths = [
             '/auth/login',
             '/auth/register',
             '/auth/google',
+            '/auth/apple',
             '/auth/forgot-password',
             '/auth/reset-password',
             '/health',
@@ -113,7 +152,7 @@ class ApiClient {
           final isPublicAuth =
               publicAuthPaths.any((p) => options.path.contains(p));
 
-          if (!isPublicAuth) {
+          if (!isPublicAuth && !isGuestModeActive) {
             final sdkToken = SupabaseClientService.currentAccessToken;
             if (sdkToken != null && sdkToken.isNotEmpty) {
               _authToken = sdkToken;

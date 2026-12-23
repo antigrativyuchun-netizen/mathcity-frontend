@@ -1,0 +1,303 @@
+import '../../shared/models/lesson_model.dart';
+
+/// Bundled, offline-first local lessons with verified questions and answer keys
+/// for Guest Mode (and offline fallback) so mini-tests work 100% without internet
+/// and zero personal data is ever transmitted.
+class GuestLocalLessons {
+  GuestLocalLessons._();
+
+  static final Map<String, Map<String, String>> answerKeysByQuestionId = {
+    for (final q in _allRawQuestions)
+      (q['id'] as String): {
+        'correctAnswer': q['correctAnswer'] as String,
+        'explanation': q['explanation'] as String,
+      },
+  };
+
+  static final List<Map<String, dynamic>> _allRawQuestions = [
+    ..._propertiesQuestions,
+    ..._additionQuestions,
+    ..._fractionsQuestions,
+    ..._equationsQuestions,
+  ];
+
+  static const List<Map<String, dynamic>> _propertiesQuestions = [
+    {
+      'id': 'q-lesson-g1-01-t1',
+      'prompt': 'Quyidagilardan qaysi biri rang xossasini bildiradi?',
+      'options': ['Sariq', 'Katta', 'Dumaloq', 'Og‘ir'],
+      'correctAnswer': 'Sariq',
+      'explanation': 'Sariq — bu narsaning rangini bildiruvchi xossa.',
+    },
+    {
+      'id': 'q-lesson-g1-01-t2',
+      'prompt': 'Quyidagi mevalardan qaysi biri yashil rangda bo‘ladi?',
+      'options': ['Banan 🍌', 'Apelsin 🍊', 'Bodring 🥒', 'Qulupnay 🍓'],
+      'correctAnswer': 'Bodring 🥒',
+      'explanation': 'Bodring yashil rangda bo‘ladi.',
+    },
+    {
+      'id': 'q-lesson-g1-01-t3',
+      'prompt': 'Shakli kvadratga o‘xshash buyumni toping.',
+      'options': [
+        'Tuxum 🥚',
+        'Shaxmat taxtasi ♟️',
+        'Koptok ⚽',
+        'Tarvuz 🍉'
+      ],
+      'correctAnswer': 'Shaxmat taxtasi ♟️',
+      'explanation':
+          'Shaxmat taxtasining barcha tomonlari teng — u kvadrat shaklida.',
+    },
+    {
+      'id': 'q-lesson-g1-01-t4',
+      'prompt': 'Olma 🍎 va pomidor 🍅 qaysi xossasi bo‘yicha bir xil?',
+      'options': [
+        'Ta’mi bo‘yicha',
+        'Daraxtda o‘sishi bo‘yicha',
+        'Bargi bo‘yicha',
+        'Rangi bo‘yicha (ikkalasi ham qizil)'
+      ],
+      'correctAnswer': 'Rangi bo‘yicha (ikkalasi ham qizil)',
+      'explanation': 'Olma ham, pomidor ham qizil rangda bo‘ladi.',
+    },
+    {
+      'id': 'q-lesson-g1-01-t5',
+      'prompt': 'Qaysi narsa shakli jihatidan uchburchakka o‘xshaydi?',
+      'options': ['Tanga 🪙', 'Pitsa bo‘lagi 🍕', 'Daftar 📓', 'G‘ildirak 🛞'],
+      'correctAnswer': 'Pitsa bo‘lagi 🍕',
+      'explanation': 'Pitsa bo‘lagi uchta burchakka ega — uchburchakka o‘xshaydi.',
+    },
+  ];
+
+  static const List<Map<String, dynamic>> _additionQuestions = [
+    {
+      'id': 'q-local-add-1',
+      'prompt': '6 + 7 nechiga teng?',
+      'options': ['12', '13', '14', '11'],
+      'correctAnswer': '13',
+      'explanation': '6 + 4 = 10, yana 3 qo‘shsak: 10 + 3 = 13.',
+    },
+    {
+      'id': 'q-local-add-2',
+      'prompt': '15 − 8 nechiga teng?',
+      'options': ['6', '7', '8', '9'],
+      'correctAnswer': '7',
+      'explanation': '7 + 8 = 15 bo‘lgani uchun 15 − 8 = 7.',
+    },
+    {
+      'id': 'q-local-add-3',
+      'prompt': '9 + 8 yig‘indisini toping.',
+      'options': ['16', '17', '18', '15'],
+      'correctAnswer': '17',
+      'explanation': '9 + 1 = 10, yana 7 qo‘shsak: 10 + 7 = 17.',
+    },
+    {
+      'id': 'q-local-add-4',
+      'prompt': '20 − 6 ayirmani hisoblang.',
+      'options': ['12', '13', '14', '15'],
+      'correctAnswer': '14',
+      'explanation': '20 dan 6 ni ayirsak 14 qoladi.',
+    },
+  ];
+
+  static const List<Map<String, dynamic>> _fractionsQuestions = [
+    {
+      'id': 'q-local-frac-1',
+      'prompt': 'Kasrning chiziq ustidagi soni nima deb ataladi?',
+      'options': ['Surat', 'Maxraj', 'Bo‘linuvchi', 'Ko‘paytuvchi'],
+      'correctAnswer': 'Surat',
+      'explanation':
+          'Kasr chizig‘i ustidagi son surat bo‘lib, olingan teng bo‘laklar sonini bildiradi.',
+    },
+    {
+      'id': 'q-local-frac-2',
+      'prompt': 'Kasrning maxraji nimani bildiradi?',
+      'options': [
+        'Butun nechta teng bo‘lakka bo‘linganini',
+        'Nechta qism olinganini',
+        'Yig‘indini',
+        'Ko‘paytmani'
+      ],
+      'correctAnswer': 'Butun nechta teng bo‘lakka bo‘linganini',
+      'explanation':
+          'Maxraj butun jami nechta teng qismga bo‘linganini ko‘rsatadi.',
+    },
+    {
+      'id': 'q-local-frac-3',
+      'prompt':
+          'Pitsaning 4 ta teng bo‘lagidan 1 tasini yesak, qancha qismi qoladi?',
+      'options': ['3/4', '1/4', '2/4', '4/4'],
+      'correctAnswer': '3/4',
+      'explanation':
+          '4 ta bo‘lakdan 1 tasi yeyilsa, 3 ta bo‘lak qoladi, ya’ni 3/4 qismi.',
+    },
+  ];
+
+  static const List<Map<String, dynamic>> _equationsQuestions = [
+    {
+      'id': 'q-local-eq-1',
+      'prompt': 'x + 5 = 12 tenglamaning yechimi qaysi?',
+      'options': ['x = 5', 'x = 6', 'x = 7', 'x = 8'],
+      'correctAnswer': 'x = 7',
+      'explanation': 'x = 12 − 5 = 7.',
+    },
+    {
+      'id': 'q-local-eq-2',
+      'prompt': '2x = 18 tenglamada x nechiga teng?',
+      'options': ['7', '8', '9', '10'],
+      'correctAnswer': '9',
+      'explanation': 'x = 18 ÷ 2 = 9.',
+    },
+    {
+      'id': 'q-local-eq-3',
+      'prompt': 'x − 4 = 9 tenglamani yeching.',
+      'options': ['x = 11', 'x = 12', 'x = 13', 'x = 14'],
+      'correctAnswer': 'x = 13',
+      'explanation': 'x = 9 + 4 = 13.',
+    },
+  ];
+
+  static ({LessonModel lesson, List<Map<String, dynamic>> questions}) resolve(
+    String lessonId,
+  ) {
+    final lower = lessonId.toLowerCase();
+    if (lower.contains('g1-01') || lower.contains('k1')) {
+      return (
+        lesson: LessonModel(
+          id: lessonId,
+          courseId: 'course-g1-p1',
+          grade: 1,
+          mode: 'KIDS',
+          chapterTitle: 'I bob. Narsalar va ularning xossalari',
+          title: 'Narsalarning xossalari',
+          topicKey: 'objects_properties',
+          description:
+              'Shakl, rang va o‘lcham bo‘yicha taqqoslash va katak daftarga chizish.',
+          contentMd:
+              'Narsalar o‘z shakli, rangi va o‘lchami bilan bir-biridan farq qiladi.',
+          emoji: '🔷',
+          intro:
+              'Narsalar o‘z shakli, rangi va o‘lchami bilan bir-biridan farq qiladi.',
+          keyPoints: const [
+            'Narsalarni shakli, rangi va o‘lchamiga qarab guruhlaymiz.',
+            'Shakllarni taqqoslab, o‘xshash va farqli tomonlarini topamiz.',
+            'Katak daftarda shakllarni chizish qo‘lni mashq qildiradi.',
+          ],
+          miniExample:
+              '🔴 🟦 Qizil doira va ko‘k kvadrat — shakli va rangi har xil!',
+          rewardCoins: 0,
+          rewardXP: 0,
+          orderIndex: 1,
+          sectionCount: 1,
+          isCompleted: false,
+        ),
+        questions: _propertiesQuestions
+            .map((q) => Map<String, dynamic>.from(q))
+            .toList(),
+      );
+    }
+
+    if (lower.contains('g1') || lower.contains('add') || lower.contains('qosh')) {
+      return (
+        lesson: LessonModel(
+          id: lessonId,
+          courseId: 'course-g1-p1',
+          grade: 1,
+          mode: 'KIDS',
+          chapterTitle: 'Qo‘shish va ayirish',
+          title: '20 ichida qo‘shish va ayirish',
+          topicKey: 'addition_20',
+          description: 'Sonlarni oson qo‘shish va ayirish usullari.',
+          formulaLatex: 'a + b = c',
+          contentMd:
+              'O‘nlikka to‘ldirib qo‘shish va teskari amal orqali tekshirish juda qulay.',
+          emoji: '➕',
+          intro: 'Keling, 20 ichidagi misollarni tez va to‘g‘ri yechamiz.',
+          keyPoints: const [
+            'Qo‘shishda o‘nlikka to‘ldirish usulidan foydalaning.',
+            'Ayirishni qo‘shish orqali tekshiring.',
+          ],
+          miniExample: '6 + 7 = (6 + 4) + 3 = 13',
+          rewardCoins: 0,
+          rewardXP: 0,
+          orderIndex: 2,
+          sectionCount: 1,
+          isCompleted: false,
+        ),
+        questions: _additionQuestions
+            .map((q) => Map<String, dynamic>.from(q))
+            .toList(),
+      );
+    }
+
+    if (lower.contains('teng') ||
+        lower.contains('eq') ||
+        lower.contains('g7') ||
+        lower.contains('g8') ||
+        lower.contains('g9')) {
+      return (
+        lesson: LessonModel(
+          id: lessonId,
+          courseId: 'course-g7-math',
+          grade: 7,
+          mode: 'TEENS',
+          chapterTitle: 'Chiziqli tenglamalar',
+          title: 'Noma’lum x ni topish',
+          topicKey: 'linear_equations',
+          description: 'Tenglamalarni bosqichma-bosqich yechish.',
+          formulaLatex: 'x + a = b \\Rightarrow x = b - a',
+          contentMd:
+              'Hadni tenglikning boshqa tomoniga o‘tkazganda ishorasi qarama-qarshisiga o‘zgaradi.',
+          emoji: '⚖️',
+          intro: 'Tenglama taroziga o‘xshaydi: ikki tomon doim teng bo‘ladi.',
+          keyPoints: const [
+            'Hadni o‘tkazganda + ishora − ga aylanadi.',
+            'Ko‘paytuvchini o‘tkazganda bo‘lish amaliga aylanadi.',
+          ],
+          miniExample: 'x + 5 = 12 → x = 12 − 5 = 7',
+          rewardCoins: 0,
+          rewardXP: 0,
+          orderIndex: 1,
+          sectionCount: 1,
+          isCompleted: false,
+        ),
+        questions: _equationsQuestions
+            .map((q) => Map<String, dynamic>.from(q))
+            .toList(),
+      );
+    }
+
+    return (
+      lesson: LessonModel(
+        id: lessonId,
+        courseId: 'course-g4-math',
+        grade: 4,
+        mode: 'KIDS',
+        chapterTitle: 'Kasrlar va Bo‘laklar',
+        title: 'Oddiy kasrlar: Butunning bo‘laklari',
+        topicKey: 'fractions_intro',
+        description:
+            'Kasr nima? Surat va maxraj ma’nosi hamda qismlarga ajratish.',
+        formulaLatex: r'\frac{1}{4} = \text{to‘rtdan bir}',
+        contentMd:
+            'Kasr butunning bir yoki bir nechta teng bo‘laklarini ifodalaydi. Yuqoridagi son surat, pastdagi son esa maxraj deb ataladi.',
+        emoji: '½',
+        intro: 'Kasr butunning bir yoki bir nechta teng bo‘laklarini ifodalaydi.',
+        keyPoints: const [
+          'Kasr butunning teng bo‘laklarini ifodalaydi.',
+          'Surat tepada, maxraj pastda bo‘ladi.',
+        ],
+        miniExample: '1/4 — to‘rtdan bir qism',
+        rewardCoins: 0,
+        rewardXP: 0,
+        orderIndex: 1,
+        sectionCount: 1,
+        isCompleted: false,
+      ),
+      questions: _fractionsQuestions
+          .map((q) => Map<String, dynamic>.from(q))
+          .toList(),
+    );
+  }
+}

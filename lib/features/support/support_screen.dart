@@ -903,12 +903,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   Future<void> _pickImage(ImageSource source) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isBlockedByParentalConsent) {
+    if (st != null && st.isGuest) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Rasm yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
-          backgroundColor: Color(0xFFD97706),
+              'Support chatida rasm yuborish uchun hisobingizga kiring.'),
+          backgroundColor: Color(0xFF6A4CFF),
         ),
       );
       return;
@@ -1019,12 +1019,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   Future<void> _sendMessage({String? quickText}) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && (st.isGuest || st.isBlockedByParentalConsent)) {
+    if (st != null && st.isGuest) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Support chatidan foydalanish uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
-          backgroundColor: Color(0xFFD97706),
+              'Qo‘llab-quvvatlash xizmatiga yozish uchun avval hisobingizga kiring.'),
+          backgroundColor: Color(0xFF6A4CFF),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1149,12 +1149,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _startVoiceRecording() async {
     if (_isRecording || _isSending || _isTestEnv) return;
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isBlockedByParentalConsent) {
+    if (st != null && st.isGuest) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Ovozli xabar yuborish uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
-          backgroundColor: Color(0xFFD97706),
+              'Ovozli xabar yuborish uchun avval hisobingizga kiring.'),
+          backgroundColor: Color(0xFF6A4CFF),
         ),
       );
       return;

@@ -7,9 +7,6 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/complete_profile_screen.dart';
-import '../features/onboarding/welcome_screen.dart';
-import '../features/onboarding/intro_screen.dart';
-import '../features/age_eligibility/access_denied_screen.dart';
 import '../features/home/kids_home_screen.dart';
 import '../features/home/kids_tablet_screen.dart';
 import '../features/home/kids_desktop_screen.dart';
@@ -53,7 +50,6 @@ import '../features/settings/mathcity_pro_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
 import '../features/legal/terms_of_service_screen.dart';
-import '../features/onboarding/age_gate_screen.dart';
 
 Page<void> _buildSmoothEntryPage(
   BuildContext context,
@@ -127,25 +123,6 @@ final GoRouter appRouter = GoRouter(
       path: '/onboarding/complete-profile',
       pageBuilder: (context, state) =>
           _buildSmoothEntryPage(context, state, const CompleteProfileScreen()),
-    ),
-    GoRoute(
-      path: '/age-gate',
-      pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const AgeGateScreen()),
-    ),
-    GoRoute(
-      path: '/welcome',
-      pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const WelcomeScreen()),
-    ),
-    GoRoute(
-      path: '/onboarding/intro',
-      pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const IntroScreen()),
-    ),
-    GoRoute(
-      path: '/access-denied',
-      builder: (context, state) => const AccessDeniedScreen(),
     ),
     // Kids Primary 5-Tab Persistent Navigation Shell (Stateful IndexedStack + Liquid Glass nav)
     StatefulShellRoute.indexedStack(

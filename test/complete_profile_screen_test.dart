@@ -112,9 +112,10 @@ void main() {
       await tester.tap(find.text(childYear).last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ota-onalar bilan birgalikda'), findsOneWidget);
-      expect(find.textContaining('Bolalar xavfsizligi'), findsOneWidget);
-      expect(find.byType(Checkbox), findsOneWidget);
+      expect(find.text('Ota-onalar bilan birgalikda'), findsNothing);
+      expect(find.textContaining('Bolalar xavfsizligi'), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.textContaining('Bolalar rejimi (Kids)'), findsOneWidget);
     });
   });
 }

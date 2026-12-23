@@ -5,10 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_math_background.dart';
-import '../../core/widgets/parental_gate_dialog.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
@@ -992,7 +990,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                       const SizedBox(height: 24),
 
-                      if (student != null && student.age < 13) ...[
+                      if (student != null && student.isGuest) ...[
                         Container(
                           decoration: BoxDecoration(
                             color: colors.card,
@@ -1004,77 +1002,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                           ),
                           child: ListTile(
-                            leading: const Icon(Icons.family_restroom_rounded,
-                                color: Color(0xFFD97706)),
+                            leading: const Icon(Icons.person_outline_rounded,
+                                color: Color(0xFF6A4CFF)),
                             title: Text(
-                              'Ota-ona roziligi',
+                              'Mehmon rejimi',
                               style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: colors.ink),
                             ),
                             subtitle: Text(
-                              student.isGuest
-                                  ? 'Kids Guest rejimi (lokal) — shaxsiy ma’lumot yig‘ilmaydi, tarmoq o‘chirilgan'
-                                  : student.parentalConsentStatus == 'REVOKED'
-                                      ? 'Rozilik bekor qilingan (AI, kamera va mikrofon bloklangan)'
-                                      : (student.parentalConsentStatus ==
-                                                  'VERIFIED' ||
-                                              student.parentalConsentStatus ==
-                                                  'GRANTED')
-                                          ? 'Tasdiqlangan'
-                                          : 'Tasdiqlash kutilmoqda (AI, kamera va mikrofon bloklangan)',
+                              'Natijalar, coinlar va AI suhbatlari faqat shu sessiyada saqlanadi. Bulutda saqlash uchun hisobingizga kiring.',
                               style:
                                   TextStyle(fontSize: 12, color: colors.muted),
                             ),
-                            trailing: student.isGuest
-                                ? TextButton(
-                                    onPressed: () async {
-                                      await ref
-                                          .read(studentProvider.notifier)
-                                          .logout();
-                                      if (context.mounted) {
-                                        context.go('/age-gate');
-                                      }
-                                    },
-                                    child: const Text('Chiqish'),
-                                  )
-                                : TextButton(
-                              onPressed: () async {
-                                final ok = await ParentalGateDialog.show(
-                                  context,
-                                  title: 'Ota-ona roziligini bekor qilish',
-                                  description:
-                                      'Rozilikni bekor qilsangiz, bolaning AI chat, kamera va mikrofon funksiyalari darhol bloklanadi.',
-                                );
-                                if (!ok || !context.mounted) return;
-                                try {
-                                  await ApiClient().dio.post(
-                                        '/auth/parental-consent/revoke',
-                                      );
-                                  await ref
-                                      .read(studentProvider.notifier)
-                                      .refreshProfile();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Ota-ona roziligi bekor qilindi.'),
-                                      ),
-                                    );
-                                  }
-                                } catch (_) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'So‘rovni bajarishda xatolik yuz berdi.'),
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
-                              child: const Text('Bekor qilish',
-                                  style: TextStyle(color: Colors.red)),
+                            trailing: TextButton(
+                              onPressed: () => context.push('/login'),
+                              child: const Text(
+                                'Kirish',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
                             ),
                           ),
                         ),

@@ -9,7 +9,8 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/network/api_client.dart';
-import '../../core/privacy/consent_policy.dart';
+import '../../core/session/authenticated_session_manager.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/storage/storage_service.dart';
 import '../models/student_model.dart';
 import 'weekly_activity_provider.dart';
@@ -33,6 +34,8 @@ class StudentState {
     this.upgradeEventSeq = 0,
   });
 
+  bool get isGuest => student?.isGuest == true;
+  bool get isAuthenticated => student != null && !student!.isGuest;
   bool get isPro => student?.isProOrMax == true;
   bool get isMax => student?.isMax == true;
   bool get isProOnly => student?.isPro == true;
@@ -143,7 +146,8 @@ class StudentNotifier extends StateNotifier<StudentState>
       if (mounted &&
           token != null &&
           token.isNotEmpty &&
-          state.student != null) {
+          state.student != null &&
+          !state.student!.isGuest) {
         unawaited(refreshProfile());
       }
     });
@@ -186,19 +190,24 @@ class StudentNotifier extends StateNotifier<StudentState>
       return;
     }
 
-    StorageService.getCachedStudent().then((cachedJson) {
-      if (cachedJson != null && mounted && state.student == null) {
-        try {
-          final student = StudentModel.fromJson(cachedJson);
-          state = state.copyWith(student: student);
-        } catch (_) {}
+    AuthenticatedSessionManager.instance
+        .loadValidCachedStudent()
+        .then((cachedStudent) {
+      if (cachedStudent != null && mounted && state.student == null) {
+        state = state.copyWith(student: cachedStudent);
       }
     }).catchError((_) {});
   }
 
   Future<void> _persistToCache(StudentModel student) async {
+    // STRICT RULE: Guest state must NEVER be written to local disk/cache.
+    if (student.isGuest || GuestSessionManager.instance.isActive) {
+      GuestSessionManager.instance.syncGuestStudent(student);
+      return;
+    }
     try {
-      await StorageService.saveCachedStudent(student.toJson());
+      await AuthenticatedSessionManager.instance
+          .persistStudentSnapshot(student);
     } catch (_) {}
   }
 
@@ -328,14 +337,16 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   /// Initialize authenticated session from storage or backend session
   Future<void> initializeSession() async {
-    final result = await _authService.restoreSession();
+    if (GuestSessionManager.instance.isActive) return;
+    final result = await AuthenticatedSessionManager.instance.restoreSession();
     if (!mounted) return;
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance
+          .activateAuthenticatedStudent(result.student!, token: result.token);
       state = state.copyWith(student: result.student);
-      unawaited(_persistToCache(result.student!));
+      unawaited(syncOfflineAnswers());
+      unawaited(syncOfflineQueue());
     }
-    unawaited(syncOfflineAnswers());
-    unawaited(syncOfflineQueue());
   }
 
   Timer? _heartbeatTimer;
@@ -355,7 +366,10 @@ class StudentNotifier extends StateNotifier<StudentState>
 
       final token =
           ApiClient().authToken ?? await StorageService.getAuthToken();
-      if (token == null || token.isEmpty || state.student == null) {
+      if (token == null ||
+          token.isEmpty ||
+          state.student == null ||
+          state.student!.isGuest) {
         stopHeartbeat();
         return;
       }
@@ -389,6 +403,9 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   /// Reload student profile from backend and update subscription/coins/xp/streak
   Future<void> refreshProfile() async {
+    if (state.student?.isGuest == true || GuestSessionManager.instance.isActive) {
+      return;
+    }
     try {
       final res = await ApiClient().dio.get('/profile/summary');
       if (res.data['success'] == true && res.data['data'] != null) {
@@ -487,31 +504,42 @@ class StudentNotifier extends StateNotifier<StudentState>
       required int rewardCoins,
       required int rewardXP}) {
     if (state.student == null) return;
+    final isGuest = state.student!.isGuest;
     final isNew = !state.student!.completedLessons.contains(lessonId);
     final updatedList = List<String>.from(state.student!.completedLessons);
     if (isNew) {
       updatedList.add(lessonId);
-      final ref = _ref;
-      if (ref != null) {
-        try {
-          ref.read(weeklyActivityProvider.notifier).optimisticRecordLesson();
-        } catch (_) {}
+      if (isGuest) {
+        GuestSessionManager.instance.recordLessonCompleted(lessonId);
+      } else {
+        final ref = _ref;
+        if (ref != null) {
+          try {
+            ref.read(weeklyActivityProvider.notifier).optimisticRecordLesson();
+          } catch (_) {}
+        }
       }
     }
     final newCoins = state.student!.coinBalance + (isNew ? rewardCoins : 0);
     final newXP = state.student!.totalXP + (isNew ? rewardXP : 0);
-    state = state.copyWith(
-      student: state.student!.copyWith(
-        completedLessons: updatedList,
-        completedLessonsCount: updatedList.length,
-        coinBalance: newCoins,
-        totalXP: newXP,
-      ),
+    final updated = state.student!.copyWith(
+      completedLessons: updatedList,
+      completedLessonsCount: updatedList.length,
+      coinBalance: newCoins,
+      totalXP: newXP,
     );
-    unawaited(_persistToCache(state.student!));
+    state = state.copyWith(student: updated);
+    if (!isGuest) {
+      unawaited(_persistToCache(updated));
+    } else {
+      GuestSessionManager.instance.syncGuestStudent(updated);
+    }
   }
 
   Future<Map<String, dynamic>?> fetchWeeklyActivity() async {
+    if (state.student?.isGuest == true || GuestSessionManager.instance.isActive) {
+      return null;
+    }
     try {
       final res = await ApiClient().dio.get(
             '/activity/week',
@@ -1383,14 +1411,20 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<AuthResult> signInWithGoogle({
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
+    final prevGuest = state.student?.isGuest == true;
+    // Always allow auth upgrade calls out of guest mode.
+    ApiClient.setGuestMode(false);
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.signInWithGoogle(
       onWarmUpStatus: onWarmUpStatus,
     );
 
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance
+          .activateAuthenticatedStudent(result.student!, token: result.token);
       state = state.copyWith(student: result.student, isLoading: false);
     } else {
+      if (prevGuest) ApiClient.setGuestMode(true);
       state = state.copyWith(
         isLoading: false,
         errorMessage: (result.errorMessage != null &&
@@ -1408,6 +1442,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     required String password,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
+    final prevGuest = state.student?.isGuest == true;
+    ApiClient.setGuestMode(false);
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.login(
       identifier: identifier,
@@ -1416,9 +1452,12 @@ class StudentNotifier extends StateNotifier<StudentState>
     );
 
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance
+          .activateAuthenticatedStudent(result.student!, token: result.token);
       state = state.copyWith(
           student: result.student, isLoading: false, errorMessage: null);
     } else {
+      if (prevGuest) ApiClient.setGuestMode(true);
       state = state.copyWith(
         isLoading: false,
         errorMessage: result.errorMessage ??
@@ -1450,6 +1489,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     bool acceptedTerms = true,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
+    final prevGuest = state.student?.isGuest == true;
+    ApiClient.setGuestMode(false);
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.register(
       name: name,
@@ -1462,9 +1503,12 @@ class StudentNotifier extends StateNotifier<StudentState>
     );
 
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance
+          .activateAuthenticatedStudent(result.student!, token: result.token);
       state = state.copyWith(
           student: result.student, isLoading: false, errorMessage: null);
     } else {
+      if (prevGuest) ApiClient.setGuestMode(true);
       state = state.copyWith(
         isLoading: false,
         isAgeDenied: result.isAgeDenied,
@@ -1540,66 +1584,31 @@ class StudentNotifier extends StateNotifier<StudentState>
     return success;
   }
 
-  // --- Kids Guest Mode (strictly local, zero PII, zero server calls) ---
-  Future<void> enterKidsGuestMode({
-    required int age,
-    required String countryCode,
-  }) async {
-    ApiClient.setKidsGuestMode(true);
-    final consentAge = ConsentPolicy.consentAgeForRegion(countryCode);
-    await StorageService.saveAgeGateOutcome(
-      isGuest: true,
-      countryCode: countryCode,
-      consentAge: consentAge,
+  // --- Ephemeral In-Memory Guest Mode (no cloud or disk persistence) ---
+  void enterGuestMode() {
+    ApiClient.setGuestMode(true);
+    final guest = GuestSessionManager.instance.startSession();
+    state = state.copyWith(
+      student: guest,
+      isLoading: false,
+      errorMessage: null,
     );
-    final guestGrade = (age - 5).clamp(1, 11);
-    final guest = StudentModel(
-      id: 'local_guest',
-      email: '',
-      displayName: 'Yosh matematik',
-      username: 'guest',
-      dateOfBirth: null,
-      profileCompleted: true,
-      parentalConsentRequired: true,
-      parentalConsentStatus: 'GUEST_NO_COLLECTION',
-      isGuest: true,
-      age: age,
-      mode: 'KIDS',
-      grade: guestGrade,
-      coinBalance: 0,
-      totalXP: 0,
-      level: 1,
-      cityLevel: 1,
-      studyMinutes: 0,
-      currentStreak: 1,
-      longestStreak: 1,
-      subscription: SubscriptionModel(
-        status: 'FREE_TRIAL_ACTIVE',
-        trialDaysRemaining: 0,
-        isProActive: false,
-        isMaxActive: false,
-        plan: 'FREE',
-        planName: 'FREE',
-        priceMonthlyUzs: 0,
-      ),
-    );
-    state =
-        state.copyWith(student: guest, isLoading: false, errorMessage: null);
-    await _persistToCache(guest);
   }
 
   // --- Multi-Account Logout & Clean State Revocation ---
   Future<void> logout() async {
     final wasGuest = state.student?.isGuest == true;
-    ApiClient.setKidsGuestMode(false);
+    GuestSessionManager.instance.endSession();
     if (!wasGuest) {
-      await _authService.signOut();
+      ApiClient.setGuestMode(false);
+      await AuthenticatedSessionManager.instance.clearAuthenticatedSession();
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.clear();
+      } catch (_) {}
     }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
-    } catch (_) {}
-    state = StudentState();
+    // Always leave user in a fresh in-memory guest session after logout
+    enterGuestMode();
   }
 }
 

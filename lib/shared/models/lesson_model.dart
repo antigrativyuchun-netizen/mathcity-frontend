@@ -102,6 +102,8 @@ class LessonModel {
         xpReward = xpReward ?? rewardXP,
         coinReward = coinReward ?? rewardCoins;
 
+  static List<String> parseStringList(dynamic raw) => _parseStringList(raw);
+
   static List<String> _parseStringList(dynamic raw) {
     if (raw is List) {
       return raw.map((e) => e.toString()).toList();
@@ -275,27 +277,35 @@ class QuestionModel {
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
-    final opts = List<String>.from(json['options'] ?? []);
+    final opts = LessonModel.parseStringList(
+      json['options'] ?? json['optionsJson'],
+    );
     int correctIdx = 0;
     if (json['correctIndex'] is int) {
       correctIdx = json['correctIndex'];
+    } else if (json['correctIndex'] is String) {
+      correctIdx = int.tryParse(json['correctIndex']) ?? 0;
     }
-    final correctAns = json['correctAnswer'] ??
-        (opts.isNotEmpty && correctIdx >= 0 && correctIdx < opts.length
+    final rawCorrect = json['correctAnswer']?.toString();
+    final correctAns = (rawCorrect != null && rawCorrect.isNotEmpty)
+        ? rawCorrect
+        : (opts.isNotEmpty && correctIdx >= 0 && correctIdx < opts.length
             ? opts[correctIdx]
             : '');
 
     return QuestionModel(
-      id: json['id'] ?? '',
-      prompt: json['prompt'] ?? json['text'] ?? '',
-      type: json['type'] ?? 'MULTIPLE_CHOICE',
+      id: (json['id'] ?? '').toString(),
+      prompt: (json['prompt'] ?? json['text'] ?? '').toString(),
+      type: (json['type'] ?? 'MULTIPLE_CHOICE').toString(),
       options: opts,
       correctAnswer: correctAns,
-      explanation: json['explanation'] ?? '',
-      hint: json['hint'] ?? '',
-      formulaLatex: json['formulaLatex'],
-      orderIndex: json['orderIndex'] ?? json['order'] ?? 1,
-      isAlreadyRewarded: json['isAlreadyRewarded'] ?? false,
+      explanation: (json['explanation'] ?? '').toString(),
+      hint: (json['hint'] ?? '').toString(),
+      formulaLatex: json['formulaLatex']?.toString(),
+      orderIndex: (json['orderIndex'] ?? json['order'] ?? 1) is int
+          ? (json['orderIndex'] ?? json['order'] ?? 1) as int
+          : int.tryParse('${json['orderIndex'] ?? json['order'] ?? 1}') ?? 1,
+      isAlreadyRewarded: json['isAlreadyRewarded'] == true,
       difficulty: (json['difficulty'] ?? 'EASY').toString().toUpperCase(),
     );
   }

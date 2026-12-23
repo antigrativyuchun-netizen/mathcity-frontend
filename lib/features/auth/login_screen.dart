@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/auth_design_tokens.dart';
 import '../../core/widgets/google_sign_in_button.dart';
+import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/widgets/responsive_auth_shell.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -192,6 +193,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   Future<void> _handleGoogleSignIn() async {
     if (_isGoogleLoading || _isLoading) return;
+    // Compact, neutral pre-account age & region check before invoking Google OAuth.
+    final outcome = await NeutralAgeCheckDialog.show(
+      context,
+      actionLabel: 'Google orqali kirish',
+    );
+    if (!mounted) return;
+    if (outcome == AgeCheckOutcome.useGuestMode) {
+      ref.read(studentProvider.notifier).enterGuestMode();
+      context.go('/kids/home');
+      return;
+    }
+    if (outcome != AgeCheckOutcome.allowedForAccount) return;
+
     setState(() {
       _isGoogleLoading = true;
       _errorMessage = null;
@@ -218,8 +232,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       if (result.success && result.student != null) {
         if (!result.profileCompleted || !result.student!.profileCompleted) {
           context.go('/complete-profile');
-        } else if (result.isNewUser) {
-          context.push('/onboarding/intro');
         } else {
           _navigateToDashboard(result.student);
         }
@@ -752,6 +764,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 isLoading: _isGoogleLoading,
                 text: 'Google orqali kirish',
               ),
+
+              const SizedBox(height: 12),
+
+              // True account-free Guest Mode (RAM-only, zero cloud persistence)
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  key: const Key('login_guest_mode_button'),
+                  onPressed: (_isLoading || _isGoogleLoading)
+                      ? null
+                      : () {
+                          ref.read(studentProvider.notifier).enterGuestMode();
+                          context.go('/kids/home');
+                        },
+                  icon: Icon(
+                    Icons.explore_outlined,
+                    size: 20,
+                    color: AuthTokens.brand(context),
+                  ),
+                  label: Text(
+                    'Hisobsiz davom etish',
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AuthTokens.brand(context),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: AuthTokens.brand(context).withValues(alpha: 0.45),
+                      width: 1.4,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Mehmon rejimida shaxsiy ma’lumot yig‘ilmaydi va natijalar serverda saqlanmaydi.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 11.5,
+                  color: AuthTokens.mute(context),
+                ),
+              ),
             ],
           ),
         ),
@@ -773,7 +835,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 ),
               ),
               GestureDetector(
-                onTap: () => context.go('/register'),
+                onTap: () async {
+                  final outcome = await NeutralAgeCheckDialog.show(
+                    context,
+                    actionLabel: 'Ro‘yxatdan o‘tish',
+                  );
+                  if (!context.mounted) return;
+                  if (outcome == AgeCheckOutcome.useGuestMode) {
+                    ref.read(studentProvider.notifier).enterGuestMode();
+                    context.go('/kids/home');
+                  } else if (outcome == AgeCheckOutcome.allowedForAccount) {
+                    context.go('/register');
+                  }
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(

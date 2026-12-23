@@ -87,7 +87,7 @@ void main() {
     });
 
     test('detects legacy versions below Supabase minimum version', () {
-      expect(AppConfig.appVersion, '1.0.9');
+      expect(AppConfig.appVersion, '1.0.11');
       expect(AppConfig.isVersionBelowMinimum('1.0.1', '1.0.3'), isTrue);
       expect(AppConfig.isVersionBelowMinimum('1.0.3', '1.0.3'), isFalse);
       expect(AppConfig.isVersionBelowMinimum('1.1.0', '1.0.3'), isFalse);
@@ -125,6 +125,20 @@ void main() {
       expect(msg.status, 'READ');
       expect(msg.attachmentUrl, contains('supabase.co'));
       expect(msg.text, 'Salom, yordam beramiz!');
+    });
+
+    test('QuestionModel.fromJson parses optionsJson from live lesson-g1-01 payload',
+        () {
+      final q = QuestionModel.fromJson({
+        'id': 'q-lesson-g1-01-t1',
+        'prompt': 'Quyidagilardan qaysi biri rang xossasini bildiradi?',
+        'type': 'MULTIPLE_CHOICE',
+        'optionsJson': '["Sariq","Katta","Dumaloq","Og‘ir"]',
+        'orderIndex': 1,
+      });
+
+      expect(q.options, equals(['Sariq', 'Katta', 'Dumaloq', 'Og‘ir']));
+      expect(q.options.length, 4);
     });
   });
 }
