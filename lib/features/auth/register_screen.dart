@@ -338,7 +338,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         setState(() => _isSuccess = true);
         await Future.delayed(const Duration(milliseconds: 600));
         if (!mounted) return;
-        context.go('/onboarding/intro');
+        context.go('/kids/home');
       } else {
         final msg = result.errorMessage ??
             'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.';

@@ -13,11 +13,13 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../core/network/api_client.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/models/lesson_model.dart';
 import '../../shared/models/module_model.dart';
 import '../../shared/providers/student_provider.dart';
 import 'course_lesson_sequence.dart';
+import 'guest_local_lessons.dart';
 import 'widgets/math_markdown_view.dart';
 import 'widgets/test_result_widgets.dart';
 import 'widgets/web_back_guard.dart';
@@ -64,6 +66,10 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   bool get _isInActiveMiniTest =>
       _lesson != null && _currentStep == 4 && !_quizSubmitted;
+
+  bool get _isGuest =>
+      ref.read(studentProvider).student?.isGuest == true ||
+      GuestSessionManager.instance.isActive;
 
   String get _currentUserId => ref.read(studentProvider).student?.id ?? 'guest';
 
@@ -182,7 +188,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   Future<void> _recordStep(int step) async {
-    if (_lesson == null) return;
+    if (_lesson == null || _isGuest) return;
     try {
       final res = await ApiClient().dio.post(
         '/lessons/${_lesson!.id}/step',
@@ -243,6 +249,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   void _persistActiveTestProgress() {
     final lesson = _lesson;
     if (lesson == null || _quizSubmitted || _testSaveEndpointMissing) return;
+    // STRICT RULE: Guest test progress lives ONLY in RAM — never persisted.
+    if (_isGuest) return;
     final answersMap = _buildAnswersByQId();
     final attemptId = _testAttemptId;
     StorageService.saveActiveLessonTest(
@@ -349,6 +357,20 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   Future<void> _startTestAttempt({bool forceNew = false}) async {
     if (_lesson == null) return;
     final lesson = _lesson!;
+    if (_isGuest) {
+      _testAttemptId ??= 'att_guest_${DateTime.now().millisecondsSinceEpoch}';
+      if (forceNew && mounted) {
+        setState(() {
+          _selectedAnswerIndices.clear();
+          _selectedAnswers.clear();
+          _quizSubmitted = false;
+          _testResult = null;
+          _unansweredHighlightIndex = null;
+        });
+      }
+      _syncBackGuard();
+      return;
+    }
     final localSaved = forceNew
         ? null
         : await StorageService.getActiveLessonTest(
@@ -432,13 +454,22 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   Future<void> _submitTestAttempt() async {
-    if (_lesson == null) return;
+    if (_lesson == null || _isSavingProgress) return;
 
     final totalQ = _quizQuestions.length;
+    if (totalQ == 0) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Test savollari yuklanmadi. Qayta urinib ko‘ring.'),
+          backgroundColor: Color(0xFFE5484D),
+        ),
+      );
+      return;
+    }
     int firstUnanswered = -1;
     for (int i = 0; i < totalQ; i++) {
-      if (!_selectedAnswerIndices.containsKey(i) ||
-          _selectedAnswerIndices[i] == -1) {
+      final sel = _selectedAnswerIndices[i];
+      if (sel == null || sel < 0) {
         firstUnanswered = i;
         break;
       }
@@ -458,6 +489,12 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           duration: const Duration(seconds: 2),
         ),
       );
+      return;
+    }
+
+    // Guest mode: grade immediately in-memory without backend persistence or hanging!
+    if (_isGuest) {
+      _gradeTestLocally(saveFailed: false, isGuestPreview: true);
       return;
     }
 
@@ -489,9 +526,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           lessonId: _lesson!.id,
         );
         _testSaveEndpointMissing = false;
-        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
 
         if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
           setState(() {
             _testResult = resultData;
             _correctCount = correctCount;
@@ -515,61 +552,92 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       }
     }
 
-    // Keep an offline result visible, but do not grant rewards or mark progress.
+    // Keep an offline result visible without hanging or granting cloud rewards.
     _saveTestDebounce?.cancel();
     if (mounted) {
-      int correct = 0;
-      final reviews = <Map<String, dynamic>>[];
-      final localQuestionsById = {
-        for (final question in _lessonTestAnswerKey)
-          question['id']?.toString() ?? '': question,
-      };
-      for (int i = 0; i < _quizQuestions.length; i++) {
-        final q = _quizQuestions[i];
-        final selected = _selectedAnswerIndices[i] ?? 0;
-        final opts = List<String>.from(q['options'] ?? []);
-        final questionId = q['id']?.toString() ?? '';
-        final answerKey = localQuestionsById[questionId] ??
-            (i < _lessonTestAnswerKey.length
-                ? _lessonTestAnswerKey[i]
-                : const <String, dynamic>{});
-        final correctAnswer = answerKey['correctAnswer']?.toString() ?? '';
-        final correctOption = opts.indexOf(correctAnswer);
-        final isCorr = selected >= 0 &&
-            selected < opts.length &&
-            correctOption >= 0 &&
-            selected == correctOption;
-        if (isCorr) correct++;
-        reviews.add({
-          'text': q['prompt'],
-          'options': opts,
-          'selectedOption': selected,
-          'correctOption': correctOption,
-          'isCorrect': isCorr,
-          'explanation': answerKey['explanation'] ?? '',
-        });
-      }
-      final pct = totalQ > 0 ? ((correct / totalQ) * 100).round() : 100;
-      setState(() {
-        _correctCount = correct;
-        _quizSubmitted = true;
-        _isSavingProgress = false;
-        _testResult = {
-          'percent': pct,
-          'isPassed': pct >= 60,
-          'correctCount': correct,
-          'incorrectCount': totalQ - correct,
-          'totalCount': totalQ,
-          'xpAwarded': 0,
-          'coinsAwarded': 0,
-          'questions': reviews,
-          'saveFailed': true,
-        };
-      });
-      _syncBackGuard();
+      _gradeTestLocally(saveFailed: true, isGuestPreview: false);
       _showTestSaveFailure(
         onRetry: () => unawaited(_submitTestAttempt()),
       );
+    }
+  }
+
+  void _gradeTestLocally({
+    required bool saveFailed,
+    required bool isGuestPreview,
+  }) {
+    final totalQ = _quizQuestions.length;
+    int correct = 0;
+    final reviews = <Map<String, dynamic>>[];
+    final localQuestionsById = {
+      for (final question in _lessonTestAnswerKey)
+        question['id']?.toString() ?? '': question,
+    };
+    int keyedCount = 0;
+    for (int i = 0; i < totalQ; i++) {
+      final q = _quizQuestions[i];
+      final selected = _selectedAnswerIndices[i] ?? 0;
+      final opts = List<String>.from(q['options'] ?? []);
+      final questionId = q['id']?.toString() ?? '';
+      final answerKey = localQuestionsById[questionId] ??
+          (i < _lessonTestAnswerKey.length
+              ? _lessonTestAnswerKey[i]
+              : const <String, dynamic>{});
+      final correctAnswerRaw = answerKey['correctAnswer']?.toString() ?? '';
+      final bundledKey = GuestLocalLessons.answerKeysByQuestionId[questionId];
+      final correctAnswer = correctAnswerRaw.isNotEmpty
+          ? correctAnswerRaw
+          : (bundledKey?['correctAnswer'] ?? '');
+      final hasKey = correctAnswer.isNotEmpty;
+      if (hasKey) keyedCount++;
+      final correctOption = opts.indexOf(correctAnswer);
+      final isCorr = hasKey &&
+          selected >= 0 &&
+          selected < opts.length &&
+          correctOption >= 0 &&
+          selected == correctOption;
+      if (isCorr) correct++;
+      reviews.add({
+        'text': q['prompt'],
+        'options': opts,
+        'selectedOption': selected,
+        'correctOption': correctOption,
+        'isCorrect': isCorr,
+        'explanation': hasKey
+            ? ((answerKey['explanation']?.toString().isNotEmpty == true)
+                ? answerKey['explanation']
+                : (bundledKey?['explanation'] ?? ''))
+            : 'Rasmiy javob kaliti serverda saqlanadi. To‘liq tekshirish uchun hisobingizga kiring.',
+      });
+    }
+    final pct = keyedCount > 0 && totalQ > 0
+        ? ((correct / totalQ) * 100).round()
+        : (totalQ > 0 ? 100 : 0);
+    final resultPayload = {
+      'percent': pct,
+      'isPassed': keyedCount > 0 ? pct >= 60 : true,
+      'correctCount': keyedCount > 0 ? correct : totalQ,
+      'incorrectCount': keyedCount > 0 ? (totalQ - correct) : 0,
+      'totalCount': totalQ,
+      'xpAwarded': 0,
+      'coinsAwarded': 0,
+      'questions': reviews,
+      'saveFailed': saveFailed,
+      'isGuestPreview': isGuestPreview,
+      'answerKeyUnavailable': keyedCount == 0,
+    };
+    if (isGuestPreview && _lesson != null) {
+      GuestSessionManager.instance.recordTestResult(_lesson!.id, resultPayload);
+    }
+    setState(() {
+      _correctCount = correct;
+      _quizSubmitted = true;
+      _isSavingProgress = false;
+      _testResult = resultPayload;
+    });
+    _syncBackGuard();
+    if (pct >= 60 && _lesson != null && !isGuestPreview) {
+      unawaited(_resolveNextCourseLesson(_lesson!));
     }
   }
 
@@ -579,7 +647,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     final lesson = _lesson;
     if (lesson == null) return null;
 
-    for (var attempt = 0; attempt < 3; attempt++) {
+    for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final response = await ApiClient().dio.post(
               '/lessons/${lesson.id}/test/submit',
@@ -588,9 +656,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                 'answers': answers,
               },
               options: Options(
-                connectTimeout: const Duration(seconds: 12),
-                receiveTimeout: const Duration(seconds: 12),
-                sendTimeout: const Duration(seconds: 12),
+                connectTimeout: const Duration(seconds: 8),
+                receiveTimeout: const Duration(seconds: 8),
+                sendTimeout: const Duration(seconds: 8),
               ),
             );
         if (response.data?['success'] == true &&
@@ -606,8 +674,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             '[LessonReader] Test natijasini yuborish xatosi (HTTP $statusCode).',
           );
         }
-        if (attempt == 2 || !_isRetryableTestRequestError(error)) return null;
-        await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
+        if (attempt == 1 || !_isRetryableTestRequestError(error)) return null;
+        await Future.delayed(Duration(milliseconds: 400 * (1 << attempt)));
       }
     }
     return null;
@@ -710,7 +778,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   void _fetchLesson() async {
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTest) {
+    if (isTest || _isGuest) {
       _loadFallbackLesson();
       return;
     }
@@ -756,11 +824,15 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             if (sec['questions'] != null &&
                 (sec['questions'] as List).isNotEmpty) {
               for (final q in sec['questions']) {
+                final sectionOpts = LessonModel.parseStringList(
+                  q['options'] ?? q['optionsJson'],
+                );
                 questions.add({
                   'id': q['id'],
                   'prompt': q['prompt'] ?? '',
-                  'options':
-                      List<String>.from(q['options'] ?? ['A', 'B', 'C', 'D']),
+                  'options': sectionOpts.isNotEmpty
+                      ? sectionOpts
+                      : ['A', 'B', 'C', 'D'],
                   'correctAnswer': q['correctAnswer'] ?? '',
                   'explanation': q['explanation'] ?? '',
                 });
@@ -820,52 +892,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   void _loadFallbackLesson() {
-    final isG1 =
-        widget.lessonId.contains('g1') || widget.lessonId.contains('k1');
-    final lesson = LessonModel(
-      id: widget.lessonId,
-      courseId: isG1 ? 'course-g1' : 'course-g4-math',
-      grade: isG1 ? 1 : 4,
-      mode: 'KIDS',
-      chapterTitle:
-          isG1 ? 'Narsalar va ularning xossalari' : 'Kasrlar va Bo‘laklar',
-      title: isG1
-          ? 'Narsalarning xossalari'
-          : 'Oddiy kasrlar: Butunning bo‘laklari',
-      topicKey: isG1 ? 'objects_properties' : 'fractions_intro',
-      description: isG1
-          ? 'Shakl, rang va o‘lcham bo‘yicha taqqoslash va katak daftarga chizish.'
-          : 'Kasr nima? Surat va maxraj ma’nosi hamda qismlarga ajratish.',
-      formulaLatex: isG1 ? null : r'\frac{1}{4} = \text{to‘rtdan bir}',
-      contentMd: isG1
-          ? 'Narsalar o‘z shakli, rangi va o‘lchami bilan bir-biridan farq qiladi.'
-          : 'Kasr butunning bir yoki bir nechta teng bo‘laklarini ifodalaydi. Yuqoridagi son surat, pastdagi son esa maxraj deb ataladi.',
-      emoji: isG1 ? '🔷' : '½',
-      intro: isG1
-          ? 'Narsalar o‘z shakli, rangi va o‘lchami bilan bir-biridan farq qiladi.'
-          : 'Kasr butunning bir yoki bir nechta teng bo‘laklarini ifodalaydi.',
-      keyPoints: isG1
-          ? [
-              'Narsalarni shakli, rangi va o‘lchamiga qarab guruhlaymiz.',
-              'Shakllarni taqqoslab, o‘xshash va farqli tomonlarini topamiz.',
-              'Katak daftarda shakllarni chizish qo‘lni mashq qildiradi.',
-            ]
-          : [
-              'Kasr butunning teng bo‘laklarini ifodalaydi.',
-              'Surat tepada, maxraj pastda bo‘ladi.',
-            ],
-      miniExample: isG1
-          ? '🔴 (doira) va 🟦 (kvadrat) — har xil shakllar!'
-          : '1/4 — to‘rtdan bir qism',
-      rewardCoins: 12,
-      rewardXP: 100,
-      orderIndex: 1,
-      sectionCount: 1,
-      isCompleted: false,
-    );
+    final local = GuestLocalLessons.resolve(widget.lessonId);
+    final lesson = local.lesson;
+    final fallbackQuestions = local.questions;
 
     if (mounted) {
-      final fallbackQuestions = _generateFallbackQuiz(lesson);
       setState(() {
         _lesson = lesson;
         _quizQuestions = fallbackQuestions;
@@ -914,6 +945,18 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   Future<void> _completeLesson() async {
     if (_lesson == null || _isSavingProgress) return;
+    if (_isGuest) {
+      ref.read(studentProvider.notifier).markLessonCompleted(
+            lessonId: _lesson!.id,
+            rewardCoins: 0,
+            rewardXP: 0,
+          );
+      if (mounted) {
+        _showSuccessDialog(false, 0, 0);
+      }
+      return;
+    }
+
     setState(() => _isSavingProgress = true);
 
     try {
@@ -937,9 +980,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         _showSuccessDialog(isFirst, coins, xp);
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingProgress = false);
+      }
+    }
 
-    // Offline / fallback completion
+    // Offline / fallback completion (authenticated user only)
     ref.read(studentProvider.notifier).markLessonCompleted(
           lessonId: _lesson!.id,
           rewardCoins: _lesson!.rewardCoins,
@@ -2959,7 +3007,10 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
     final isLastStep = _currentStep == _stepTitles.length - 1;
     final inActiveTest = isLastStep && !_quizSubmitted;
     final allQuestionsAnswered = _quizQuestions.isNotEmpty &&
-        _selectedAnswerIndices.length >= _quizQuestions.length;
+        List.generate(_quizQuestions.length, (i) => i).every((i) {
+          final sel = _selectedAnswerIndices[i];
+          return sel != null && sel >= 0;
+        });
 
     if (isLastStep && _quizSubmitted && _testResult != null) {
       final result = _testResult!;

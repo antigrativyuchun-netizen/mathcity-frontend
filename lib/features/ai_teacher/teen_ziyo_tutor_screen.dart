@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../shared/providers/student_provider.dart';
 import 'widgets/ai_limit_sheet.dart';
@@ -37,8 +38,12 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   int _dailyLimit = 5;
   bool _isUnlimited = false;
   String _planTier = 'FREE';
+  bool get _isGuest =>
+      ref.read(studentProvider).student?.isGuest == true ||
+      GuestSessionManager.instance.isActive;
+
   bool get _isQuotaExhausted =>
-      !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
+      !_isGuest && !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
   List<AiHistoryEntry> _conversations = [];
   bool _hasMoreConversations = false;
 
@@ -74,6 +79,18 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _fetchQuotaStatus() async {
+    if (_isGuest) {
+      if (mounted) {
+        setState(() {
+          _planTier = 'GUEST';
+          _isUnlimited = true;
+          _dailyLimit = 0;
+          _usedQuota = 0;
+          _remainingQuota = 999999;
+        });
+      }
+      return;
+    }
     try {
       final res = await ApiClient().dio.get('/ai/quota');
       if (!mounted) return;
@@ -110,6 +127,15 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _fetchConversations() async {
+    if (_isGuest) {
+      if (mounted) {
+        setState(() {
+          _conversations = const [];
+          _hasMoreConversations = false;
+        });
+      }
+      return;
+    }
     try {
       final res = await ApiClient().dio.get(
             '/ai/conversations',
@@ -333,14 +359,6 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final st = ref.read(studentProvider).student;
-    if (st != null && st.isBlockedByParentalConsent) {
-      _showSnack(
-        'Kamera va rasm yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.',
-        isError: true,
-      );
-      return;
-    }
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -370,8 +388,20 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         return;
       }
       setState(() => _selectedImageBytes = fileBytes);
-    } catch (_) {
-      _showSnack('Rasm tanlashda xatolik yuz berdi.', isError: true);
+    } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      final isPermission = errStr.contains('permission') ||
+          errStr.contains('denied') ||
+          errStr.contains('camera_access') ||
+          errStr.contains('photo_access');
+      _showSnack(
+        isPermission
+            ? (source == ImageSource.camera
+                ? 'Kamera ruxsati berilmadi. Sozlamalardan kameraga ruxsat bering.'
+                : 'Galereya ruxsati berilmadi. Sozlamalardan rasmlarga ruxsat bering.')
+            : 'Rasm tanlashda xatolik yuz berdi.',
+        isError: true,
+      );
     }
   }
 
@@ -499,6 +529,34 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     });
 
     _scrollDown();
+
+    if (_isGuest) {
+      final reply = GuestSessionManager.instance.buildLocalTutorReply(
+        trimmed,
+        hasImage: hasImage,
+      );
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'user',
+        'text': trimmed.isNotEmpty ? trimmed : '📷 Masala rasmi yuborildi',
+      });
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'assistant',
+        'text': reply,
+      });
+      if (mounted) {
+        setState(() {
+          _messages.add({
+            'id': 'a_${DateTime.now().microsecondsSinceEpoch}',
+            'role': 'assistant',
+            'text': reply,
+            'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
+          });
+          _isLoading = false;
+        });
+        _scrollDown();
+      }
+      return;
+    }
 
     try {
       final reqOpts = Options(

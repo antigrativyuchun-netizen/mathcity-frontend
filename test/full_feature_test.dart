@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mathcity_ai/features/onboarding/welcome_screen.dart';
+import 'package:mathcity_ai/features/auth/login_screen.dart';
 import 'package:mathcity_ai/features/practice/exercise_screen.dart';
 import 'package:mathcity_ai/features/city/city_screen.dart';
 import 'package:mathcity_ai/features/settings/settings_screen.dart';
@@ -10,7 +10,7 @@ import 'package:mathcity_ai/core/widgets/mathcity_logo.dart';
 import 'package:mathcity_ai/core/widgets/coin_badge.dart';
 
 void main() {
-  testWidgets('WelcomeScreen renders MathCityLogo and Google Sign-In button',
+  testWidgets('LoginScreen renders MathCityLogo and Google Sign-In button',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1.0;
@@ -19,21 +19,21 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
-          home: WelcomeScreen(),
+          home: LoginScreen(),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
     // Verify mascot logo presence
-    expect(find.byType(MathCityLogo), findsOneWidget);
+    expect(find.byType(MathCityLogo), findsAtLeastNWidgets(1));
 
     // Verify Google sign-in button
     expect(find.textContaining('Google'), findsOneWidget);
 
-    // Verify start button
-    expect(find.text('Boshlash'), findsOneWidget);
+    // Verify login action button
+    expect(find.text('Kirish'), findsOneWidget);
   });
 
   testWidgets(

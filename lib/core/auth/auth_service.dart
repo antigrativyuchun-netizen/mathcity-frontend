@@ -270,6 +270,8 @@ class AuthService {
   Future<AuthResult> signInWithGoogle({
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
+    // Ensure GoogleSignIn is fully initialized before invoking signIn().
+    await init();
     final googleSignIn = _getGoogleSignIn();
     if (googleSignIn == null) {
       return const AuthResult(
@@ -282,9 +284,9 @@ class AuthService {
     try {
       final GoogleSignInAccount? googleUser = await googleSignIn
           .signIn()
-          .timeout(const Duration(seconds: 25), onTimeout: () {
+          .timeout(const Duration(seconds: 30), onTimeout: () {
         debugPrint(
-            '⚠️ [AuthService/Google] signIn() so‘rovi 25 soniyada javob bermadi.');
+            '⚠️ [AuthService/Google] signIn() so‘rovi 30 soniyada javob bermadi.');
         return null;
       });
 
@@ -322,22 +324,46 @@ class AuthService {
       }
 
       // 2. Android: ApiException 10 (DEVELOPER_ERROR) — SHA-1 yoki Package Name mos emas
-      if (errStr.contains('10') || errStr.contains('developer_error')) {
+      if (RegExp(r'\b10\b').hasMatch(errStr) || errStr.contains('developer_error')) {
         debugPrint(
             '❌ [Google Sign-In] ApiException 10 (DEVELOPER_ERROR) aniqlandi!');
         debugPrint(
-            '📌 BUNI TUZATISH UCHUN Google Cloud Console ga quyidagilarni kiriting:');
+            '📌 Google Cloud Console (OAuth Android Client) ga quyidagilarni kiriting:');
         debugPrint('   Package name: com.mathcityai.mathcity_ai');
         debugPrint(
             '   Debug SHA-1: 9D:02:97:60:C4:AE:DD:81:42:03:AE:70:F1:C7:E2:94:B0:EA:F3:8B');
         debugPrint(
-            '   Release SHA-1: 43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1');
+            '   Release Upload SHA-1: 43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1');
         debugPrint(
-            '   Play App Signing SHA-1: Google Play Console > Setup > App Integrity bo‘limidan oling.');
+            '   Play App Signing SHA-1: Google Play Console > Setup > App integrity > App signing bo‘limidan oling.');
         return const AuthResult(
           success: false,
           errorMessage:
-              'Google Sign-In sozlanmagan (ApiException 10: SHA-1 yoki paket nomi konsolda yo‘q). Iltimos, oddiy login orqali kiring.',
+              'Google Sign-In sozlanmagan (ApiException 10: Play App Signing SHA-1 yoki paket nomi Google Cloud Console da yo‘q).',
+        );
+      }
+
+      // 2b. Android: ApiException 7 (NETWORK_ERROR)
+      if (RegExp(r'\b7\b').hasMatch(errStr) || errStr.contains('network_error')) {
+        return const AuthResult(
+          success: false,
+          isServerUnavailable: true,
+          errorMessage:
+              'Internet aloqasi uzildi (Google xatosi 7). Tarmoqni tekshirib qayta urinib ko‘ring.',
+        );
+      }
+
+      // 2c. Android: ApiException 12501 (Sign-in cancelled)
+      if (errStr.contains('12501')) {
+        return const AuthResult(success: false, errorMessage: null);
+      }
+
+      // 2d. Android: ApiException 16 (No matching credential / Play Services account issue)
+      if (RegExp(r'\b16\b').hasMatch(errStr) && errStr.contains('apiexception')) {
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Qurilmada mos Google hisob topilmadi (xato 16). Google Play xizmatlarini yangilang yoki email/parol bilan kiring.',
         );
       }
 
@@ -581,7 +607,7 @@ class AuthService {
 
   /// Non-blocking background warm-up ping (delegates to centralized ApiClient.warmUp)
   static void warmUpBackend() {
-    if (ApiClient.isKidsGuestModeActive) return;
+    if (ApiClient.isGuestModeActive) return;
     ApiClient().warmUp().ignore();
   }
 

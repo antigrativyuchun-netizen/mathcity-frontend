@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mathcity_ai/core/storage/storage_service.dart';
 import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
 import 'package:mathcity_ai/features/daily_rewards/daily_rewards_service.dart';
 import 'package:mathcity_ai/features/daily_rewards/daily_rewards_sheet.dart';
 import 'package:mathcity_ai/features/daily_tasks/daily_tasks_screen.dart';
 import 'package:mathcity_ai/features/games/games_hub_screen.dart';
-import 'package:mathcity_ai/features/onboarding/welcome_screen.dart';
 import 'package:mathcity_ai/features/settings/tariflar_screen.dart';
 import 'package:mathcity_ai/shared/models/student_model.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
@@ -425,39 +423,9 @@ void main() {
     });
   });
 
-  group('New Year 2027 — Welcome, Games Assets & Responsive Checks', () {
+  group('New Year 2027 — Games Assets & Responsive Checks', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-    });
-
-    testWidgets('WelcomeScreen renders 2027 copy, buttons, and marks seen',
-        (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: WelcomeScreen()),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(find.text('Yangi yil — yangi bilimlar!'), findsOneWidget);
-      expect(
-        find.text(
-          '2027-yilda matematikani MathCity AI bilan oson va qiziqarli o‘rganing!',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Boshlash'), findsOneWidget);
-      expect(find.text('Hisobga kirish'), findsOneWidget);
-      expect(find.text('Ro‘yxatdan o‘tish'), findsOneWidget);
-      expect(find.textContaining('Google'), findsOneWidget);
-      expect(await StorageService.hasSeenWelcome(), isFalse);
-      await StorageService.markWelcomeSeen();
-      expect(await StorageService.hasSeenWelcome(), isTrue);
-      expect(tester.takeException(), isNull);
     });
 
     test('All 9 unique game PNG assets exist and decode cleanly in bundle',

@@ -14,7 +14,6 @@ import '../../core/responsive/screen_size.dart';
 import '../../core/subscription/subscription_service.dart';
 import '../../core/widgets/flip_countdown_banner.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
-import '../../core/widgets/parental_gate_dialog.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/providers/student_provider.dart';
 import '../payment/widgets/subscription_checkout_sheet.dart';
@@ -504,22 +503,18 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     final student = ref.read(studentProvider).student;
     if (student != null && student.isGuest) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Kids Guest rejimida xaridlar o‘chirilgan. Ota-ona tasdiqlagan hisob kerak.'),
-          backgroundColor: Color(0xFFD97706),
+        SnackBar(
+          content: const Text(
+              'Obuna xarid qilish uchun avval hisobingizga kiring (Google yoki login/parol).'),
+          backgroundColor: const Color(0xFF6A4CFF),
+          action: SnackBarAction(
+            label: 'Kirish',
+            textColor: Colors.white,
+            onPressed: () => context.push('/login'),
+          ),
         ),
       );
       return;
-    }
-    if (student != null && student.age < 13) {
-      final passed = await ParentalGateDialog.show(
-        context,
-        title: 'Ota-ona tekshiruvi',
-        description:
-            'Obuna va to‘lov sahifasini ochishdan oldin ota-ona yoki qonuniy vasiy quyidagi misolni yechishi kerak.',
-      );
-      if (!passed || !mounted) return;
     }
     final isProUpgrade = student?.isPro == true && planId.startsWith('max_');
     final String planTitle;

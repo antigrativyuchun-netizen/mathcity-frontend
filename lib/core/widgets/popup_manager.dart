@@ -56,7 +56,7 @@ class PopupManager with WidgetsBindingObserver {
     _latestContext = context;
     _latestRef = ref;
 
-    if (_isFlutterTestEnv || ApiClient.isKidsGuestModeActive) return;
+    if (_isFlutterTestEnv || ApiClient.isGuestModeActive) return;
     if (ref.read(studentProvider).student?.isGuest == true) return;
 
     _ensureLifecycleAttached();
@@ -79,7 +79,7 @@ class PopupManager with WidgetsBindingObserver {
     _latestContext = context;
     _latestRef = ref;
 
-    if (_isFlutterTestEnv || ApiClient.isKidsGuestModeActive) return;
+    if (_isFlutterTestEnv || ApiClient.isGuestModeActive) return;
     if (ref.read(studentProvider).student?.isGuest == true) return;
 
     _ensureLifecycleAttached();

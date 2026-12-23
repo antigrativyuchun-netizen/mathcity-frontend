@@ -1,158 +1,284 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
-import 'package:mathcity_ai/core/privacy/consent_policy.dart';
-import 'package:mathcity_ai/core/storage/storage_service.dart';
-import 'package:mathcity_ai/features/onboarding/age_gate_screen.dart';
+import 'package:mathcity_ai/core/session/authenticated_session_manager.dart';
+import 'package:mathcity_ai/core/session/guest_session_manager.dart';
+import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
+import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
+import 'package:mathcity_ai/shared/models/student_model.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
 
-void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    ApiClient.setKidsGuestMode(false);
-  });
-
-  tearDown(() {
-    ApiClient.setKidsGuestMode(false);
-  });
-
-  group('ConsentPolicy regional digital consent ages', () {
-    test('enforces COPPA 13, GDPR 14-16, and conservative default 16', () {
-      // US (COPPA 13)
-      expect(ConsentPolicy.consentAgeForRegion('US'), 13);
-      expect(ConsentPolicy.requiresParentalConsent(age: 12, countryCode: 'US'),
-          isTrue);
-      expect(ConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'US'),
-          isFalse);
-
-      // Spain / Italy (GDPR 14)
-      expect(ConsentPolicy.consentAgeForRegion('ES'), 14);
-      expect(ConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'ES'),
-          isTrue);
-      expect(ConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'ES'),
-          isFalse);
-
-      // France (GDPR 15)
-      expect(ConsentPolicy.consentAgeForRegion('FR'), 15);
-      expect(ConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'FR'),
-          isTrue);
-      expect(ConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'FR'),
-          isFalse);
-
-      // Germany / Unknown (conservative 16)
-      expect(ConsentPolicy.consentAgeForRegion('DE'), 16);
-      expect(ConsentPolicy.consentAgeForRegion('OTHER'), 16);
-      expect(ConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'DE'),
-          isTrue);
-      expect(
-          ConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'OTHER'),
-          isTrue);
-      expect(ConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'DE'),
-          isFalse);
-      expect(ConsentPolicy.requiresParentalConsent(age: 18, countryCode: 'UZ'),
-          isFalse);
-    });
-  });
-
-  group('Kids Guest Mode strict zero-PII network barrier', () {
-    test('ApiClient rejects EVERY outgoing request when Guest Mode is active',
-        () async {
-      ApiClient.setKidsGuestMode(true);
-      int adapterCalls = 0;
-      final client = ApiClient();
-      final originalAdapter = client.dio.httpClientAdapter;
-      client.dio.httpClientAdapter = _CountingAdapter(() => adapterCalls++);
-      addTearDown(() => client.dio.httpClientAdapter = originalAdapter);
-
-      for (final path in [
-        '/auth/login',
-        '/auth/register',
-        '/auth/google',
-        '/students/me',
-        '/ai/chat',
-        '/ai/voice',
-        '/support/messages',
-        '/announcements/active',
-        '/leaderboard',
-        '/subscriptions/google-play/intent',
-      ]) {
-        await expectLater(
-          () => client.dio.get(path),
-          throwsA(predicate<DioException>(
-            (e) =>
-                e.type == DioExceptionType.cancel &&
-                e.error == 'KIDS_GUEST_NETWORK_BLOCKED',
-          )),
-        );
-      }
-      expect(adapterCalls, 0);
-    });
-
-    test('StudentNotifier.enterKidsGuestMode creates zero-PII local guest',
-        () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      await container
-          .read(studentProvider.notifier)
-          .enterKidsGuestMode(age: 9, countryCode: 'DE');
-
-      final st = container.read(studentProvider).student!;
-      expect(st.isGuest, isTrue);
-      expect(st.email, isEmpty);
-      expect(st.id, 'local_guest');
-      expect(st.age, 9);
-      expect(st.mode, 'KIDS');
-      expect(st.isBlockedByParentalConsent, isTrue);
-      expect(ApiClient.isKidsGuestModeActive, isTrue);
-      expect(await StorageService.isKidsGuestMode(), isTrue);
-      expect(await StorageService.hasPassedAgeGate(), isTrue);
-    });
-
-    testWidgets('AgeGateScreen renders blank neutral DOB and region selector',
-        (tester) async {
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: AgeGateScreen()),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(find.byKey(const Key('age_gate_day')), findsOneWidget);
-      expect(find.byKey(const Key('age_gate_month')), findsOneWidget);
-      expect(find.byKey(const Key('age_gate_year')), findsOneWidget);
-      expect(find.byKey(const Key('age_gate_region')), findsOneWidget);
-      expect(find.byKey(const Key('age_gate_continue')), findsOneWidget);
-      // No pre-auth Google/Apple/email buttons on the neutral age gate!
-      expect(find.textContaining('Google'), findsNothing);
-      expect(find.textContaining('Email'), findsNothing);
-    });
-  });
-}
-
-class _CountingAdapter implements HttpClientAdapter {
-  final VoidCallback onFetch;
-  _CountingAdapter(this.onFetch);
+class _RecordingAdapter implements HttpClientAdapter {
+  final List<String> calls = [];
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
-    Stream<List<int>>? requestStream,
+    Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    onFetch();
-    throw StateError('Network MUST NOT be called in Kids Guest Mode!');
+    calls.add('${options.method} ${options.path}');
+    return ResponseBody.fromString(
+      jsonEncode({'success': true, 'data': {}}),
+      200,
+      headers: {
+        'content-type': ['application/json'],
+      },
+    );
   }
 
   @override
   void close({bool force = false}) {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(() {
+    GuestSessionManager.instance.endSession();
+    ApiClient.setGuestMode(false);
+  });
+
+  group('GuestSessionManager (ephemeral in-memory only)', () {
+    test('creates fresh guest without saving anything to SharedPreferences',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final notifier = StudentNotifier();
+      notifier.enterGuestMode();
+
+      expect(notifier.state.isGuest, isTrue);
+      expect(notifier.state.isAuthenticated, isFalse);
+      expect(GuestSessionManager.instance.isActive, isTrue);
+      expect(ApiClient.isGuestModeActive, isTrue);
+
+      // Update coins, XP, and lesson completion in-session
+      notifier.updateCoins(25);
+      notifier.updateXP(100);
+      notifier.markLessonCompleted(
+        lessonId: 'lesson-guest-1',
+        rewardCoins: 10,
+        rewardXP: 50,
+      );
+
+      expect(notifier.state.student!.coinBalance, 35);
+      expect(notifier.state.student!.totalXP, 150);
+      expect(
+        GuestSessionManager.instance.completedLessons.contains('lesson-guest-1'),
+        isTrue,
+      );
+
+      // SharedPreferences MUST remain completely empty for guest users
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty);
+
+      // Clearing guest session simulates app restart
+      GuestSessionManager.instance.endSession();
+      expect(GuestSessionManager.instance.isActive, isFalse);
+      expect(GuestSessionManager.instance.completedLessons, isEmpty);
+      expect(GuestSessionManager.instance.aiMessages, isEmpty);
+      notifier.dispose();
+    });
+
+    test('computes local math tutor replies for guest users cleanly', () {
+      final gsm = GuestSessionManager.instance;
+      gsm.startSession();
+      expect(gsm.buildLocalTutorReply('12 * 8'), contains('96'));
+      expect(gsm.buildLocalTutorReply('x + 5 = 12'), contains('x = 7'));
+      expect(gsm.buildLocalTutorReply('2x + 3 = 11'), contains('x = 4'));
+      expect(gsm.buildLocalTutorReply('200 ning 15%'), contains('30'));
+      expect(gsm.buildLocalTutorReply('√81'), contains('9'));
+      expect(gsm.buildLocalTutorReply('2^5'), contains('32'));
+      expect(gsm.buildLocalTutorReply("6 qo'shish 7"), contains('13'));
+      expect(gsm.buildLocalTutorReply('', hasImage: true), contains('OCR'));
+      expect(gsm.buildLocalTutorReply('', hasVoice: true), contains('yuborilmadi'));
+      expect(gsm.buildLocalTutorReply('kasr nima?'), contains('surat'));
+    });
+
+    test('GuestLocalLessons ships offline verified questions & answer keys', () {
+      for (final id in ['lesson-g1-01', 'lesson-g1-05', 'lesson-g4-01', 'lesson-g7-02']) {
+        final bundle = GuestLocalLessons.resolve(id);
+        expect(bundle.questions, isNotEmpty, reason: 'Empty quiz for $id');
+        for (final q in bundle.questions) {
+          final opts = List<String>.from(q['options'] as List);
+          final ans = q['correctAnswer']?.toString() ?? '';
+          expect(opts.length, greaterThanOrEqualTo(3));
+          expect(opts, contains(ans), reason: 'Answer missing from options in $id/${q['id']}');
+          expect(GuestLocalLessons.answerKeysByQuestionId[q['id']], isNotNull);
+        }
+      }
+    });
+
+    test('RegionalConsentPolicy enforces conservative digital consent ages', () {
+      expect(RegionalConsentPolicy.consentAgeFor('US'), 13);
+      expect(RegionalConsentPolicy.consentAgeFor('GB'), 13);
+      expect(RegionalConsentPolicy.consentAgeFor('ES'), 14);
+      expect(RegionalConsentPolicy.consentAgeFor('IT'), 14);
+      expect(RegionalConsentPolicy.consentAgeFor('FR'), 15);
+      expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('OTHER'), 16);
+
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 12, countryCode: 'US'),
+        isTrue,
+      );
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'US'),
+        isFalse,
+      );
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'UZ'),
+        isTrue,
+      );
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
+        isFalse,
+      );
+    });
+
+    testWidgets('NeutralAgeCheckDialog routes under-consent minors to Guest Mode',
+        (tester) async {
+      AgeCheckOutcome? captured;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  captured = await NeutralAgeCheckDialog.show(context);
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // Neutral blank state
+      expect(find.text('Kun'), findsOneWidget);
+      expect(find.text('Oy'), findsOneWidget);
+      expect(find.text('Yil'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('age_check_day')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('age_check_month')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('May').last);
+      await tester.pumpAndSettle();
+
+      final childYear = '${DateTime.now().year - 10}';
+      await tester.tap(find.byKey(const Key('age_check_year')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(childYear).last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('age_check_continue')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('age_check_guest_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('age_check_guest_button')));
+      await tester.pumpAndSettle();
+      expect(captured, AgeCheckOutcome.useGuestMode);
+    });
+
+    test('blocks cloud mutation requests while allowing auth upgrade & public reads',
+        () async {
+      final api = ApiClient();
+      final prevAdapter = api.dio.httpClientAdapter;
+      final adapter = _RecordingAdapter();
+      api.dio.httpClientAdapter = adapter;
+      addTearDown(() {
+        api.dio.httpClientAdapter = prevAdapter;
+        ApiClient.setGuestMode(false);
+      });
+
+      ApiClient.setGuestMode(true);
+
+      // Cloud persistence / private mutation routes MUST be blocked
+      final blockedMutations = [
+        '/lessons/l1/step',
+        '/lessons/l1/test/start',
+        '/lessons/l1/test/save',
+        '/lessons/l1/test/submit',
+        '/lessons/l1/complete',
+        '/practice/submit',
+        '/students/profile',
+        '/activity/heartbeat',
+        '/daily-rewards/claim',
+        '/ai/conversations',
+        '/support/messages',
+      ];
+      for (final path in blockedMutations) {
+        try {
+          await api.dio.post(path, data: {});
+          fail('Expected guest mutation $path to be blocked');
+        } on DioException catch (e) {
+          expect(e.error, 'GUEST_PERSISTENCE_BLOCKED');
+        }
+      }
+      expect(adapter.calls, isEmpty);
+
+      // Public GET and auth sign-in routes remain reachable
+      await api.dio.get('/modules');
+      await api.dio.post('/auth/google', data: {'idToken': 'probe'});
+      expect(adapter.calls, contains('GET /modules'));
+      expect(adapter.calls, contains('POST /auth/google'));
+    });
+  });
+
+  group('AuthenticatedSessionManager', () {
+    test('clears guest session when activating authenticated user', () async {
+      SharedPreferences.setMockInitialValues({});
+      GuestSessionManager.instance.startSession();
+      ApiClient.setGuestMode(true);
+
+      final user = StudentModel(
+        id: 'auth-user-1',
+        email: 'user@example.com',
+        displayName: 'Auth User',
+        username: 'auth_user',
+        profileCompleted: true,
+        isGuest: false,
+        age: 20,
+        mode: 'TEENS',
+        grade: 11,
+        coinBalance: 50,
+        totalXP: 200,
+        level: 2,
+        cityLevel: 1,
+        studyMinutes: 10,
+        currentStreak: 2,
+        longestStreak: 2,
+        subscription: SubscriptionModel(
+          status: 'FREE_TRIAL_ACTIVE',
+          trialDaysRemaining: 30,
+          isProActive: false,
+          plan: 'FREE',
+          planName: 'FREE',
+          priceMonthlyUzs: 52000,
+        ),
+      );
+
+      await AuthenticatedSessionManager.instance.activateAuthenticatedStudent(
+        user,
+        token: 'valid-token-123',
+      );
+
+      expect(GuestSessionManager.instance.isActive, isFalse);
+      expect(ApiClient.isGuestModeActive, isFalse);
+      final cached =
+          await AuthenticatedSessionManager.instance.loadValidCachedStudent();
+      expect(cached?.id, 'auth-user-1');
+    });
+  });
 }

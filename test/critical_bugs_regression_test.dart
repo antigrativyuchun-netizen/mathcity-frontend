@@ -6,7 +6,7 @@ import 'package:mathcity_ai/core/auth/auth_service.dart';
 import 'package:mathcity_ai/features/city/city_screen.dart';
 import 'package:mathcity_ai/features/home/kids_home_screen.dart';
 import 'package:mathcity_ai/features/home/teen_home_screen.dart';
-import 'package:mathcity_ai/features/onboarding/welcome_screen.dart';
+import 'package:mathcity_ai/features/auth/login_screen.dart';
 import 'package:mathcity_ai/features/settings/settings_screen.dart';
 import 'package:mathcity_ai/features/payment/add_payment_screen.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
@@ -21,12 +21,12 @@ void main() {
     });
 
     testWidgets(
-        'WelcomeScreen renders without crashing on missing Google OAuth',
+        'LoginScreen renders without crashing on missing Google OAuth',
         (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: WelcomeScreen(),
+            home: LoginScreen(),
           ),
         ),
       );

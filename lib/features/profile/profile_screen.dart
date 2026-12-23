@@ -468,12 +468,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Future<void> _pickImage(ImageSource source) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isBlockedByParentalConsent) {
+    if (st != null && st.isGuest) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Profil suratini yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
-          backgroundColor: Color(0xFFD97706),
+              'Profil suratini saqlash uchun avval hisobingizga kiring.'),
+          backgroundColor: Color(0xFF6A4CFF),
         ),
       );
       return;

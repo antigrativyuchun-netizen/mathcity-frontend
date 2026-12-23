@@ -50,7 +50,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Email, Google yoki Apple kirishdan OLDIN neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, standart 16). 6–12 yoshli va rozilik yoshidan kichik bolalar lokal Kids Guest Mode’da (shaxsiy ma’lumotsiz, tarmoq, AI, kamera, mikrofon, Support, reklama va xaridlarsiz) foydalanadi.',
+      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, standart 16). «Hisobsiz davom etish» (Guest Mode) da hech qanday shaxsiy ma’lumot disk yoki serverda saqlanmaydi; darslar, testlar, o‘yinlar va lokal matematik yechuvchi qurilmada RAM ichida ishlaydi.',
     ),
   ];
 
@@ -70,7 +70,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/welcome');
+              context.go('/kids/home');
             }
           },
         ),

@@ -31,7 +31,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   int? _selectedMonth;
   int? _selectedYear;
 
-  bool _parentalConsentChecked = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -195,8 +194,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   bool get _isFormValid {
     if (!_isUsernameAvailable) return false;
     if (!_isDateValid) return false;
-    final age = _calculatedAge;
-    if (age != null && age < 13 && !_parentalConsentChecked) return false;
     return true;
   }
 
@@ -214,7 +211,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           day: _selectedDay!,
           month: _selectedMonth!,
           year: _selectedYear!,
-          parentalConsent: _parentalConsentChecked,
+          parentalConsent: true,
         );
 
     if (!mounted) return;
@@ -250,7 +247,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     final currentYear = DateTime.now().year;
     final student = ref.watch(studentProvider).student;
     final age = _calculatedAge;
-    final isMinor = age != null && age < 13;
 
     return Theme(
       data: AppTheme.lightTheme,
@@ -666,75 +662,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   ),
                 ],
 
-                // Parental guidance notice for younger users.
-                if (isMinor) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.family_restroom,
-                                color: Color(0xFFD97706), size: 20),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Ota-onalar bilan birgalikda',
-                                style: TextStyle(
-                                  fontFamily: 'Nunito',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Ota-onangiz yoki qonuniy vasiyingiz bilan birga foydalaning. Bolalar xavfsizligi va maxfiyligi uchun ota-ona roziligi hamda nazorati talab qilinadi (ilova ichidagi belgilash rasmiy shaxsni tasdiqlash o‘rnini bosmaydi).',
-                          style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 12,
-                              color: Color(0xFF78350F),
-                              height: 1.35),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: _parentalConsentChecked,
-                              activeColor: const Color(0xFF6A4CFF),
-                              onChanged: (val) {
-                                setState(() =>
-                                    _parentalConsentChecked = val ?? false);
-                              },
-                            ),
-                            const Expanded(
-                              child: Text(
-                                'Tushundim, ota-onam bilan birga foydalanaman',
-                                style: TextStyle(
-                                  fontFamily: 'Nunito',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-
                 const SizedBox(height: 28),
 
                 // Continue Button
@@ -756,9 +683,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                       } else if (!_isDateValid) {
                         setState(() => _errorMessage =
                             'Tug‘ilgan sanangizni to‘g‘ri tanlang.');
-                      } else if (isMinor && !_parentalConsentChecked) {
-                        setState(() => _errorMessage =
-                            'Ota-ona bilan birgalikda foydalanishni tasdiqlang.');
                       }
                       return;
                     }

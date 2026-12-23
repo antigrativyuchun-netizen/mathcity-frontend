@@ -18,6 +18,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/animated_math_background.dart';
@@ -184,8 +185,12 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   int _dailyLimit = 5;
   bool _isUnlimited = false;
   String _planTier = 'FREE';
+  bool get _isGuest =>
+      ref.read(studentProvider).student?.isGuest == true ||
+      GuestSessionManager.instance.isActive;
+
   bool get _isQuotaExhausted =>
-      !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
+      !_isGuest && !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
 
   // Active conversation state
   String? _activeConversationId;
@@ -437,6 +442,18 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }
 
   void _fetchQuotaStatus() async {
+    if (_isGuest) {
+      if (mounted) {
+        setState(() {
+          _planTier = 'GUEST';
+          _isUnlimited = true;
+          _dailyLimit = 0;
+          _usedQuota = 0;
+          _remainingQuota = 999999;
+        });
+      }
+      return;
+    }
     try {
       final res = await ApiClient().dio.get('/ai/quota');
       if (!mounted) return;
@@ -477,6 +494,16 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }
 
   void _fetchConversations() async {
+    // Guest sessions NEVER load or persist AI Tutor history to the cloud.
+    if (_isGuest) {
+      if (mounted) {
+        setState(() {
+          _conversations = const [];
+          _hasMoreConversations = false;
+        });
+      }
+      return;
+    }
     try {
       final res = await ApiClient().dio.get(
             '/ai/conversations',
@@ -696,23 +723,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     );
   }
 
-  bool _blockIfParentalConsentPending() {
-    final student = ref.read(studentProvider).student;
-    if (student != null && student.isBlockedByParentalConsent) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Bu funksiya (AI chat, kamera va mikrofon) uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
-          backgroundColor: Color(0xFFD97706),
-        ),
-      );
-      return true;
-    }
-    return false;
-  }
-
   Future<void> _pickImage(ImageSource source) async {
-    if (_blockIfParentalConsentPending()) return;
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -745,11 +756,21 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     } catch (e) {
       debugPrint('⚠️ Rasm tanlashda ogohlantirish: $e');
       if (mounted) {
+        final errStr = e.toString().toLowerCase();
+        final isPermission = errStr.contains('permission') ||
+            errStr.contains('denied') ||
+            errStr.contains('camera_access') ||
+            errStr.contains('photo_access');
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'Rasm tanlashda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.'),
-            backgroundColor: Color(0xFFDC2626),
+              isPermission
+                  ? (source == ImageSource.camera
+                      ? 'Kamera ruxsati berilmadi. Qurilma sozlamalaridan kameraga ruxsat bering.'
+                      : 'Galereya ruxsati berilmadi. Qurilma sozlamalaridan rasmlarga ruxsat bering.')
+                  : 'Rasm tanlashda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
           ),
         );
       }
@@ -782,7 +803,6 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   Future<void> _startVoiceRecording() async {
     if (_isSending || _isLoading) return;
-    if (_blockIfParentalConsentPending()) return;
     if (_isQuotaExhausted) {
       _showQuotaExceededDialog();
       return;
@@ -833,6 +853,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             listenOptions: stt.SpeechListenOptions(
               partialResults: true,
               cancelOnError: false,
+              onDevice: _isGuest,
             ),
           );
         } catch (e) {
@@ -954,10 +975,20 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
     Uint8List? audioBytes;
     try {
-      if (path.isNotEmpty && !kIsWeb) {
-        final file = File(path);
-        if (await file.exists()) {
-          audioBytes = await file.readAsBytes();
+      if (path.isNotEmpty) {
+        if (kIsWeb && path.startsWith('blob:')) {
+          final blobRes = await Dio().get<List<int>>(
+            path,
+            options: Options(responseType: ResponseType.bytes),
+          );
+          if (blobRes.data != null) {
+            audioBytes = Uint8List.fromList(blobRes.data!);
+          }
+        } else if (!kIsWeb) {
+          final file = File(path);
+          if (await file.exists()) {
+            audioBytes = await file.readAsBytes();
+          }
         }
       }
     } catch (e) {
@@ -971,7 +1002,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     final userMessageIndex = _messages.length;
     final displayUserText = transcript.isNotEmpty
         ? '🎙️ "$transcript"'
-        : '🎙️ [Ovoz yozildi, tahlil qilinmoqda...]';
+        : '🎙️ [Ovoz yozildi]';
 
     setState(() {
       _messages.add(MessageItem(
@@ -983,6 +1014,37 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       _isLoading = true;
     });
     _scrollToBottom();
+
+    // Guest mode: respond strictly in-memory, never persist to Supabase.
+    if (_isGuest) {
+      final reply = GuestSessionManager.instance.buildLocalTutorReply(
+        transcript,
+        hasVoice: true,
+      );
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'user',
+        'text': displayUserText,
+        'inputType': 'VOICE',
+      });
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'assistant',
+        'text': reply,
+        'inputType': 'VOICE',
+      });
+      if (mounted) {
+        setState(() {
+          _messages.add(MessageItem(
+            text: reply,
+            isUser: false,
+            inputType: 'VOICE',
+          ));
+          _isLoading = false;
+          _isSending = false;
+        });
+        _scrollToBottom();
+      }
+      return;
+    }
 
     // Cap recent history at 4 messages
     final recentHistory = _messages.reversed
@@ -1135,7 +1197,6 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     int retryCount = 0,
   }) async {
     if (_isSending || _isLoading) return;
-    if (_blockIfParentalConsentPending()) return;
     if (_isQuotaExhausted) {
       _showQuotaExceededDialog();
       return;
@@ -1177,6 +1238,38 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     });
 
     _scrollToBottom();
+
+    // Guest mode: strictly in-memory response, zero backend history saved.
+    if (_isGuest) {
+      final reply = GuestSessionManager.instance.buildLocalTutorReply(
+        text,
+        hasImage: hasImage,
+      );
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'user',
+        'text': text.isNotEmpty ? text : '📷 Surat yuborildi',
+        'inputType': hasImage ? 'IMAGE' : 'TEXT',
+      });
+      GuestSessionManager.instance.appendAiMessage({
+        'role': 'assistant',
+        'text': reply,
+        'inputType': hasImage ? 'IMAGE' : 'TEXT',
+      });
+      if (mounted) {
+        setState(() {
+          _messages.add(MessageItem(
+            text: reply,
+            isUser: false,
+            inputType: hasImage ? 'IMAGE' : 'TEXT',
+          ));
+          _selectedImageBytes = null;
+          _isLoading = false;
+          _isSending = false;
+        });
+        _scrollToBottom();
+      }
+      return;
+    }
 
     final student = ref.read(studentProvider).student;
     final userAge = student?.age ?? 10;
