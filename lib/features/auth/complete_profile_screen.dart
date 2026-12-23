@@ -38,11 +38,10 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   @override
   void initState() {
     super.initState();
-    // Default pre-fill to reasonable student age (11 years old)
-    final now = DateTime.now();
-    _selectedYear = now.year - 11;
-    _selectedMonth = 5;
-    _selectedDay = 15;
+    // Neutral age screen (COPPA / Google Play Families Policy): no pre-filled birth date.
+    _selectedYear = null;
+    _selectedMonth = null;
+    _selectedDay = null;
 
     // Pre-fill username from current student display name if applicable
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/parental_gate_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mathcity_ai/core/pricing/pricing_model.dart';
 import 'package:mathcity_ai/features/payment/widgets/subscription_checkout_sheet.dart';
@@ -178,6 +179,7 @@ void main() {
     await tester.ensureVisible(find.text('Max ga o‘tish • 64 000 UZS'));
     await tester.tap(find.text('Max ga o‘tish • 64 000 UZS'));
     await tester.pump(const Duration(milliseconds: 400));
+    await solveParentalGateIfPresent(tester);
 
     expect(find.byType(SubscriptionCheckoutSheet), findsOneWidget);
     expect(find.byKey(const Key('checkout_price_breakdown')), findsOneWidget);

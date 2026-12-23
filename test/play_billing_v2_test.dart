@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'helpers/parental_gate_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -853,6 +854,7 @@ void main() {
       await tester.ensureVisible(purchaseBtn);
       await tester.tap(purchaseBtn);
       await tester.pump(const Duration(milliseconds: 400));
+      await solveParentalGateIfPresent(tester);
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
       expect(find.text('Karta orqali (Google Play)'), findsOneWidget);

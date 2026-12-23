@@ -220,6 +220,20 @@ void main() {
           'Password123');
       await tester.pump();
 
+      final dobDropdowns = find.byType(DropdownButtonFormField<int>);
+      await tester.tap(dobDropdowns.at(0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15').last);
+      await tester.pumpAndSettle();
+      await tester.tap(dobDropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('May').last);
+      await tester.pumpAndSettle();
+      await tester.tap(dobDropdowns.at(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${DateTime.now().year - 15}').last);
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Hisob yaratish'));
       await tester.pumpAndSettle();
 

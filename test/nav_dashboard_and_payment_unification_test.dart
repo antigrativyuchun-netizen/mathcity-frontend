@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'helpers/parental_gate_helper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -428,6 +429,7 @@ void main() {
       await tester.ensureVisible(ctaBtn);
       await tester.tap(ctaBtn);
       await tester.pump(const Duration(milliseconds: 400));
+      await solveParentalGateIfPresent(tester);
 
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);
       expect(find.text('MAX Premium'), findsOneWidget);

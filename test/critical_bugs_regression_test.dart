@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'helpers/parental_gate_helper.dart';
 import 'package:mathcity_ai/core/auth/auth_service.dart';
 import 'package:mathcity_ai/features/city/city_screen.dart';
 import 'package:mathcity_ai/features/home/kids_home_screen.dart';
@@ -199,6 +200,7 @@ void main() {
       await tester.ensureVisible(ctaBtn);
       await tester.tap(ctaBtn);
       await tester.pump(const Duration(milliseconds: 400));
+      await solveParentalGateIfPresent(tester);
 
       expect(find.text('Karta orqali (Google Play)'), findsOneWidget);
       expect(

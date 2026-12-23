@@ -492,7 +492,14 @@ class AuthService {
       );
     }
 
-    final birthDate = dob ?? DateTime(2015, 5, 15);
+    if (dob == null) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Iltimos, tug‘ilgan sanangizni tanlang.',
+      );
+    }
+
+    final birthDate = dob;
     final now = DateTime.now();
     int age = now.year - birthDate.year;
     if (now.month < birthDate.month ||

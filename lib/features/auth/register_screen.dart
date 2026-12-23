@@ -30,6 +30,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
   bool _acceptedTerms = false;
+  int? _birthDay;
+  int? _birthMonth;
+  int? _birthYear;
   bool _isLoading = false;
   bool _isSuccess = false;
   String? _errorMessage;
@@ -280,6 +283,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       return;
     }
 
+    if (_birthDay == null || _birthMonth == null || _birthYear == null) {
+      setState(
+          () => _errorMessage = 'Iltimos, tug‘ilgan sanangizni tanlang.');
+      _triggerShake();
+      return;
+    }
+
+    final selectedDob = DateTime(_birthYear!, _birthMonth!, _birthDay!);
+    final now = DateTime.now();
+    int computedAge = now.year - selectedDob.year;
+    if (now.month < selectedDob.month ||
+        (now.month == selectedDob.month && now.day < selectedDob.day)) {
+      computedAge--;
+    }
+    if (computedAge < 6 || computedAge > 120) {
+      setState(() => _errorMessage =
+          'MathCity AI 6 yoshdan 120 yoshgacha foydalanuvchilar uchun mo‘ljallangan.');
+      _triggerShake();
+      return;
+    }
+
     if (!_acceptedTerms) {
       setState(() => _errorMessage =
           'Davom etish uchun Foydalanish shartlari va Maxfiylik siyosatini tasdiqlang.');
@@ -299,6 +323,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             loginOrEmail: loginOrEmail,
             password: password,
             confirmPassword: confirmPassword,
+            dob: selectedDob,
             acceptedTerms: _acceptedTerms,
             onWarmUpStatus: (statusMsg) {
               if (mounted) {
@@ -897,6 +922,136 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                       : strengthColor,
                 ),
               ),
+
+              const SizedBox(height: 14),
+
+              // Neutral Date of Birth selector (COPPA / Google Play Families Policy — no pre-filled age)
+              Text(
+                'Tug‘ilgan sana',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AuthTokens.ink(context),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: DropdownButtonFormField<int>(
+                      value: _birthDay,
+                      isExpanded: true,
+                      hint: const Text('Kun'),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      items: List.generate(31, (i) => i + 1)
+                          .map((d) =>
+                              DropdownMenuItem(value: d, child: Text('$d')))
+                          .toList(),
+                      onChanged: (v) => setState(() => _birthDay = v),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<int>(
+                      value: _birthMonth,
+                      isExpanded: true,
+                      hint: const Text('Oy'),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      items: const [
+                        'Yan',
+                        'Fev',
+                        'Mar',
+                        'Apr',
+                        'May',
+                        'Iyn',
+                        'Iyl',
+                        'Avg',
+                        'Sen',
+                        'Okt',
+                        'Noy',
+                        'Dek',
+                      ]
+                          .asMap()
+                          .entries
+                          .map((e) => DropdownMenuItem(
+                              value: e.key + 1, child: Text(e.value)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _birthMonth = v),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<int>(
+                      value: _birthYear,
+                      isExpanded: true,
+                      hint: const Text('Yil'),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      items: List.generate(
+                        115,
+                        (i) => DateTime.now().year - 6 - i,
+                      )
+                          .map((y) =>
+                              DropdownMenuItem(value: y, child: Text('$y')))
+                          .toList(),
+                      onChanged: (v) => setState(() => _birthYear = v),
+                    ),
+                  ),
+                ],
+              ),
+              if (_birthDay != null &&
+                  _birthMonth != null &&
+                  _birthYear != null) ...[
+                const SizedBox(height: 6),
+                Builder(builder: (_) {
+                  final now = DateTime.now();
+                  final d = DateTime(_birthYear!, _birthMonth!, _birthDay!);
+                  int age = now.year - d.year;
+                  if (now.month < d.month ||
+                      (now.month == d.month && now.day < d.day)) {
+                    age--;
+                  }
+                  final label = age < 6 || age > 120
+                      ? 'MathCity AI 6–120 yosh uchun mo‘ljallangan.'
+                      : age < 13
+                          ? 'Yosh: $age • Bolalar rejimi (ota-ona roziligi tasdiqlanishi talab etiladi)'
+                          : age < 18
+                              ? 'Yosh: $age • O‘smirlar rejimi (Teen)'
+                              : 'Yosh: $age • Kattalar / Umumiy rejim';
+                  return Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: age < 6 || age > 120
+                          ? AuthTokens.errorLight
+                          : AuthTokens.brand(context),
+                    ),
+                  );
+                }),
+              ],
 
               const SizedBox(height: 14),
 

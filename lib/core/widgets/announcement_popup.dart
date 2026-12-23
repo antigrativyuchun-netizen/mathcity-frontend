@@ -15,6 +15,7 @@ import '../pricing/payment_policy.dart';
 import '../pricing/pricing_provider.dart';
 import '../supabase/supabase_client_service.dart';
 import '../theme/seasonal_theme.dart';
+import '../../shared/providers/student_provider.dart';
 import 'ad_effects_renderer.dart';
 import 'liquid_glass/liquid_glass.dart';
 import 'urgent_announcement_dialog.dart';
@@ -726,10 +727,18 @@ class AnnouncementManager {
       }
 
       final rawList = responseData['data'] as List;
+      final student = ref.read(studentProvider).student;
+      final isChildAccount = student != null && student.age < 13;
       final announcements = rawList
           .whereType<Map<String, dynamic>>()
           .map(AnnouncementItem.fromJson)
           .where((a) => !a.isDraft)
+          // Google Play Families Policy: suppress pressure/urgent/every-open
+          // promo popups for children under 13.
+          .where((a) =>
+              !isChildAccount ||
+              (a.type.toLowerCase() != 'urgent' &&
+                  a.frequency.toLowerCase() != 'every_open'))
           .toList()
         ..sort((a, b) => b.priority.compareTo(a.priority));
 

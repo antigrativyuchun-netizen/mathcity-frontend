@@ -529,8 +529,9 @@
         <ul>
           <li><strong>Qayta ishlash manbasi:</strong> Hozirgi production backend arxitekturasida AI Ustoz so‘rovlari MathCity AI’ning o‘z Supabase Edge Function serverida joylashgan matematik tahlil dvigateli va tasdiqlangan bilimlar bazasi orqali qayta ishlanadi.</li>
           <li><strong>Tashqi AI API lari:</strong> O‘quvchilar yuborgan savollar hozirgi production sozlamalarida uchinchi tomon Gemini yoki ChatGPT (OpenAI) API lariga uzatilmaydi.</li>
+          <li><strong>Xavfsizlik filtrlari:</strong> Kirish matnlaridan email, telefon raqami, 16 xonali karta raqami, 14 xonali ID/PINFL va pasport formatidagi raqamlar avtomatik redaksiya qilinadi; o‘zbek, ingliz va rus tillaridagi nomaqbul mavzular hamda prompt-injection urinishlari bloklanadi.</li>
           <li><strong>Tarix va kvota:</strong> Suhbatlar tarixini ko‘rsatish va kunlik limitlarni boshqarish uchun savol-javob matnlari (<code>ai_conversations</code>, <code>ai_messages</code>) va kunlik foydalanish soni (<code>ai_usage_daily</code>) serverda saqlanadi. Foydalanuvchi ilova ichida alohida suhbatlarni yoki barcha suhbatlarni o‘chirishi mumkin.</li>
-          <li><strong>Xavfsizlik va shikoyat:</strong> AI javobida xatolik yoki noo‘rin kontent aniqlansa, ilova ichidagi shikoyat (report) funksiyasi orqali xabar berishingiz mumkin.</li>
+          <li><strong>Shikoyat:</strong> AI javobida xatolik yoki noo‘rin kontent aniqlansa, ilova ichidagi shikoyat (report) funksiyasi orqali xabar berishingiz mumkin.</li>
         </ul>
         <div class="callout warn">
           <strong>Eslatma:</strong> AI Ustoz yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
@@ -565,9 +566,10 @@
         <p>MathCity AI <strong>6 yoshdan boshlab bolalar, o‘smirlar va kattalar</strong> uchun mo‘ljallangan bo‘lib, Kids (6–12), Teens (13–17) va kattalar (18+) auditoriyasini qo‘llab-quvvatlaydi:</p>
         <ul>
           <li>Ilovada uchinchi tomon reklama SDK lari, xulq-atvor kuzatuvchilari va <code>AD_ID</code> ishlatilmaydi.</li>
-          <li>13 yoshgacha bo‘lgan bolalar (shuningdek GDPR Art. 8 bo‘yicha ayrim Yevropa davlatlarida 16 yoshgacha bo‘lgan voyaga yetmaganlar) ilovadan ota-ona yoki qonuniy vasiyning xabardorligi, roziligi va nazorati ostida foydalanishlari kerak.</li>
-          <li>Ilova ichidagi rozilik tasdiqlash oynasi va <code>parental_consents</code> yozuvi qo‘shimcha himoya chorasi bo‘lib, rasmiy shaxsni tasdiqlash (verifiable parental consent) mexanizmi bosqichma-bosqich kuchaytirilmoqda.</li>
-          <li>Reyting (Leaderboard) bo‘limida email, parol, telefon raqami yoki tug‘ilgan sana ko‘rsatilmaydi; ammo texnik API hozirda <code>username</code>, <code>displayName</code>, avatar, <code>grade</code>, level va coin/XP qiymatlarini qaytarishi mumkin — shu sababli foydalanuvchilarga to‘liq ism-sharif o‘rniga taxallus (nickname) ishlatish tavsiya etiladi.</li>
+          <li>13 yoshgacha bo‘lgan bolalar (shuningdek GDPR Art. 8 bo‘yicha ayrim Yevropa davlatlarida 16 yoshgacha bo‘lgan voyaga yetmaganlar) uchun ro‘yxatdan o‘tishda neytral tug‘ilgan sana (oldindan to‘ldirilmagan) so‘raladi.</li>
+          <li>Yangi <code>&lt;13</code> hisoblarda ota-ona roziligi holati <code>PENDING_VERIFICATION</code> sifatida qayd etiladi; tasdiqlanmaguncha ovoz va rasm yuklash kabi shaxsiy media funksiyalari serverda cheklanadi (to‘liq FTC/GDPR tasdiqlangan ota-ona roziligi — VPC — tashqi verifikatsiya bosqichida).</li>
+          <li>Kids rejimida (<code>&lt;13</code>) obuna/to‘lov oynasini ochishdan oldin ota-ona tekshiruvi (Parental Gate) ko‘rsatiladi va bosim o‘tkazuvchi <code>urgent</code> / <code>every_open</code> reklama popuplari cheklanadi.</li>
+          <li>Reyting (Leaderboard) API boshqa foydalanuvchilar uchun haqiqiy ism (<code>displayName</code>), ichki <code>userId</code>, sinf (<code>grade</code>) va profil rasmini oshkor qilmaydi — faqat xavfsiz taxallus (<code>username</code>) va ballar ko‘rsatiladi.</li>
           <li>Foydalanuvchi ma’lumotlari faqat ta’lim funksiyalari, progressni saqlash va xavfsiz qo‘llab-quvvatlash uchun ishlatiladi, uchinchi tomonlarga sotilmaydi.</li>
         </ul>
       </section>
@@ -586,8 +588,8 @@
         <h2><span class="sec-num">9</span> Ma’lumotlarni saqlash va hisobni o‘chirish</h2>
         <p>Hisobingiz faol bo‘lgan davrda o‘quv natijalari, profil va chat tarixi sizga uzluksiz xizmat ko‘rsatish uchun saqlanadi. Siz istalgan vaqtda hisobingizni o‘chirishingiz mumkin:</p>
         <ul>
-          <li><strong>Ilova ichida (Sozlamalar):</strong> <em>Sozlamalar → Hisobni o‘chirish</em> bo‘limiga kiring, foydalanuvchi nomingizni tasdiqlang va <strong>O‘chirish</strong> tugmasini bosing (hisob va kirish darhol to‘xtatiladi).</li>
-          <li><strong>To‘liq o‘chirish (loginsiz veb-so‘rov):</strong> Ilova o‘chirilgan bo‘lsa yoki ma’lumotlarni bazadan butunlay to‘liq o‘chirishni xohlasangiz, quyidagi sahifa orqali so‘rov yuboring.</li>
+          <li><strong>Ilova ichida (Sozlamalar):</strong> <em>Sozlamalar → Hisobni o‘chirish</em> bo‘limiga kiring, foydalanuvchi nomingizni tasdiqlang va <strong>O‘chirish</strong> tugmasini bosing. Server bog‘langan profil, AI suhbatlari, support xabarlari, private storage media fayllari hamda Supabase Auth hisobini o‘chiradi va to‘lov yozuvlarini shaxsiy identifikatorlardan ajratadi (anonimizatsiya qiladi).</li>
+          <li><strong>Ilovaga kirmasdan (loginsiz veb-so‘rov):</strong> Ilova o‘chirilgan bo‘lsa yoki kira olmasangiz, quyidagi sahifa orqali so‘rov yuborishingiz mumkin.</li>
           <li><strong>O‘chiriladigan ma’lumotlar:</strong> profil, sessiya tokenlari, AI suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.</li>
           <li><strong>Qonuniy istisnolar:</strong> buxgalteriya va soliq talablariga ko‘ra moliyaviy tranzaksiya yozuvlari shaxsiy identifikatorlardan ajratilgan (anonim) shaklda saqlanishi mumkin.</li>
         </ul>
@@ -748,6 +750,7 @@
         <ul>
           <li><strong>Processing Engine:</strong> In the current production backend, AI Tutor requests are processed by MathCity AI’s own Supabase-hosted math solver and verified knowledge base.</li>
           <li><strong>No External LLM APIs:</strong> Student prompts are not transmitted to external Gemini or ChatGPT (OpenAI) APIs in the current production configuration.</li>
+          <li><strong>Safety Filters:</strong> Emails, phone numbers, 16-digit card numbers, 14-digit ID/PINFL numbers, and passport-like patterns are redacted before processing; unsafe topics across Uzbek, English, and Russian and prompt-injection attempts are blocked.</li>
           <li><strong>History &amp; Quotas:</strong> Messages (<code>ai_conversations</code>, <code>ai_messages</code>) and daily usage counters (<code>ai_usage_daily</code>) are stored so users can revisit past chats and enforce plan limits. Users can delete individual or all AI conversations inside the app.</li>
           <li><strong>Content Reporting:</strong> Users can report inaccurate or inappropriate AI responses directly inside the app.</li>
         </ul>
@@ -784,9 +787,10 @@
         <p>MathCity AI serves learners aged <strong>6+ (children, teens, and adults)</strong>, including dedicated Kids (6–12) and Teens (13–17) modes as well as adult learners (18+).</p>
         <ul>
           <li>We do not integrate third-party behavioral ad SDKs, tracking analytics SDKs, or the Android Advertising ID (<code>AD_ID</code>).</li>
-          <li>Children under 13 (and minors under 16 in EU/EEA jurisdictions where GDPR Art. 8 applies) should use MathCity AI with the consent and supervision of a parent or legal guardian.</li>
-          <li>The in-app parental consent acknowledgment and <code>parental_consents</code> record provide an initial safeguard; full verifiable parental consent (VPC) flows are subject to ongoing compliance enhancement.</li>
-          <li>The Leaderboard never displays email addresses, passwords, phone numbers, or dates of birth. However, the current backend response may include <code>username</code>, <code>displayName</code>, avatar, <code>grade</code>, level, and coins/XP, so we recommend using a nickname rather than a child’s full legal name.</li>
+          <li>All sign-up flows use a neutral date-of-birth selector (no pre-filled age) supporting learners aged 6–120.</li>
+          <li>For new under-13 accounts, parental consent stays <code>PENDING_VERIFICATION</code> (fail-closed) and blocks personal voice/image AI uploads until verified externally. Note: full FTC/GDPR-approved external verifiable parental consent (VPC) integration is not yet active in-app.</li>
+          <li>For child accounts (<code>&lt;13</code>), a Parental Gate precedes subscription checkout and pressure/urgent/every-open promotional popups are suppressed.</li>
+          <li>The Leaderboard API strips real names (<code>displayName</code>), internal <code>userId</code>, school <code>grade</code>, and profile photos for all other users — returning only safe handles (<code>username</code>) and scores.</li>
           <li>We do not sell personal information of children or adults to any third party.</li>
         </ul>
       </section>
@@ -805,8 +809,8 @@
         <h2><span class="sec-num">9</span> Data Retention &amp; Account Deletion</h2>
         <p>We retain account data while your account remains active so your learning progress and history stay available. You can delete your account at any time:</p>
         <ul>
-          <li><strong>In-App (Settings):</strong> Go to <em>Settings → Delete Account</em>, confirm your username, and tap <strong>Delete</strong> (immediately deactivates the account and blocks sign-in).</li>
-          <li><strong>Full Erasure / Without Logging In (Web Form):</strong> If you have uninstalled the app or want full database erasure verified by an administrator, submit a deletion request using our public web page below.</li>
+          <li><strong>In-App (Settings):</strong> Go to <em>Settings → Delete Account</em>, confirm your username, and tap <strong>Delete</strong>. The server deletes your profile, AI chats, support threads, private storage media objects, and Supabase Auth identity, and anonymizes payment ledger references.</li>
+          <li><strong>Without Logging In (Web Form):</strong> If you have uninstalled the app or lost access, submit a deletion request using our public web page below.</li>
           <li><strong>What Is Deleted:</strong> profile data, session tokens, AI conversations/messages, avatars, and uploaded media attachments.</li>
           <li><strong>Legal Retention Exceptions:</strong> financial transaction ledger records may be retained in anonymized form (stripped of personal identifiers) where required by accounting or tax laws.</li>
         </ul>

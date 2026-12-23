@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/parental_gate_helper.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -321,6 +322,7 @@ void main() {
       await tester.tap(ctaBtn);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
+      await solveParentalGateIfPresent(tester);
 
       expect(find.byType(SubscriptionCheckoutSheet), findsOneWidget);
       expect(find.text('To‘lov usulini tanlang'), findsOneWidget);

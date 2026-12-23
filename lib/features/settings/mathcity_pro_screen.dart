@@ -14,6 +14,7 @@ import '../../core/responsive/screen_size.dart';
 import '../../core/subscription/subscription_service.dart';
 import '../../core/widgets/flip_countdown_banner.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
+import '../../core/widgets/parental_gate_dialog.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/providers/student_provider.dart';
 import '../payment/widgets/subscription_checkout_sheet.dart';
@@ -501,6 +502,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   Future<void> _startGooglePlayPurchase() async {
     final planId = _selectedGooglePlayPlanId();
     final student = ref.read(studentProvider).student;
+    if (student != null && student.age < 13) {
+      final passed = await ParentalGateDialog.show(
+        context,
+        title: 'Ota-ona tekshiruvi',
+        description:
+            'Obuna va to‘lov sahifasini ochishdan oldin ota-ona yoki qonuniy vasiy quyidagi misolni yechishi kerak.',
+      );
+      if (!passed || !mounted) return;
+    }
     final isProUpgrade = student?.isPro == true && planId.startsWith('max_');
     final String planTitle;
     switch (planId) {

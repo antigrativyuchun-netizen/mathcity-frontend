@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,19 +26,72 @@ void main() {
     expect(find.text('Bosh sahifaga qaytish'), findsOneWidget);
   });
 
-  test('Registration rejects users under 6 years old with age denied flag',
-      () async {
+  test('Registration rejects null DOB and ages outside 6-120', () async {
     final now = DateTime.now();
-    final tooYoungDob = DateTime(now.year - 5, now.month, now.day);
-    final res = await AuthService().register(
-      name: 'Yosh Bola',
-      loginOrEmail: 'yoshbola_test',
+    final noDob = await AuthService().register(
+      name: 'No Dob',
+      loginOrEmail: 'nodob_test',
       password: 'Password123',
       confirmPassword: 'Password123',
-      dob: tooYoungDob,
+      dob: null,
     );
-    expect(res.success, isFalse);
-    expect(res.isAgeDenied, isTrue);
+    expect(noDob.success, isFalse);
+
+    for (final invalidAge in [5, 121]) {
+      final dob = DateTime(now.year - invalidAge, now.month, now.day);
+      final res = await AuthService().register(
+        name: 'Invalid Age',
+        loginOrEmail: 'invalid_$invalidAge',
+        password: 'Password123',
+        confirmPassword: 'Password123',
+        dob: dob,
+      );
+      expect(res.success, isFalse);
+      expect(res.isAgeDenied, isTrue);
+    }
+  });
+
+  test('Registration allows all target ages: 6, 12, 13, 16, 17, 18, 25, 60',
+      () async {
+    final now = DateTime.now();
+    final mockDio = Dio();
+    mockDio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 201,
+          data: {
+            'success': true,
+            'data': {
+              'token': 'test-token',
+              'user': {
+                'id': 'u-test',
+                'email': 't@example.com',
+                'displayName': 'Tester',
+                'username': 'tester_age',
+                'age': 18,
+                'grade': 11,
+                'mode': 'TEENS',
+              },
+            },
+          },
+        ));
+      },
+    ));
+    AuthService.configureForTest(dio: mockDio, authRetryDelays: const []);
+    addTearDown(() => AuthService.configureForTest(dio: null));
+
+    for (final validAge in [6, 12, 13, 16, 17, 18, 25, 60]) {
+      final dob = DateTime(now.year - validAge, now.month, now.day);
+      final res = await AuthService().register(
+        name: 'Tester $validAge',
+        loginOrEmail: 'tester_age_$validAge',
+        password: 'Password123',
+        confirmPassword: 'Password123',
+        dob: dob,
+      );
+      expect(res.isAgeDenied, isFalse, reason: 'Age $validAge was rejected');
+    }
   });
 
   testWidgets(
