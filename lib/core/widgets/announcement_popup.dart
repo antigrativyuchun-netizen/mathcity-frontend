@@ -738,6 +738,8 @@ class AnnouncementManager {
           .where((a) =>
               !isChildAccount ||
               (a.type.toLowerCase() != 'urgent' &&
+                  a.type.toUpperCase() != 'URGENT_ANNOUNCEMENT' &&
+                  a.type.toLowerCase() != 'special_offer' &&
                   a.frequency.toLowerCase() != 'every_open'))
           .toList()
         ..sort((a, b) => b.priority.compareTo(a.priority));

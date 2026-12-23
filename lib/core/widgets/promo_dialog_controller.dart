@@ -78,6 +78,11 @@ class PromoDialogController {
     if (_isLessonActive) return;
 
     final student = ref.read(studentProvider).student;
+    // Google Play Families Policy: never show pressure discount popups to <13 children.
+    if (student != null && student.age < 13) {
+      _isCancelled = true;
+      return;
+    }
     if (student?.subscription.isProActive == true || student?.isPro == true) {
       _isCancelled = true;
       return;

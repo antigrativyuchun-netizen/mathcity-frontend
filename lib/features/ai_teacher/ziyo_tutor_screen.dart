@@ -696,7 +696,23 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     );
   }
 
+  bool _blockIfParentalConsentPending() {
+    final student = ref.read(studentProvider).student;
+    if (student != null && student.isBlockedByParentalConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Bu funksiya (AI chat, kamera va mikrofon) uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _pickImage(ImageSource source) async {
+    if (_blockIfParentalConsentPending()) return;
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -766,6 +782,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   Future<void> _startVoiceRecording() async {
     if (_isSending || _isLoading) return;
+    if (_blockIfParentalConsentPending()) return;
     if (_isQuotaExhausted) {
       _showQuotaExceededDialog();
       return;
@@ -1118,6 +1135,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     int retryCount = 0,
   }) async {
     if (_isSending || _isLoading) return;
+    if (_blockIfParentalConsentPending()) return;
     if (_isQuotaExhausted) {
       _showQuotaExceededDialog();
       return;

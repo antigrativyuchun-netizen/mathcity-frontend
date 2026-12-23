@@ -567,8 +567,8 @@
         <ul>
           <li>Ilovada uchinchi tomon reklama SDK lari, xulq-atvor kuzatuvchilari va <code>AD_ID</code> ishlatilmaydi.</li>
           <li>13 yoshgacha bo‘lgan bolalar (shuningdek GDPR Art. 8 bo‘yicha ayrim Yevropa davlatlarida 16 yoshgacha bo‘lgan voyaga yetmaganlar) uchun ro‘yxatdan o‘tishda neytral tug‘ilgan sana (oldindan to‘ldirilmagan) so‘raladi.</li>
-          <li>Yangi <code>&lt;13</code> hisoblarda ota-ona roziligi holati <code>PENDING_VERIFICATION</code> sifatida qayd etiladi; tasdiqlanmaguncha ovoz va rasm yuklash kabi shaxsiy media funksiyalari serverda cheklanadi (to‘liq FTC/GDPR tasdiqlangan ota-ona roziligi — VPC — tashqi verifikatsiya bosqichida).</li>
-          <li>Kids rejimida (<code>&lt;13</code>) obuna/to‘lov oynasini ochishdan oldin ota-ona tekshiruvi (Parental Gate) ko‘rsatiladi va bosim o‘tkazuvchi <code>urgent</code> / <code>every_open</code> reklama popuplari cheklanadi.</li>
+          <li>Yangi <code>&lt;13</code> hisoblarda ota-ona roziligi holati <code>PENDING_VERIFICATION</code> sifatida qayd etiladi; tasdiqlanmaguncha <strong>AI Ustoz (matn, rasm va ovoz), kamera, mikrofon hamda shaxsiy media yuklash</strong> ilova va server darajasida bloklanadi. Ota-ona rozilikni istalgan vaqtda <em>Sozlamalar → Ota-ona roziligi → Bekor qilish</em> orqali bekor qilishi mumkin. (Eslatma: tashqi FTC/GDPR tasdiqlangan VPC provayderi hali integratsiya qilinmagan.)</li>
+          <li>Kids rejimida (<code>&lt;13</code>) obuna/to‘lov oynasini ochishdan oldin ota-ona tekshiruvi (Parental Gate) ko‘rsatiladi; <code>urgent</code>, <code>special_offer</code> va <code>every_open</code> bosimli chegirma popuplari ilova va serverda cheklanadi; 3D o‘yin WebView tashqi saytlarga o‘tishni bloklaydi.</li>
           <li>Reyting (Leaderboard) API boshqa foydalanuvchilar uchun haqiqiy ism (<code>displayName</code>), ichki <code>userId</code>, sinf (<code>grade</code>) va profil rasmini oshkor qilmaydi — faqat xavfsiz taxallus (<code>username</code>) va ballar ko‘rsatiladi.</li>
           <li>Foydalanuvchi ma’lumotlari faqat ta’lim funksiyalari, progressni saqlash va xavfsiz qo‘llab-quvvatlash uchun ishlatiladi, uchinchi tomonlarga sotilmaydi.</li>
         </ul>
@@ -788,8 +788,8 @@
         <ul>
           <li>We do not integrate third-party behavioral ad SDKs, tracking analytics SDKs, or the Android Advertising ID (<code>AD_ID</code>).</li>
           <li>All sign-up flows use a neutral date-of-birth selector (no pre-filled age) supporting learners aged 6–120.</li>
-          <li>For new under-13 accounts, parental consent stays <code>PENDING_VERIFICATION</code> (fail-closed) and blocks personal voice/image AI uploads until verified externally. Note: full FTC/GDPR-approved external verifiable parental consent (VPC) integration is not yet active in-app.</li>
-          <li>For child accounts (<code>&lt;13</code>), a Parental Gate precedes subscription checkout and pressure/urgent/every-open promotional popups are suppressed.</li>
+          <li>For new under-13 accounts, parental consent stays <code>PENDING_VERIFICATION</code> (fail-closed) and blocks <strong>AI Tutor (text, image, and voice), camera, microphone, and personal media uploads</strong> in both app and backend until verified externally. Parents may revoke consent at any time via <em>Settings → Parental Consent → Revoke</em>. (Note: an external FTC/GDPR-approved VPC provider is not yet integrated.)</li>
+          <li>For child accounts (<code>&lt;13</code>), a Parental Gate precedes subscription checkout; <code>urgent</code>, <code>special_offer</code>, and <code>every_open</code> promotional popups are suppressed on both client and server; the 3D game WebView blocks navigation to external websites.</li>
           <li>The Leaderboard API strips real names (<code>displayName</code>), internal <code>userId</code>, school <code>grade</code>, and profile photos for all other users — returning only safe handles (<code>username</code>) and scores.</li>
           <li>We do not sell personal information of children or adults to any third party.</li>
         </ul>

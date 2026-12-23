@@ -191,10 +191,13 @@ class PopupManager with WidgetsBindingObserver {
             .toList();
         _lastFetchAt = now;
 
-        // Also handle legacy newUserDiscount flag if no SPECIAL_OFFER popup fired yet
+        // Also handle legacy newUserDiscount flag if no SPECIAL_OFFER popup fired yet.
+        // Families Policy: never show pressure discount dialogs to under-13 children.
+        final isChild = student != null && student.age < 13;
         final meta = body['meta'] as Map?;
         final hasNewUserDiscount = meta?['hasNewUserDiscount'] == true;
-        if (hasNewUserDiscount &&
+        if (!isChild &&
+            hasNewUserDiscount &&
             !_newUserOfferShownThisSession &&
             _cachedAds.every((a) =>
                 a.type.toUpperCase() != 'SPECIAL_OFFER' &&
@@ -245,12 +248,24 @@ class PopupManager with WidgetsBindingObserver {
       }
       final routePath = _currentRoutePath();
 
+      final isChild = student != null && student.age < 13;
+      final eligibleCandidates = isChild
+          ? _cachedAds
+              .where((a) =>
+                  a.type.toLowerCase() != 'urgent' &&
+                  a.type.toUpperCase() != 'URGENT_ANNOUNCEMENT' &&
+                  a.type.toLowerCase() != 'special_offer' &&
+                  a.frequency.toLowerCase() != 'every_open')
+              .toList()
+          : _cachedAds;
+      if (eligibleCandidates.isEmpty) return;
+
       final ad = scheduler.selectReadyAd(
-        candidates: _cachedAds,
+        candidates: eligibleCandidates,
         userId: userId,
         isUserPro: isPro,
         isUserMax: isMax,
-        isUserKid: true,
+        isUserKid: isChild,
         isUserNew: isNew,
         prefs: prefs,
         dateStr: dateStr,

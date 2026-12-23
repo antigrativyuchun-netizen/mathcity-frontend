@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_math_background.dart';
+import '../../core/widgets/parental_gate_dialog.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
@@ -989,12 +992,87 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                       const SizedBox(height: 24),
 
+                      if (student != null && student.age < 13) ...[
+                        Container(
+                          decoration: BoxDecoration(
+                            color: colors.card,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.08)
+                                  : Colors.black.withOpacity(0.06),
+                            ),
+                          ),
+                          child: ListTile(
+                            leading: const Icon(Icons.family_restroom_rounded,
+                                color: Color(0xFFD97706)),
+                            title: Text(
+                              'Ota-ona roziligi',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.ink),
+                            ),
+                            subtitle: Text(
+                              student.parentalConsentStatus == 'REVOKED'
+                                  ? 'Rozilik bekor qilingan (AI, kamera va mikrofon bloklangan)'
+                                  : (student.parentalConsentStatus ==
+                                              'VERIFIED' ||
+                                          student.parentalConsentStatus ==
+                                              'GRANTED')
+                                      ? 'Tasdiqlangan'
+                                      : 'Tasdiqlash kutilmoqda (AI, kamera va mikrofon bloklangan)',
+                              style:
+                                  TextStyle(fontSize: 12, color: colors.muted),
+                            ),
+                            trailing: TextButton(
+                              onPressed: () async {
+                                final ok = await ParentalGateDialog.show(
+                                  context,
+                                  title: 'Ota-ona roziligini bekor qilish',
+                                  description:
+                                      'Rozilikni bekor qilsangiz, bolaning AI chat, kamera va mikrofon funksiyalari darhol bloklanadi.',
+                                );
+                                if (!ok || !context.mounted) return;
+                                try {
+                                  await ApiClient().dio.post(
+                                        '/auth/parental-consent/revoke',
+                                      );
+                                  await ref
+                                      .read(studentProvider.notifier)
+                                      .refreshProfile();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            'Ota-ona roziligi bekor qilindi.'),
+                                      ),
+                                    );
+                                  }
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            'So‘rovni bajarishda xatolik yuz berdi.'),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: const Text('Bekor qilish',
+                                  style: TextStyle(color: Colors.red)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
                       // 9. FOOTER
                       Center(
                         child: Column(
                           children: [
                             Text(
-                              'MathCity AI · v1.0.0 (Toshkent vaqti UTC+5)',
+                              'MathCity AI · v${AppConfig.appVersion} (Toshkent vaqti UTC+5)',
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
