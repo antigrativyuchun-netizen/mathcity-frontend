@@ -82,6 +82,15 @@ const backendConfig = `window.__MATHCITY_CONFIG__ = Object.freeze(${JSON.stringi
 
 const output = new URL('./dist/', import.meta.url);
 await mkdir(output, { recursive: true });
+await mkdir(new URL('privacy-policy/', output), { recursive: true });
+await mkdir(new URL('delete-account/', output), { recursive: true });
 await cp(new URL('./assets/', import.meta.url), new URL('assets/', output), { recursive: true });
 await writeFile(new URL('index.html', output), html);
 await writeFile(new URL('backend-config.js', output), backendConfig);
+
+const privacyHtml = await readFile(new URL('./privacy-policy.html', import.meta.url), 'utf8');
+const deleteAccountHtml = await readFile(new URL('./delete-account.html', import.meta.url), 'utf8');
+await writeFile(new URL('privacy-policy.html', output), privacyHtml);
+await writeFile(new URL('privacy-policy/index.html', output), privacyHtml);
+await writeFile(new URL('delete-account.html', output), deleteAccountHtml);
+await writeFile(new URL('delete-account/index.html', output), deleteAccountHtml);
