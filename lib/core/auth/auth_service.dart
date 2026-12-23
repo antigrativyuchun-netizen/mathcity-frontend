@@ -500,12 +500,12 @@ class AuthService {
       age--;
     }
 
-    if (age >= 17) {
+    if (age < 6 || age > 120) {
       return const AuthResult(
         success: false,
         isAgeDenied: true,
         errorMessage:
-            'MathCity AI faqat 16 yoshgacha bo‘lgan o‘quvchilar uchun mo‘ljallangan. Afsuski, siz kira olmaysiz.',
+            'MathCity AI 6 yosh va undan katta foydalanuvchilar (bolalar, o‘smirlar va kattalar) uchun mo‘ljallangan.',
       );
     }
 

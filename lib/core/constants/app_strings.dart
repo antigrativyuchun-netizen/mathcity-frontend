@@ -13,7 +13,7 @@ class AppStrings {
   // Age eligibility
   static const String ageDeniedTitle = 'Yosh cheklovi';
   static const String ageDeniedMessage =
-      'MathCity AI faqat 16 yoshgacha bo‘lgan o‘quvchilar uchun mo‘ljallangan. Afsuski, siz kira olmaysiz.';
+      'MathCity AI 6 yosh va undan katta foydalanuvchilar (bolalar, o‘smirlar va kattalar) uchun mo‘ljallangan.';
   static const String backToHome = 'Bosh sahifaga qaytish';
 
   // Navigation
