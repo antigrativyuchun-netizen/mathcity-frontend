@@ -778,8 +778,13 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   void _fetchLesson() async {
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTest || _isGuest) {
+    if (isTest) {
       _loadFallbackLesson();
+      return;
+    }
+    if (_isGuest) {
+      await GuestLocalLessons.ensureLoaded();
+      if (mounted) _loadFallbackLesson();
       return;
     }
 

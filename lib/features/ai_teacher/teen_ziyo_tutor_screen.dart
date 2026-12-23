@@ -8,6 +8,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
@@ -28,6 +30,9 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   final _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final ImagePicker _picker = ImagePicker();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _isListening = false;
+  bool _speechAvailable = false;
   bool _isLoading = false;
   String? _activeConversationId;
   Uint8List? _selectedImageBytes;
@@ -358,6 +363,52 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     );
   }
 
+  Future<void> _toggleVoiceInput() async {
+    if (_isListening) {
+      try {
+        await _speech.stop();
+      } catch (_) {}
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+    try {
+      if (!_speechAvailable) {
+        _speechAvailable = await _speech.initialize();
+      }
+      if (!_speechAvailable) {
+        _showSnack(
+          'Mikrofon yoki ovozdan matnga (STT) xizmati bu qurilmada mavjud emas.',
+          isError: true,
+        );
+        return;
+      }
+      if (mounted) setState(() => _isListening = true);
+      await _speech.listen(
+        onResult: (res) {
+          if (!mounted) return;
+          setState(() {
+            _controller.text = res.recognizedWords;
+          });
+          if (res.finalResult) {
+            setState(() => _isListening = false);
+          }
+        },
+        localeId: 'uz_UZ',
+        listenOptions: stt.SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: true,
+          onDevice: _isGuest,
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _isListening = false);
+      _showSnack(
+        'Mikrofon ruxsati berilmadi. Sozlamalardan mikrofonga ruxsat bering.',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       if (kIsWeb && source == ImageSource.gallery) {
@@ -531,8 +582,17 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     _scrollDown();
 
     if (_isGuest) {
+      String queryForSolver = trimmed;
+      if (hasImage) {
+        final ocrText = await LocalMathOcrService.recognizeMathExpression(
+          imageToSend,
+        );
+        if (ocrText != null && ocrText.isNotEmpty) {
+          queryForSolver = trimmed.isNotEmpty ? '$trimmed $ocrText' : ocrText;
+        }
+      }
       final reply = GuestSessionManager.instance.buildLocalTutorReply(
-        trimmed,
+        queryForSolver,
         hasImage: hasImage,
       );
       GuestSessionManager.instance.appendAiMessage({
@@ -695,6 +755,8 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
           if (streamErr is DioException &&
               (streamErr.type == DioExceptionType.receiveTimeout ||
                   streamErr.type == DioExceptionType.connectionTimeout ||
+                  streamErr.response?.statusCode == 401 ||
+                  streamErr.response?.statusCode == 403 ||
                   streamErr.response?.statusCode == 429)) {
             rethrow;
           }
@@ -739,6 +801,24 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
       _fetchQuotaStatus();
       _fetchConversations();
     } catch (e) {
+      final is403 = e is DioException && e.response?.statusCode == 403;
+      if (is403 && mounted) {
+        final localReply =
+            GuestSessionManager.instance.buildLocalTutorReply(trimmed);
+        setState(() {
+          _messages.add({
+            'id': 'local_${DateTime.now().microsecondsSinceEpoch}',
+            'role': 'assistant',
+            'text':
+                'Bulutli AI Ustoz bu hisob uchun ota-ona roziligi tasdiqlanmaguncha cheklangan. '
+                'Qurilmadagi lokal matematik yechuvchi javobi:\n\n$localReply',
+            'actions': const ['Yana misol yechish'],
+          });
+          _isLoading = false;
+        });
+        _scrollDown();
+        return;
+      }
       final is429 = e is DioException && e.response?.statusCode == 429;
       final serverData = e is DioException && e.response?.data is Map
           ? e.response?.data as Map
@@ -1208,6 +1288,19 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                         onPressed: _isQuotaExhausted
                             ? _showLimitSheet
                             : _showImagePickerSheet,
+                      ),
+                      IconButton(
+                        key: const Key('teen_tutor_mic_button'),
+                        tooltip: 'Ovozli savol (lokal STT)',
+                        icon: Icon(
+                          _isListening ? Icons.stop_circle_rounded : Icons.mic_rounded,
+                          color: _isListening
+                              ? const Color(0xFFEF4444)
+                              : AppColors.teenPrimaryLime,
+                        ),
+                        onPressed: _isQuotaExhausted
+                            ? _showLimitSheet
+                            : _toggleVoiceInput,
                       ),
                       Expanded(
                         child: GestureDetector(

@@ -101,9 +101,9 @@ class GuestSessionManager {
     final trimmed = input.trim();
 
     if (hasImage && trimmed.isEmpty) {
-      return 'Rasmingiz faqat qurilmangizda ko‘rildi — serverga yoki uchinchi tomonga yuborilmadi. '
-          'Hozircha qurilma ichida lokal OCR moduli ulanmagan. '
-          'Misoldagi ifodani matn qilib yozsangiz yoki mikrofondan aytsangiz, shu yerda darhol bosqichma-bosqich yechib beraman!';
+      return 'Rasmdan matematik ifoda aniqlanmadi yoki bu platformada lokal OCR mavjud emas. '
+          'Rasmingiz serverga yuborilmadi va saqlanmadi. '
+          'Misoldagi ifodani matn qilib yozing yoki ovoz orqali ayting!';
     }
 
     if (hasVoice && trimmed.isEmpty) {
