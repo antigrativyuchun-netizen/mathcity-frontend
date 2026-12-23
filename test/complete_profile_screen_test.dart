@@ -75,7 +75,8 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('Displays parent guidance when calculated age is under 13',
+    testWidgets(
+        'Starts with neutral blank DOB and displays parent guidance when age under 13 is selected',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -90,7 +91,27 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Default age in initState is 11 (< 13)
+      // Neutral age gate: no pre-filled age guidance before DOB is selected
+      expect(find.text('Ota-onalar bilan birgalikda'), findsNothing);
+
+      final dropdowns = find.byType(DropdownButtonFormField<int>);
+      // Select Day: 15
+      await tester.tap(dropdowns.at(0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15').last);
+      await tester.pumpAndSettle();
+      // Select Month: May
+      await tester.tap(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('May').last);
+      await tester.pumpAndSettle();
+      // Select Year: currentYear - 10 (< 13)
+      final childYear = '${DateTime.now().year - 10}';
+      await tester.tap(dropdowns.at(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(childYear).last);
+      await tester.pumpAndSettle();
+
       expect(find.text('Ota-onalar bilan birgalikda'), findsOneWidget);
       expect(find.textContaining('Bolalar xavfsizligi'), findsOneWidget);
       expect(find.byType(Checkbox), findsOneWidget);

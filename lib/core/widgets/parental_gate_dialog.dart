@@ -125,6 +125,7 @@ class _ParentalGateDialogState extends State<ParentalGateDialog> {
             ),
             child: Text(
               '$_a $op $_b = ?',
+              key: const Key('parental_gate_expression'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontFamily: 'Nunito',
@@ -136,6 +137,7 @@ class _ParentalGateDialogState extends State<ParentalGateDialog> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('parental_gate_input'),
             controller: _controller,
             keyboardType: TextInputType.number,
             autofocus: true,
@@ -156,6 +158,7 @@ class _ParentalGateDialogState extends State<ParentalGateDialog> {
           child: const Text('Bekor qilish'),
         ),
         ElevatedButton(
+          key: const Key('parental_gate_submit'),
           onPressed: _verify,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF6A4CFF),
