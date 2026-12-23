@@ -333,6 +333,14 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final st = ref.read(studentProvider).student;
+    if (st != null && st.isBlockedByParentalConsent) {
+      _showSnack(
+        'Kamera va rasm yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.',
+        isError: true,
+      );
+      return;
+    }
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =

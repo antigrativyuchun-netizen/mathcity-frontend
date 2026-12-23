@@ -902,6 +902,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final st = ref.read(studentProvider).student;
+    if (st != null && st.isBlockedByParentalConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Rasm yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return;
+    }
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
@@ -1125,6 +1136,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   // ---- Voice Recording (Web Opus & Mobile AAC, tap or hold-to-record, max 2 min) ----
   Future<void> _startVoiceRecording() async {
     if (_isRecording || _isSending || _isTestEnv) return;
+    final st = ref.read(studentProvider).student;
+    if (st != null && st.isBlockedByParentalConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Ovozli xabar yuborish uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return;
+    }
     try {
       _voiceRecorder ??= AudioRecorder();
       final allowed = await _voiceRecorder!.hasPermission();

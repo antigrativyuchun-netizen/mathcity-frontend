@@ -83,6 +83,22 @@ class _HouseGameMobileWebViewState extends State<_HouseGameMobileWebView> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF0F172A))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (NavigationRequest request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) return NavigationDecision.prevent;
+            // Families Policy / child safety: allow only local bundled assets,
+            // never allow WebView to navigate out to external websites.
+            if (uri.scheme == 'file' ||
+                uri.scheme == 'about' ||
+                uri.scheme == 'data') {
+              return NavigationDecision.navigate;
+            }
+            return NavigationDecision.prevent;
+          },
+        ),
+      )
       ..addJavaScriptChannel(
         'FlutterChannel',
         onMessageReceived: (JavaScriptMessage msg) {

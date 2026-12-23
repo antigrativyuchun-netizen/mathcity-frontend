@@ -467,6 +467,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final st = ref.read(studentProvider).student;
+    if (st != null && st.isBlockedByParentalConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Profil suratini yuklash uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return;
+    }
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,

@@ -50,7 +50,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. 13 yoshgacha bo‘lgan bolalar (hamda GDPR talabi amal qiladigan hududlarda 16 yoshgacha voyaga yetmaganlar) uchun ota-ona yoki qonuniy vasiy roziligi va nazorati talab qilinadi. Shaxsiy ma’lumotlar uchinchi tomonlarga sotilmaydi.',
+      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. 13 yoshgacha bo‘lgan bolalar uchun ota-ona roziligi tasdiqlanmaguncha (PENDING_VERIFICATION / REVOKED) AI Ustoz, kamera, mikrofon va rasm/ovoz yuklash ilova va serverda bloklanadi. Ota-onalar rozilikni Sozlamalar orqali bekor qilishi yoki hisobni to‘liq o‘chirishi mumkin. Tashqi FTC/GDPR VPC provayderi hali ulanmagan.',
     ),
   ];
 
