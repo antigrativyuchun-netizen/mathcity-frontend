@@ -581,6 +581,7 @@ class AuthService {
 
   /// Non-blocking background warm-up ping (delegates to centralized ApiClient.warmUp)
   static void warmUpBackend() {
+    if (ApiClient.isKidsGuestModeActive) return;
     ApiClient().warmUp().ignore();
   }
 

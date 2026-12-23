@@ -300,6 +300,7 @@ class StudentModel {
   final bool profileCompleted;
   final bool parentalConsentRequired;
   final String parentalConsentStatus;
+  final bool isGuest;
   final int age;
   final String mode; // 'KIDS' or 'TEEN'
   final int grade;
@@ -336,6 +337,7 @@ class StudentModel {
     this.profileCompleted = true,
     this.parentalConsentRequired = false,
     this.parentalConsentStatus = 'NOT_REQUIRED',
+    this.isGuest = false,
     required this.age,
     required this.mode,
     required this.grade,
@@ -438,13 +440,15 @@ class StudentModel {
   }
 
   /// Fail-closed check used to block camera, microphone, AI chat, and media
-  /// uploads for under-13 children until parental consent is verified.
+  /// uploads for Kids Guest Mode and under-13 children until consent is verified.
   bool get isBlockedByParentalConsent {
+    if (isGuest) return true;
     if (age >= 13) return false;
     final st = parentalConsentStatus.toUpperCase();
     return st == 'PENDING' ||
         st == 'PENDING_VERIFICATION' ||
-        st == 'REVOKED';
+        st == 'REVOKED' ||
+        st == 'GUEST_NO_COLLECTION';
   }
 
   int get accuracyPercentage {
@@ -535,6 +539,7 @@ class StudentModel {
           json['parentalConsentRequired'] ?? ((json['age'] ?? 10) < 13),
       parentalConsentStatus:
           (json['parentalConsentStatus'] ?? 'NOT_REQUIRED').toString(),
+      isGuest: json['isGuest'] == true,
       age: json['age'] ?? 10,
       mode: json['mode'] ?? 'KIDS',
       grade: json['grade'] ?? 4,
@@ -578,6 +583,7 @@ class StudentModel {
     bool? profileCompleted,
     bool? parentalConsentRequired,
     String? parentalConsentStatus,
+    bool? isGuest,
     int? coinBalance,
     int? totalXP,
     int? level,
@@ -616,6 +622,7 @@ class StudentModel {
           parentalConsentRequired ?? this.parentalConsentRequired,
       parentalConsentStatus:
           parentalConsentStatus ?? this.parentalConsentStatus,
+      isGuest: isGuest ?? this.isGuest,
       age: age,
       mode: mode ?? this.mode,
       grade: grade ?? this.grade,
@@ -658,6 +665,7 @@ class StudentModel {
       'profileCompleted': profileCompleted,
       'parentalConsentRequired': parentalConsentRequired,
       'parentalConsentStatus': parentalConsentStatus,
+      'isGuest': isGuest,
       'age': age,
       'mode': mode,
       'grade': grade,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
@@ -48,7 +49,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     );
 
     _controller.forward();
-    AuthService.warmUpBackend();
     _checkAuthAndNavigate();
   }
 
@@ -76,6 +76,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           results[1] as Map<String, dynamic>?;
 
       if (hasToken) {
+        ApiClient.setKidsGuestMode(false);
+        AuthService.warmUpBackend();
         if (cachedStudent != null) {
           ref.read(studentProvider.notifier).setCachedStudent(cachedStudent);
         }
@@ -99,6 +101,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         }
         context.go('/kids/home');
       } else {
+        final isGuest = await StorageService.isKidsGuestMode();
+        if (isGuest) {
+          ApiClient.setKidsGuestMode(true);
+          if (cachedStudent != null) {
+            ref.read(studentProvider.notifier).setCachedStudent(cachedStudent);
+          } else {
+            await ref
+                .read(studentProvider.notifier)
+                .enterKidsGuestMode(age: 10, countryCode: 'OTHER');
+          }
+          if (!mounted) return;
+          context.go('/kids/home');
+          return;
+        }
+
+        final passedAgeGate = await StorageService.hasPassedAgeGate();
+        if (!mounted) return;
+        if (!passedAgeGate) {
+          // Neutral age & region gate MUST precede email, Google & Apple Sign-In.
+          context.go('/age-gate');
+          return;
+        }
+        AuthService.warmUpBackend();
         final seenWelcome = await StorageService.hasSeenWelcome();
         if (!mounted) return;
         context.go(seenWelcome ? '/login' : '/welcome');
