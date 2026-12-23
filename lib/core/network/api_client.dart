@@ -187,10 +187,13 @@ class ApiClient {
             return handler.next(error);
           }
 
-          // Automatic Token Refresh on 401 for authenticated API requests
-          if (statusCode == 401 && !reqOptions.path.contains('/auth/')) {
+          // Automatic Token Refresh on 401 (strictly once per request — prevents 429 loops!)
+          if (statusCode == 401 &&
+              !reqOptions.path.contains('/auth/') &&
+              reqOptions.extra['authRetried'] != true) {
             final isRefreshed = await _attemptTokenRefresh();
             if (isRefreshed && _authToken != null) {
+              reqOptions.extra['authRetried'] = true;
               reqOptions.headers['Authorization'] = 'Bearer $_authToken';
               try {
                 final retriedResponse = await dio.fetch(reqOptions);
