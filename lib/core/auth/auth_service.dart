@@ -1021,17 +1021,37 @@ class AuthService {
     required int month,
     required int year,
     bool parentalConsent = false,
-    String parentalConsentVersion = '2026-12-06',
+    String parentalConsentVersion = '2026-12-23',
   }) async {
     try {
-      final res = await ApiClient().dio.post('/auth/complete-profile', data: {
-        'username': username.trim(),
-        'birthDay': day,
-        'birthMonth': month,
-        'birthYear': year,
-        'parentalConsent': parentalConsent,
-        'parentalConsentVersion': parentalConsentVersion,
-      });
+      // Explicitly attach the active Supabase/stored access token.
+      final activeToken = SupabaseClientService.currentAccessToken ??
+          ApiClient().authToken ??
+          await StorageService.getAuthToken();
+      if (activeToken == null || activeToken.trim().isEmpty) {
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Sessiya topilmadi. Iltimos, Google orqali qaytadan kiring.',
+        );
+      }
+      final trimmedToken = activeToken.trim();
+      ApiClient().setAuthToken(trimmedToken);
+
+      final res = await ApiClient().dio.post(
+        '/auth/complete-profile',
+        data: {
+          'username': username.trim(),
+          'birthDay': day,
+          'birthMonth': month,
+          'birthYear': year,
+          'parentalConsent': parentalConsent,
+          'parentalConsentVersion': parentalConsentVersion,
+        },
+        options: Options(
+          headers: {'Authorization': 'Bearer $trimmedToken'},
+        ),
+      );
 
       if (res.data['success'] == true) {
         final userData = res.data['data']['user'];
@@ -1041,6 +1061,7 @@ class AuthService {
         return AuthResult(
           success: true,
           student: student,
+          token: trimmedToken,
           profileCompleted: true,
           requiresParentalConsent: requiresParentalConsent,
         );

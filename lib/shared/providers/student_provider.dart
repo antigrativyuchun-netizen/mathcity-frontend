@@ -403,7 +403,9 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   /// Reload student profile from backend and update subscription/coins/xp/streak
   Future<void> refreshProfile() async {
-    if (state.student?.isGuest == true || GuestSessionManager.instance.isActive) {
+    if (state.student?.isGuest == true ||
+        GuestSessionManager.instance.isActive ||
+        state.student?.profileCompleted == false) {
       return;
     }
     try {
@@ -1551,6 +1553,10 @@ class StudentNotifier extends StateNotifier<StudentState>
       parentalConsent: parentalConsent,
     );
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance.activateAuthenticatedStudent(
+        result.student!,
+        token: result.token,
+      );
       state = state.copyWith(student: result.student, isLoading: false);
     } else {
       state =

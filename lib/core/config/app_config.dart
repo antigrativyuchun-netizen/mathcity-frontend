@@ -19,8 +19,8 @@ enum BackendProvider {
 
 class AppConfig {
   static const String appName = 'MathCity AI';
-  static const String appVersion = '1.0.12';
-  static const int appBuildNumber = 13;
+  static const String appVersion = '1.0.13';
+  static const int appBuildNumber = 14;
 
   static bool isVersionBelowMinimum(String currentVersion, String minVersion) {
     final curParts = currentVersion.split('.').map((e) => int.tryParse(e) ?? 0).toList();

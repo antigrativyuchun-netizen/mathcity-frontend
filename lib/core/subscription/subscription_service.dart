@@ -362,19 +362,6 @@ class SubscriptionSnapshotNotifier extends StateNotifier<SubscriptionSnapshot> {
       final channel = client.channel('sub-sync-$userId');
       channel
           .onPostgresChanges(
-            event: PostgresChangeEvent.update,
-            schema: 'public',
-            table: 'users',
-            filter: PostgresChangeFilter(
-              type: PostgresChangeFilterType.eq,
-              column: 'id',
-              value: userId,
-            ),
-            callback: (_) {
-              unawaited(_ref.read(studentProvider.notifier).refreshProfile());
-            },
-          )
-          .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'google_play_purchases',
