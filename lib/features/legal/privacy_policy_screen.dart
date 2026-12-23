@@ -20,37 +20,37 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.psychology_outlined,
       'AI Ustoz va yuborilgan kontent',
-      'AI Ustozga yuborilgan savol matni, javob va ayrim foydalanish metama’lumotlari serverda qayd etilishi mumkin. Rasm yoki ovoz yuborish funksiyasini tanlasangiz, shu fayl/matn so‘rovni bajarish uchun AI xizmatiga uzatilishi mumkin. AI javobi xato bo‘lishi mumkin; unga muhim qarorlar uchun yagona manba sifatida tayanmang. Parol, shaxsiy hujjat yoki boshqa maxfiy ma’lumotlarni savolga kiritmang.',
+      'AI Ustozga yuborilgan savol matni, javob va kunlik kvota metama’lumotlari Supabase serverida saqlanadi. Hozirgi production sozlamalarida savollar MathCity AI’ning o‘z ichki matematik yechuvchi dvigateli va tasdiqlangan bilimlar bazasi (RAG) orqali qayta ishlanadi; tashqi Gemini yoki ChatGPT API lariga uzatilmaydi. Foydalanuvchi ilova ichida suhbatlarni o‘chirishi va AI javoblariga shikoyat (report) yuborishi mumkin. Parol, shaxsiy hujjat yoki karta ma’lumotlarini savolga kiritmang.',
     ),
     (
       Icons.mic_none_rounded,
       'Kamera, galereya va mikrofon',
-      'Kamera, rasm tanlash va ovoz yozish ruxsatlari faqat foydalanuvchi tegishli AI yoki qo‘llab-quvvatlash funksiyasini tanlaganda kerak bo‘ladi. Ruxsat va platforma xatti-harakati qurilmaga qarab farq qilishi mumkin. Yuklangan media qaysi server/storage provayderida va qancha muddat saqlanishi joylashtirish sozlamalariga bog‘liq; aniq saqlash muddati ushbu kod tekshiruvida tasdiqlanmadi.',
+      'Kamera, rasm tanlash va ovoz yozish ruxsatlari faqat foydalanuvchi AI Ustoz, profil rasmi yoki Qo‘llab-quvvatlash funksiyasini tanlaganda so‘raladi. Yuklangan media fayllari Supabase Storage’dagi cheklangan kirishli (private) bo‘limlarda (mathcity-avatars, mathcity-ai-images, mathcity-support-media) saqlanadi. Joylashuv (GPS), kontaktlar, SMS yoki reklama identifikatori (AD_ID) so‘ralmaydi.',
     ),
     (
       Icons.payment_outlined,
-      'To‘lovlar',
-      'To‘lov usuli build turiga bog‘liq: Google Play build Google Play Billing’dan, standalone build esa Click/Payme’dan foydalanishga mo‘ljallangan. Server obuna holati uchun provayder tranzaksiya identifikatori, holati, tarif va summa kabi ma’lumotlarni qayta ishlashi mumkin. Ko‘rilgan ma’lumotlar bazasi sxemasida to‘liq karta raqami yoki CVV maydoni yo‘q; bu holat uchinchi tomon provayderlarining alohida siyosatini almashtirmaydi.',
+      'To‘lovlar va obunalar',
+      'Google Play versiyasida raqamli obunalar (MathCity PRO va MathCity MAX) faqat rasmiy Google Play Billing orqali amalga oshiriladi. Server obuna holati uchun mahsulot ID si, tarif, amal qilish muddati va Google Play xarid tokenini tekshiradi. MathCity AI bank karta raqami, muddati yoki CVV/CVC kodini ko‘rmaydi, yig‘maydi va saqlamaydi.',
     ),
     (
       Icons.share_outlined,
       'Tashqi xizmatlar',
-      'Kodda Google va Apple autentifikatsiyasi, Google Gemini AI so‘rovlari, Google Play Billing hamda standalone to‘lov provayderlari bilan integratsiyalar bor. Media saqlash konfiguratsiyasi S3/R2, Supabase Storage, Cloudinary yoki PostgreSQL fallback’ini qo‘llashi mumkin. Qaysi provayderlar amalda yoqilgani, ularning saqlash hududi va shartlari server sozlamalari bilan tasdiqlanishi kerak.',
+      'Production infratuzilmasi sifatida Supabase (PostgreSQL, Auth, Storage, Edge Functions, Realtime), kirish uchun Google Sign-In va qo‘llab-quvvatlanadigan qurilmalarda Sign in with Apple, hamda to‘lovlar uchun Google Play Billing ishlatiladi. Uchinchi tomon reklama SDK lari va kuzatuv tahlil (tracking analytics) SDK lari ulanmagan.',
     ),
     (
       Icons.lock_outline_rounded,
       'Saqlash va xavfsizlik',
-      'Hisob va o‘quv ma’lumotlari backend hamda PostgreSQL’da qayta ishlanadi. Tarmoq so‘rovlari HTTPS endpoint’lariga mo‘ljallangan. Saqlash hududi, zaxira nusxalarining muddati, saqlanayotgan ma’lumotlarni shifrlash tafsilotlari va to‘liq retention jadvali koddan tasdiqlanmadi; shu sababli bu sahifa aniq muddat yoki sertifikat kafolatlamaydi.',
+      'Barcha tarmoq so‘rovlari HTTPS/TLS orqali shifrlangan kanallar bilan uzatiladi. Parollar Supabase Auth’da xeshlangan holda saqlanadi. Android ilovasida android:allowBackup="false" yoqilgan va ma’lumotlar bazasi Row Level Security (RLS) siyosatlari bilan himoyalangan. Reytingda email, parol, telefon raqami yoki tug‘ilgan sana ko‘rsatilmaydi.',
     ),
     (
       Icons.delete_outline_rounded,
       'Ma’lumotlarni ko‘rish va hisobni o‘chirish',
-      'Ilovadagi Sozlamalar bo‘limida ma’lumot eksporti va hisobni o‘chirish oqimi mavjud. O‘chirish serverdagi hisobga bog‘langan ma’lumotlarga ta’sir qiladi, ammo tashqi media provayderlaridagi nusxalar va zaxira nusxalarining to‘liq o‘chirilishi ushbu kod tekshiruvida tasdiqlanmadi. Ilovadan tashqari hisob o‘chirish so‘rovini yuboradigan mustaqil veb-sahifa hozircha tasdiqlanmagan.',
+      'Ilovadagi Sozlamalar bo‘limida ma’lumotlarni eksport qilish va hisobni o‘chirish (faoliyatini to‘xtatish) imkoniyati mavjud. Ilovaga kirmasdan hisob va shaxsiy ma’lumotlarni to‘liq o‘chirish so‘rovini https://mathcity-frontend-admin.vercel.app/delete-account sahifasi orqali yuborish mumkin. Qonunchilik talabiga ko‘ra moliyaviy tranzaksiya yozuvlari anonim shaklda saqlanishi mumkin.',
     ),
     (
       Icons.verified_user_outlined,
-      'Bolalar va vasiylar',
-      'Ilova maktab yoshidagi (5–16 yosh) va undan katta o‘quvchilar uchun mo‘ljallangan. Voyaga yetmaganlar uchun ota-ona yoki qonuniy vasiy roziligi va nazorati talab qilinadi. 18 yoshdan kichiklarga taqiqlangan tashqi AI API lariga ma’lumot uzatilishi serverda bloklanadi.',
+      'Bolalar, o‘smirlar va kattalar (6+)',
+      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. 13 yoshgacha bo‘lgan bolalar (hamda GDPR talabi amal qiladigan hududlarda 16 yoshgacha voyaga yetmaganlar) uchun ota-ona yoki qonuniy vasiy roziligi va nazorati talab qilinadi. Shaxsiy ma’lumotlar uchinchi tomonlarga sotilmaydi.',
     ),
   ];
 
@@ -107,9 +107,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-06)',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-23)',
                   content:
-                      'Ushbu sahifa ilova va serverdagi amaldagi ma’lumot oqimlarini tushuntiradi. Hisobni o‘chirish ilova ichidagi Sozlamalar orqali hamda veb-so‘rov shakli orqali mavjud; qonuniy moliyaviy yozuvlar anonim shaklda saqlanishi mumkin.',
+                      'Ushbu sahifa MathCity AI (6+ bolalar, o‘smirlar va kattalar) ilovasi va Supabase backend’idagi amaldagi ma’lumot oqimlarini tushuntiradi. To‘liq veb-versiya: https://mathcity-frontend-admin.vercel.app/privacy-policy',
                 ),
                 for (final section in _sections)
                   _buildCard(

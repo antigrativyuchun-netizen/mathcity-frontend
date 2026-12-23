@@ -82,8 +82,10 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Support chatida muammo yoki to‘lov chekini rasmga olib yuborish uchun kamera ruxsati kerak.</string>
+	<string>AI Ustozda misolni rasmga olish va Support chatida skrinshot yuborish uchun kamera ruxsati kerak.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Support chatida galereyadan rasm yoki skrinshot yuborish uchun ruxsat kerak.</string>
+	<string>AI Ustozda misol rasmini yuklash, profil rasmini tanlash va Support chatida rasm yuborish uchun ruxsat kerak.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>AI Ustozga ovozli savol berish va Support chatida ovozli xabar yuborish uchun mikrofon ruxsati kerak.</string>
 </dict>
 </plist>

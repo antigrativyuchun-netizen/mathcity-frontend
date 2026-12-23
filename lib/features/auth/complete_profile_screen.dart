@@ -189,7 +189,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
 
     final age = _calculatedAge;
     if (age == null) return false;
-    if (age < 0) return false;
+    if (age < 6 || age > 120) return false;
     return true;
   }
 
@@ -577,8 +577,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                         decoration: _dropdownDecoration('Yil'),
                         selectedItemBuilder: (BuildContext context) {
                           return List.generate(
-                                  currentYear - 5 - (currentYear - 100) + 1,
-                                  (i) => currentYear - 5 - i)
+                                  currentYear - 6 - (currentYear - 120) + 1,
+                                  (i) => currentYear - 6 - i)
                               .map((y) => Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(
@@ -594,8 +594,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                               .toList();
                         },
                         items: List.generate(
-                                currentYear - 5 - (currentYear - 100) + 1,
-                                (i) => currentYear - 5 - i)
+                                currentYear - 6 - (currentYear - 120) + 1,
+                                (i) => currentYear - 6 - i)
                             .map((y) => DropdownMenuItem(
                                   value: y,
                                   child: Text(
@@ -630,7 +630,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: age < 5 || age > 100
+                      color: age < 6 || age > 120
                           ? const Color(0xFFFEF2F2)
                           : const Color(0xFFEDE9FE),
                       borderRadius: BorderRadius.circular(12),
@@ -638,25 +638,25 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          age < 5 || age > 100
+                          age < 6 || age > 120
                               ? Icons.warning_amber_rounded
                               : Icons.cake_outlined,
                           size: 20,
-                          color: age < 5 || age > 100
+                          color: age < 6 || age > 120
                               ? const Color(0xFFDC2626)
                               : const Color(0xFF6A4CFF),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            age < 5 || age > 100
-                                ? 'Yoshingiz 5 dan kichik yoki 100 dan katta bo‘lmasligi kerak.'
-                                : 'Yoshingiz: $age yosh • ${age <= 12 ? 'Bolalar rejimi (Kids)' : 'O‘smirlar rejimi (Teen)'}',
+                            age < 6 || age > 120
+                                ? 'Yoshingiz 6 dan kichik yoki 120 dan katta bo‘lmasligi kerak.'
+                                : 'Yoshingiz: $age yosh • ${age <= 12 ? 'Bolalar rejimi (Kids)' : (age <= 17 ? 'O‘smirlar rejimi (Teen)' : 'Kattalar / Umumiy rejim')}',
                             style: TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: age < 5 || age > 100
+                              color: age < 6 || age > 120
                                   ? const Color(0xFFDC2626)
                                   : const Color(0xFF5B21B6),
                             ),

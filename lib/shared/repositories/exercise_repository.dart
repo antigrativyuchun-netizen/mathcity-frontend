@@ -16,7 +16,7 @@ class ExerciseRepository {
   /// Determines appropriate educational difficulty level based on age:
   /// - 6–8 yosh: Level 1 (Oson / boshlang‘ich)
   /// - 9–12 yosh: Level 2 (O‘rta)
-  /// - 13–16 yosh: Level 3 (Qiyin / yuqori)
+  /// - 13+ yosh (o‘smirlar va kattalar): Level 3 (Qiyin / yuqori)
   static int determineLevelForAge(int age) {
     if (age <= 8) return 1;
     if (age <= 12) return 2;

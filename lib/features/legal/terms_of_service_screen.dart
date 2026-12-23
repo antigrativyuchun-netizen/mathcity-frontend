@@ -19,7 +19,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       1 => (
           title: 'Условия использования MathCity AI',
           notice:
-              'Версия 2026-12-06. Условия применяются при регистрации и использовании сервиса; до публикации требуется финальное подтверждение оператора.',
+              'Версия 2026-12-23. Условия применяются для пользователей 6+ (дети, подростки и взрослые).',
           sections: const [
             (
               '1. Сервис',
@@ -54,7 +54,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       2 => (
           title: 'MathCity AI Terms of Service',
           notice:
-              'Version 2026-12-06. These terms govern registration and service usage; final operator verification is required prior to store release.',
+              'Version 2026-12-23. These terms apply to MathCity AI users aged 6+ (children, teens, and adults).',
           sections: const [
             (
               '1. Service',
@@ -89,7 +89,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       _ => (
           title: 'MathCity AI foydalanish shartlari',
           notice:
-              'Versiya 2026-12-06. Ushbu shartlar ro‘yxatdan o‘tish va xizmatdan foydalanishda qo‘llanadi; nashr oldidan operator tomonidan yakuniy yuridik tasdiqlash talab etiladi.',
+              'Versiya 2026-12-23. Ushbu shartlar 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun qo‘llanadi.',
           sections: const [
             (
               '1. Xizmat',

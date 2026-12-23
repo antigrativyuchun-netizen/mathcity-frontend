@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mathcity_ai/core/auth/auth_service.dart';
 import 'package:mathcity_ai/features/age_eligibility/access_denied_screen.dart';
 import 'package:mathcity_ai/features/home/kids_home_screen.dart';
 import 'package:mathcity_ai/features/home/teen_home_screen.dart';
 import 'package:mathcity_ai/core/widgets/coin_badge.dart';
 
 void main() {
-  testWidgets('Access denied screen renders exact Uzbek message',
+  testWidgets('Access denied screen renders updated 6+ Uzbek message',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -18,10 +19,25 @@ void main() {
     expect(find.text('Yosh cheklovi'), findsOneWidget);
     expect(
       find.text(
-          'MathCity AI faqat 16 yoshgacha bo‘lgan o‘quvchilar uchun mo‘ljallangan. Afsuski, siz kira olmaysiz.'),
+          'MathCity AI 6 yosh va undan katta foydalanuvchilar (bolalar, o‘smirlar va kattalar) uchun mo‘ljallangan.'),
       findsOneWidget,
     );
     expect(find.text('Bosh sahifaga qaytish'), findsOneWidget);
+  });
+
+  test('Registration rejects users under 6 years old with age denied flag',
+      () async {
+    final now = DateTime.now();
+    final tooYoungDob = DateTime(now.year - 5, now.month, now.day);
+    final res = await AuthService().register(
+      name: 'Yosh Bola',
+      loginOrEmail: 'yoshbola_test',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      dob: tooYoungDob,
+    );
+    expect(res.success, isFalse);
+    expect(res.isAgeDenied, isTrue);
   });
 
   testWidgets(
