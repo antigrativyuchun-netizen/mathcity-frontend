@@ -1,20 +1,170 @@
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
 import '../../shared/models/lesson_model.dart';
 
-/// Bundled, offline-first local lessons with verified questions and answer keys
-/// for Guest Mode (and offline fallback) so mini-tests work 100% without internet
-/// and zero personal data is ever transmitted.
+/// Offline-first curriculum catalog for Guest Mode and offline fallback.
+///
+/// Loads ALL 26 modules, 411 lessons, and 6,299 verified questions + answer keys
+/// from `assets/data/guest_curriculum_v1.json` (pure curriculum only — zero user data).
+/// Falls back synchronously to core bundled lessons before asset preload completes.
 class GuestLocalLessons {
   GuestLocalLessons._();
 
-  static final Map<String, Map<String, String>> answerKeysByQuestionId = {
-    for (final q in _allRawQuestions)
+  static const String assetPath = 'assets/data/guest_curriculum_v1.json';
+
+  static bool _loaded = false;
+  static Future<void>? _loadFuture;
+  static final Map<String, Map<String, dynamic>> _lessonsById = {};
+  static final Map<String, List<Map<String, dynamic>>> _questionsByLesson = {};
+  static final Map<String, Map<String, String>> _bundleAnswerKeys = {};
+  static List<Map<String, dynamic>> _modules = const [];
+
+  static bool get isFullBundleLoaded => _loaded;
+  static int get loadedLessonCount => _lessonsById.length;
+  static int get loadedModuleCount => _modules.length;
+  static int get loadedQuestionCount => _bundleAnswerKeys.length;
+  static List<Map<String, dynamic>> get modules => List.unmodifiable(_modules);
+
+  static Map<String, Map<String, String>> get answerKeysByQuestionId => {
+        ..._seedAnswerKeys,
+        ..._bundleAnswerKeys,
+      };
+
+  static final Map<String, Map<String, String>> _seedAnswerKeys = {
+    for (final q in _allRawSeedQuestions)
       (q['id'] as String): {
         'correctAnswer': q['correctAnswer'] as String,
         'explanation': q['explanation'] as String,
       },
   };
 
-  static final List<Map<String, dynamic>> _allRawQuestions = [
+  /// Lazily loads the full 411-lesson / 6,299-question offline bundle once.
+  static Future<void> ensureLoaded() {
+    if (_loaded) return Future.value();
+    return _loadFuture ??= _loadFromAsset();
+  }
+
+  static Future<void> _loadFromAsset() async {
+    try {
+      final raw = await rootBundle.loadString(assetPath);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final mods = (decoded['modules'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final lessons = (decoded['lessons'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final rawQuestions =
+          decoded['questions'] as Map<String, dynamic>? ?? const {};
+
+      _modules = mods;
+      _lessonsById.clear();
+      _questionsByLesson.clear();
+      _bundleAnswerKeys.clear();
+
+      for (final lesson in lessons) {
+        final id = lesson['id']?.toString() ?? '';
+        if (id.isNotEmpty) {
+          _lessonsById[id] = lesson;
+        }
+      }
+
+      rawQuestions.forEach((lessonId, listObj) {
+        if (listObj is! List) return;
+        final mapped = <Map<String, dynamic>>[];
+        for (final entry in listObj) {
+          if (entry is! Map) continue;
+          final id = (entry['id'] ?? '').toString();
+          final prompt = (entry['p'] ?? '').toString();
+          final opts = (entry['o'] as List<dynamic>? ?? [])
+              .map((e) => e.toString())
+              .toList();
+          final correct = (entry['a'] ?? '').toString();
+          final explanation = (entry['e'] ?? '').toString();
+          final kind = (entry['k'] ?? 'TEST').toString();
+          mapped.add({
+            'id': id,
+            'prompt': prompt,
+            'options': opts,
+            'correctAnswer': correct,
+            'explanation': explanation,
+            'formulaLatex': entry['f'],
+            'kind': kind,
+          });
+          if (id.isNotEmpty && correct.isNotEmpty) {
+            _bundleAnswerKeys[id] = {
+              'correctAnswer': correct,
+              'explanation': explanation,
+            };
+          }
+        }
+        _questionsByLesson[lessonId] = mapped;
+      });
+
+      _loaded = _lessonsById.isNotEmpty;
+    } catch (_) {
+      _loadFuture = null;
+    }
+  }
+
+  /// Resolves ANY of the 411 curriculum lessons + its verified questions/answer keys.
+  static ({LessonModel lesson, List<Map<String, dynamic>> questions}) resolve(
+    String lessonId,
+  ) {
+    final fullLesson = _lessonsById[lessonId];
+    if (fullLesson != null) {
+      final grade = (fullLesson['grade'] as num?)?.toInt() ?? 1;
+      final kpRaw = fullLesson['keyPoints'];
+      final keyPoints = kpRaw is List
+          ? kpRaw.map((e) => e.toString()).toList()
+          : (kpRaw is String && kpRaw.trim().isNotEmpty
+              ? [kpRaw.trim()]
+              : const <String>[]);
+      final qs = (_questionsByLesson[lessonId] ?? const [])
+          .map((q) => Map<String, dynamic>.from(q))
+          .toList();
+      final testOnly = qs.where((q) => q['kind'] != 'PRACTICE').toList();
+      final chosenQuestions = testOnly.isNotEmpty ? testOnly : qs;
+
+      return (
+        lesson: LessonModel(
+          id: lessonId,
+          courseId: (fullLesson['courseId'] ?? 'course-g$grade').toString(),
+          moduleId: fullLesson['moduleId']?.toString(),
+          grade: grade,
+          mode: grade <= 6 ? 'KIDS' : 'TEENS',
+          chapterTitle: fullLesson['chapterTitle']?.toString(),
+          title: (fullLesson['title'] ?? 'Matematika darsi').toString(),
+          topicKey: (fullLesson['topicKey'] ?? lessonId).toString(),
+          description: (fullLesson['description'] ?? '').toString(),
+          formulaLatex: fullLesson['formulaLatex']?.toString(),
+          contentMd: fullLesson['contentMd']?.toString(),
+          emoji: fullLesson['emoji']?.toString() ?? '📘',
+          intro: fullLesson['intro']?.toString(),
+          keyPoints: keyPoints,
+          miniExample: fullLesson['miniExample']?.toString(),
+          rewardCoins: 0,
+          rewardXP: 0,
+          orderIndex: (fullLesson['orderIndex'] as num?)?.toInt() ?? 1,
+          sectionCount: 1,
+          isCompleted: false,
+          isReview: fullLesson['isReview'] == true,
+          estMinutes: (fullLesson['estMinutes'] as num?)?.toInt() ?? 6,
+        ),
+        questions: chosenQuestions.isNotEmpty
+            ? chosenQuestions
+            : _fractionsQuestions
+                .map((q) => Map<String, dynamic>.from(q))
+                .toList(),
+      );
+    }
+
+    return _resolveSeedFallback(lessonId);
+  }
+
+  static final List<Map<String, dynamic>> _allRawSeedQuestions = [
     ..._propertiesQuestions,
     ..._additionQuestions,
     ..._fractionsQuestions,
@@ -158,9 +308,8 @@ class GuestLocalLessons {
     },
   ];
 
-  static ({LessonModel lesson, List<Map<String, dynamic>> questions}) resolve(
-    String lessonId,
-  ) {
+  static ({LessonModel lesson, List<Map<String, dynamic>> questions})
+      _resolveSeedFallback(String lessonId) {
     final lower = lessonId.toLowerCase();
     if (lower.contains('g1-01') || lower.contains('k1')) {
       return (

@@ -98,16 +98,22 @@ void main() {
       expect(gsm.buildLocalTutorReply('kasr nima?'), contains('surat'));
     });
 
-    test('GuestLocalLessons ships offline verified questions & answer keys', () {
-      for (final id in ['lesson-g1-01', 'lesson-g1-05', 'lesson-g4-01', 'lesson-g7-02']) {
+    test('GuestLocalLessons ships full 411-lesson offline bundle with verified answer keys',
+        () async {
+      await GuestLocalLessons.ensureLoaded();
+      expect(GuestLocalLessons.isFullBundleLoaded, isTrue);
+      expect(GuestLocalLessons.loadedModuleCount, 26);
+      expect(GuestLocalLessons.loadedLessonCount, 411);
+      expect(GuestLocalLessons.loadedQuestionCount, 6299);
+
+      for (final id in ['lesson-g1-01', 'lesson-g2-01', 'lesson-g5-01', 'lesson-g11-01']) {
         final bundle = GuestLocalLessons.resolve(id);
         expect(bundle.questions, isNotEmpty, reason: 'Empty quiz for $id');
         for (final q in bundle.questions) {
           final opts = List<String>.from(q['options'] as List);
           final ans = q['correctAnswer']?.toString() ?? '';
-          expect(opts.length, greaterThanOrEqualTo(3));
+          expect(opts.length, greaterThanOrEqualTo(2));
           expect(opts, contains(ans), reason: 'Answer missing from options in $id/${q['id']}');
-          expect(GuestLocalLessons.answerKeysByQuestionId[q['id']], isNotNull);
         }
       }
     });

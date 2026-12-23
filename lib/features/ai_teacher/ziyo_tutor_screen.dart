@@ -16,6 +16,7 @@ import 'package:record/record.dart';
 import 'package:uuid/uuid.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
+import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/session/guest_session_manager.dart';
@@ -1130,6 +1131,23 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     required String transcript,
     required int retryCount,
   }) {
+    if (e is DioException && e.response?.statusCode == 403) {
+      final localReply = GuestSessionManager.instance.buildLocalTutorReply(
+        transcript,
+        hasVoice: true,
+      );
+      setState(() {
+        _messages.add(MessageItem(
+          text:
+              'Bulutli AI Ustoz bu hisob uchun ota-ona roziligi tasdiqlanmaguncha cheklangan. '
+              'Lekin qurilmadagi lokal matematik yechuvchi javobi:\n\n$localReply',
+          isUser: false,
+          suggestedActions: const ['Yana misol yechish'],
+        ));
+      });
+      return;
+    }
+
     if (e is DioException && e.response?.statusCode == 429) {
       final responseData = e.response?.data;
       final code = responseData is Map ? responseData['code']?.toString() : null;
@@ -1239,10 +1257,19 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
     _scrollToBottom();
 
-    // Guest mode: strictly in-memory response, zero backend history saved.
+    // Guest mode: strictly in-memory on-device OCR + deterministic solver, zero backend upload.
     if (_isGuest) {
+      String queryForSolver = text;
+      if (hasImage && imageBytesToSend != null) {
+        final ocrText = await LocalMathOcrService.recognizeMathExpression(
+          imageBytesToSend,
+        );
+        if (ocrText != null && ocrText.isNotEmpty) {
+          queryForSolver = text.isNotEmpty ? '$text $ocrText' : ocrText;
+        }
+      }
       final reply = GuestSessionManager.instance.buildLocalTutorReply(
-        text,
+        queryForSolver,
         hasImage: hasImage,
       );
       GuestSessionManager.instance.appendAiMessage({
@@ -1452,6 +1479,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           if (streamErr is DioException &&
               (streamErr.type == DioExceptionType.receiveTimeout ||
                   streamErr.type == DioExceptionType.connectionTimeout ||
+                  streamErr.response?.statusCode == 401 ||
+                  streamErr.response?.statusCode == 403 ||
                   streamErr.response?.statusCode == 429)) {
             rethrow;
           }
@@ -1627,6 +1656,21 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     required int retryCount,
   }) {
     if (!mounted) return;
+
+    if (e is DioException && e.response?.statusCode == 403) {
+      final localReply =
+          GuestSessionManager.instance.buildLocalTutorReply(customText);
+      setState(() {
+        _messages.add(MessageItem(
+          text:
+              'Bulutli AI Ustoz bu hisob uchun ota-ona roziligi tasdiqlanmaguncha cheklangan. '
+              'Lekin qurilmadagi lokal matematik yechuvchi javobi:\n\n$localReply',
+          isUser: false,
+          suggestedActions: const ['Yana misol yechish'],
+        ));
+      });
+      return;
+    }
 
     if (e is DioException && e.response?.statusCode == 429) {
       final responseData = e.response?.data;

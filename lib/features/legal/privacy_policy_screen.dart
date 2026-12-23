@@ -50,7 +50,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, standart 16). «Hisobsiz davom etish» (Guest Mode) da hech qanday shaxsiy ma’lumot disk yoki serverda saqlanmaydi; darslar, testlar, o‘yinlar va lokal matematik yechuvchi qurilmada RAM ichida ishlaydi.',
+      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, standart 16). «Hisobsiz davom etish» (Guest Mode) da barcha 411 dars, 26 modul, 6 299 savol, o‘yinlar, lokal ML Kit OCR (qurilmadan tashqariga chiqmaydi), lokal STT (onDevice) va matematik solver RAM ichida ishlaydi; shaxsiy natija disk yoki serverda saqlanmaydi.',
     ),
   ];
 
