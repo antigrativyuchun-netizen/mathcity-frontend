@@ -23,6 +23,15 @@ class ApiClient {
 
   /// Global notifiers when server is sleeping/waking up on Render free tier
   final ValueNotifier<bool> isServerWakingUp = ValueNotifier<bool>(false);
+
+  /// Hard privacy barrier for Kids Guest Mode (6-12 / below regional consent age).
+  /// When true, ApiClient blocks ALL outgoing HTTP requests so zero PII,
+  /// identifiers, telemetry, or profile data can leave the device.
+  static bool isKidsGuestModeActive = false;
+
+  static void setKidsGuestMode(bool active) {
+    isKidsGuestModeActive = active;
+  }
   final ValueNotifier<String?> serverStatusMessage =
       ValueNotifier<String?>(null);
   final ValueNotifier<ServerWarmUpStatus> warmUpStatus =
@@ -71,6 +80,19 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // Hard privacy barrier: block ALL network calls in Kids Guest Mode.
+          if (isKidsGuestModeActive) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+                error: 'KIDS_GUEST_NETWORK_BLOCKED',
+                message:
+                    'Kids Guest rejimida shaxsiy ma’lumotlar himoyasi uchun tarmoq so‘rovlari o‘chirilgan.',
+              ),
+            );
+          }
+
           // Dynamically ensure options.baseUrl matches AppConfig.baseUrl
           options.baseUrl = AppConfig.baseUrl;
 

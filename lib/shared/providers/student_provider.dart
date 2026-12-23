@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/network/api_client.dart';
+import '../../core/privacy/consent_policy.dart';
 import '../../core/storage/storage_service.dart';
 import '../models/student_model.dart';
 import 'weekly_activity_provider.dart';
@@ -1539,9 +1540,61 @@ class StudentNotifier extends StateNotifier<StudentState>
     return success;
   }
 
+  // --- Kids Guest Mode (strictly local, zero PII, zero server calls) ---
+  Future<void> enterKidsGuestMode({
+    required int age,
+    required String countryCode,
+  }) async {
+    ApiClient.setKidsGuestMode(true);
+    final consentAge = ConsentPolicy.consentAgeForRegion(countryCode);
+    await StorageService.saveAgeGateOutcome(
+      isGuest: true,
+      countryCode: countryCode,
+      consentAge: consentAge,
+    );
+    final guestGrade = (age - 5).clamp(1, 11);
+    final guest = StudentModel(
+      id: 'local_guest',
+      email: '',
+      displayName: 'Yosh matematik',
+      username: 'guest',
+      dateOfBirth: null,
+      profileCompleted: true,
+      parentalConsentRequired: true,
+      parentalConsentStatus: 'GUEST_NO_COLLECTION',
+      isGuest: true,
+      age: age,
+      mode: 'KIDS',
+      grade: guestGrade,
+      coinBalance: 0,
+      totalXP: 0,
+      level: 1,
+      cityLevel: 1,
+      studyMinutes: 0,
+      currentStreak: 1,
+      longestStreak: 1,
+      subscription: SubscriptionModel(
+        status: 'FREE_TRIAL_ACTIVE',
+        trialDaysRemaining: 0,
+        isProActive: false,
+        isMaxActive: false,
+        plan: 'FREE',
+        planName: 'FREE',
+        priceMonthlyUzs: 0,
+      ),
+    );
+    state =
+        state.copyWith(student: guest, isLoading: false, errorMessage: null);
+    await _persistToCache(guest);
+  }
+
   // --- Multi-Account Logout & Clean State Revocation ---
   Future<void> logout() async {
-    await _authService.signOut();
+    final wasGuest = state.student?.isGuest == true;
+    ApiClient.setKidsGuestMode(false);
+    if (!wasGuest) {
+      await _authService.signOut();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();

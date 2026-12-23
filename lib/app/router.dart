@@ -53,6 +53,7 @@ import '../features/settings/mathcity_pro_screen.dart';
 import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/legal/privacy_policy_screen.dart';
 import '../features/legal/terms_of_service_screen.dart';
+import '../features/onboarding/age_gate_screen.dart';
 
 Page<void> _buildSmoothEntryPage(
   BuildContext context,
@@ -126,6 +127,11 @@ final GoRouter appRouter = GoRouter(
       path: '/onboarding/complete-profile',
       pageBuilder: (context, state) =>
           _buildSmoothEntryPage(context, state, const CompleteProfileScreen()),
+    ),
+    GoRoute(
+      path: '/age-gate',
+      pageBuilder: (context, state) =>
+          _buildSmoothEntryPage(context, state, const AgeGateScreen()),
     ),
     GoRoute(
       path: '/welcome',

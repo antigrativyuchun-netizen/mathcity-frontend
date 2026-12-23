@@ -1013,18 +1013,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   color: colors.ink),
                             ),
                             subtitle: Text(
-                              student.parentalConsentStatus == 'REVOKED'
-                                  ? 'Rozilik bekor qilingan (AI, kamera va mikrofon bloklangan)'
-                                  : (student.parentalConsentStatus ==
-                                              'VERIFIED' ||
-                                          student.parentalConsentStatus ==
-                                              'GRANTED')
-                                      ? 'Tasdiqlangan'
-                                      : 'Tasdiqlash kutilmoqda (AI, kamera va mikrofon bloklangan)',
+                              student.isGuest
+                                  ? 'Kids Guest rejimi (lokal) — shaxsiy ma’lumot yig‘ilmaydi, tarmoq o‘chirilgan'
+                                  : student.parentalConsentStatus == 'REVOKED'
+                                      ? 'Rozilik bekor qilingan (AI, kamera va mikrofon bloklangan)'
+                                      : (student.parentalConsentStatus ==
+                                                  'VERIFIED' ||
+                                              student.parentalConsentStatus ==
+                                                  'GRANTED')
+                                          ? 'Tasdiqlangan'
+                                          : 'Tasdiqlash kutilmoqda (AI, kamera va mikrofon bloklangan)',
                               style:
                                   TextStyle(fontSize: 12, color: colors.muted),
                             ),
-                            trailing: TextButton(
+                            trailing: student.isGuest
+                                ? TextButton(
+                                    onPressed: () async {
+                                      await ref
+                                          .read(studentProvider.notifier)
+                                          .logout();
+                                      if (context.mounted) {
+                                        context.go('/age-gate');
+                                      }
+                                    },
+                                    child: const Text('Chiqish'),
+                                  )
+                                : TextButton(
                               onPressed: () async {
                                 final ok = await ParentalGateDialog.show(
                                   context,

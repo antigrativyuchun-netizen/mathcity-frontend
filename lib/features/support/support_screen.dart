@@ -1018,6 +1018,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   }
 
   Future<void> _sendMessage({String? quickText}) async {
+    final st = ref.read(studentProvider).student;
+    if (st != null && (st.isGuest || st.isBlockedByParentalConsent)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Support chatidan foydalanish uchun tasdiqlangan ota-ona roziligi talab qilinadi.'),
+          backgroundColor: Color(0xFFD97706),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     final text = (quickText ?? _textController.text).trim();
     final hasImage = _selectedImage != null && _selectedImageBytes != null;
 

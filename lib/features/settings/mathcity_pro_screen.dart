@@ -502,6 +502,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   Future<void> _startGooglePlayPurchase() async {
     final planId = _selectedGooglePlayPlanId();
     final student = ref.read(studentProvider).student;
+    if (student != null && student.isGuest) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Kids Guest rejimida xaridlar o‘chirilgan. Ota-ona tasdiqlagan hisob kerak.'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return;
+    }
     if (student != null && student.age < 13) {
       final passed = await ParentalGateDialog.show(
         context,
