@@ -147,6 +147,8 @@ class AuthService {
   /// Authenticate Google User with Backend (Single-flight in-flight guard)
   Future<AuthResult> authenticateGoogleUser(
     GoogleSignInAccount googleUser, {
+    DateTime? dateOfBirth,
+    String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     if (_ongoingGoogleAuth != null) {
@@ -154,6 +156,8 @@ class AuthService {
     }
     _ongoingGoogleAuth = _doAuthenticateGoogleUser(
       googleUser,
+      dateOfBirth: dateOfBirth,
+      countryCode: countryCode,
       onWarmUpStatus: onWarmUpStatus,
     ).whenComplete(() {
       _ongoingGoogleAuth = null;
@@ -163,6 +167,8 @@ class AuthService {
 
   Future<AuthResult> _doAuthenticateGoogleUser(
     GoogleSignInAccount googleUser, {
+    DateTime? dateOfBirth,
+    String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     _isAuthenticating = true;
@@ -174,6 +180,10 @@ class AuthService {
         'email': googleUser.email,
         'displayName': googleUser.displayName ?? 'O‘quvchi',
         'platform': kIsWeb ? 'web' : 'mobile',
+        if (dateOfBirth != null)
+          'dateOfBirth': dateOfBirth.toUtc().toIso8601String(),
+        if (countryCode != null && countryCode.trim().isNotEmpty)
+          'countryCode': countryCode.trim().toUpperCase(),
       };
 
       if (googleUser.id.isNotEmpty) {
@@ -268,6 +278,8 @@ class AuthService {
 
   /// Sign In With Google with graceful fallback and no startup crash
   Future<AuthResult> signInWithGoogle({
+    DateTime? dateOfBirth,
+    String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     // Ensure GoogleSignIn is fully initialized before invoking signIn().
@@ -301,6 +313,8 @@ class AuthService {
 
       return await authenticateGoogleUser(
         googleUser,
+        dateOfBirth: dateOfBirth,
+        countryCode: countryCode,
         onWarmUpStatus: onWarmUpStatus,
       );
     } catch (e) {

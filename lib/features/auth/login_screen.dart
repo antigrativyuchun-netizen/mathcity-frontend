@@ -194,17 +194,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _handleGoogleSignIn() async {
     if (_isGoogleLoading || _isLoading) return;
     // Compact, neutral pre-account age & region check before invoking Google OAuth.
-    final outcome = await NeutralAgeCheckDialog.show(
+    final ageCheck = await NeutralAgeCheckDialog.showWithResult(
       context,
       actionLabel: 'Google orqali kirish',
     );
     if (!mounted) return;
-    if (outcome == AgeCheckOutcome.useGuestMode) {
+    if (ageCheck.outcome == AgeCheckOutcome.useGuestMode) {
       ref.read(studentProvider.notifier).enterGuestMode();
       context.go('/kids/home');
       return;
     }
-    if (outcome != AgeCheckOutcome.allowedForAccount) return;
+    if (ageCheck.outcome != AgeCheckOutcome.allowedForAccount) return;
 
     setState(() {
       _isGoogleLoading = true;
@@ -220,6 +220,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     try {
       final result = await ref.read(studentProvider.notifier).signInWithGoogle(
+        dateOfBirth: ageCheck.dateOfBirth,
+        countryCode: ageCheck.countryCode,
         onWarmUpStatus: (statusMsg) {
           if (mounted) {
             setState(() => _coldStartNotice = statusMsg);
