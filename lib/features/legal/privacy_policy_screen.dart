@@ -128,7 +128,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                   icon: Icons.contact_support_outlined,
                   title: 'Savol yoki o‘chirish so‘rovi',
                   content:
-                      'Ilova ichidagi Qo‘llab-quvvatlash bo‘limidan murojaat yuboring. Manba kodida support@mathcity.ai manzili ko‘rsatilgan, lekin uning ishlashi mustaqil tasdiqlanmagan.',
+                      'Ilova ichidagi Qo‘llab-quvvatlash bo‘limidan yoki antigrativyuchun@gmail.com email manzili orqali murojaat yuborishingiz mumkin.',
                 ),
                 const SizedBox(height: 8),
                 Center(
