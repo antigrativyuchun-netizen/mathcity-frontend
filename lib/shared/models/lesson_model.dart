@@ -253,6 +253,7 @@ class QuestionModel {
   final String id;
   final String prompt;
   final String type;
+  final String kind;
   final List<String> options;
   final String correctAnswer;
   final String explanation;
@@ -266,6 +267,7 @@ class QuestionModel {
     required this.id,
     required this.prompt,
     this.type = 'MULTIPLE_CHOICE',
+    this.kind = 'test',
     required this.options,
     this.correctAnswer = '',
     this.explanation = '',
@@ -297,6 +299,7 @@ class QuestionModel {
       id: (json['id'] ?? '').toString(),
       prompt: (json['prompt'] ?? json['text'] ?? '').toString(),
       type: (json['type'] ?? 'MULTIPLE_CHOICE').toString(),
+      kind: (json['kind'] ?? 'test').toString().trim().toLowerCase(),
       options: opts,
       correctAnswer: correctAns,
       explanation: (json['explanation'] ?? '').toString(),
