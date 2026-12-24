@@ -16,7 +16,6 @@ import 'package:record/record.dart';
 import 'package:uuid/uuid.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
-import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/session/guest_session_manager.dart';
@@ -1260,21 +1259,17 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
     _scrollToBottom();
 
-    // Guest mode: strictly in-memory on-device OCR + deterministic solver, zero backend upload.
+    // Guest mode: strictly in-memory deterministic solver — ML Kit OCR is
+    // intentionally skipped for guests to prevent SDK telemetry transmission
+    // (see https://developers.google.com/ml-kit/android-data-disclosure).
     if (_isGuest) {
       String queryForSolver = text;
-      if (hasImage && imageBytesToSend != null) {
-        final ocrText = await LocalMathOcrService.recognizeMathExpression(
-          imageBytesToSend,
-        );
-        if (ocrText != null && ocrText.isNotEmpty) {
-          queryForSolver = text.isNotEmpty ? '$text $ocrText' : ocrText;
-        }
-      }
-      final reply = GuestSessionManager.instance.buildLocalTutorReply(
-        queryForSolver,
-        hasImage: hasImage,
-      );
+      final reply = (hasImage && queryForSolver.trim().isEmpty)
+          ? 'Bolalar maxfiyligi uchun Mehmon rejimida rasm skaneri (ML Kit OCR) vaqtincha o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing (masalan: `12 * 8` yoki `x + 5 = 12`).'
+          : GuestSessionManager.instance.buildLocalTutorReply(
+              queryForSolver,
+              hasImage: hasImage,
+            );
       GuestSessionManager.instance.appendAiMessage({
         'role': 'user',
         'text': text.isNotEmpty ? text : '📷 Surat yuborildi',

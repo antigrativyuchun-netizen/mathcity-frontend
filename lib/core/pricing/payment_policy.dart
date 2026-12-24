@@ -15,6 +15,14 @@ const bool kPlayUiPreviewRaw = bool.fromEnvironment(
   defaultValue: false,
 );
 
+/// Master switch for Google Play Billing checkout actions.
+/// Defaults to `false` until the merchant/bank account is connected in Play Console.
+/// Re-enable later with `--dart-define=PLAY_BILLING_ENABLED=true`.
+const bool kPlayBillingEnabledRaw = bool.fromEnvironment(
+  'PLAY_BILLING_ENABLED',
+  defaultValue: false,
+);
+
 /// Centralized distribution & payment routing policy.
 ///
 /// Enforces Google Play Payments Policy across every UI, deep-link, notification,
@@ -31,6 +39,12 @@ class PaymentPolicy {
         defaultTargetPlatform == TargetPlatform.android &&
         appFlavor == 'play';
   }
+
+  /// Returns true only when Google Play Billing checkout is explicitly enabled.
+  /// Keeps Pro/Max plans & billing architecture intact while disabling broken
+  /// purchase buttons until the merchant bank account is linked.
+  static bool isPlayBillingEnabled({bool? override}) =>
+      override ?? kPlayBillingEnabledRaw;
 
   /// Compile-time debug preview flag (`--dart-define=PLAY_UI_PREVIEW=true`).
   /// Disabled at compile/runtime in all release builds (`!kDebugMode`).

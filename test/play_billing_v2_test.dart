@@ -493,6 +493,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -580,6 +581,7 @@ void main() {
                 planTitle: 'MathCity Pro • 1 Oylik',
                 isYearly: false,
                 googlePlayBuildOverride: true,
+                playBillingEnabledOverride: true,
               ),
             ),
           ),
@@ -633,6 +635,7 @@ void main() {
                 planTitle: 'MathCity Pro • 1 Oylik',
                 isYearly: false,
                 googlePlayBuildOverride: true,
+                playBillingEnabledOverride: true,
               ),
             ),
           ),

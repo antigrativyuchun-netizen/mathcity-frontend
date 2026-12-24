@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
@@ -584,20 +583,15 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
 
     _scrollDown();
 
+    // Guest mode: skip ML Kit OCR to avoid SDK diagnostics telemetry for minors/guests.
     if (_isGuest) {
-      String queryForSolver = trimmed;
-      if (hasImage) {
-        final ocrText = await LocalMathOcrService.recognizeMathExpression(
-          imageToSend,
-        );
-        if (ocrText != null && ocrText.isNotEmpty) {
-          queryForSolver = trimmed.isNotEmpty ? '$trimmed $ocrText' : ocrText;
-        }
-      }
-      final reply = GuestSessionManager.instance.buildLocalTutorReply(
-        queryForSolver,
-        hasImage: hasImage,
-      );
+      final queryForSolver = trimmed;
+      final reply = (hasImage && queryForSolver.isEmpty)
+          ? 'Maxfiylik sababli Mehmon rejimida rasm skaneri (ML Kit OCR) vaqtincha o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing!'
+          : GuestSessionManager.instance.buildLocalTutorReply(
+              queryForSolver,
+              hasImage: hasImage,
+            );
       GuestSessionManager.instance.appendAiMessage({
         'role': 'user',
         'text': trimmed.isNotEmpty ? trimmed : '📷 Masala rasmi yuborildi',
