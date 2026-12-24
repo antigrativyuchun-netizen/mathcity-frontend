@@ -23,6 +23,7 @@ class AuthResult {
   final bool requiresParentalConsent;
   final bool isServerUnavailable;
   final bool isCredentialError;
+  final bool needsAgeCheck;
 
   const AuthResult({
     required this.success,
@@ -35,6 +36,7 @@ class AuthResult {
     this.requiresParentalConsent = false,
     this.isServerUnavailable = false,
     this.isCredentialError = false,
+    this.needsAgeCheck = false,
   });
 }
 
@@ -253,14 +255,43 @@ class AuthService {
           profileCompleted: profileCompleted,
         );
       } else {
+        final rawErr = res.data is Map ? res.data['error'] : null;
+        final errCode = rawErr is Map ? rawErr['code']?.toString() : rawErr?.toString();
+        final errMsg = rawErr is Map
+            ? rawErr['message']?.toString()
+            : rawErr?.toString();
         return AuthResult(
           success: false,
-          errorMessage:
-              res.data['error'] ?? 'Google orqali kirishda xatolik yuz berdi.',
+          needsAgeCheck: errCode == 'age_check_required',
+          errorMessage: errMsg ?? 'Google orqali kirishda xatolik yuz berdi.',
         );
       }
     } catch (e) {
       debugPrint('ℹ️ Google orqali kirish backend natijasi: $e');
+      if (e is DioException && e.response?.data is Map) {
+        final data = e.response!.data as Map;
+        final rawErr = data['error'];
+        final errCode =
+            rawErr is Map ? rawErr['code']?.toString() : rawErr?.toString();
+        final errMsg =
+            rawErr is Map ? rawErr['message']?.toString() : rawErr?.toString();
+        if (errCode == 'age_check_required') {
+          return AuthResult(
+            success: false,
+            needsAgeCheck: true,
+            errorMessage: errMsg ??
+                'Yangi hisob yaratishdan oldin tug‘ilgan sana va hududingizni tanlang.',
+          );
+        }
+        if (errCode == 'parental_consent_required') {
+          return AuthResult(
+            success: false,
+            requiresParentalConsent: true,
+            errorMessage: errMsg ??
+                'Bu hududda hisob yaratish uchun ota-ona roziligi talab qilinadi.',
+          );
+        }
+      }
       return classifyAuthError(
         e,
         fallbackCredentialMsg:

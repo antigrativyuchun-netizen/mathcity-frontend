@@ -275,6 +275,55 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     ref.listen<StudentState>(studentProvider, (prev, next) {
+      if (next.needsGoogleAgeCheck &&
+          prev?.needsGoogleAgeCheck != true &&
+          mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) return;
+          final ageCheck = await NeutralAgeCheckDialog.showWithResult(
+            context,
+            actionLabel: 'Google orqali yangi hisob yaratish',
+          );
+          if (!mounted) return;
+          if (ageCheck.outcome == AgeCheckOutcome.useGuestMode) {
+            ref.read(studentProvider.notifier).cancelPendingGoogleSignIn();
+            ref.read(studentProvider.notifier).enterGuestMode();
+            context.go('/kids/home');
+            return;
+          }
+          if (ageCheck.outcome != AgeCheckOutcome.allowedForAccount ||
+              ageCheck.dateOfBirth == null ||
+              ageCheck.countryCode == null) {
+            ref.read(studentProvider.notifier).cancelPendingGoogleSignIn();
+            return;
+          }
+          setState(() {
+            _isGoogleLoading = true;
+            _errorMessage = null;
+          });
+          final result = await ref
+              .read(studentProvider.notifier)
+              .completePendingGoogleSignIn(
+                dateOfBirth: ageCheck.dateOfBirth!,
+                countryCode: ageCheck.countryCode!,
+              );
+          if (!mounted) return;
+          setState(() => _isGoogleLoading = false);
+          if (result.success && result.student != null) {
+            if (!result.profileCompleted || !result.student!.profileCompleted) {
+              context.go('/complete-profile');
+            } else {
+              _navigateToDashboard(result.student);
+            }
+          } else if (result.requiresParentalConsent) {
+            ref.read(studentProvider.notifier).enterGuestMode();
+            context.go('/kids/home');
+          } else if (result.errorMessage != null) {
+            setState(() => _errorMessage = result.errorMessage);
+            _triggerShake();
+          }
+        });
+      }
       if (next.student != null &&
           prev?.student?.id != next.student?.id &&
           mounted) {

@@ -23,6 +23,7 @@ class StudentState {
   final int lastCoinsAwarded;
   final String? upgradedToPlan;
   final int upgradeEventSeq;
+  final bool needsGoogleAgeCheck;
 
   StudentState({
     this.student,
@@ -32,6 +33,7 @@ class StudentState {
     this.lastCoinsAwarded = 0,
     this.upgradedToPlan,
     this.upgradeEventSeq = 0,
+    this.needsGoogleAgeCheck = false,
   });
 
   bool get isGuest => student?.isGuest == true;
@@ -50,6 +52,7 @@ class StudentState {
     int? lastCoinsAwarded,
     String? upgradedToPlan,
     int? upgradeEventSeq,
+    bool? needsGoogleAgeCheck,
   }) {
     return StudentState(
       student: student ?? this.student,
@@ -59,6 +62,7 @@ class StudentState {
       lastCoinsAwarded: lastCoinsAwarded ?? this.lastCoinsAwarded,
       upgradedToPlan: upgradedToPlan ?? this.upgradedToPlan,
       upgradeEventSeq: upgradeEventSeq ?? this.upgradeEventSeq,
+      needsGoogleAgeCheck: needsGoogleAgeCheck ?? this.needsGoogleAgeCheck,
     );
   }
 }
@@ -76,6 +80,7 @@ class StudentNotifier extends StateNotifier<StudentState>
   final Ref? _ref;
   final AuthService _authService = AuthService();
   StreamSubscription? _googleAccountSub;
+  dynamic _pendingGoogleAccount;
   Timer? _planPollTimer;
   late final WidgetsBinding _widgetsBinding;
   String? _lastPracticeErrorMessage;
@@ -232,23 +237,87 @@ class StudentNotifier extends StateNotifier<StudentState>
           state = state.copyWith(isLoading: true, errorMessage: null);
           final result = await _authService.authenticateGoogleUser(account);
           if (result.success && result.student != null) {
+            _pendingGoogleAccount = null;
             state = state.copyWith(
-                student: result.student, isLoading: false, errorMessage: null);
+              student: result.student,
+              isLoading: false,
+              errorMessage: null,
+              needsGoogleAgeCheck: false,
+            );
             unawaited(_persistToCache(result.student!));
+          } else if (result.needsAgeCheck) {
+            _pendingGoogleAccount = account;
+            state = state.copyWith(
+              isLoading: false,
+              errorMessage: null,
+              needsGoogleAgeCheck: true,
+            );
           } else if (result.errorMessage != null &&
               !result.errorMessage!.contains('bekor')) {
+            _pendingGoogleAccount = null;
             state = state.copyWith(
               isLoading: false,
               errorMessage: result.errorMessage,
+              needsGoogleAgeCheck: false,
             );
           } else {
-            state = state.copyWith(isLoading: false);
+            state = state.copyWith(
+              isLoading: false,
+              needsGoogleAgeCheck: false,
+            );
           }
         }
       });
     } catch (e) {
       debugPrint('⚠️ Google account listener initializatsiya xatosi: $e');
     }
+  }
+
+  /// Completes a pending Web GIS Google Sign-In after NeutralAgeCheckDialog.
+  Future<AuthResult> completePendingGoogleSignIn({
+    required DateTime dateOfBirth,
+    required String countryCode,
+  }) async {
+    final account = _pendingGoogleAccount;
+    _pendingGoogleAccount = null;
+    if (account == null) {
+      state = state.copyWith(needsGoogleAgeCheck: false);
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Google sessiyasi topilmadi. Qayta urinib ko‘ring.',
+      );
+    }
+    state = state.copyWith(
+      isLoading: true,
+      errorMessage: null,
+      needsGoogleAgeCheck: false,
+    );
+    final result = await _authService.authenticateGoogleUser(
+      account,
+      dateOfBirth: dateOfBirth,
+      countryCode: countryCode,
+    );
+    if (result.success && result.student != null) {
+      state = state.copyWith(
+        student: result.student,
+        isLoading: false,
+        errorMessage: null,
+        needsGoogleAgeCheck: false,
+      );
+      unawaited(_persistToCache(result.student!));
+    } else {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: result.errorMessage,
+        needsGoogleAgeCheck: false,
+      );
+    }
+    return result;
+  }
+
+  void cancelPendingGoogleSignIn() {
+    _pendingGoogleAccount = null;
+    state = state.copyWith(needsGoogleAgeCheck: false);
   }
 
   @override
