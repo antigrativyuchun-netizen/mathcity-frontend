@@ -87,7 +87,7 @@ void main() {
     });
 
     test('detects legacy versions below Supabase minimum version', () {
-      expect(AppConfig.appVersion, '1.0.17');
+      expect(AppConfig.appVersion, '1.0.18');
       expect(AppConfig.isVersionBelowMinimum('1.0.1', '1.0.3'), isTrue);
       expect(AppConfig.isVersionBelowMinimum('1.0.3', '1.0.3'), isFalse);
       expect(AppConfig.isVersionBelowMinimum('1.1.0', '1.0.3'), isFalse);

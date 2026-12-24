@@ -238,13 +238,17 @@ class StudentNotifier extends StateNotifier<StudentState>
           final result = await _authService.authenticateGoogleUser(account);
           if (result.success && result.student != null) {
             _pendingGoogleAccount = null;
+            await AuthenticatedSessionManager.instance
+                .activateAuthenticatedStudent(
+              result.student!,
+              token: result.token,
+            );
             state = state.copyWith(
               student: result.student,
               isLoading: false,
               errorMessage: null,
               needsGoogleAgeCheck: false,
             );
-            unawaited(_persistToCache(result.student!));
           } else if (result.needsAgeCheck) {
             _pendingGoogleAccount = account;
             state = state.copyWith(
@@ -298,13 +302,16 @@ class StudentNotifier extends StateNotifier<StudentState>
       countryCode: countryCode,
     );
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance.activateAuthenticatedStudent(
+        result.student!,
+        token: result.token,
+      );
       state = state.copyWith(
         student: result.student,
         isLoading: false,
         errorMessage: null,
         needsGoogleAgeCheck: false,
       );
-      unawaited(_persistToCache(result.student!));
     } else {
       state = state.copyWith(
         isLoading: false,
@@ -1614,15 +1621,21 @@ class StudentNotifier extends StateNotifier<StudentState>
   // --- Complete Profile ---
   Future<AuthResult> completeProfile({
     required String username,
+    String? firstName,
+    String? lastName,
+    String? displayName,
     required int day,
     required int month,
     required int year,
-    String countryCode = 'OTHER',
+    String countryCode = 'UZ',
     bool parentalConsent = false,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.completeProfile(
       username: username,
+      firstName: firstName,
+      lastName: lastName,
+      displayName: displayName,
       day: day,
       month: month,
       year: year,
@@ -1679,19 +1692,20 @@ class StudentNotifier extends StateNotifier<StudentState>
   }
 
   // --- Multi-Account Logout & Clean State Revocation ---
+  // NEVER auto-enter Guest Mode after logout; leave user unauthenticated on /login.
   Future<void> logout() async {
     final wasGuest = state.student?.isGuest == true;
+    stopHeartbeat();
     GuestSessionManager.instance.endSession();
+    ApiClient.setGuestMode(false);
     if (!wasGuest) {
-      ApiClient.setGuestMode(false);
       await AuthenticatedSessionManager.instance.clearAuthenticatedSession();
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.clear();
       } catch (_) {}
     }
-    // Always leave user in a fresh in-memory guest session after logout
-    enterGuestMode();
+    state = StudentState();
   }
 }
 

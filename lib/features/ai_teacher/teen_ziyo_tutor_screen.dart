@@ -960,6 +960,16 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'Yangi suhbat',
+            icon: const Icon(Icons.edit_square, color: Colors.white, size: 20),
+            onPressed: () {
+              setState(() {
+                _activeConversationId = null;
+                _messages.clear();
+              });
+            },
+          ),
+          IconButton(
             tooltip: 'Suhbatlar tarixi',
             icon: const Icon(Icons.history_rounded, color: Colors.white),
             onPressed: _openHistoryDrawer,

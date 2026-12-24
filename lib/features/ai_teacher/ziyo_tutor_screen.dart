@@ -2218,6 +2218,18 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                   ),
                   const SizedBox(width: 6),
 
+                  // New Chat Button (compact rounded)
+                  _GlassActionButton(
+                    tooltip: 'Yangi suhbat',
+                    onTap: _startNewConversation,
+                    child: Icon(
+                      Icons.edit_square,
+                      color: isDark ? Colors.white : colors.ink,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
                   // History Button
                   _GlassActionButton(
                     tooltip: 'Tarix',

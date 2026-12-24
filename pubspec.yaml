@@ -1,7 +1,7 @@
 name: mathcity_ai
 description: "MathCity AI — Educational Mathematics Platform (Kids & Teen Mode)"
 publish_to: 'none'
-version: 1.0.17+18
+version: 1.0.18+19
 
 environment:
   sdk: ^3.3.0
@@ -85,6 +85,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/branding/mathcity_m_splash.png
     - assets/branding/mathcity_logo_newyear.png
     - assets/branding/mathcity_launcher_newyear.png
     - assets/branding/mathcity_launcher_foreground.png

@@ -46,6 +46,9 @@ class ApiClient {
       '/auth/register',
       '/auth/google',
       '/auth/apple',
+      '/auth/complete-profile',
+      '/auth/username-available',
+      '/auth/username-suggestions',
       '/auth/forgot-password',
       '/auth/reset-password',
       '/auth/check-username',
@@ -104,13 +107,15 @@ class ApiClient {
   }
 
   ApiClient._internal() {
+    // Always allow auth-check & network failures to be diagnosed cleanly.
+    // On Supabase Edge Functions, use faster timeouts so drops never hang for 65s.
+    final isSupabase = AppConfig.backend == BackendProvider.supabase;
     dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
-        // Increased timeouts to accommodate Render free-tier cold starts (up to 65-70s)
-        connectTimeout: const Duration(seconds: 65),
-        receiveTimeout: const Duration(seconds: 65),
-        sendTimeout: const Duration(seconds: 40),
+        connectTimeout: Duration(seconds: isSupabase ? 18 : 65),
+        receiveTimeout: Duration(seconds: isSupabase ? 25 : 65),
+        sendTimeout: Duration(seconds: isSupabase ? 20 : 40),
         headers: buildDefaultHeaders(),
       ),
     );

@@ -316,8 +316,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               _navigateToDashboard(result.student);
             }
           } else if (result.requiresParentalConsent) {
-            ref.read(studentProvider.notifier).enterGuestMode();
-            context.go('/kids/home');
+            setState(() {
+              _isServerUnavailable = false;
+              _lastFailedAuthKind = null;
+              _errorMessage = result.errorMessage ??
+                  RegionalConsentPolicy.underAgeMessage;
+            });
+            _triggerShake();
           } else if (result.errorMessage != null) {
             setState(() => _errorMessage = result.errorMessage);
             _triggerShake();
@@ -836,7 +841,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     color: AuthTokens.brand(context),
                   ),
                   label: Text(
-                    'Hisobsiz davom etish',
+                    'Mehmon sifatida davom etish',
                     style: TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 15,

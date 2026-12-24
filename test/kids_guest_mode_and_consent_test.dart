@@ -118,12 +118,12 @@ void main() {
       }
     });
 
-    test('RegionalConsentPolicy enforces conservative digital consent ages', () {
-      expect(RegionalConsentPolicy.consentAgeFor('US'), 13);
-      expect(RegionalConsentPolicy.consentAgeFor('GB'), 13);
-      expect(RegionalConsentPolicy.consentAgeFor('ES'), 14);
-      expect(RegionalConsentPolicy.consentAgeFor('IT'), 14);
-      expect(RegionalConsentPolicy.consentAgeFor('FR'), 15);
+    test('RegionalConsentPolicy enforces 16+ cloud account minimum across all regions', () {
+      expect(RegionalConsentPolicy.consentAgeFor('US'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('GB'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('ES'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('IT'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('FR'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('OTHER'), 16);
@@ -133,15 +133,19 @@ void main() {
         isTrue,
       );
       expect(
-        RegionalConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'US'),
-        isFalse,
+        RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'US'),
+        isTrue,
       );
       expect(
-        RegionalConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'UZ'),
+        RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'UZ'),
         isTrue,
       );
       expect(
         RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
+        isFalse,
+      );
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 17, countryCode: 'UZ'),
         isFalse,
       );
     });
@@ -185,14 +189,22 @@ void main() {
       final childYear = '${DateTime.now().year - 10}';
       await tester.tap(find.byKey(const Key('age_check_year')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(childYear).last);
+      final yearOption = find.text(childYear).last;
+      await tester.ensureVisible(yearOption);
+      await tester.pumpAndSettle();
+      await tester.tap(yearOption);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('age_check_continue')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('age_check_guest_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('age_check_guest_button')));
+      // Exact Uzbek under-16 refusal message and NO auto-Guest Mode redirect
+      expect(find.text(RegionalConsentPolicy.underAgeMessage), findsOneWidget);
+      expect(captured, isNull);
+      final guestBtn = find.byKey(const Key('age_check_guest_button'));
+      expect(guestBtn, findsOneWidget);
+      await tester.ensureVisible(guestBtn);
+      await tester.tap(guestBtn);
       await tester.pumpAndSettle();
       expect(captured, AgeCheckOutcome.useGuestMode);
     });

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../network/api_client.dart';
+import '../session/guest_session_manager.dart';
 import '../storage/storage_service.dart';
 import '../supabase/supabase_client_service.dart';
 import '../config/app_config.dart';
@@ -238,6 +239,8 @@ class AuthService {
         final bool profileCompleted =
             data['profileCompleted'] == true && !needsProfile;
 
+        ApiClient.setGuestMode(false);
+        GuestSessionManager.instance.endSession();
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
         if (data['refreshToken'] != null &&
@@ -286,9 +289,10 @@ class AuthService {
         if (errCode == 'parental_consent_required') {
           return AuthResult(
             success: false,
+            isAgeDenied: true,
             requiresParentalConsent: true,
             errorMessage: errMsg ??
-                'Bu hududda hisob yaratish uchun ota-ona roziligi talab qilinadi.',
+                'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.',
           );
         }
       }
@@ -497,6 +501,8 @@ class AuthService {
         final bool isNewUser = res.data['data']['isNewUser'] == true;
         final bool profileCompleted =
             res.data['data']['profileCompleted'] == true;
+        ApiClient.setGuestMode(false);
+        GuestSessionManager.instance.endSession();
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
         if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -579,12 +585,12 @@ class AuthService {
       age--;
     }
 
-    if (age < 6 || age > 120) {
+    if (age < 16 || age > 120) {
       return const AuthResult(
         success: false,
         isAgeDenied: true,
         errorMessage:
-            'MathCity AI 6 yosh va undan katta foydalanuvchilar (bolalar, o‘smirlar va kattalar) uchun mo‘ljallangan.',
+            'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.',
       );
     }
 
@@ -620,6 +626,8 @@ class AuthService {
         final bool isNewUser = res.data['data']['isNewUser'] == true;
         final bool profileCompleted =
             res.data['data']['profileCompleted'] == true;
+        ApiClient.setGuestMode(false);
+        GuestSessionManager.instance.endSession();
         ApiClient().setAuthToken(token);
         await StorageService.saveAuthToken(token);
         if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -1061,13 +1069,16 @@ class AuthService {
     return ['MathHero2026', 'SuperMath123', 'ZehnliBola88'];
   }
 
-  /// Complete student profile with unique username and verified birth date
+  /// Complete student profile with unique username, name, and verified birth date
   Future<AuthResult> completeProfile({
     required String username,
+    String? firstName,
+    String? lastName,
+    String? displayName,
     required int day,
     required int month,
     required int year,
-    String countryCode = 'OTHER',
+    String countryCode = 'UZ',
     bool parentalConsent = false,
     String parentalConsentVersion = '2026-12-24',
   }) async {
@@ -1084,12 +1095,25 @@ class AuthService {
         );
       }
       final trimmedToken = activeToken.trim();
+      ApiClient.setGuestMode(false);
+      GuestSessionManager.instance.endSession();
       ApiClient().setAuthToken(trimmedToken);
+
+      final combinedName = (displayName != null && displayName.trim().isNotEmpty)
+          ? displayName.trim()
+          : [firstName?.trim() ?? '', lastName?.trim() ?? '']
+              .where((s) => s.isNotEmpty)
+              .join(' ');
 
       final res = await ApiClient().dio.post(
         '/auth/complete-profile',
         data: {
           'username': username.trim(),
+          if (firstName != null && firstName.trim().isNotEmpty)
+            'firstName': firstName.trim(),
+          if (lastName != null && lastName.trim().isNotEmpty)
+            'lastName': lastName.trim(),
+          if (combinedName.isNotEmpty) 'displayName': combinedName,
           'birthDay': day,
           'birthMonth': month,
           'birthYear': year,

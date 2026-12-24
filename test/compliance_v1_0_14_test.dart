@@ -4,30 +4,37 @@ import 'package:mathcity_ai/core/widgets/parental_gate_dialog.dart';
 import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 
 void main() {
-  test('RegionalConsentPolicy enforces regional consent ages accurately', () {
-    expect(RegionalConsentPolicy.consentAgeFor('US'), 13);
-    expect(RegionalConsentPolicy.consentAgeFor('GB'), 13);
-    expect(RegionalConsentPolicy.consentAgeFor('ES'), 14);
-    expect(RegionalConsentPolicy.consentAgeFor('IT'), 14);
-    expect(RegionalConsentPolicy.consentAgeFor('AT'), 14);
-    expect(RegionalConsentPolicy.consentAgeFor('FR'), 15);
-    expect(RegionalConsentPolicy.consentAgeFor('CZ'), 15);
+  test('RegionalConsentPolicy enforces minimum 16+ cloud account age', () {
+    expect(RegionalConsentPolicy.consentAgeFor('US'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('GB'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('ES'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('IT'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('AT'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('FR'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('CZ'), 16);
     expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
     expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
     expect(RegionalConsentPolicy.consentAgeFor('UNKNOWN'), 16);
 
+    expect(RegionalConsentPolicy.statutoryConsentAgeFor('US'), 13);
+    expect(RegionalConsentPolicy.statutoryConsentAgeFor('FR'), 15);
+    expect(RegionalConsentPolicy.statutoryConsentAgeFor('UZ'), 16);
+
     expect(
-      RegionalConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'US'),
+      RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'US'),
+      isTrue,
+    );
+    expect(
+      RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'UZ'),
+      isTrue,
+    );
+    expect(
+      RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
       isFalse,
     );
     expect(
-      RegionalConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'UZ'),
-      isTrue,
-    );
-    expect(
-      RegionalConsentPolicy.requiresParentalConsent(
-          age: 15, countryCode: 'OTHER'),
-      isTrue,
+      RegionalConsentPolicy.requiresParentalConsent(age: 17, countryCode: 'UZ'),
+      isFalse,
     );
   });
 

@@ -299,9 +299,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         (now.month == selectedDob.month && now.day < selectedDob.day)) {
       computedAge--;
     }
-    if (computedAge < 6 || computedAge > 120) {
+    if (computedAge < 16 || computedAge > 120) {
       setState(() => _errorMessage =
-          'MathCity AI 6 yoshdan 120 yoshgacha foydalanuvchilar uchun mo‘ljallangan.');
+          'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.');
       _triggerShake();
       return;
     }

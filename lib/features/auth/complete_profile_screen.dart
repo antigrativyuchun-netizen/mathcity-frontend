@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_button.dart';
-import '../../core/widgets/mathcity_logo.dart';
 import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../core/auth/auth_service.dart';
@@ -19,6 +18,8 @@ class CompleteProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _usernameController = TextEditingController();
   Timer? _debounceTimer;
 
@@ -31,7 +32,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   int? _selectedDay;
   int? _selectedMonth;
   int? _selectedYear;
-  String _selectedRegion = 'OTHER';
+  String _selectedRegion = 'UZ';
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -39,19 +40,27 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   @override
   void initState() {
     super.initState();
-    // Neutral age screen (COPPA / Google Play Families Policy): no pre-filled birth date.
     _selectedYear = null;
     _selectedMonth = null;
     _selectedDay = null;
 
-    // Pre-fill username from current student display name if applicable
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final student = ref.read(studentProvider).student;
-      if (student != null &&
-          student.displayName.isNotEmpty &&
-          !student.displayName.contains(' ')) {
-        _usernameController.text = student.displayName.toLowerCase();
-        _onUsernameChanged(_usernameController.text);
+      if (student != null) {
+        final parts = student.displayName.trim().split(RegExp(r'\s+'));
+        if (parts.isNotEmpty &&
+            parts.first.isNotEmpty &&
+            parts.first != 'O‘quvchi') {
+          _firstNameController.text = parts.first;
+          if (parts.length > 1) {
+            _lastNameController.text = parts.sublist(1).join(' ');
+          }
+        }
+        final existingUsername = student.username?.trim() ?? '';
+        if (existingUsername.isNotEmpty) {
+          _usernameController.text = existingUsername;
+          _onUsernameChanged(_usernameController.text);
+        }
       }
     });
   }
@@ -59,6 +68,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _usernameController.dispose();
     super.dispose();
   }
@@ -189,7 +200,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
 
     final age = _calculatedAge;
     if (age == null) return false;
-    if (age < 6 || age > 120) return false;
+    if (age < RegionalConsentPolicy.minAccountAge || age > 120) return false;
     return true;
   }
 
@@ -208,8 +219,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     });
 
     final username = _usernameController.text.trim();
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
     final result = await ref.read(studentProvider.notifier).completeProfile(
           username: username,
+          firstName: firstName.isNotEmpty ? firstName : null,
+          lastName: lastName.isNotEmpty ? lastName : null,
           day: _selectedDay!,
           month: _selectedMonth!,
           year: _selectedYear!,
@@ -265,7 +280,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                 Center(
                   child: Hero(
                     tag: 'mathcity_logo',
-                    child: MathCityLogo(size: 72, showText: false),
+                    child: Image.asset(
+                      'assets/branding/mathcity_m_splash.png',
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -326,7 +346,73 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // 1. Username Field
+                // 1a. First Name & Last Name Fields
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Ism',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1D1646),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            key: const Key('complete_profile_first_name'),
+                            controller: _firstNameController,
+                            textInputAction: TextInputAction.next,
+                            style: const TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1D1646),
+                            ),
+                            decoration: _dropdownDecoration('Ismingiz'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Familiya',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1D1646),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            key: const Key('complete_profile_last_name'),
+                            controller: _lastNameController,
+                            textInputAction: TextInputAction.next,
+                            style: const TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1D1646),
+                            ),
+                            decoration: _dropdownDecoration('Familiyangiz'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 1b. Username Field
                 const Text(
                   'Foydalanuvchi nomi (Username)',
                   style: TextStyle(
