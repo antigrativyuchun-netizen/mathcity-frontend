@@ -124,8 +124,14 @@ class GuestLocalLessons {
               : const <String>[]);
       final qs = (_questionsByLesson[lessonId] ?? const [])
           .map((q) => Map<String, dynamic>.from(q))
+          .where((q) {
+            final opts = q['options'];
+            return opts is List && opts.length >= 2;
+          })
           .toList();
-      final testOnly = qs.where((q) => q['kind'] != 'PRACTICE').toList();
+      final testOnly = qs
+          .where((q) => (q['kind'] ?? 'test').toString().toLowerCase() == 'test')
+          .toList();
       final chosenQuestions = testOnly.isNotEmpty ? testOnly : qs;
 
       return (
@@ -153,11 +159,7 @@ class GuestLocalLessons {
           isReview: fullLesson['isReview'] == true,
           estMinutes: (fullLesson['estMinutes'] as num?)?.toInt() ?? 6,
         ),
-        questions: chosenQuestions.isNotEmpty
-            ? chosenQuestions
-            : _fractionsQuestions
-                .map((q) => Map<String, dynamic>.from(q))
-                .toList(),
+        questions: chosenQuestions,
       );
     }
 

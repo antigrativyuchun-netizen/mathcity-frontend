@@ -222,14 +222,22 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       final q = _quizQuestions[i];
       final qId = q['id']?.toString() ?? '$i';
       final rawVal = rawMap[qId] ?? rawMap['$i'] ?? rawMap['${i + 1}'];
-      final optIdx =
-          rawVal is int ? rawVal : int.tryParse(rawVal?.toString() ?? '');
-      if (optIdx != null && optIdx >= 0) {
-        final opts = List<String>.from(q['options'] ?? []);
-        if (optIdx < opts.length) {
-          _selectedAnswerIndices[i] = optIdx;
-          _selectedAnswers[i] = opts[optIdx];
-        }
+      if (rawVal == null) continue;
+      final opts = LessonModel.parseStringList(q['options'] ?? q['optionsJson']);
+      if (opts.isEmpty) continue;
+      final strVal = rawVal.toString().trim();
+      final exactTextIdx = opts.indexWhere(
+        (o) => o.trim().toLowerCase() == strVal.toLowerCase(),
+      );
+      if (exactTextIdx >= 0) {
+        _selectedAnswerIndices[i] = exactTextIdx;
+        _selectedAnswers[i] = opts[exactTextIdx];
+        continue;
+      }
+      final optIdx = rawVal is int ? rawVal : int.tryParse(strVal);
+      if (optIdx != null && optIdx >= 0 && optIdx < opts.length) {
+        _selectedAnswerIndices[i] = optIdx;
+        _selectedAnswers[i] = opts[optIdx];
       }
     }
   }
@@ -386,16 +394,26 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       if (res.data != null && res.data['success'] == true) {
         final data = res.data['data'];
         final attemptId = data['attemptId'] as String?;
-        final qList = (data['questions'] as List<dynamic>? ?? [])
-            .map((q) => {
-                  'id': q['id']?.toString() ?? '',
-                  'prompt': _sanitizeText(
-                      (q['text'] ?? q['prompt'] ?? '').toString()),
-                  'options': List<String>.from(q['options'] ?? [])
-                      .map(_sanitizeText)
-                      .toList(),
-                })
+        final parsedAll = (data['questions'] as List<dynamic>? ?? [])
+            .whereType<Map>()
+            .map((q) {
+              final opts = LessonModel.parseStringList(
+                q['options'] ?? q['optionsJson'],
+              ).map(_sanitizeText).toList();
+              return {
+                'id': q['id']?.toString() ?? '',
+                'prompt': _sanitizeText(
+                  (q['text'] ?? q['prompt'] ?? '').toString(),
+                ),
+                'options': opts,
+                'kind': (q['kind'] ?? 'test').toString().trim().toLowerCase(),
+              };
+            })
+            .where((q) => (q['options'] as List<String>).length >= 2)
             .toList();
+        final testOnly =
+            parsedAll.where((q) => q['kind'] == 'test').toList();
+        final qList = testOnly.isNotEmpty ? testOnly : parsedAll;
 
         if (mounted && qList.isNotEmpty) {
           setState(() {
@@ -501,17 +519,36 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     setState(() => _isSavingProgress = true);
 
     try {
-      final answersMap = <String, int>{};
+      final answersMap = <String, String>{};
       for (int i = 0; i < _quizQuestions.length; i++) {
-        final qId = _quizQuestions[i]['id']?.toString() ?? '$i';
-        answersMap[qId] = _selectedAnswerIndices[i] ?? 0;
+        final q = _quizQuestions[i];
+        final qId = q['id']?.toString() ?? '$i';
+        final opts = LessonModel.parseStringList(q['options'] ?? q['optionsJson']);
+        final selIdx = _selectedAnswerIndices[i] ?? -1;
+        answersMap[qId] = (selIdx >= 0 && selIdx < opts.length)
+            ? opts[selIdx]
+            : (_selectedAnswers[i] ?? '');
       }
 
       final resultData = await _submitTestToBackend(answersMap);
       if (resultData != null) {
-        final xpAwarded = resultData['xpAwarded'] as int? ?? 0;
-        final coinsAwarded = resultData['coinsAwarded'] as int? ?? 0;
-        final correctCount = resultData['correctCount'] as int? ?? 0;
+        final xpAwarded = (resultData['xpAwarded'] as num?)?.toInt() ?? 0;
+        final coinsAwarded = (resultData['coinsAwarded'] as num?)?.toInt() ?? 0;
+        final correctCount = (resultData['correctCount'] as num?)?.toInt() ??
+            (resultData['correct'] as num?)?.toInt() ??
+            0;
+        final totalCount = (resultData['totalCount'] as num?)?.toInt() ??
+            (resultData['total'] as num?)?.toInt() ??
+            _quizQuestions.length;
+        final normalizedResult = <String, dynamic>{
+          ...resultData,
+          'correctCount': correctCount,
+          'incorrectCount': (resultData['incorrectCount'] as num?)?.toInt() ??
+              (totalCount - correctCount).clamp(0, totalCount),
+          'totalCount': totalCount,
+          'xpAwarded': xpAwarded,
+          'coinsAwarded': coinsAwarded,
+        };
 
         if (xpAwarded > 0) {
           ref.read(studentProvider.notifier).updateXP(xpAwarded);
@@ -530,14 +567,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         if (mounted) {
           ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
           setState(() {
-            _testResult = resultData;
+            _testResult = normalizedResult;
             _correctCount = correctCount;
             _quizSubmitted = true;
             _isSavingProgress = false;
           });
           _syncBackGuard();
-          final passed = resultData['isPassed'] as bool? ??
-              ((resultData['percent'] as num?)?.toInt() ?? 0) >= 60;
+          final passed = normalizedResult['isPassed'] as bool? ??
+              ((normalizedResult['percent'] as num?)?.toInt() ?? 0) >= 60;
           if (passed) {
             unawaited(_resolveNextCourseLesson(_lesson!));
           }
@@ -642,7 +679,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   Future<Map<String, dynamic>?> _submitTestToBackend(
-    Map<String, int> answers,
+    Map<String, String> answers,
   ) async {
     final lesson = _lesson;
     if (lesson == null) return null;
@@ -810,17 +847,18 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         final data = res.data['data'];
         final lesson = LessonModel.fromJson(data);
 
-        // Extract quiz questions from lesson.questions or sections
-        final questions = <Map<String, dynamic>>[];
+        // Extract quiz questions strictly belonging to this lesson (test kind preferred).
+        final allQuestions = <Map<String, dynamic>>[];
         if (lesson.questions.isNotEmpty) {
           for (final q in lesson.questions) {
-            questions.add({
+            if (q.options.length < 2) continue;
+            allQuestions.add({
               'id': q.id,
               'prompt': q.prompt,
-              'options':
-                  q.options.isNotEmpty ? q.options : ['A', 'B', 'C', 'D'],
+              'options': q.options,
               'correctAnswer': q.correctAnswer,
               'explanation': q.explanation,
+              'kind': q.kind.toLowerCase(),
             });
           }
         } else if (data['sections'] != null &&
@@ -832,22 +870,31 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                 final sectionOpts = LessonModel.parseStringList(
                   q['options'] ?? q['optionsJson'],
                 );
-                questions.add({
+                if (sectionOpts.length < 2) continue;
+                allQuestions.add({
                   'id': q['id'],
                   'prompt': q['prompt'] ?? '',
-                  'options': sectionOpts.isNotEmpty
-                      ? sectionOpts
-                      : ['A', 'B', 'C', 'D'],
+                  'options': sectionOpts,
                   'correctAnswer': q['correctAnswer'] ?? '',
                   'explanation': q['explanation'] ?? '',
+                  'kind': (q['kind'] ?? 'test').toString().toLowerCase(),
                 });
               }
             }
           }
         }
 
+        final testOnly =
+            allQuestions.where((q) => q['kind'] == 'test').toList();
+        var questions = testOnly.isNotEmpty ? testOnly : allQuestions;
+        // Offline bundle fallback strictly for THIS exact lessonId if API omitted options.
         if (questions.isEmpty) {
-          questions.addAll(_generateFallbackQuiz(lesson));
+          await GuestLocalLessons.ensureLoaded();
+          final localForLesson = GuestLocalLessons.resolve(lesson.id);
+          if (localForLesson.lesson.id == lesson.id &&
+              localForLesson.questions.isNotEmpty) {
+            questions = localForLesson.questions;
+          }
         }
         _lessonTestAnswerKey = questions
             .map((question) => Map<String, dynamic>.from(question))
@@ -911,41 +958,6 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         _isLoading = false;
       });
     }
-  }
-
-  List<Map<String, dynamic>> _generateFallbackQuiz(LessonModel lesson) {
-    return [
-      {
-        'id': 'q1',
-        'prompt': 'Kasrning chiziq ustidagi soni nima deb ataladi?',
-        'options': ['Surat', 'Maxraj', 'Bo‘linuvchi', 'Ko‘paytuvchi'],
-        'correctAnswer': 'Surat',
-        'explanation':
-            'Kasr chizig‘i ustidagi son surat bo‘lib, olingan teng bo‘laklar sonini bildiradi.',
-      },
-      {
-        'id': 'q2',
-        'prompt': 'Kasrning maxraji nimani bildiradi?',
-        'options': [
-          'Butun nechta teng bo‘lakka bo‘linganini',
-          'Nechta qism olinganini',
-          'Yig‘indini',
-          'Ko‘paytmani'
-        ],
-        'correctAnswer': 'Butun nechta teng bo‘lakka bo‘linganini',
-        'explanation':
-            'Maxraj butun jami nechta teng qismga bo‘linganini ko‘rsatadi.',
-      },
-      {
-        'id': 'q3',
-        'prompt':
-            'Pitsaning 4 ta teng bo‘lagidan 1 tasini yesak, qancha qismi qoladi?',
-        'options': ['3/4', '1/4', '2/4', '4/4'],
-        'correctAnswer': '3/4',
-        'explanation':
-            '4 ta bo‘lakdan 1 tasi yeyilsa, 3 ta bo‘lak qoladi, ya’ni 3/4 qismi.',
-      },
-    ];
   }
 
   Future<void> _completeLesson() async {
@@ -2370,6 +2382,49 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
 
     final totalCount = _quizQuestions.length;
     final answeredCount = _selectedAnswerIndices.length;
+
+    if (totalCount == 0) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.quiz_outlined, size: 42, color: colors.muted),
+            const SizedBox(height: 12),
+            Text(
+              'Bu mavzu uchun mini-test savollari hozircha mavjud emas.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: colors.ink,
+              ),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              onPressed: () {
+                _fetchLesson();
+                _startTestAttempt(forceNew: true);
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Qayta urinish'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
