@@ -150,6 +150,7 @@ class SubscriptionCheckoutSheet extends ConsumerStatefulWidget {
   final bool? googlePlayBuildOverride;
   final String? externalPaymentsModeOverride;
   final bool? playUiPreviewOverride;
+  final bool? playBillingEnabledOverride;
   final bool? debugOverride;
   @visibleForTesting
   final bool? debugEditableCardTestOverride;
@@ -163,6 +164,7 @@ class SubscriptionCheckoutSheet extends ConsumerStatefulWidget {
     this.googlePlayBuildOverride,
     this.externalPaymentsModeOverride,
     this.playUiPreviewOverride,
+    this.playBillingEnabledOverride,
     this.debugOverride,
     this.debugEditableCardTestOverride,
   });
@@ -554,20 +556,27 @@ class _SubscriptionCheckoutSheetState
     final isDowngradeBlocked =
         currentPlan == 'MAX' && planId.startsWith('pro_');
 
+    final bool playBillingEnabled = PaymentPolicy.isPlayBillingEnabled(
+      override: widget.playBillingEnabledOverride,
+    );
     final bool hasValidStorePrice = offer != null && offer.canPurchase;
-    final bool canCheckout = isPlayBuild &&
+    final bool canCheckout = playBillingEnabled &&
+        isPlayBuild &&
         !isPreview &&
         hasValidStorePrice &&
         !isDuplicateSameTier &&
         !isDowngradeBlocked &&
         !playState.isLoading;
 
-    final String? unavailableReason = hasValidStorePrice
-        ? null
-        : playState.unavailableReasonForPlan(
-            planId,
-            googlePlayOverride: isPlayBuild,
-          );
+    final String? unavailableReason = !playBillingEnabled && isPlayBuild
+        ? 'Google Play to‘lovlari vaqtincha o‘chirilgan — tez kunda faollashtiriladi.'
+        : (hasValidStorePrice
+            ? null
+            : playState.unavailableReasonForPlan(
+                planId,
+                googlePlayOverride: isPlayBuild,
+                billingEnabledOverride: playBillingEnabled,
+              ));
 
     final isMaxTier = planId.startsWith('max_');
     final tierLabel = isMaxTier ? 'MAX' : 'PRO';
@@ -664,13 +673,15 @@ class _SubscriptionCheckoutSheetState
     const accentGold = Color(0xFFFFC93C);
     const emerald = Color(0xFF10B981);
 
-    final ctaText = isDuplicateSameTier
-        ? 'Faol obuna mavjud'
-        : (isPreview
-            ? 'Google Play orqali to‘lash (Preview)'
-            : (hasValidStorePrice
-                ? 'Google Play orqali to‘lash • ${offer.firstPaymentPrice}'
-                : 'Google Play orqali to‘lash'));
+    final ctaText = !playBillingEnabled && isPlayBuild
+        ? 'To‘lovlar tez kunda faollashtiriladi'
+        : (isDuplicateSameTier
+            ? 'Faol obuna mavjud'
+            : (isPreview
+                ? 'Google Play orqali to‘lash (Preview)'
+                : (hasValidStorePrice
+                    ? 'Google Play orqali to‘lash • ${offer.firstPaymentPrice}'
+                    : 'Google Play orqali to‘lash')));
 
     return Center(
       heightFactor: 1.0,

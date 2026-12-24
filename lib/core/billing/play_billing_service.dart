@@ -106,10 +106,14 @@ class PlayBillingState {
   String? unavailableReasonForPlan(
     String planId, {
     bool? googlePlayOverride,
+    bool? billingEnabledOverride,
   }) {
     final play = googlePlayOverride ?? isPlayDistribution;
     if (!play) {
       return 'Obunani Android ilovasida (Google Play) sotib olish mumkin';
+    }
+    if (!PaymentPolicy.isPlayBillingEnabled(override: billingEnabledOverride)) {
+      return 'Google Play to‘lovlari vaqtincha o‘chirilgan — tez kunda faollashtiriladi.';
     }
     if (isLoading) return null;
     if (catalogErrorType == PlayCatalogErrorType.storeUnavailable ||
@@ -351,6 +355,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
   final PlayBillingBackendClient _backend;
   final RefreshProfileCallback? _onRefreshProfile;
   final bool? _googlePlayOverride;
+  final bool? _playBillingEnabledOverride;
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   final Set<String> _processingTokens = <String>{};
@@ -363,10 +368,12 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
     PlayBillingBackendClient? backend,
     RefreshProfileCallback? onRefreshProfile,
     bool? googlePlayOverride,
+    bool? playBillingEnabledOverride,
   })  : _gateway = gateway ?? InAppPurchasePlayStoreGateway(),
         _backend = backend ?? DioPlayBillingBackendClient(),
         _onRefreshProfile = onRefreshProfile,
         _googlePlayOverride = googlePlayOverride,
+        _playBillingEnabledOverride = playBillingEnabledOverride,
         super(
           PlayBillingState(
             isPlayDistribution: PaymentPolicy.isGooglePlayDistribution(
@@ -639,6 +646,15 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
     bool hasActivePaidSubscription = false,
   }) async {
     if (!isPlayDistribution) return false;
+    if (!PaymentPolicy.isPlayBillingEnabled(
+        override: _playBillingEnabledOverride)) {
+      state = state.copyWith(
+        flowStatus: PlayPurchaseFlowStatus.idle,
+        statusMessage:
+            'Google Play to‘lovlari vaqtincha o‘chirilgan — tez kunda faollashtiriladi.',
+      );
+      return false;
+    }
     final upperCurrent = currentUserPlan.toUpperCase();
     if (upperCurrent == 'MAX' && planId.startsWith('pro_')) {
       state = state.copyWith(
