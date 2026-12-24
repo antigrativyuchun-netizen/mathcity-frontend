@@ -178,21 +178,23 @@ void main() {
 
       await tester.tap(find.byKey(const Key('age_check_day')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('10').last);
+      await tester.tap(find.text('1').last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('age_check_month')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('May').last);
+      await tester.tap(find.text('Yanvar').last);
       await tester.pumpAndSettle();
 
       final childYear = '${DateTime.now().year - 10}';
       await tester.tap(find.byKey(const Key('age_check_year')));
       await tester.pumpAndSettle();
-      final yearOption = find.text(childYear).last;
-      await tester.ensureVisible(yearOption);
-      await tester.pumpAndSettle();
-      await tester.tap(yearOption);
+      await tester.scrollUntilVisible(
+        find.text(childYear),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(childYear).last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('age_check_continue')));
