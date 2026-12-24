@@ -587,7 +587,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     if (_isGuest) {
       final queryForSolver = trimmed;
       final reply = (hasImage && queryForSolver.isEmpty)
-          ? 'Maxfiylik sababli Mehmon rejimida rasm skaneri (ML Kit OCR) vaqtincha o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing!'
+          ? 'Maxfiylik sababli rasm skaneri (OCR) ushbu versiyada o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing!'
           : GuestSessionManager.instance.buildLocalTutorReply(
               queryForSolver,
               hasImage: hasImage,

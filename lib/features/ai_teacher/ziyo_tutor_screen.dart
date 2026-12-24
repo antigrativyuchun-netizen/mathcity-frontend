@@ -1265,7 +1265,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     if (_isGuest) {
       String queryForSolver = text;
       final reply = (hasImage && queryForSolver.trim().isEmpty)
-          ? 'Bolalar maxfiyligi uchun Mehmon rejimida rasm skaneri (ML Kit OCR) vaqtincha o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing (masalan: `12 * 8` yoki `x + 5 = 12`).'
+          ? 'Bolalar maxfiyligi uchun rasm skaneri (OCR) ushbu versiyada o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing (masalan: `12 * 8` yoki `x + 5 = 12`).'
           : GuestSessionManager.instance.buildLocalTutorReply(
               queryForSolver,
               hasImage: hasImage,
