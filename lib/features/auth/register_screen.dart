@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/theme/auth_design_tokens.dart';
+import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/widgets/responsive_auth_shell.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -33,6 +34,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   int? _birthDay;
   int? _birthMonth;
   int? _birthYear;
+  String _regionCode = 'OTHER';
   bool _isLoading = false;
   bool _isSuccess = false;
   String? _errorMessage;
@@ -324,6 +326,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             password: password,
             confirmPassword: confirmPassword,
             dob: selectedDob,
+            countryCode: _regionCode,
             acceptedTerms: _acceptedTerms,
             onWarmUpStatus: (statusMsg) {
               if (mounted) {
@@ -1020,6 +1023,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                key: const Key('register_region_dropdown'),
+                value: _regionCode,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'Hudud / Mamlakat',
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                items: RegionalConsentPolicy.regions
+                    .map((r) => DropdownMenuItem(
+                          value: r.code,
+                          child: Text(r.label),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _regionCode = v);
+                },
+              ),
               if (_birthDay != null &&
                   _birthMonth != null &&
                   _birthYear != null) ...[
@@ -1032,10 +1058,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                       (now.month == d.month && now.day < d.day)) {
                     age--;
                   }
+                  final minConsent =
+                      RegionalConsentPolicy.consentAgeFor(_regionCode);
                   final label = age < 6 || age > 120
                       ? 'MathCity AI 6–120 yosh uchun mo‘ljallangan.'
-                      : age < 13
-                          ? 'Yosh: $age • Bolalar rejimi (ota-ona roziligi tasdiqlanishi talab etiladi)'
+                      : age < minConsent
+                          ? 'Yosh: $age • Hududingiz ($minConsent+) bo‘yicha ota-ona roziligi tasdiqlanishi talab etiladi'
                           : age < 18
                               ? 'Yosh: $age • O‘smirlar rejimi (Teen)'
                               : 'Yosh: $age • Kattalar / Umumiy rejim';

@@ -1488,6 +1488,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     required String password,
     String? confirmPassword,
     DateTime? dob,
+    String countryCode = 'OTHER',
     bool acceptedTerms = true,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
@@ -1500,6 +1501,7 @@ class StudentNotifier extends StateNotifier<StudentState>
       password: password,
       confirmPassword: confirmPassword,
       dob: dob,
+      countryCode: countryCode,
       acceptedTerms: acceptedTerms,
       onWarmUpStatus: onWarmUpStatus,
     );
@@ -1542,6 +1544,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     required int day,
     required int month,
     required int year,
+    String countryCode = 'OTHER',
     bool parentalConsent = false,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
@@ -1550,6 +1553,7 @@ class StudentNotifier extends StateNotifier<StudentState>
       day: day,
       month: month,
       year: year,
+      countryCode: countryCode,
       parentalConsent: parentalConsent,
     );
     if (result.success && result.student != null) {

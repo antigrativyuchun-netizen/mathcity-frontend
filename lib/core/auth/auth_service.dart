@@ -500,8 +500,9 @@ class AuthService {
     required String password,
     String? confirmPassword,
     DateTime? dob,
+    String countryCode = 'OTHER',
     bool acceptedTerms = true,
-    String acceptedTermsVersion = '2026-12-06',
+    String acceptedTermsVersion = '2026-12-24',
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     if (confirmPassword != null && password != confirmPassword) {
@@ -553,6 +554,7 @@ class AuthService {
                 'password': password,
                 'confirmPassword': confirmPassword ?? password,
                 'dateOfBirth': birthDate.toIso8601String(),
+                'countryCode': countryCode,
                 'grade': (age - 5).clamp(1, 11),
                 'acceptedTerms': acceptedTerms,
                 'acceptedTermsVersion': acceptedTermsVersion,
@@ -1020,8 +1022,9 @@ class AuthService {
     required int day,
     required int month,
     required int year,
+    String countryCode = 'OTHER',
     bool parentalConsent = false,
-    String parentalConsentVersion = '2026-12-23',
+    String parentalConsentVersion = '2026-12-24',
   }) async {
     try {
       // Explicitly attach the active Supabase/stored access token.
@@ -1045,6 +1048,7 @@ class AuthService {
           'birthDay': day,
           'birthMonth': month,
           'birthYear': year,
+          'countryCode': countryCode,
           'parentalConsent': parentalConsent,
           'parentalConsentVersion': parentalConsentVersion,
         },

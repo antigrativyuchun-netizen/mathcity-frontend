@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/mathcity_logo.dart';
+import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../core/auth/auth_service.dart';
 import '../../shared/providers/student_provider.dart';
@@ -26,10 +27,11 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   String? _usernameStatusMessage;
   bool _hasCheckedUsername = false;
 
-  // Birth date selectors
+  // Birth date & region selectors (neutral — no pre-filled age)
   int? _selectedDay;
   int? _selectedMonth;
   int? _selectedYear;
+  String _selectedRegion = 'OTHER';
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -211,7 +213,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           day: _selectedDay!,
           month: _selectedMonth!,
           year: _selectedYear!,
-          parentalConsent: true,
+          countryCode: _selectedRegion,
+          parentalConsent: false,
         );
 
     if (!mounted) return;
@@ -618,48 +621,87 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   ],
                 ),
 
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  key: const Key('complete_profile_region'),
+                  value: _selectedRegion,
+                  isExpanded: true,
+                  dropdownColor: Colors.white,
+                  style: const TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1D1646),
+                  ),
+                  decoration: _dropdownDecoration('Hudud / Mamlakat'),
+                  items: RegionalConsentPolicy.regions
+                      .map((r) => DropdownMenuItem(
+                            value: r.code,
+                            child: Text(r.label),
+                          ))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedRegion = val);
+                  },
+                ),
+
                 // Age Indicator Badge
                 if (age != null) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: age < 6 || age > 120
-                          ? const Color(0xFFFEF2F2)
-                          : const Color(0xFFEDE9FE),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          age < 6 || age > 120
-                              ? Icons.warning_amber_rounded
-                              : Icons.cake_outlined,
-                          size: 20,
-                          color: age < 6 || age > 120
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF6A4CFF),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
+                  Builder(builder: (_) {
+                    final minConsent =
+                        RegionalConsentPolicy.consentAgeFor(_selectedRegion);
+                    final needsConsent = age >= 6 && age < minConsent;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: age < 6 || age > 120
+                            ? const Color(0xFFFEF2F2)
+                            : needsConsent
+                                ? const Color(0xFFFFFBEB)
+                                : const Color(0xFFEDE9FE),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
                             age < 6 || age > 120
-                                ? 'Yoshingiz 6 dan kichik yoki 120 dan katta bo‘lmasligi kerak.'
-                                : 'Yoshingiz: $age yosh • ${age <= 12 ? 'Bolalar rejimi (Kids)' : (age <= 17 ? 'O‘smirlar rejimi (Teen)' : 'Kattalar / Umumiy rejim')}',
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: age < 6 || age > 120
-                                  ? const Color(0xFFDC2626)
-                                  : const Color(0xFF5B21B6),
+                                ? Icons.warning_amber_rounded
+                                : needsConsent
+                                    ? Icons.shield_outlined
+                                    : Icons.cake_outlined,
+                            size: 20,
+                            color: age < 6 || age > 120
+                                ? const Color(0xFFDC2626)
+                                : needsConsent
+                                    ? const Color(0xFFD97706)
+                                    : const Color(0xFF6A4CFF),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              age < 6 || age > 120
+                                  ? 'Yoshingiz 6 dan kichik yoki 120 dan katta bo‘lmasligi kerak.'
+                                  : needsConsent
+                                      ? 'Yoshingiz: $age yosh • Hududingiz ($minConsent+) bo‘yicha AI Ustoz va media uchun ota-ona roziligi tasdiqlanishi talab etiladi. Hozircha Mehmon rejimidan foydalanishingiz mumkin.'
+                                      : 'Yoshingiz: $age yosh • ${age <= 12 ? 'Bolalar rejimi (Kids)' : (age <= 17 ? 'O‘smirlar rejimi (Teen)' : 'Kattalar / Umumiy rejim')}',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: age < 6 || age > 120
+                                    ? const Color(0xFFDC2626)
+                                    : needsConsent
+                                        ? const Color(0xFF92400E)
+                                        : const Color(0xFF5B21B6),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                        ],
+                      ),
+                    );
+                  }),
                 ],
 
                 const SizedBox(height: 28),

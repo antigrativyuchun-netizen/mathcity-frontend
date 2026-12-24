@@ -397,7 +397,10 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         listenOptions: stt.SpeechListenOptions(
           partialResults: true,
           cancelOnError: true,
-          onDevice: _isGuest,
+          onDevice: _isGuest ||
+              (ref.read(studentProvider).student?.parentalConsentRequired ??
+                  true) ||
+              ((ref.read(studentProvider).student?.age ?? 0) < 16),
         ),
       );
     } catch (_) {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'app/app.dart';
 import 'core/auth/auth_service.dart';
 import 'core/config/app_config.dart';
@@ -11,6 +12,8 @@ import 'core/supabase/supabase_client_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Privacy / Families Policy: never fetch fonts from external CDNs at runtime.
+  GoogleFonts.config.allowRuntimeFetching = false;
   usePathUrlStrategy();
 
   AppConfig.logActiveBackend();
