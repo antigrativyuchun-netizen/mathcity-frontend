@@ -17,6 +17,7 @@ import '../../../core/pricing/payment_policy.dart';
 import '../../../core/pricing/pricing_model.dart';
 import '../../../core/pricing/pricing_provider.dart';
 import '../../../core/widgets/flip_countdown_banner.dart';
+import '../../../core/widgets/parental_gate_dialog.dart';
 import '../../../shared/providers/student_provider.dart';
 
 /// Formats up to 16 digits into `0000 0000 0000 0000`.
@@ -1114,6 +1115,20 @@ class _SubscriptionCheckoutSheetState
                                           false),
                                   onTapCheckout: canCheckout
                                       ? () async {
+                                          final st =
+                                              ref.read(studentProvider).student;
+                                          final gateOk = await ParentalGateDialog
+                                              .verifyIfMinor(
+                                            context,
+                                            age: st?.age,
+                                            isGuest: st?.isGuest ?? true,
+                                            parentalConsentRequired: st
+                                                    ?.parentalConsentRequired ??
+                                                true,
+                                          );
+                                          if (!gateOk || !context.mounted) {
+                                            return;
+                                          }
                                           HapticFeedback.mediumImpact();
                                           final started = await ref
                                               .read(playBillingProvider.notifier)
@@ -1752,6 +1767,22 @@ class _SubscriptionCheckoutSheetState
                                       ),
                                       onPressed: canCheckout
                                           ? () async {
+                                              final st = ref
+                                                  .read(studentProvider)
+                                                  .student;
+                                              final gateOk =
+                                                  await ParentalGateDialog
+                                                      .verifyIfMinor(
+                                                context,
+                                                age: st?.age,
+                                                isGuest: st?.isGuest ?? true,
+                                                parentalConsentRequired: st
+                                                        ?.parentalConsentRequired ??
+                                                    true,
+                                              );
+                                              if (!gateOk || !context.mounted) {
+                                                return;
+                                              }
                                               if (nonPlayPricing != null &&
                                                   !await _confirmPriceBeforeCheckout(
                                                       nonPlayPricing)) {

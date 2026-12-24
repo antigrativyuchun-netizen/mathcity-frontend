@@ -50,7 +50,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, standart 16). «Hisobsiz davom etish» (Guest Mode) da barcha 411 dars, 26 modul, 6 299 savol, o‘yinlar, lokal ML Kit OCR (qurilmadan tashqariga chiqmaydi), lokal STT (onDevice) va matematik solver RAM ichida ishlaydi; shaxsiy natija disk yoki serverda saqlanmaydi.',
+      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi; raqamli rozilik yoshi mijoz va server darajasida tekshiriladi (AQSh/UK: 13, ES/IT/AT: 14, FR/CZ: 15, UZ/KZ/DE/NL/PL va standart: 16). Hudud ko‘rsatilmasa, server xavfsizlik uchun 16+ standartini qo‘llaydi. «Hisobsiz davom etish» (Guest Mode) da barcha 411 dars, 26 modul, 6 299 savol, o‘yinlar, lokal ML Kit OCR, lokal STT (onDevice) va matematik solver RAM ichida ishlaydi; shaxsiy natija disk yoki serverda saqlanmaydi. Voyaga yetmaganlar uchun Google Play xaridlarida Ota-onalar tekshiruvi (Parental Gate) mavjud.',
+    ),
+    (
+      Icons.document_scanner_outlined,
+      'On-device OCR (Google ML Kit) telemetriyasi',
+      'Android/iOS da rasm orqali matematik misollarni o‘qish uchun Google ML Kit Text Recognition (com.google.mlkit:text-recognition:16.0.1) ishlatiladi. Rasmlar va o‘qilgan matn faqat qurilmaning o‘zida qayta ishlanadi, serverga yuklanmaydi va vaqtinchalik fayllar darhol o‘chiriladi. Rasmiy Google hujjatlariga ko‘ra, ML Kit SDK diagnostika va foydalanish tahlili uchun qurilma modeli/OS versiyasi, ilova paketi/versiyasi, ML apparat tezlatgichi va (thin feature bo‘lsa) o‘rnatish identifikatorini HTTPS orqali shifrlangan holda yig‘adi va uchinchi tomonlarga bermaydi. Tashqi shrift yuklash (GoogleFonts runtime fetching) va 3D o‘yin WebView ichidagi tashqi CDN skriptlari o‘chirilgan.',
     ),
   ];
 
@@ -107,7 +112,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-23)',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-24)',
                   content:
                       'Ushbu sahifa MathCity AI (6+ bolalar, o‘smirlar va kattalar) ilovasi va Supabase backend’idagi amaldagi ma’lumot oqimlarini tushuntiradi. To‘liq veb-versiya: https://mathcity-frontend-admin.vercel.app/privacy-policy',
                 ),

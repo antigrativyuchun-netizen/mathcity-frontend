@@ -115,7 +115,8 @@ void main() {
       expect(find.text('Ota-onalar bilan birgalikda'), findsNothing);
       expect(find.textContaining('Bolalar xavfsizligi'), findsNothing);
       expect(find.byType(Checkbox), findsNothing);
-      expect(find.textContaining('Bolalar rejimi (Kids)'), findsOneWidget);
+      expect(find.textContaining('ota-ona roziligi'), findsOneWidget);
+      expect(find.textContaining('Mehmon rejimidan'), findsOneWidget);
     });
   });
 }
