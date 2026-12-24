@@ -1411,6 +1411,8 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   // --- Google Sign-In Integration ---
   Future<AuthResult> signInWithGoogle({
+    DateTime? dateOfBirth,
+    String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     final prevGuest = state.student?.isGuest == true;
@@ -1418,6 +1420,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     ApiClient.setGuestMode(false);
     state = state.copyWith(isLoading: true, errorMessage: null);
     final result = await _authService.signInWithGoogle(
+      dateOfBirth: dateOfBirth,
+      countryCode: countryCode,
       onWarmUpStatus: onWarmUpStatus,
     );
 

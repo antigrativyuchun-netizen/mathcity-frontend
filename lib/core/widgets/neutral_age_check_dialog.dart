@@ -62,6 +62,18 @@ enum AgeCheckOutcome {
   cancelled,
 }
 
+class AgeCheckResult {
+  final AgeCheckOutcome outcome;
+  final DateTime? dateOfBirth;
+  final String? countryCode;
+
+  const AgeCheckResult({
+    required this.outcome,
+    this.dateOfBirth,
+    this.countryCode,
+  });
+}
+
 /// Compact, neutral pre-account age & region verification dialog shown
 /// immediately BEFORE Google Sign-In or account registration.
 ///
@@ -83,12 +95,20 @@ class NeutralAgeCheckDialog extends StatefulWidget {
     BuildContext context, {
     String actionLabel = 'Hisob yaratish',
   }) async {
-    final res = await showDialog<AgeCheckOutcome>(
+    final res = await showWithResult(context, actionLabel: actionLabel);
+    return res.outcome;
+  }
+
+  static Future<AgeCheckResult> showWithResult(
+    BuildContext context, {
+    String actionLabel = 'Hisob yaratish',
+  }) async {
+    final res = await showDialog<AgeCheckResult>(
       context: context,
       barrierDismissible: true,
       builder: (_) => NeutralAgeCheckDialog(actionLabel: actionLabel),
     );
-    return res ?? AgeCheckOutcome.cancelled;
+    return res ?? const AgeCheckResult(outcome: AgeCheckOutcome.cancelled);
   }
 
   @override
@@ -160,7 +180,13 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
       return;
     }
 
-    Navigator.of(context).pop(AgeCheckOutcome.allowedForAccount);
+    Navigator.of(context).pop(
+      AgeCheckResult(
+        outcome: AgeCheckOutcome.allowedForAccount,
+        dateOfBirth: dob,
+        countryCode: _regionCode,
+      ),
+    );
   }
 
   @override
@@ -190,7 +216,9 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
           IconButton(
             icon: const Icon(Icons.close_rounded, size: 20),
             onPressed: () =>
-                Navigator.of(context).pop(AgeCheckOutcome.cancelled),
+                Navigator.of(context).pop(
+                  const AgeCheckResult(outcome: AgeCheckOutcome.cancelled),
+                ),
           ),
         ],
       ),
@@ -345,7 +373,9 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
                 ),
               ),
               onPressed: () =>
-                  Navigator.of(context).pop(AgeCheckOutcome.useGuestMode),
+                  Navigator.of(context).pop(
+                    const AgeCheckResult(outcome: AgeCheckOutcome.useGuestMode),
+                  ),
               label: const Text(
                 'Hisobsiz davom etish',
                 style: TextStyle(
