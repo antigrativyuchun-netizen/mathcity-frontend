@@ -47,7 +47,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
             ),
             (
               '7. Контакт',
-              'В приложении доступен раздел поддержки. Адрес support@mathcity.ai указан в исходном коде, но его работоспособность не была независимо подтверждена.',
+              'В приложении доступен раздел поддержки. Также вы можете написать на antigrativyuchun@gmail.com.',
             ),
           ],
         ),
@@ -82,7 +82,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
             ),
             (
               '7. Contact',
-              'An in-app support section is available. The source code lists support@mathcity.ai, but the mailbox has not been independently verified.',
+              'An in-app support section is available. You can also reach us at antigrativyuchun@gmail.com.',
             ),
           ],
         ),
@@ -117,7 +117,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
             ),
             (
               '7. Aloqa',
-              'Ilova ichida Qo‘llab-quvvatlash bo‘limi mavjud. Manba kodida support@mathcity.ai ko‘rsatilgan, lekin pochta qutisi mustaqil tekshirilmagan.',
+              'Ilova ichida Qo‘llab-quvvatlash bo‘limi mavjud. Shuningdek, antigrativyuchun@gmail.com email manziliga murojaat qilishingiz mumkin.',
             ),
           ],
         ),
