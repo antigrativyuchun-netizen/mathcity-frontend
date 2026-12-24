@@ -129,6 +129,8 @@ void main() {
               await precacheImage(const AssetImage(AppBranding.newYearMark), ctx);
               await precacheImage(
                   const AssetImage('assets/coins/gold_coin.png'), ctx);
+              await precacheImage(
+                  const AssetImage('assets/images/ai_ustoz_logo.png'), ctx);
             });
           }
           await tester.pump(const Duration(seconds: 1));
