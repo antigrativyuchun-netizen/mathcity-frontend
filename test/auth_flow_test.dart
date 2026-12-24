@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(dobDropdowns.at(2));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('${DateTime.now().year - 15}').last);
+      await tester.tap(find.text('${DateTime.now().year - 17}').last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Hisob yaratish'));

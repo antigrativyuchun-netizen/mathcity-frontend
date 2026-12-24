@@ -8,7 +8,7 @@ import 'package:mathcity_ai/features/home/teen_home_screen.dart';
 import 'package:mathcity_ai/core/widgets/coin_badge.dart';
 
 void main() {
-  test('Registration rejects null DOB and ages outside 6-120', () async {
+  test('Registration rejects null DOB and ages outside 16-120', () async {
     final now = DateTime.now();
     final noDob = await AuthService().register(
       name: 'No Dob',
@@ -19,7 +19,7 @@ void main() {
     );
     expect(noDob.success, isFalse);
 
-    for (final invalidAge in [5, 121]) {
+    for (final invalidAge in [5, 12, 15, 121]) {
       final dob = DateTime(now.year - invalidAge, now.month, now.day);
       final res = await AuthService().register(
         name: 'Invalid Age',
@@ -33,7 +33,7 @@ void main() {
     }
   });
 
-  test('Registration allows all target ages: 6, 12, 13, 16, 17, 18, 25, 60',
+  test('Registration allows all 16+ target ages: 16, 17, 18, 25, 60',
       () async {
     final now = DateTime.now();
     final mockDio = Dio();
@@ -63,7 +63,7 @@ void main() {
     AuthService.configureForTest(dio: mockDio, authRetryDelays: const []);
     addTearDown(() => AuthService.configureForTest(dio: null));
 
-    for (final validAge in [6, 12, 13, 16, 17, 18, 25, 60]) {
+    for (final validAge in [16, 17, 18, 25, 60]) {
       final dob = DateTime(now.year - validAge, now.month, now.day);
       final res = await AuthService().register(
         name: 'Tester $validAge',
