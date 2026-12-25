@@ -9,7 +9,7 @@
 - **BLOCKER** — Production Auth Hook o‘chiq. Production SQL va Edge release qilinmadi. Yangi ro‘yxatdan o‘tish nazoratini production’da e’lon qilish uchun alohida reliz va egasining tasdig‘i kerak.
 - **BLOCKER** — Boshqariladigan Auth, Google identity va Storage restore sinovi yo‘q.
 - **FAIL** — Eski klientning mehmon oqimida UID tarmoq hisoblagichi ko‘tarildi. Manba va payload aniqlanmadi.
-- **PASS** — Lokal frontend va backend testlar o‘tdi. Frontend [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536) da analyze, full Flutter tests, Admin checks/build va iOS compile PASS. **FAIL** — Netlify preview deploy’lari qizil, provider loglari olinmagan.
+- **PASS** — Frontend [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536) da analyze, full Flutter tests, Admin checks/build va iOS compile PASS. Joriy Netlify source config olib tashlandi; eski tashqi GitHub checklari dashboard unlink bo‘lmaguncha qizil ko‘rinadi. Joriy release holati [final hisobotda](FINAL_OPTIMIZATION_REPORT.md).
 
 ## Chegara
 

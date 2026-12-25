@@ -1,10 +1,12 @@
 # MathCity AI — Production’ga tayyorgarlik
 
+> Joriy Android profiling, hosting va Closed Testing build dalili [FINAL_OPTIMIZATION_REPORT.md](FINAL_OPTIMIZATION_REPORT.md) da. Jadval ostidagi eski release to‘siqlari o‘z snapshot sanasiga tegishli.
+
 2026-12-25 · **BLOCKER** · 1.0.19+20
 
 Production release yoki merge qilinmaydi. Code va PR’lar:
 
-- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19) — `796d35a` hujjat commitida secrets, Flutter/Admin testlari va signing/publish qilmaydigan iOS compile PASS. Netlify preview’lari FAIL.
+- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19) — source testlari avval PASS. Joriy source o‘zgarishlari uchun yangi CI kutiladi; tashqi deploy checklari hanuz qizil, repo kodi va preview konfiguratsiyasi olib tashlandi.
 - Backend [PR #13](https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/13) — `8047736` yuborilgan, CI PASS. Production deploy job’lari skip.
 
 ## Gate
@@ -14,7 +16,7 @@ Production release yoki merge qilinmaydi. Code va PR’lar:
 | Flutter local | PASS | Analyze 0, test 603/603 |
 | Backend local | PASS | Deno 46/46, 9 SQL regression, Jest 1323 pass, DB test 7/7 |
 | Frontend GitHub Actions | PASS | [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536), secret, analyze, Flutter test va iOS compile PASS |
-| Netlify Preview | FAIL | Ikki site deploy qizil, build logi yo‘q |
+| Legacy external deploy checks | PENDING USER ACTION | GitHub statuslari saqlanmoqda; repo webhook yo‘q, branch protection yo‘q. Dashboard’dan MathCity’ga tegishli ikkita app unlink/delete qilinishi kerak |
 | Backend GitHub | PASS | [PR #13 CI](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/51745866533) |
 | SQL backup va local restore | PASS | 28 checksum, oltita migration, 19 ta jamlanma taqqoslandi |
 | Auth/Storage managed recovery | BLOCKER | Alohida hosted tiklash sinovi tugamagan |
@@ -32,7 +34,7 @@ Production release yoki merge qilinmaydi. Code va PR’lar:
 
 ## Keyingi qadamlar
 
-1. Netlify Dashboard’dagi preview context variable va build logini owner tekshiradi.
+1. Netlify dashboard’da har bir eski MathCity project’ning domain va OAuth/API ishlatilishini tekshir, repo link’ini uz, keyin faqat MathCity project’larini o‘chir. GitHub App access’ni boshqa project’lar uchun saqla.
 2. Dedicated hosted recovery environment’da Auth, Google mapping, Storage va RLS sinovi bajariladi. Pullik infra yoqishdan oldin owner approval olinsin.
 3. Final PR CI, haqiqiy qurilmadagi E2E va SDK paket kuzatuvi tugatiladi.
 4. Egasi va huquqiy maslahatchi yosh dalili, support, pullik hisoblar va retention tartibini belgilaydi.

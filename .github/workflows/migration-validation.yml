@@ -8,19 +8,10 @@ permissions:
   contents: read
 jobs:
   flutter-and-admin:
-    # Two xcode-27 runner acquisition timeouts. Keep every pixel assertion enabled.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Check macOS, Xcode and iOS SDK
-        run: |
-          sw_vers
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-          pod --version
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.3'
@@ -44,7 +35,27 @@ jobs:
           bash -n scripts/restore-db.sh
           bash -n scripts/verify-migration.sh
           bash -n scripts/verify-sync.sh
-      - run: flutter test --no-pub
+      - run: flutter test --no-pub --exclude-tags=golden
+
+  ios-and-golden:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Xcode and iOS SDK
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          pod --version
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --no-pub --tags=golden
       - name: Compile iOS plugins without signing or publishing
         run: flutter build ios --debug --no-codesign --no-pub
       - name: Upload golden diffs on test failure
@@ -69,7 +80,7 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.2 git --redact --log-opts="$base..HEAD" /repo
 
   build-web-and-vercel-admin:
-    needs: [flutter-and-admin, secrets]
+    needs: [flutter-and-admin, ios-and-golden, secrets]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     environment: production
@@ -113,7 +124,7 @@ jobs:
           curl -fsS https://mathcity-frontend-admin.vercel.app/ | grep -q 'jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin'
 
   build-android-release-artifacts:
-    needs: [flutter-and-admin, secrets]
+    needs: [flutter-and-admin, ios-and-golden, secrets]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     environment: production

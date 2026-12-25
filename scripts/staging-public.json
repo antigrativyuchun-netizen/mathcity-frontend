@@ -1,8 +1,0 @@
-{
-  "SUPABASE_URL": "https://szloqepqhpaydjfjaedw.supabase.co",
-  "GOOGLE_CLIENT_ID": "608766203356-q3cbvr5qj58ds0ftmcgrshnop503kmi6.apps.googleusercontent.com",
-  "GOOGLE_IOS_CLIENT_ID": "608766203356-q3cbvr5qj58ds0ftmcgrshnop503kmi6.apps.googleusercontent.com",
-  "BACKEND": "supabase",
-  "PLAY_BILLING_ENABLED": "false",
-  "EXTERNAL_PAYMENTS_MODE": "coming_soon"
-}

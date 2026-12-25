@@ -1,5 +1,0 @@
-# Legacy PR sites serve only the compiled Flutter client. Leave production and
-# Vercel's separate admin project under their existing deployment controls.
-[context.deploy-preview]
-  command = "bash scripts/netlify-preview.sh"
-  publish = "build/web"

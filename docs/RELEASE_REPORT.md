@@ -1,5 +1,7 @@
 # MathCity AI 1.0.19+20 — reliz tekshiruvi
 
+> Tarixiy release snapshoti. 2026-12-25 dagi hosting, signing va performance holati uchun [FINAL_OPTIMIZATION_REPORT.md](FINAL_OPTIMIZATION_REPORT.md) ni ko‘ring.
+
 2026-12-25 · **BLOCKER** · Production’ga chiqarmang
 
 ## A. Xulosa

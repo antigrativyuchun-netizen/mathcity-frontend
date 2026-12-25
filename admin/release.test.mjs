@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 const base='https://jorlwvnjbbzxtvhqcggo.supabase.co'
-const src=readFileSync('admin/delete-account.html','utf8')
+const src=readFileSync(new URL('./delete-account.html', import.meta.url),'utf8')
 const code=src.split('<script>')[1].split('</script>')[0]
 for (const url of [base,'https://szloqepqhpaydjfjaedw.supabase.co','https://other.invalid','']) {
   const elements=Object.fromEntries([...src.matchAll(/id="([\w-]+)"/g)].map(m=>[m[1],make()]))
@@ -45,7 +45,7 @@ import { spawnSync } from 'node:child_process'
 const dir = mkdtempSync(join(tmpdir(), 'mathcity-admin-'))
 try {
   for (const file of ['build.mjs', 'index.html', 'privacy-policy.html', 'delete-account.html', 'assets']) {
-    cpSync(join('admin', file), join(dir, file), {recursive:true})
+    cpSync(new URL('./'+file, import.meta.url), join(dir, file), {recursive:true})
   }
   function build(env) {
     return spawnSync(process.execPath, ['build.mjs'], {cwd:dir, env, encoding:'utf8'}).status

@@ -1,5 +1,7 @@
 # MathCity AI — Supabase migratsiyasi holat hisoboti
 
+> Tarixiy migratsiya snapshoti. Keyingi Vercel va release dalillari [FINAL_OPTIMIZATION_REPORT.md](FINAL_OPTIMIZATION_REPORT.md) da.
+
 **Hisobot sanasi:** 2026-12-11 (Asia/Samarkand)
 **Holat:** migratsiya qisman bajarilgan; production cutover qilinmagan.
 
