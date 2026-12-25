@@ -1,3 +1,6 @@
+@Tags(['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -208,7 +211,8 @@ void main() {
       ('exercise', () => const ExerciseScreen()),
       ('ai_tutor', () => const ZiyoTutorScreen()),
       ('leaderboard', () => const LeaderboardScreen()),
-      ('profile', () => const ProfileScreen()),
+      // Freeze the local calendar on the Saturday in the existing golden.
+      ('profile', () => ProfileScreen(today: DateTime(2026, 12, 19))),
       ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
       ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
       ('support', () => const SupportScreen()),
@@ -253,6 +257,11 @@ void main() {
           container.read(studentProvider.notifier).stopHeartbeat();
 
           expect(tester.takeException(), isNull);
+
+          if (entry.$1 == 'profile' && spec.$3) {
+            expect(find.text('Haftalik faollik'), findsOneWidget);
+            expect(find.text('Sh'), findsOneWidget);
+          }
 
           // Verify dialog max width <= 480 px
           if (entry.$1 == 'ad_popup') {

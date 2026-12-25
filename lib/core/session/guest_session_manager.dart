@@ -12,6 +12,7 @@ class GuestSessionManager {
   static final GuestSessionManager instance = GuestSessionManager._();
 
   bool _isActive = false;
+  int houseStage = 0;
   StudentModel? _guestStudent;
   final Set<String> _completedLessons = <String>{};
   final Map<String, Map<String, dynamic>> _testResults = {};
@@ -67,6 +68,7 @@ class GuestSessionManager {
   }
 
   void clearData() {
+    houseStage = 0;
     _completedLessons.clear();
     _testResults.clear();
     _aiMessages.clear();

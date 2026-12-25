@@ -10,52 +10,52 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.folder_shared_outlined,
       'Hisob va profil ma’lumotlari',
-      'Hisob uchun email va foydalanuvchi nomi ishlatiladi. Parol ochiq matn sifatida emas, xesh ko‘rinishida saqlanadi. Google yoki Apple orqali kirilganda tegishli provayder identifikatori va kirish uchun kerakli profil ma’lumotlari olinishi mumkin. Profilingizda ism, tug‘ilgan sana/yosh, sinf, rejim, avatar va ixtiyoriy telefon raqami bo‘lishi mumkin.',
+      'Bulutli hisobga login yoki email va parol bilan kirish mumkin. Parolni Supabase Auth xesh ko‘rinishida saqlaydi. Google orqali kirsangiz, Google hisob identifikatori, email, ism va profil surati olinishi mumkin. Profilga tug‘ilgan sana, hudud, sinf, rejim, avatar va ixtiyoriy telefon raqami kirishi mumkin.',
     ),
     (
       Icons.school_outlined,
       'O‘quv faoliyati',
-      'Darslar, mashqlar, testlar, o‘yinlar, coin/XP, yutuqlar va obuna holati foydalanuvchi hisobiga bog‘langan holda qayd etiladi. Reyting yoki boshqa umumiy ko‘rinadigan joylarda qanday ma’lumot chiqishini ilova ichidagi tegishli sahifada tekshiring.',
+      'Hisobingiz bo‘lsa, dars, mashq, test va o‘yin natijalari, coin, XP, yutuqlar va obuna holati saqlanadi. Reytingda taxallusingiz va ballaringiz boshqalarga ko‘rinishi mumkin. Taxallusga haqiqiy ismingizni yozmang. E’lonni ko‘rish, bosish yoki unga munosabat bildirish ham qayd etilishi mumkin.',
     ),
     (
       Icons.psychology_outlined,
       'AI Ustoz va yuborilgan kontent',
-      'AI Ustozga yuborilgan savol matni, javob va kunlik kvota metama’lumotlari Supabase serverida saqlanadi. Hozirgi production sozlamalarida savollar MathCity AI’ning o‘z ichki matematik yechuvchi dvigateli va tasdiqlangan bilimlar bazasi (RAG) orqali qayta ishlanadi; tashqi Gemini yoki ChatGPT API lariga uzatilmaydi. Foydalanuvchi ilova ichida suhbatlarni o‘chirishi va AI javoblariga shikoyat (report) yuborishi mumkin. Parol, shaxsiy hujjat yoki karta ma’lumotlarini savolga kiritmang.',
+      'Hisob bilan yuborgan savolingizni Supabase serverida MathCity AI matematik dasturi va bilimlar bazasi qayta ishlaydi. Savollar, javoblar va kunlik foydalanish soni saqlanadi. Suhbatni tarixdan olib tashlash va javob haqida shikoyat qilish mumkin. Savol yoki yordam xabariga shaxsiy hujjat, parol yoki karta ma’lumotlarini kiritmang.',
     ),
     (
       Icons.mic_none_rounded,
       'Kamera, galereya va mikrofon',
-      'Kamera, rasm tanlash va ovoz yozish ruxsatlari faqat foydalanuvchi AI Ustoz, profil rasmi yoki Qo‘llab-quvvatlash funksiyasini tanlaganda so‘raladi. Yuklangan media fayllari Supabase Storage’dagi cheklangan kirishli (private) bo‘limlarda (mathcity-avatars, mathcity-ai-images, mathcity-support-media) saqlanadi. Joylashuv (GPS), kontaktlar, SMS yoki reklama identifikatori (AD_ID) so‘ralmaydi.',
+      'Suratni yoki ovozli xabarni yuborishni tanlasangiz, fayl serverga uzatilishi mumkin. Qo‘llab-quvvatlash xabarlari va ularga biriktirilgan fayllarni vakolatli xodimlar ko‘ra oladi. Nutqni matnga yoki matnni ovozga aylantirishni tanlasangiz, qurilmangizdagi xizmat ovoz yoki matnni o‘z serverida ham qayta ishlashi mumkin.',
     ),
     (
       Icons.payment_outlined,
       'To‘lovlar va obunalar',
-      'Google Play versiyasida raqamli obunalar (MathCity PRO va MathCity MAX) faqat rasmiy Google Play Billing orqali amalga oshiriladi. Server obuna holati uchun mahsulot ID si, tarif, amal qilish muddati va Google Play xarid tokenini tekshiradi. MathCity AI bank karta raqami, muddati yoki CVV/CVC kodini ko‘rmaydi, yig‘maydi va saqlamaydi.',
+      'Bu versiyada Google Play orqali yangi xaridlar o‘chirilgan. Mavjud Pro va Max imkoniyatlarini aniqlash uchun server tarif, obuna muddati va oldingi xaridning tasdiqlanish holatidan foydalanishi mumkin. Ilova karta ma’lumotlarini so‘ramaydi.',
     ),
     (
       Icons.share_outlined,
       'Tashqi xizmatlar',
-      'Production infratuzilmasi sifatida Supabase (PostgreSQL, Auth, Storage, Edge Functions, Realtime), kirish uchun Google Sign-In va qo‘llab-quvvatlanadigan qurilmalarda Sign in with Apple, hamda to‘lovlar uchun Google Play Billing ishlatiladi. Uchinchi tomon reklama SDK lari va kuzatuv tahlil (tracking analytics) SDK lari ulanmagan.',
+      'Hisob va ma’lumotlarni saqlashda Supabase, Google orqali kirishda Google xizmatlari ishlatiladi. Ulanish vaqtida xizmatlar IP manzil va so‘rov vaqti kabi texnik ma’lumotlarni olishi mumkin.',
     ),
     (
       Icons.lock_outline_rounded,
       'Saqlash va xavfsizlik',
-      'Barcha tarmoq so‘rovlari HTTPS/TLS orqali shifrlangan kanallar bilan uzatiladi. Parollar Supabase Auth’da xeshlangan holda saqlanadi. Android ilovasida android:allowBackup="false" yoqilgan va ma’lumotlar bazasi Row Level Security (RLS) siyosatlari bilan himoyalangan. Reytingda email, parol, telefon raqami yoki tug‘ilgan sana ko‘rsatilmaydi.',
+      'Hisobingiz faol ekanida o‘quv natijalari, profil va suhbat tarixi saqlanadi. Ilova Supabase serveriga HTTPS orqali ulanadi. Shaxsiy fayllarga kirish cheklangan. Boshqalarga parolingizni va kirish kodingizni bermang.',
     ),
     (
       Icons.delete_outline_rounded,
       'Ma’lumotlarni ko‘rish va hisobni o‘chirish',
-      'Ilovadagi Sozlamalar bo‘limida ma’lumotlarni eksport qilish va hisobni o‘chirish (faoliyatini to‘xtatish) imkoniyati mavjud. Ilovaga kirmasdan hisob va shaxsiy ma’lumotlarni to‘liq o‘chirish so‘rovini https://mathcity-frontend-admin.vercel.app/delete-account sahifasi orqali yuborish mumkin. Qonunchilik talabiga ko‘ra moliyaviy tranzaksiya yozuvlari anonim shaklda saqlanishi mumkin.',
+      'Profil → Sozlamalar bo‘limida ma’lumotlarni eksport qilish yoki hisobni o‘chirishni tanlang. Ilovaga kira olmasangiz, https://mathcity-frontend-admin.vercel.app/delete-account orqali so‘rov yuboring. Veb-so‘rovda kimligingizni tekshirish uchun email yoki login va ixtiyoriy izoh saqlanadi. Qonun talab qilsa, moliyaviy yozuvlar saqlanishi mumkin.',
     ),
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Ilova 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun mo‘ljallangan. Google Sign-In yoki ro‘yxatdan o‘tishdan OLDIN ixcham, neytral tug‘ilgan sana va hudud tekshiruvi chiqadi; raqamli rozilik yoshi mijoz va server darajasida tekshiriladi (AQSh/UK: 13, ES/IT/AT: 14, FR/CZ: 15, UZ/KZ/DE/NL/PL va standart: 16). Hudud ko‘rsatilmasa, server xavfsizlik uchun 16+ standartini qo‘llaydi. «Hisobsiz davom etish» (Guest Mode) da barcha 411 dars, 26 modul, 6 299 savol, o‘yinlar, lokal ML Kit OCR, lokal STT (onDevice) va matematik solver RAM ichida ishlaydi; shaxsiy natija disk yoki serverda saqlanmaydi. Voyaga yetmaganlar uchun Google Play xaridlarida Ota-onalar tekshiruvi (Parental Gate) mavjud.',
+      'Bulutli hisob ochish uchun kamida 16 yoshda bo‘lish kerak. Mahalliy qonun yuqoriroq yoshni talab qilsa, shu chegara qo‘llanadi. Yangi hisob yoki Google orqali kirishdan oldin ilova tug‘ilgan sana va hududni so‘raydi. Davom etishga ruxsat berilganda bu ma’lumotlar serverga tekshirish uchun yuboriladi. Yosh yetarli bo‘lmasa, mehmon rejimini o‘zingiz tanlab, hisob ochmasdan oflayn darslar va mashqlardan foydalanishingiz mumkin.',
     ),
     (
       Icons.document_scanner_outlined,
-      'On-device OCR (Google ML Kit) telemetriyasi',
-      'Android/iOS da rasm orqali matematik misollarni o‘qish uchun Google ML Kit Text Recognition (com.google.mlkit:text-recognition:16.0.1) ishlatiladi. Rasmlar va o‘qilgan matn faqat qurilmaning o‘zida qayta ishlanadi, serverga yuklanmaydi va vaqtinchalik fayllar darhol o‘chiriladi. Rasmiy Google hujjatlariga ko‘ra, ML Kit SDK diagnostika va foydalanish tahlili uchun qurilma modeli/OS versiyasi, ilova paketi/versiyasi, ML apparat tezlatgichi va (thin feature bo‘lsa) o‘rnatish identifikatorini HTTPS orqali shifrlangan holda yig‘adi va uchinchi tomonlarga bermaydi. Tashqi shrift yuklash (GoogleFonts runtime fetching) va 3D o‘yin WebView ichidagi tashqi CDN skriptlari o‘chirilgan.',
+      'Mehmon rejimi va Android xizmatlari',
+      'Mehmon rejimida bulutli hisob ochilmaydi. Mahalliy matematik yechuvchiga yozgan savollaringiz bulutli AI suhbatiga yuborilmaydi. Android paketida Google Play Billing va uning DataTransport kutubxonasi bor. Ilova reklama identifikatori uchun ruxsat so‘ramaydi.',
     ),
   ];
 

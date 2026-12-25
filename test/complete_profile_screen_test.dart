@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mathcity_ai/features/auth/complete_profile_screen.dart';
 import 'package:mathcity_ai/core/widgets/custom_button.dart';
-import 'package:mathcity_ai/core/widgets/mathcity_logo.dart';
 
 void main() {
   group('MathCity AI Complete Profile Screen Tests', () {
@@ -24,12 +23,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       // Verify header
-      expect(find.byType(MathCityLogo), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
       expect(find.text('Profilni to‘ldiring'), findsOneWidget);
 
-      // Verify username input
+      // Verify First Name, Last Name & Username inputs
+      expect(find.text('Ism'), findsOneWidget);
+      expect(find.text('Familiya'), findsOneWidget);
       expect(find.text('Foydalanuvchi nomi (Username)'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(3));
 
       // Verify date selectors
       expect(find.text('Tug‘ilgan sana'), findsOneWidget);
@@ -56,7 +57,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      final usernameField = find.byType(TextField);
+      final usernameField = find.byType(TextField).last;
 
       // Enter short username (2 chars)
       await tester.enterText(usernameField, 'ab');
@@ -97,20 +98,26 @@ void main() {
       final dropdowns = find.byType(DropdownButtonFormField<int>);
       // Select Day: 15
       await tester.tap(dropdowns.at(0));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('15').last);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       // Select Month: May
       await tester.tap(dropdowns.at(1));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('May').last);
-      await tester.pumpAndSettle();
-      // Select Year: currentYear - 10 (< 13)
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // Select Year: currentYear - 10 (< 16)
       final childYear = '${DateTime.now().year - 10}';
       await tester.tap(dropdowns.at(2));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text(childYear).last);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Ota-onalar bilan birgalikda'), findsNothing);
       expect(find.textContaining('Bolalar xavfsizligi'), findsNothing);

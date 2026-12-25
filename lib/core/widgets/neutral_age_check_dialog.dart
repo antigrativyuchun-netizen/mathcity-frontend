@@ -1,14 +1,22 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Regional digital age of consent table (conservative defaults).
+/// Minimum cloud account creation age & regional digital consent policy.
 ///
-/// NOTE: Technical helper only — does not substitute for legal advice or
-/// an FTC/GDPR-approved external Verifiable Parental Consent (VPC) provider.
+/// Product & compliance rule:
+/// - Cloud accounts (Google & Email) require minimum age **16** across all regions.
+/// - Higher statutory thresholds (if added later) are always preserved via `math.max`.
+/// - Under-16 users are NEVER auto-redirected into Guest Mode; they see an
+///   honest Uzbek notice and may voluntarily tap the optional Guest Mode button.
 class RegionalConsentPolicy {
   RegionalConsentPolicy._();
 
   static const int minAppAge = 6;
+  static const int minAccountAge = 16;
   static const int maxAppAge = 120;
+
+  static const String underAgeMessage =
+      'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.';
 
   static const List<({String code, String label, int consentAge})> regions = [
     (code: 'UZ', label: 'O‘zbekiston (UZ)', consentAge: 16),
@@ -26,12 +34,29 @@ class RegionalConsentPolicy {
     (code: 'OTHER', label: 'Boshqa mamlakat / Hudud', consentAge: 16),
   ];
 
-  static int consentAgeFor(String code) {
+  /// Returns the statutory digital consent age for the region (13–16).
+  static int statutoryConsentAgeFor(String code) {
     final upper = code.trim().toUpperCase();
     for (final r in regions) {
       if (r.code == upper) return r.consentAge;
     }
     return 16;
+  }
+
+  /// Effective minimum age required to create a MathCity AI cloud account (always >= 16).
+  static int consentAgeFor(String code) {
+    return math.max(minAccountAge, statutoryConsentAgeFor(code));
+  }
+
+  static int daysInMonth(int? year, int? month) {
+    if (month == null) return 31;
+    if (month == 2) {
+      if (year == null) return 29;
+      final isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+      return isLeap ? 29 : 28;
+    }
+    const table = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return table[(month - 1).clamp(0, 11)];
   }
 
   static int calculateAge(DateTime dob, {DateTime? now}) {
@@ -43,6 +68,18 @@ class RegionalConsentPolicy {
     return age;
   }
 
+  /// A DOB is a civil date. UTC conversion can move local midnight to yesterday.
+  static String calendarDate(DateTime dob) =>
+      DateTime.utc(dob.year, dob.month, dob.day).toIso8601String().split('T').first;
+
+  static bool allowsAccount(DateTime? dob, String? countryCode, {DateTime? now}) {
+    if (dob == null || countryCode == null || countryCode.trim().isEmpty) {
+      return false;
+    }
+    final age = calculateAge(dob, now: now);
+    return age >= consentAgeFor(countryCode) && age <= maxAppAge;
+  }
+
   static bool requiresParentalConsent({
     required int age,
     required String countryCode,
@@ -52,17 +89,21 @@ class RegionalConsentPolicy {
 }
 
 enum AgeCheckOutcome {
-  /// User is at or above regional digital age of consent; may continue to auth.
+  /// User is 16+ (and meets regional age threshold); may continue to auth.
   allowedForAccount,
 
-  /// User is below regional consent age; route to local-only Guest Mode.
+  /// User explicitly tapped the optional "Mehmon sifatida davom etish" button.
   useGuestMode,
 
-  /// Cancelled / dismissed without collecting any data.
+  /// Cancelled / dismissed without collecting any data or entering Guest Mode.
   cancelled,
 }
 
 class AgeCheckResult {
+  bool get allowsAccount =>
+      outcome == AgeCheckOutcome.allowedForAccount &&
+      RegionalConsentPolicy.allowsAccount(dateOfBirth, countryCode);
+
   final AgeCheckOutcome outcome;
   final DateTime? dateOfBirth;
   final String? countryCode;
@@ -74,15 +115,218 @@ class AgeCheckResult {
   });
 }
 
+/// Modern, neutral, responsive Day/Month/Year picker row reusable across
+/// pre-account age verification, registration, and profile completion.
+class ModernBirthDatePicker extends StatelessWidget {
+  final int? day;
+  final int? month;
+  final int? year;
+  final ValueChanged<int?> onDayChanged;
+  final ValueChanged<int?> onMonthChanged;
+  final ValueChanged<int?> onYearChanged;
+  final Key? dayKey;
+  final Key? monthKey;
+  final Key? yearKey;
+
+  const ModernBirthDatePicker({
+    super.key,
+    required this.day,
+    required this.month,
+    required this.year,
+    required this.onDayChanged,
+    required this.onMonthChanged,
+    required this.onYearChanged,
+    this.dayKey,
+    this.monthKey,
+    this.yearKey,
+  });
+
+  static const List<String> months = [
+    'Yanvar',
+    'Fevral',
+    'Mart',
+    'Aprel',
+    'May',
+    'Iyun',
+    'Iyul',
+    'Avgust',
+    'Sentyabr',
+    'Oktyabr',
+    'Noyabr',
+    'Dekabr',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final now = DateTime.now();
+    final maxDays = RegionalConsentPolicy.daysInMonth(year, month);
+    final safeDay = (day != null && day! <= maxDays) ? day : null;
+
+    // Never allow future dates: if selected year == current year, cap months & days.
+    final maxMonth = (year == now.year) ? now.month : 12;
+    final effectiveMaxDays =
+        (year == now.year && month == now.month) ? now.day : maxDays;
+    final safeMonth = (month != null && month! <= maxMonth) ? month : null;
+    final finalSafeDay =
+        (safeDay != null && safeDay <= effectiveMaxDays) ? safeDay : null;
+
+    final years = List.generate(
+      RegionalConsentPolicy.maxAppAge + 1,
+      (i) => now.year - i,
+    );
+
+    final fieldFill = isDark ? const Color(0xFF1F1B3A) : const Color(0xFFF6F5FF);
+    final borderColor =
+        isDark ? const Color(0xFF393262) : const Color(0xFFE0DCFA);
+    final textColor = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF1D1646);
+    final hintColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF7C779A);
+    final dropdownBg = isDark ? const Color(0xFF1B1733) : Colors.white;
+
+    InputDecoration dec(String label) => InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: hintColor,
+          ),
+          floatingLabelStyle: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: isDark ? const Color(0xFFA78BFA) : const Color(0xFF6A4CFF),
+          ),
+          filled: true,
+          fillColor: fieldFill,
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: borderColor, width: 1.4),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: borderColor, width: 1.4),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF6A4CFF), width: 2),
+          ),
+        );
+
+    final textStyle = TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      color: textColor,
+    );
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: DropdownButtonFormField<int>(
+            key: dayKey,
+            value: finalSafeDay,
+            isExpanded: true,
+            menuMaxHeight: 280,
+            dropdownColor: dropdownBg,
+            style: textStyle,
+            icon: Icon(Icons.keyboard_arrow_down_rounded,
+                size: 18, color: hintColor),
+            hint: null,
+            decoration: dec('Kun'),
+            items: List.generate(effectiveMaxDays, (i) => i + 1)
+                .map((d) => DropdownMenuItem(value: d, child: Text('$d')))
+                .toList(),
+            onChanged: onDayChanged,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 3,
+          child: DropdownButtonFormField<int>(
+            key: monthKey,
+            value: safeMonth,
+            isExpanded: true,
+            menuMaxHeight: 280,
+            dropdownColor: dropdownBg,
+            style: textStyle,
+            icon: Icon(Icons.keyboard_arrow_down_rounded,
+                size: 18, color: hintColor),
+            hint: null,
+            decoration: dec('Oy'),
+            items: List.generate(maxMonth, (i) => i + 1)
+                .map(
+                  (m) => DropdownMenuItem(
+                    value: m,
+                    child: Text(
+                      months[m - 1],
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: (v) {
+              onMonthChanged(v);
+              final newMax = (year == now.year && v == now.month)
+                  ? now.day
+                  : RegionalConsentPolicy.daysInMonth(year, v);
+              if (day != null && day! > newMax) {
+                onDayChanged(null);
+              }
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 3,
+          child: DropdownButtonFormField<int>(
+            key: yearKey,
+            value: year,
+            isExpanded: true,
+            menuMaxHeight: 280,
+            dropdownColor: dropdownBg,
+            style: textStyle,
+            icon: Icon(Icons.keyboard_arrow_down_rounded,
+                size: 18, color: hintColor),
+            hint: null,
+            decoration: dec('Yil'),
+            items: years
+                .map((y) => DropdownMenuItem(value: y, child: Text('$y')))
+                .toList(),
+            onChanged: (v) {
+              onYearChanged(v);
+              if (v == now.year && month != null && month! > now.month) {
+                onMonthChanged(null);
+              }
+              final effMonth = (v == now.year && month != null && month! > now.month)
+                  ? now.month
+                  : month;
+              final newMax = (v == now.year && effMonth == now.month)
+                  ? now.day
+                  : RegionalConsentPolicy.daysInMonth(v, effMonth);
+              if (day != null && day! > newMax) {
+                onDayChanged(null);
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Compact, neutral pre-account age & region verification dialog shown
 /// immediately BEFORE Google Sign-In or account registration.
 ///
-/// Design principles:
-/// - No pre-filled birth date.
-/// - Does NOT store or transmit birth date / region to any server.
-/// - Does NOT coach minors to enter an inaccurate age.
-/// - Fails closed when age < regional digital age of consent (no external
-///   VPC provider is integrated yet) and offers zero-PII Guest Mode.
+/// Guarantees:
+/// - Zero pre-filled birth date.
+/// - Does NOT transmit birth date before user submits.
+/// - Blocks under-16 cloud account creation with exact Uzbek message.
+/// - NEVER auto-enters Guest Mode; Guest Mode is an explicit optional button.
 class NeutralAgeCheckDialog extends StatefulWidget {
   final String actionLabel;
 
@@ -119,50 +363,37 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
   int? _day;
   int? _month;
   int? _year;
-  String _regionCode = 'OTHER';
+  String _regionCode = 'UZ';
   String? _message;
-  bool _needsGuestFallback = false;
-
-  static const List<String> _months = [
-    'Yanvar',
-    'Fevral',
-    'Mart',
-    'Aprel',
-    'May',
-    'Iyun',
-    'Iyul',
-    'Avgust',
-    'Sentyabr',
-    'Oktyabr',
-    'Noyabr',
-    'Dekabr',
-  ];
+  bool _isUnderAgeBlocked = false;
 
   void _verify() {
     if (_day == null || _month == null || _year == null) {
       setState(() {
-        _needsGuestFallback = false;
+        _isUnderAgeBlocked = false;
         _message = 'Iltimos, tug‘ilgan sanangizni to‘liq tanlang.';
       });
       return;
     }
 
     final dob = DateTime(_year!, _month!, _day!);
-    if (dob.year != _year || dob.month != _month || dob.day != _day) {
+    final now = DateTime.now();
+    if (dob.year != _year ||
+        dob.month != _month ||
+        dob.day != _day ||
+        dob.isAfter(DateTime(now.year, now.month, now.day))) {
       setState(() {
-        _needsGuestFallback = false;
-        _message = 'Iltimos, haqiqiy sanani tanlang.';
+        _isUnderAgeBlocked = false;
+        _message = 'Iltimos, haqiqiy tug‘ilgan sanani tanlang.';
       });
       return;
     }
 
-    final age = RegionalConsentPolicy.calculateAge(dob);
-    if (age < RegionalConsentPolicy.minAppAge ||
-        age > RegionalConsentPolicy.maxAppAge) {
+    final age = RegionalConsentPolicy.calculateAge(dob, now: now);
+    if (age > RegionalConsentPolicy.maxAppAge) {
       setState(() {
-        _needsGuestFallback = false;
-        _message =
-            'MathCity AI ${RegionalConsentPolicy.minAppAge}–${RegionalConsentPolicy.maxAppAge} yoshdagi foydalanuvchilar uchun mo‘ljallangan.';
+        _isUnderAgeBlocked = false;
+        _message = 'Iltimos, haqiqiy tug‘ilgan yilni tanlang.';
       });
       return;
     }
@@ -171,11 +402,9 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
       age: age,
       countryCode: _regionCode,
     )) {
-      final minConsent = RegionalConsentPolicy.consentAgeFor(_regionCode);
       setState(() {
-        _needsGuestFallback = true;
-        _message =
-            'Sizning hududingizda ($minConsent+ yosh) hisob yaratish uchun tasdiqlangan ota-ona roziligi talab qilinadi. Hozircha shaxsiy ma’lumot yig‘maydigan Mehmon rejimida barcha xavfsiz darslar, testlar va o‘yinlardan bepul foydalanishingiz mumkin.';
+        _isUnderAgeBlocked = true;
+        _message = RegionalConsentPolicy.underAgeMessage;
       });
       return;
     }
@@ -191,230 +420,265 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currentYear = DateTime.now().year;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF17132E) : Colors.white;
+    final titleColor = isDark ? Colors.white : const Color(0xFF1D1646);
+    final mutedColor =
+        isDark ? const Color(0xFFA5B4FC) : const Color(0xFF64748B);
+    final fieldFill = isDark ? const Color(0xFF1F1B3A) : const Color(0xFFF6F5FF);
+    final borderColor =
+        isDark ? const Color(0xFF393262) : const Color(0xFFE0DCFA);
 
-    return AlertDialog(
+    return Dialog(
+      backgroundColor: bg,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      titlePadding: const EdgeInsets.fromLTRB(22, 20, 14, 0),
-      contentPadding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      title: Row(
-        children: [
-          const Icon(Icons.verified_user_outlined,
-              color: Color(0xFF6A4CFF), size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              widget.actionLabel,
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6A4CFF).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.cake_outlined,
+                      color: Color(0xFF6A4CFF),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.actionLabel,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: titleColor,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close_rounded, color: mutedColor),
+                    onPressed: () => Navigator.of(context).pop(
+                      const AgeCheckResult(outcome: AgeCheckOutcome.cancelled),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close_rounded, size: 20),
-            onPressed: () =>
-                Navigator.of(context).pop(
-                  const AgeCheckResult(outcome: AgeCheckOutcome.cancelled),
+              const SizedBox(height: 12),
+              Text(
+                'Davom etishdan oldin tug‘ilgan sanangiz va hududingizni tanlang.',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 13,
+                  height: 1.4,
+                  color: mutedColor,
                 ),
-          ),
-        ],
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Davom etishdan oldin tug‘ilgan sanangiz va hududingizni tanlang. Bu ma’lumot serverga yuborilmaydi.',
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13,
-                height: 1.38,
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: DropdownButtonFormField<int>(
-                    key: const Key('age_check_day'),
-                    value: _day,
-                    isExpanded: true,
-                    hint: const Text('Kun'),
-                    decoration: _dec(),
-                    items: List.generate(31, (i) => i + 1)
-                        .map((d) =>
-                            DropdownMenuItem(value: d, child: Text('$d')))
-                        .toList(),
-                    onChanged: (v) => setState(() {
-                      _day = v;
-                      _message = null;
-                      _needsGuestFallback = false;
-                    }),
+              const SizedBox(height: 16),
+              ModernBirthDatePicker(
+                dayKey: const Key('age_check_day'),
+                monthKey: const Key('age_check_month'),
+                yearKey: const Key('age_check_year'),
+                day: _day,
+                month: _month,
+                year: _year,
+                onDayChanged: (v) => setState(() {
+                  _day = v;
+                  _message = null;
+                  _isUnderAgeBlocked = false;
+                }),
+                onMonthChanged: (v) => setState(() {
+                  _month = v;
+                  _message = null;
+                  _isUnderAgeBlocked = false;
+                }),
+                onYearChanged: (v) => setState(() {
+                  _year = v;
+                  _message = null;
+                  _isUnderAgeBlocked = false;
+                }),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const Key('age_check_region'),
+                value: _regionCode,
+                isExpanded: true,
+                dropdownColor: bg,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: titleColor,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Hudud / Mamlakat',
+                  labelStyle: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: mutedColor,
+                  ),
+                  filled: true,
+                  fillColor: fieldFill,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: borderColor, width: 1.4),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: borderColor, width: 1.4),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:
+                        const BorderSide(color: Color(0xFF6A4CFF), width: 2),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 3,
-                  child: DropdownButtonFormField<int>(
-                    key: const Key('age_check_month'),
-                    value: _month,
-                    isExpanded: true,
-                    hint: const Text('Oy'),
-                    decoration: _dec(),
-                    items: _months
-                        .asMap()
-                        .entries
-                        .map((e) => DropdownMenuItem(
-                            value: e.key + 1, child: Text(e.value)))
-                        .toList(),
-                    onChanged: (v) => setState(() {
-                      _month = v;
+                items: RegionalConsentPolicy.regions
+                    .map((r) => DropdownMenuItem(
+                          value: r.code,
+                          child: Text(r.label),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    setState(() {
+                      _regionCode = v;
                       _message = null;
-                      _needsGuestFallback = false;
-                    }),
+                      _isUnderAgeBlocked = false;
+                    });
+                  }
+                },
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: _message == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF3B1D24)
+                                : const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF991B1B)
+                                  : const Color(0xFFFCA5A5),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                color: Color(0xFFDC2626),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _message!,
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 12.8,
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? const Color(0xFFFECACA)
+                                        : const Color(0xFFB91C1C),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  key: const Key('age_check_continue'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6A4CFF),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _isUnderAgeBlocked
+                      ? () => Navigator.of(context).pop(
+                            const AgeCheckResult(
+                                outcome: AgeCheckOutcome.cancelled),
+                          )
+                      : _verify,
+                  child: Text(
+                    _isUnderAgeBlocked ? 'Yopish' : 'Davom etish',
+                    style: const TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 3,
-                  child: DropdownButtonFormField<int>(
-                    key: const Key('age_check_year'),
-                    value: _year,
-                    isExpanded: true,
-                    hint: const Text('Yil'),
-                    decoration: _dec(),
-                    items: List.generate(
-                      RegionalConsentPolicy.maxAppAge -
-                          RegionalConsentPolicy.minAppAge +
-                          1,
-                      (i) => currentYear - RegionalConsentPolicy.minAppAge - i,
-                    )
-                        .map((y) =>
-                            DropdownMenuItem(value: y, child: Text('$y')))
-                        .toList(),
-                    onChanged: (v) => setState(() {
-                      _year = v;
-                      _message = null;
-                      _needsGuestFallback = false;
-                    }),
+              ),
+              if (_isUnderAgeBlocked) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    key: const Key('age_check_guest_button'),
+                    icon: const Icon(Icons.explore_outlined, size: 18),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: isDark
+                          ? const Color(0xFFC4B5FD)
+                          : const Color(0xFF6A4CFF),
+                      side: BorderSide(
+                        color: const Color(0xFF6A4CFF).withValues(alpha: 0.45),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(
+                      const AgeCheckResult(
+                          outcome: AgeCheckOutcome.useGuestMode),
+                    ),
+                    label: const Text(
+                      'Mehmon sifatida davom etish',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              key: const Key('age_check_region'),
-              value: _regionCode,
-              isExpanded: true,
-              decoration: _dec(),
-              items: RegionalConsentPolicy.regions
-                  .map((r) =>
-                      DropdownMenuItem(value: r.code, child: Text(r.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  setState(() {
-                    _regionCode = v;
-                    _message = null;
-                    _needsGuestFallback = false;
-                  });
-                }
-              },
-            ),
-            if (_message != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                  color: _needsGuestFallback
-                      ? const Color(0xFFFFFBEB)
-                      : const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _needsGuestFallback
-                        ? const Color(0xFFFCD34D)
-                        : const Color(0xFFFCA5A5),
-                  ),
-                ),
-                child: Text(
-                  _message!,
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 12.5,
-                    height: 1.38,
-                    fontWeight: FontWeight.w700,
-                    color: _needsGuestFallback
-                        ? const Color(0xFF92400E)
-                        : const Color(0xFFB91C1C),
-                  ),
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        if (_needsGuestFallback)
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              key: const Key('age_check_guest_button'),
-              icon: const Icon(Icons.explore_outlined, size: 18),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () =>
-                  Navigator.of(context).pop(
-                    const AgeCheckResult(outcome: AgeCheckOutcome.useGuestMode),
-                  ),
-              label: const Text(
-                'Hisobsiz davom etish',
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          )
-        else
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              key: const Key('age_check_continue'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6A4CFF),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _verify,
-              child: const Text(
-                'Davom etish',
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
-
-  InputDecoration _dec() => InputDecoration(
-        isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      );
 }

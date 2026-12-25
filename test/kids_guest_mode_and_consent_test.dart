@@ -118,12 +118,57 @@ void main() {
       }
     });
 
-    test('RegionalConsentPolicy enforces conservative digital consent ages', () {
-      expect(RegionalConsentPolicy.consentAgeFor('US'), 13);
-      expect(RegionalConsentPolicy.consentAgeFor('GB'), 13);
-      expect(RegionalConsentPolicy.consentAgeFor('ES'), 14);
-      expect(RegionalConsentPolicy.consentAgeFor('IT'), 14);
-      expect(RegionalConsentPolicy.consentAgeFor('FR'), 15);
+    test('offline lesson notes, examples and course grades use the curriculum', () async {
+      await GuestLocalLessons.ensureLoaded();
+      final notes = GuestLocalLessons.resolve('lesson-g1-01').lesson.keyPoints;
+      expect(notes, hasLength(3));
+      expect(notes.first, startsWith('Narsalarni shakli'));
+      expect(GuestLocalLessons.resolve('lesson-k4-01').lesson.grade, 4);
+      expect(GuestLocalLessons.resolve('lesson-t8-01').lesson.grade, 8);
+      for (var grade = 1; grade <= 11; grade++) {
+        for (final module in GuestLocalLessons.modulesForGrade(grade)) {
+          for (final lesson in GuestLocalLessons.lessonsForModule(module.id)) {
+            expect(lesson.courseId, startsWith('course-g$grade-'));
+            expect(lesson.miniExample, isNotEmpty);
+            for (final point in lesson.keyPoints) {
+              expect(point, isNot(startsWith('["')));
+            }
+          }
+        }
+      }
+    });
+
+    test('offline navigation reaches every bundled grade and lesson exactly once', () async {
+      await GuestLocalLessons.ensureLoaded();
+      final visited = <String>{};
+      var questionCount = 0;
+      for (var grade = 1; grade <= 11; grade++) {
+        final modules = GuestLocalLessons.modulesForGrade(grade);
+        expect(modules, isNotEmpty, reason: 'No modules for grade $grade');
+        for (final module in modules) {
+          final lessons = GuestLocalLessons.lessonsForModule(module.id);
+          expect(lessons.length, module.lessonCount);
+          questionCount += module.questionCount;
+          expect(lessons, isNotEmpty);
+          for (final lesson in lessons) {
+            expect(lesson.grade, grade);
+            expect(visited.add(lesson.id), isTrue);
+          }
+        }
+        final first = GuestLocalLessons.lessonsForModule(modules.first.id).first;
+        final results = GuestLocalLessons.search(grade, first.title);
+        expect(results.map((item) => item['id']), contains(first.id));
+      }
+      expect(visited, hasLength(411));
+      expect(questionCount, 6299);
+    });
+
+    test('RegionalConsentPolicy enforces 16+ cloud account minimum across all regions', () {
+      expect(RegionalConsentPolicy.consentAgeFor('US'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('GB'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('ES'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('IT'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('FR'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('OTHER'), 16);
@@ -133,15 +178,19 @@ void main() {
         isTrue,
       );
       expect(
-        RegionalConsentPolicy.requiresParentalConsent(age: 13, countryCode: 'US'),
-        isFalse,
+        RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'US'),
+        isTrue,
       );
       expect(
-        RegionalConsentPolicy.requiresParentalConsent(age: 14, countryCode: 'UZ'),
+        RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'UZ'),
         isTrue,
       );
       expect(
         RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
+        isFalse,
+      );
+      expect(
+        RegionalConsentPolicy.requiresParentalConsent(age: 17, countryCode: 'UZ'),
         isFalse,
       );
     });
@@ -174,30 +223,40 @@ void main() {
 
       await tester.tap(find.byKey(const Key('age_check_day')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('10').last);
+      await tester.tap(find.text('1').last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('age_check_month')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('May').last);
+      await tester.tap(find.text('Yanvar').last);
       await tester.pumpAndSettle();
 
       final childYear = '${DateTime.now().year - 10}';
       await tester.tap(find.byKey(const Key('age_check_year')));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(childYear),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.text(childYear).last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('age_check_continue')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('age_check_guest_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('age_check_guest_button')));
+      // Exact Uzbek under-16 refusal message and NO auto-Guest Mode redirect
+      expect(find.text(RegionalConsentPolicy.underAgeMessage), findsOneWidget);
+      expect(captured, isNull);
+      final guestBtn = find.byKey(const Key('age_check_guest_button'));
+      expect(guestBtn, findsOneWidget);
+      await tester.ensureVisible(guestBtn);
+      await tester.tap(guestBtn);
       await tester.pumpAndSettle();
       expect(captured, AgeCheckOutcome.useGuestMode);
     });
 
-    test('blocks cloud mutation requests while allowing auth upgrade & public reads',
+    test('blocks guest cloud reads and writes, keeps explicit auth and signed-out public reads',
         () async {
       final api = ApiClient();
       final prevAdapter = api.dio.httpClientAdapter;
@@ -223,6 +282,11 @@ void main() {
         '/daily-rewards/claim',
         '/ai/conversations',
         '/support/messages',
+        '/auth/complete-profile',
+        '/auth/refresh',
+        '/other/auth/google',
+        '/auth/google/suffix',
+        '/auth/google?next=foo',
       ];
       for (final path in blockedMutations) {
         try {
@@ -234,9 +298,19 @@ void main() {
       }
       expect(adapter.calls, isEmpty);
 
-      // Public GET and auth sign-in routes remain reachable
-      await api.dio.get('/modules');
+      for (final path in ['/modules', '/lessons', '/leaderboard', '/plans', '/auth/google']) {
+        await expectLater(
+          api.dio.get(path, queryParameters: {'search': 'guest text'}),
+          throwsA(isA<DioException>().having((e) => e.error, 'guest denial', 'GUEST_PERSISTENCE_BLOCKED')),
+        );
+      }
+      expect(adapter.calls, isEmpty);
+      // Explicit guest upgrades remain reachable. Public GET is still
+      // available to signed-out clients outside local-only guest mode.
       await api.dio.post('/auth/google', data: {'idToken': 'probe'});
+      expect(adapter.calls, ['POST /auth/google']);
+      ApiClient.setGuestMode(false);
+      await api.dio.get('/modules');
       expect(adapter.calls, contains('GET /modules'));
       expect(adapter.calls, contains('POST /auth/google'));
     });

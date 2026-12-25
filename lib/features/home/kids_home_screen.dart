@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -82,6 +83,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   }
 
   Future<void> _checkActiveMiniTestResume() async {
+    if (ApiClient.isGuestModeActive) return;
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
     final uid = ref.read(studentProvider).student?.id;
     if (uid == null || uid.isEmpty) return;
@@ -110,6 +112,10 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   }
 
   Future<void> _loadHouseProgress() async {
+    if (ApiClient.isGuestModeActive) {
+      setState(() => _houseStage = GuestSessionManager.instance.houseStage);
+      return;
+    }
     if (_isLoadingHouse) return;
     _isLoadingHouse = true;
     try {
@@ -150,6 +156,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   }
 
   Future<void> _maybeAutoOpenDailyRewards() async {
+    if (ApiClient.isGuestModeActive) return;
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
     final student = ref.read(studentProvider).student;
     if (student == null || student.id.isEmpty) return;
@@ -168,6 +175,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   }
 
   Future<void> _loadDailyTasks() async {
+    if (ApiClient.isGuestModeActive) return;
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
       final data =

@@ -1,3 +1,6 @@
+@Tags(['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +68,8 @@ void main() {
     ('exercise', () => const ExerciseScreen()),
     ('ai_tutor', () => const ZiyoTutorScreen()),
     ('leaderboard', () => const LeaderboardScreen()),
-    ('profile', () => const ProfileScreen()),
+    // Freeze the local calendar on the Saturday in the existing golden.
+    ('profile', () => ProfileScreen(today: DateTime(2026, 12, 19))),
     ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
     ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
     ('login', () => const LoginScreen(seasonalBrandingOverride: true)),
@@ -129,6 +133,8 @@ void main() {
               await precacheImage(const AssetImage(AppBranding.newYearMark), ctx);
               await precacheImage(
                   const AssetImage('assets/coins/gold_coin.png'), ctx);
+              await precacheImage(
+                  const AssetImage('assets/images/ai_ustoz_logo.png'), ctx);
             });
           }
           await tester.pump(const Duration(seconds: 1));

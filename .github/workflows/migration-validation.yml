@@ -8,8 +8,8 @@ permissions:
   contents: read
 jobs:
   flutter-and-admin:
-    # Committed Flutter pixel baselines were generated on macOS 27.
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -21,8 +21,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm --prefix admin ci --ignore-scripts
+      - run: npm --prefix admin run check
+      - run: node admin/release.test.mjs
       - run: node admin/build.mjs
         env:
+          MATHCITY_ADMIN_BACKEND: supabase
           MATHCITY_ADMIN_API_BASE_URL: https://jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin
       - run: |
           test -f admin/dist/assets/branding/mathcity_logo_newyear.png
@@ -31,7 +35,29 @@ jobs:
           bash -n scripts/restore-db.sh
           bash -n scripts/verify-migration.sh
           bash -n scripts/verify-sync.sh
-      - run: flutter test --no-pub
+      - run: flutter test --no-pub --exclude-tags=golden
+
+  ios-and-golden:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Xcode and iOS SDK
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          pod --version
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --no-pub --tags=golden
+      - name: Compile iOS plugins without signing or publishing
+        run: flutter build ios --debug --no-codesign --no-pub
       - name: Upload golden diffs on test failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -54,8 +80,8 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.2 git --redact --log-opts="$base..HEAD" /repo
 
   build-web-and-vercel-admin:
-    needs: [flutter-and-admin, secrets]
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [flutter-and-admin, ios-and-golden, secrets]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -98,8 +124,8 @@ jobs:
           curl -fsS https://mathcity-frontend-admin.vercel.app/ | grep -q 'jorlwvnjbbzxtvhqcggo.supabase.co/functions/v1/mathcity-admin'
 
   build-android-release-artifacts:
-    needs: [flutter-and-admin, secrets]
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [flutter-and-admin, ios-and-golden, secrets]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -129,18 +155,19 @@ jobs:
             "$ANDROID_KEY_PASSWORD" \
             "$ANDROID_KEY_ALIAS" > android/key.properties
           flutter pub get
-          flutter build apk --release --flavor standalone \
+          flutter build apk --release --flavor play \
+            --dart-define=PLAY_BILLING_ENABLED=false \
             --dart-define=BACKEND=supabase \
             --dart-define=SUPABASE_URL=https://jorlwvnjbbzxtvhqcggo.supabase.co \
             --dart-define=SUPABASE_ANON_KEY=sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz
           flutter build appbundle --release --flavor play \
             --dart-define=BACKEND=supabase \
-            --dart-define=GOOGLE_PLAY_BILLING=true \
+            --dart-define=PLAY_BILLING_ENABLED=false \
             --dart-define=SUPABASE_URL=https://jorlwvnjbbzxtvhqcggo.supabase.co \
             --dart-define=SUPABASE_ANON_KEY=sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz
           APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)"
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-standalone-release.apk
+            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-play-release.apk
           fi
           jarsigner -verify build/app/outputs/bundle/playRelease/app-play-release.aab | grep -q "jar verified"
       - name: Cleanup keystore credentials
@@ -152,7 +179,7 @@ jobs:
         with:
           name: mathcity-android-release
           path: |
-            build/app/outputs/flutter-apk/app-standalone-release.apk
+            build/app/outputs/flutter-apk/app-play-release.apk
             build/app/outputs/bundle/playRelease/app-play-release.aab
           if-no-files-found: ignore
           retention-days: 30

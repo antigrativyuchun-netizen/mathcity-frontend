@@ -5,22 +5,41 @@ const DEFAULT_PROD_SUPA_KEY = 'sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz';
 
 const explicitApiBase = (process.env.MATHCITY_ADMIN_API_BASE_URL || '').trim();
 const backendEnv = (process.env.MATHCITY_ADMIN_BACKEND || '').trim().toLowerCase();
-const backend = backendEnv || (explicitApiBase ? 'render' : 'supabase');
+const isSupabaseApi = explicitApiBase.endsWith('.supabase.co/functions/v1/mathcity-admin');
+const backend = backendEnv || (explicitApiBase && !isSupabaseApi ? 'render' : 'supabase');
 if (backend !== 'render' && backend !== 'supabase') {
   throw new Error('MATHCITY_ADMIN_BACKEND must be "render" or "supabase".');
 }
 
 const rawSupaUrl = ((process.env.SUPABASE_URL || '').trim() || DEFAULT_PROD_SUPA_URL).replace(/\/+$/, '');
 const envSupaAnon = (process.env.SUPABASE_ANON_KEY || '').trim();
-const isValidClientKey = (val) =>
-  /^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$/.test(val);
-
-if (envSupaAnon.startsWith('sb_secret_')) {
-  throw new Error('Refusing to embed SUPABASE_SERVICE_ROLE_KEY inside public Admin bundle.');
+const rawSupaAnon = envSupaAnon || DEFAULT_PROD_SUPA_KEY;
+if (backend === 'supabase') {
+  const stagingUrl = 'https://szloqepqhpaydjfjaedw.supabase.co';
+  const production = rawSupaUrl === DEFAULT_PROD_SUPA_URL;
+  if (!production && rawSupaUrl !== stagingUrl) throw new Error('Unapproved Supabase project.');
+  if (!production && rawSupaAnon === DEFAULT_PROD_SUPA_KEY) {
+    throw new Error('Staging requires its own publishable key.');
+  }
+  if (explicitApiBase && explicitApiBase !== rawSupaUrl + '/functions/v1/mathcity-admin') {
+    throw new Error('Admin and account deletion must use the same Supabase project.');
+  }
+  if (!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(rawSupaAnon)) {
+    const parts = rawSupaAnon.split('.');
+    if (parts.length !== 3 || !parts.every((part) => /^[a-zA-Z0-9_-]+$/.test(part))) {
+      throw new Error('Expected a Supabase publishable key or anon JWT.');
+    }
+    let payload;
+    try {
+      payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    } catch {
+      throw new Error('Invalid public JWT.');
+    }
+    if (payload?.role !== 'anon' || payload?.ref !== new URL(rawSupaUrl).hostname.split('.')[0]) {
+      throw new Error('Expected an anon JWT for the selected project.');
+    }
+  }
 }
-const rawSupaAnon = isValidClientKey(envSupaAnon)
-  ? envSupaAnon
-  : (envSupaAnon ? (console.warn('[MathCity Admin] Ignoring placeholder SUPABASE_ANON_KEY env; using verified publishable key.'), DEFAULT_PROD_SUPA_KEY) : DEFAULT_PROD_SUPA_KEY);
 
 const configuredUrl =
   explicitApiBase ||
@@ -40,23 +59,6 @@ if (
   !/^\/[A-Za-z0-9/_-]*$/.test(api.pathname)
 ) {
   throw new Error('The API base must be a public HTTPS URL without credentials, a query or a fragment.');
-}
-
-if (backend === 'supabase') {
-  if (!rawSupaUrl || !rawSupaAnon) {
-    throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY when building Admin with MATHCITY_ADMIN_BACKEND=supabase.');
-  }
-  const jwtParts = rawSupaAnon.split('.');
-  if (jwtParts.length === 3) {
-    try {
-      const payload = JSON.parse(Buffer.from(jwtParts[1], 'base64url').toString('utf8'));
-      if (payload?.role === 'service_role') {
-        throw new Error('Refusing to embed SUPABASE_SERVICE_ROLE_KEY inside public Admin bundle.');
-      }
-    } catch (e) {
-      if (e instanceof Error && e.message.includes('SUPABASE_SERVICE_ROLE_KEY')) throw e;
-    }
-  }
 }
 
 const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');

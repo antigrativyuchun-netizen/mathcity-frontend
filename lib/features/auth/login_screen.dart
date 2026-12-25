@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'account_recovery_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,7 +51,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _passwordFocusNode.addListener(() => setState(() {}));
     ApiClient().warmUpStatus.addListener(_handleWarmUpUpdate);
     ApiClient().warmUpProgress.addListener(_handleWarmUpUpdate);
-    ApiClient().warmUp().ignore();
 
     _shakeCtrl = AnimationController(
       vsync: this,
@@ -112,7 +112,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _handleLogin() async {
-    if (_isLoading || _isSuccess) return;
+    if (_isLoading || _isGoogleLoading || _isSuccess) return;
 
     final identifier = _identifierController.text.trim();
     final password = _passwordController.text;
@@ -155,6 +155,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
       if (!mounted) return;
 
+      if (result.recoveryProof case final String proof) {
+        await _openRecovery(proof);
+        return;
+      }
       if (result.success && result.student != null) {
         setState(() => _isSuccess = true);
         await Future.delayed(const Duration(milliseconds: 600));
@@ -191,6 +195,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  Future<void> _openRecovery(String proof) async {
+    _stopColdStartTimer();
+    _passwordController.clear();
+    final guest = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AccountRecoveryScreen(
+        submit: (date, country) => requestAccountReview(proof, date, country),
+      )),
+    );
+    if (mounted && guest == true) {
+      ref.read(studentProvider.notifier).enterGuestMode();
+      context.go('/kids/home');
+    }
+  }
+
   Future<void> _handleGoogleSignIn() async {
     if (_isGoogleLoading || _isLoading) return;
     // Compact, neutral pre-account age & region check before invoking Google OAuth.
@@ -220,6 +238,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     try {
       final result = await ref.read(studentProvider.notifier).signInWithGoogle(
+        pickAccount: (google) => pickGoogleAccount(context, google),
         dateOfBirth: ageCheck.dateOfBirth,
         countryCode: ageCheck.countryCode,
         onWarmUpStatus: (statusMsg) {
@@ -231,6 +250,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
       if (!mounted) return;
 
+      if (result.recoveryProof case final String proof) {
+        await _openRecovery(proof);
+        return;
+      }
       if (result.success && result.student != null) {
         if (!result.profileCompleted || !result.student!.profileCompleted) {
           context.go('/complete-profile');
@@ -274,18 +297,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<StudentState>(studentProvider, (prev, next) {
-      if (next.student != null &&
-          prev?.student?.id != next.student?.id &&
-          mounted) {
-        if (!next.student!.profileCompleted) {
-          context.go('/complete-profile');
-        } else {
-          _navigateToDashboard(next.student);
-        }
-      }
-    });
-
     final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = screenWidth >= 600 && screenWidth < 1024;
     final isDark = AuthTokens.isDark(context);
@@ -787,7 +798,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     color: AuthTokens.brand(context),
                   ),
                   label: Text(
-                    'Hisobsiz davom etish',
+                    'Mehmon sifatida davom etish',
                     style: TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 15,
@@ -838,16 +849,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               ),
               GestureDetector(
                 onTap: () async {
-                  final outcome = await NeutralAgeCheckDialog.show(
+                  if (_isLoading || _isGoogleLoading || _isSuccess) return;
+                  final ageCheck = await NeutralAgeCheckDialog.showWithResult(
                     context,
                     actionLabel: 'Ro‘yxatdan o‘tish',
                   );
                   if (!context.mounted) return;
-                  if (outcome == AgeCheckOutcome.useGuestMode) {
+                  if (ageCheck.outcome == AgeCheckOutcome.useGuestMode) {
                     ref.read(studentProvider.notifier).enterGuestMode();
                     context.go('/kids/home');
-                  } else if (outcome == AgeCheckOutcome.allowedForAccount) {
-                    context.go('/register');
+                  } else if (ageCheck.allowsAccount) {
+                    context.go('/register', extra: ageCheck);
                   }
                 },
                 child: Padding(

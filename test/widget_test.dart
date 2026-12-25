@@ -33,7 +33,7 @@ void main() {
     // Splash screen brand verification
     expect(find.text('MathCity AI'), findsOneWidget);
     expect(
-      find.text('Matematika — qiziqarli, oson va hamma uchun'),
+      find.text('Matematika va Kelajak Shahri'),
       findsOneWidget,
     );
 
@@ -48,9 +48,9 @@ void main() {
     expect(find.text('Ota-ona roziligi'), findsNothing);
     expect(find.textContaining('Google'), findsOneWidget);
     expect(find.text('Ro‘yxatdan o‘tish'), findsOneWidget);
-    expect(find.text('Hisobsiz davom etish'), findsOneWidget);
+    expect(find.text('Mehmon sifatida davom etish'), findsOneWidget);
 
-    // Tap "Hisobsiz davom etish" -> enters RAM-only Guest Mode immediately
+    // Tap "Mehmon sifatida davom etish" -> enters RAM-only Guest Mode immediately
     final guestBtn = find.byKey(const Key('login_guest_mode_button'));
     await tester.ensureVisible(guestBtn);
     await tester.tap(guestBtn);

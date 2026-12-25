@@ -1,5 +1,3 @@
-# Optional unused ML Kit OCR script packs (MathCity AI uses Latin script only).
--dontwarn com.google.mlkit.vision.text.chinese.**
--dontwarn com.google.mlkit.vision.text.devanagari.**
--dontwarn com.google.mlkit.vision.text.japanese.**
--dontwarn com.google.mlkit.vision.text.korean.**
+# ProGuard rules for MathCity AI release builds.
+# Unused Google ML Kit OCR rules were removed alongside google_mlkit_text_recognition
+# to eliminate MlKitInitProvider and datatransport telemetry at startup.

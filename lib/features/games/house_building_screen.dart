@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/responsive/breakpoints.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/widgets/xp_coin.dart';
@@ -237,7 +238,8 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
 
   Future<void> _checkOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
-    final completed = prefs.getBool('mc_house_onboarding_completed') ?? false;
+    final completed = !ApiClient.isGuestModeActive &&
+        (prefs.getBool('mc_house_onboarding_completed') ?? false);
     if (!completed && mounted) {
       setState(() {
         _tooltipStep = 0;
@@ -258,7 +260,9 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
         _onboardingTooltip = 'Do‘kondan yangi buyumlar va bezaklar xarid qiling';
       } else {
         _onboardingTooltip = null;
-        prefs.setBool('mc_house_onboarding_completed', true);
+        if (!ApiClient.isGuestModeActive) {
+          prefs.setBool('mc_house_onboarding_completed', true);
+        }
       }
     });
   }
@@ -288,6 +292,13 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
   }
 
   Future<void> _loadGameData() async {
+    if (ApiClient.isGuestModeActive) {
+      setState(() {
+        _currentStage = GuestSessionManager.instance.houseStage;
+        _isLoading = false;
+      });
+      return;
+    }
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
       setState(() {
         _isLoading = false;
@@ -457,26 +468,37 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
     final nextStage = _currentStage + 1;
     final stageName = kHouseStageTargetTitles[nextStage - 1];
 
-    try {
-      await ApiClient().dio.post(
-        '/games/house-building/build',
-        data: {'stage': nextStage},
-        options: Options(
-          validateStatus: (status) => true,
-          sendTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 6),
-        ),
-      );
-    } catch (e) {
-      debugPrint('Backend build request fallback: $e');
+    if (student?.isGuest == true) {
+      GuestSessionManager.instance.houseStage = nextStage;
+      ref.read(studentProvider.notifier).updateCoins(-nextCost);
+      ref.read(studentProvider.notifier).updateXP(30);
+    } else {
+      try {
+        final response = await ApiClient().dio.post(
+          '/games/house-building/build',
+          data: {'stage': nextStage},
+          options: Options(
+            sendTimeout: const Duration(seconds: 6),
+            receiveTimeout: const Duration(seconds: 6),
+          ),
+        );
+        if (!mounted || ref.read(studentProvider).student?.id != student?.id) {
+          return;
+        }
+        if (response.data['success'] != true ||
+            response.data['data']?['currentStage'] != nextStage) {
+          throw StateError('Stage was not confirmed');
+        }
+        await ref.read(studentProvider.notifier).refreshProfile();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('mc_house_building_stage', nextStage);
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _isBuilding = false);
+        _showSnackbar('Qurilish tasdiqlanmadi. Qayta urinib ko‘ring.', isError: true);
+        return;
+      }
     }
-
-    // Debit coins & award XP locally
-    ref.read(studentProvider.notifier).updateCoins(-nextCost);
-    ref.read(studentProvider.notifier).updateXP(30);
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('mc_house_building_stage', nextStage);
 
     if (mounted) {
       setState(() {
@@ -506,7 +528,7 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
         _triggerConfetti();
         _showCelebrationDialog();
       } else {
-        _showSnackbar('$stageName muvaffaqiyatli qurildi! (+30 XP)');
+        _showSnackbar('$stageName muvaffaqiyatli qurildi!');
       }
     }
   }

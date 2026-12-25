@@ -528,7 +528,7 @@ void main() {
         'Obunani Android ilovasida (Google Play) sotib olish mumkin',
       );
 
-      // (b) Play Billing unavailable
+      // (b) Play Billing unavailable (when kill-switch is enabled)
       final gwB = _TestPlayStoreGateway()..available = false;
       final beB = _TestPlayBackend();
       addTearDown(gwB.dispose);
@@ -536,10 +536,11 @@ void main() {
         gateway: gwB,
         backend: beB,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await svcB.initialize(recoverPending: false);
       expect(
-        svcB.state.unavailableReasonForPlan('max_monthly'),
+        svcB.state.unavailableReasonForPlan('max_monthly', billingEnabledOverride: true),
         contains('Google Play Billing hozircha mavjud emas'),
       );
 
@@ -554,10 +555,11 @@ void main() {
         gateway: gwC,
         backend: beC,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await svcC.initialize(recoverPending: false);
       expect(
-        svcC.state.unavailableReasonForPlan('max_monthly'),
+        svcC.state.unavailableReasonForPlan('max_monthly', billingEnabledOverride: true),
         'Obuna hozircha mavjud emas, keyinroq urinib ko‘ring',
       );
 
@@ -571,6 +573,7 @@ void main() {
         gateway: gwD,
         backend: beD,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await svcD.initialize(recoverPending: false);
       expect(svcD.state.catalogErrorType, PlayCatalogErrorType.network);
@@ -590,6 +593,7 @@ void main() {
                 planTitle: 'MathCity Max • 1 Oylik',
                 isYearly: false,
                 googlePlayBuildOverride: true,
+                playBillingEnabledOverride: true,
               ),
             ),
           ),

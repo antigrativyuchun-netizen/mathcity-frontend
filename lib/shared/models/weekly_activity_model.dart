@@ -150,8 +150,8 @@ class WeeklyActivityData {
     this.secondsUntilMidnight = 0,
   });
 
-  factory WeeklyActivityData.empty() {
-    final now = DateTime.now();
+  factory WeeklyActivityData.empty({DateTime? today}) {
+    final now = today ?? DateTime.now();
     final todayWeekday = now.weekday; // 1 = Du, 7 = Ya
     final dayNames = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
     final fullNames = [

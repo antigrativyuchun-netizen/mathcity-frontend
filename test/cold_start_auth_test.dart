@@ -250,9 +250,10 @@ void main() {
       final regResult = await AuthService().register(
         name: 'Ali',
         loginOrEmail: 'ali_new_12',
+        acceptedTerms: true,
         password: 'Password123!',
         confirmPassword: 'Password123!',
-        dob: DateTime(2012, 5, 15),
+        dob: DateTime(2005, 5, 15),
       );
       expect(regResult.success, isTrue);
 

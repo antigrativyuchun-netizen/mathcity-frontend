@@ -363,6 +363,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _toggleVoiceInput() async {
+    if (_isGuest) return;
     if (_isListening) {
       try {
         await _speech.stop();
@@ -412,6 +413,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_isGuest) return;
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -562,7 +564,10 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     final imageToSend = retryImage ?? _selectedImageBytes;
     final hasImage = imageToSend != null;
 
-    if (trimmed.isEmpty && !hasImage) return;
+    if (trimmed.isEmpty) {
+      if (hasImage) _showSnack('Rasmdagi misolni matn shaklida yozing.', isError: true);
+      return;
+    }
 
     if (retryImage == null) {
       _controller.clear();
@@ -587,7 +592,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     if (_isGuest) {
       final queryForSolver = trimmed;
       final reply = (hasImage && queryForSolver.isEmpty)
-          ? 'Maxfiylik sababli Mehmon rejimida rasm skaneri (ML Kit OCR) vaqtincha o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing!'
+          ? 'Maxfiylik sababli rasm skaneri (OCR) ushbu versiyada o‘chirilgan — rasmingiz va qurilma ma’lumotlaringiz hech qayerga yuborilmaydi. Misolni matn ko‘rinishida yozing!'
           : GuestSessionManager.instance.buildLocalTutorReply(
               queryForSolver,
               hasImage: hasImage,
@@ -622,13 +627,10 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
       );
 
       if (hasImage) {
-        final base64Img = base64Encode(imageToSend);
+        // Only send the user's text. The backend has no image processor.
         final res = await ApiClient().dio.post(
           '/ai/chat/image',
           data: {
-            'imageBase64': base64Img,
-            'mimeType': 'image/jpeg',
-            'fileName': 'teen_masala.jpg',
             'prompt': trimmed.isNotEmpty ? trimmed : null,
             'current_question': trimmed.isNotEmpty ? trimmed : null,
             'conversationId': _activeConversationId,
@@ -647,7 +649,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
             _messages.add({
               'id': 'a_${DateTime.now().microsecondsSinceEpoch}',
               'role': 'assistant',
-              'text': data['reply'] ?? 'Rasm tahlil qilindi.',
+              'text': data['reply'] ?? 'Javob olinmadi. Qayta urinib ko‘ring.',
               'formula': solution != null ? solution['formulaLatex'] : null,
               'logId': data['logId']?.toString(),
               'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
@@ -960,6 +962,16 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'Yangi suhbat',
+            icon: const Icon(Icons.edit_square, color: Colors.white, size: 20),
+            onPressed: () {
+              setState(() {
+                _activeConversationId = null;
+                _messages.clear();
+              });
+            },
+          ),
+          IconButton(
             tooltip: 'Suhbatlar tarixi',
             icon: const Icon(Icons.history_rounded, color: Colors.white),
             onPressed: _openHistoryDrawer,
@@ -1215,7 +1227,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Rasm tanlandi. Izoh yozing yoki to‘g‘ridan-to‘g‘ri yuboring.',
+                      'Rasm qurilmada qoladi. Misolni yozing, faqat matn yuboriladi.',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ),
@@ -1278,7 +1290,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                     ),
                   Row(
                     children: [
-                      IconButton(
+                      if (!_isGuest) IconButton(
                         tooltip: 'Rasm yuklash (Kamera / Galereya)',
                         icon: const Icon(Icons.camera_alt_rounded,
                             color: AppColors.teenPrimaryLime),
@@ -1286,7 +1298,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                             ? _showLimitSheet
                             : _showImagePickerSheet,
                       ),
-                      IconButton(
+                      if (!_isGuest) IconButton(
                         key: const Key('teen_tutor_mic_button'),
                         tooltip: 'Ovozli savol (lokal STT)',
                         icon: Icon(

@@ -159,7 +159,13 @@ class FakePlayStoreGateway implements PlayStoreGateway {
   Stream<List<PurchaseDetails>> get purchaseStream => _streamController.stream;
 
   @override
-  Future<bool> isAvailable() async => storeAvailable;
+  Future<bool> isAvailable() async {
+    availabilityChecks++;
+    return storeAvailable;
+  }
+
+  int availabilityChecks = 0;
+  bool get hasListener => _streamController.hasListener;
 
   @override
   Future<ProductDetailsResponse> queryProductDetails(
@@ -318,6 +324,34 @@ void main() {
   });
 
   group('PlayBillingService — state machine, security & recovery', () {
+    for (final guest in [false, true]) {
+      test('no billing startup, recovery or checkout when guest=$guest and enabled=$guest',
+          () async {
+        ApiClient.setGuestMode(guest);
+        addTearDown(() => ApiClient.setGuestMode(false));
+        final events = <String>[];
+        final gateway = FakePlayStoreGateway(events);
+        addTearDown(gateway.dispose);
+        final service = PlayBillingService(
+          gateway: gateway,
+          backend: FakePlayBillingBackendClient(events),
+          googlePlayOverride: true,
+          playBillingEnabledOverride: guest,
+        );
+        addTearDown(service.dispose);
+        await service.initialize();
+        await service.refreshCatalogAndPrices();
+        await service.restorePurchases();
+        expect(await service.purchasePlan(
+          planId: 'pro_monthly',
+          currentUserPlan: 'FREE',
+        ), isFalse);
+        expect(gateway.hasListener, isFalse);
+        expect(gateway.availabilityChecks, 0);
+        expect(events, isEmpty);
+      });
+    }
+
     test('verifies purchase with backend BEFORE acknowledging with Google Play', () async {
       final events = <String>[];
       final gateway = FakePlayStoreGateway(events)
@@ -329,6 +363,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
         onRefreshProfile: () async => events.add('app.refreshProfile'),
       );
       addTearDown(service.dispose);
@@ -370,6 +405,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       addTearDown(service.dispose);
 
@@ -398,6 +434,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -455,6 +492,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -542,6 +580,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       addTearDown(service.dispose);
 
@@ -563,6 +602,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -617,6 +657,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -666,6 +707,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 
@@ -736,6 +778,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
       events.clear();
@@ -898,6 +941,7 @@ void main() {
         gateway: gateway,
         backend: backend,
         googlePlayOverride: true,
+        playBillingEnabledOverride: true,
       );
       await service.initialize(recoverPending: false);
 

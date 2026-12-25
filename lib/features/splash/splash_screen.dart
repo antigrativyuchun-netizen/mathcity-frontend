@@ -1,24 +1,18 @@
 import 'dart:async';
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/auth/auth_service.dart';
+import '../../core/network/api_client.dart';
 import '../../core/session/authenticated_session_manager.dart';
-import '../../core/widgets/mathcity_logo.dart';
 import '../../shared/providers/student_provider.dart';
 
-/// Clean, welcoming, all-ages animated splash screen.
+/// Clean, Light/Dark adaptive MathCity AI splash screen matching the Android 12+
+/// native splash so there is zero jarring jump or double splash screen.
 ///
-/// Startup routing (zero onboarding friction):
-/// - If an authenticated session token exists → restore session and go directly
-///   to `/kids/home`.
-/// - Otherwise → go directly to `/login`, where the user can choose Google
-///   Sign-In, email/login registration, or account-free Guest Mode
-///   ("Hisobsiz davom etish").
-///
-/// No forced birth-date/region gate and no duplicate welcome screen is shown.
+/// Startup guarantees:
+/// - Centered transparent MathCity AI "M" emblem (no square holiday banner).
+/// - Strict timeout guard: never hangs indefinitely on splash.
+/// - Never auto-enters Guest Mode: unauthenticated users always land on `/login`.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -27,389 +21,162 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
-    with TickerProviderStateMixin {
-  late final AnimationController _entryController;
-  late final AnimationController _ambientController;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _contentFade;
-  late final Animation<Offset> _contentSlide;
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fadeController;
+  late final Animation<double> _scaleAnim;
+  late final Animation<double> _fadeAnim;
+  bool _navigated = false;
+  Timer? _hardTimeoutTimer;
 
   @override
   void initState() {
     super.initState();
-    _entryController = AnimationController(
+    _fadeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 520),
     );
-    _ambientController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3600),
+    _scaleAnim = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
     );
+    _fadeAnim = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeOut,
+    );
+    _fadeController.forward();
 
-    _logoScale = CurvedAnimation(
-      parent: _entryController,
-      curve: const Interval(0.0, 0.72, curve: Curves.easeOutBack),
-    );
-    _contentFade = CurvedAnimation(
-      parent: _entryController,
-      curve: const Interval(0.18, 1.0, curve: Curves.easeOut),
-    );
-    _contentSlide = Tween<Offset>(
-      begin: const Offset(0, 0.08),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _entryController,
-        curve: const Interval(0.18, 1.0, curve: Curves.easeOutCubic),
-      ),
-    );
+    // Hard safety net: Splash can NEVER freeze forever.
+    _hardTimeoutTimer = Timer(const Duration(seconds: 5), () {
+      _goSafely('/login');
+    });
 
-    _entryController.forward();
     _bootstrapAndEnterApp();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _ambientController.stop();
-    } else if (!_ambientController.isAnimating) {
-      _ambientController.repeat(reverse: true);
-    }
+  void _goSafely(String route) {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    if (route == '/login') ApiClient().clearAuthToken();
+    _hardTimeoutTimer?.cancel();
+    context.go(route);
   }
 
   Future<void> _bootstrapAndEnterApp() async {
     try {
-      final hasTokenFuture = AuthenticatedSessionManager.instance.hasStoredSession();
-      final minSplashDelay = Future<void>.delayed(const Duration(milliseconds: 1150));
-
-      final results = await Future.wait([hasTokenFuture, minSplashDelay]);
-      if (!mounted) return;
-
-      final hasToken = results[0] as bool;
+      final hasToken = await AuthenticatedSessionManager.instance
+          .hasStoredSession()
+          .timeout(const Duration(milliseconds: 1200), onTimeout: () => false);
+      if (!mounted || _navigated) return;
 
       if (hasToken) {
-        final cached =
-            await AuthenticatedSessionManager.instance.loadValidCachedStudent();
-        if (cached != null && mounted) {
-          ref.read(studentProvider.notifier).setCachedStudent(cached.toJson());
+        final restored = await ref.read(studentProvider.notifier)
+            .initializeSession()
+            .timeout(const Duration(milliseconds: 3300));
+        if (!mounted || _navigated) return;
+        if (restored.success && restored.student != null) {
+          _goSafely(restored.student!.profileCompleted
+              ? '/kids/home'
+              : '/complete-profile');
+          return;
         }
-        AuthService.warmUpBackend();
-        try {
-          await AuthenticatedSessionManager.instance
-              .restoreSession()
-              .timeout(const Duration(milliseconds: 3000));
-        } catch (_) {}
-        if (!mounted) return;
-        context.go('/kids/home');
-        return;
       }
 
-      // New or logged-out user: go straight to Login (Google, Register, or Guest Mode).
-      // No forced birth-date/region gate and no duplicate welcome screen.
-      if (!mounted) return;
-      context.go('/login');
+      // Smooth brief handoff matching native splash (never double-stacked banners)
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      _goSafely('/login');
     } catch (_) {
-      if (!mounted) return;
-      context.go('/login');
+      _goSafely('/login');
     }
   }
 
   @override
   void dispose() {
-    _entryController.dispose();
-    _ambientController.dispose();
+    _hardTimeoutTimer?.cancel();
+    _fadeController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final pauseAnim = MediaQuery.disableAnimationsOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        isDark ? const Color(0xFF0F0B24) : const Color(0xFFF8F7FF);
+    final titleColor =
+        isDark ? const Color(0xFFF8FAFC) : const Color(0xFF1D1646);
+    final subColor =
+        isDark ? const Color(0xFFA5B4FC) : const Color(0xFF64748B);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final logoSize = (screenWidth * 0.30).clamp(96.0, 148.0);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1A1247),
-              Color(0xFF312082),
-              Color(0xFF4F34C9),
-              Color(0xFF1D4E89),
-            ],
-            stops: [0.0, 0.35, 0.72, 1.0],
-          ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Soft ambient mathematical orbs
-            if (!pauseAnim)
-              AnimatedBuilder(
-                animation: _ambientController,
-                builder: (context, _) {
-                  final t = _ambientController.value;
-                  return CustomPaint(
-                    painter: _SplashAmbientPainter(phase: t),
-                  );
-                },
-              )
-            else
-              const CustomPaint(
-                painter: _SplashAmbientPainter(phase: 0.35),
-              ),
-
-            SafeArea(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Floating halo + polished MathCity AI logo
-                      ScaleTransition(
-                        scale: pauseAnim
-                            ? const AlwaysStoppedAnimation(1.0)
-                            : _logoScale,
-                        child: pauseAnim
-                            ? _buildLogoBadge(0.0)
-                            : AnimatedBuilder(
-                                animation: _ambientController,
-                                builder: (context, _) =>
-                                    _buildLogoBadge(_ambientController.value),
-                              ),
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: FadeTransition(
+              opacity:
+                  reduceMotion ? const AlwaysStoppedAnimation(1.0) : _fadeAnim,
+              child: ScaleTransition(
+                scale: reduceMotion
+                    ? const AlwaysStoppedAnimation(1.0)
+                    : _scaleAnim,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/branding/mathcity_m_splash.png',
+                      width: logoSize,
+                      height: logoSize,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.auto_awesome_rounded,
+                        size: logoSize * 0.65,
+                        color: const Color(0xFF6A4CFF),
                       ),
-                      const SizedBox(height: 28),
-
-                      // Brand title + tagline
-                      FadeTransition(
-                        opacity: pauseAnim
-                            ? const AlwaysStoppedAnimation(1.0)
-                            : _contentFade,
-                        child: SlideTransition(
-                          position: pauseAnim
-                              ? const AlwaysStoppedAnimation(Offset.zero)
-                              : _contentSlide,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ShaderMask(
-                                shaderCallback: (bounds) => const LinearGradient(
-                                  colors: [
-                                    Colors.white,
-                                    Color(0xFFE9E4FF),
-                                    Color(0xFFFFD86B),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ).createShader(bounds),
-                                child: const Text(
-                                  'MathCity AI',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    fontSize: 38,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.8,
-                                    color: Colors.white,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Matematika — qiziqarli, oson va hamma uchun',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Nunito',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white.withValues(alpha: 0.88),
-                                  letterSpacing: 0.1,
-                                ),
-                              ),
-                              const SizedBox(height: 34),
-                              // Subtle glass loading pill
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: BackdropFilter(
-                                  filter:
-                                      ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                                  child: Container(
-                                    width: 192,
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.24),
-                                      ),
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: const LinearProgressIndicator(
-                                        minHeight: 5,
-                                        backgroundColor: Color(0x22FFFFFF),
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color(0xFFFFCF4D),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'MathCity AI',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                        color: titleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Matematika va Kelajak Shahri',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: subColor,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.6,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          isDark
+                              ? const Color(0xFFA78BFA)
+                              : const Color(0xFF6A4CFF),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
-
-  Widget _buildLogoBadge(double phase) {
-    final floatY = math.sin(phase * math.pi) * 6;
-    final glowAlpha = 0.28 + 0.16 * math.sin(phase * math.pi);
-
-    return Transform.translate(
-      offset: Offset(0, -floatY),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Soft outer luminous ring
-          Container(
-            width: 154,
-            height: 154,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFA78BFA).withValues(alpha: glowAlpha),
-                  const Color(0xFFFFD86B).withValues(alpha: glowAlpha * 0.45),
-                  Colors.transparent,
-                ],
-                stops: const [0.32, 0.68, 1.0],
-              ),
-            ),
-          ),
-          // Frosted glass emblem frame
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.88),
-                  const Color(0xFFC4B5FD).withValues(alpha: 0.68),
-                  const Color(0xFFFFD86B).withValues(alpha: 0.72),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0D0630).withValues(alpha: 0.42),
-                  blurRadius: 34,
-                  offset: const Offset(0, 16),
-                ),
-                BoxShadow(
-                  color: const Color(0xFF7C5CFF).withValues(alpha: 0.38),
-                  blurRadius: 28,
-                ),
-              ],
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1F1652).withValues(alpha: 0.90),
-              ),
-              child: const MathCityLogo(
-                size: 104,
-                showText: false,
-                isDark: true,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SplashAmbientPainter extends CustomPainter {
-  final double phase;
-
-  const _SplashAmbientPainter({required this.phase});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final orbPaint1 = Paint()
-      ..color = const Color(0xFF7C5CFF).withValues(alpha: 0.22)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 72);
-    canvas.drawCircle(
-      Offset(w * 0.16, h * (0.20 + phase * 0.04)),
-      w * 0.36,
-      orbPaint1,
-    );
-
-    final orbPaint2 = Paint()
-      ..color = const Color(0xFF38BDF8).withValues(alpha: 0.18)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 80);
-    canvas.drawCircle(
-      Offset(w * 0.86, h * (0.76 - phase * 0.05)),
-      w * 0.40,
-      orbPaint2,
-    );
-
-    final orbPaint3 = Paint()
-      ..color = const Color(0xFFFFCF4D).withValues(alpha: 0.12)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 65);
-    canvas.drawCircle(
-      Offset(w * 0.78, h * (0.18 + phase * 0.03)),
-      w * 0.22,
-      orbPaint3,
-    );
-
-    // Subtle floating math glyphs
-    final symbols = <String, Offset>{
-      'π': Offset(w * 0.14, h * (0.18 + math.sin(phase * math.pi) * 0.015)),
-      '∑': Offset(w * 0.82, h * (0.22 - math.sin(phase * math.pi) * 0.015)),
-      '√': Offset(w * 0.18, h * (0.78 - math.sin(phase * math.pi) * 0.012)),
-      '+': Offset(w * 0.84, h * (0.68 + math.sin(phase * math.pi) * 0.012)),
-      '÷': Offset(w * 0.10, h * 0.48),
-      '×': Offset(w * 0.89, h * 0.46),
-    };
-
-    symbols.forEach((glyph, pos) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: glyph,
-          style: TextStyle(
-            fontFamily: 'Nunito',
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            color: Colors.white.withValues(alpha: 0.12),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, pos - Offset(tp.width / 2, tp.height / 2));
-    });
-  }
-
-  @override
-  bool shouldRepaint(covariant _SplashAmbientPainter oldDelegate) =>
-      oldDelegate.phase != phase;
 }

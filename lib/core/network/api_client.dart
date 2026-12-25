@@ -24,52 +24,36 @@ class ApiClient {
   /// Global notifiers when server is sleeping/waking up on Render free tier
   final ValueNotifier<bool> isServerWakingUp = ValueNotifier<bool>(false);
 
-  /// In-memory session flag for Guest Mode.
-  /// When true, ApiClient blocks ALL cloud persistence/mutation calls and
-  /// strips any stale bearer token so guest progress, history, coins, tests,
-  /// and profile data are NEVER saved to Supabase/backend.
-  /// Public catalog reads (modules/lessons/health) and auth sign-in routes
-  /// remain accessible so guests can browse and upgrade to an account anytime.
-  static bool isGuestModeActive = false;
+  /// A guest can explicitly request account access. Catalogue browsing, search,
+  /// tutoring and progress stay offline. Never match path fragments or other hosts.
+  static bool _guestMode = false;
+  static bool get isGuestModeActive => _guestMode;
+  int _sessionRevision = 0;
+  int get sessionRevision => _sessionRevision;
 
   static void setGuestMode(bool active) {
-    isGuestModeActive = active;
+    if (_guestMode != active) _instance.clearAuthToken();
+    _guestMode = active;
   }
 
   static bool _isAllowedForGuest(RequestOptions options) {
-    final method = options.method.toUpperCase();
-    final path = options.path;
-
-    // Auth upgrade routes are always allowed so guests can sign in anytime.
-    const authUpgradePaths = [
-      '/auth/login',
-      '/auth/register',
-      '/auth/google',
-      '/auth/apple',
-      '/auth/forgot-password',
-      '/auth/reset-password',
-      '/auth/check-username',
-      '/health',
-      '/app-version',
-    ];
-    if (authUpgradePaths.any((p) => path.contains(p))) return true;
-
-    // Read-only public curriculum browsing is allowed for guests.
-    if (method == 'GET') {
-      const publicReadPrefixes = [
-        '/modules',
-        '/lessons',
-        '/courses',
-        '/leaderboard',
-        '/plans',
-      ];
-      if (publicReadPrefixes.any((p) => path.startsWith(p) || path.contains(p))) {
-        return true;
-      }
+    if (options.method == 'POST') {
+      return const {
+        '/auth/login',
+        '/auth/recovery',
+        '/auth/register',
+        '/auth/google',
+        '/auth/forgot-password',
+        '/auth/reset-password',
+      }.contains(options.path);
     }
-
-    return false;
+    return options.method == 'GET' &&
+        const {
+          '/auth/username-available',
+          '/auth/username-suggestions',
+        }.contains(options.path);
   }
+
   final ValueNotifier<String?> serverStatusMessage =
       ValueNotifier<String?>(null);
   final ValueNotifier<ServerWarmUpStatus> warmUpStatus =
@@ -104,13 +88,15 @@ class ApiClient {
   }
 
   ApiClient._internal() {
+    // Always allow auth-check & network failures to be diagnosed cleanly.
+    // On Supabase Edge Functions, use faster timeouts so drops never hang for 65s.
+    final isSupabase = AppConfig.backend == BackendProvider.supabase;
     dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
-        // Increased timeouts to accommodate Render free-tier cold starts (up to 65-70s)
-        connectTimeout: const Duration(seconds: 65),
-        receiveTimeout: const Duration(seconds: 65),
-        sendTimeout: const Duration(seconds: 40),
+        connectTimeout: Duration(seconds: isSupabase ? 18 : 65),
+        receiveTimeout: Duration(seconds: isSupabase ? 25 : 65),
+        sendTimeout: Duration(seconds: isSupabase ? 20 : 40),
         headers: buildDefaultHeaders(),
       ),
     );
@@ -118,6 +104,7 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final revision = _sessionRevision;
           // Strict guest isolation: block all cloud persistence & private calls.
           if (isGuestModeActive && !_isAllowedForGuest(options)) {
             return handler.reject(
@@ -142,6 +129,7 @@ class ApiClient {
           // Do not send Authorization header for public auth routes or guests
           final publicAuthPaths = [
             '/auth/login',
+            '/auth/recovery',
             '/auth/register',
             '/auth/google',
             '/auth/apple',
@@ -152,20 +140,31 @@ class ApiClient {
           final isPublicAuth =
               publicAuthPaths.any((p) => options.path.contains(p));
 
-          if (!isPublicAuth && !isGuestModeActive) {
+          if (isPublicAuth || isGuestModeActive) {
+            options.headers.removeWhere((k, _) => k.toLowerCase() == 'authorization');
+          } else {
             final sdkToken = SupabaseClientService.currentAccessToken;
             if (sdkToken != null && sdkToken.isNotEmpty) {
               _authToken = sdkToken;
             }
             // If token not in memory, restore from storage
             if (_authToken == null || _authToken!.isEmpty) {
-              _authToken = await StorageService.getAuthToken();
+              final stored = await StorageService.getAuthToken();
+              if (revision != _sessionRevision) {
+                return handler.reject(DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.cancel,
+                  error: 'SESSION_CHANGED',
+                ));
+              }
+              _authToken = stored;
             }
 
             if (_authToken != null && _authToken!.isNotEmpty) {
               options.headers['Authorization'] = 'Bearer $_authToken';
             }
           }
+          options.extra['sessionRevision'] = revision;
           return handler.next(options);
         },
         onError: (DioException error, handler) async {
@@ -180,10 +179,8 @@ class ApiClient {
             );
           }
 
-          // If 401 Unauthorized occurs on token refresh, clear stored session
-          if (statusCode == 401 && reqOptions.path.contains('/auth/refresh')) {
-            _authToken = null;
-            await StorageService.clearAuthToken();
+          if (isGuestModeActive ||
+              reqOptions.extra['sessionRevision'] != _sessionRevision) {
             return handler.next(error);
           }
 
@@ -235,6 +232,9 @@ class ApiClient {
             // Exponential backoff: 2s, 4s, 8s
             final delaySeconds = 2 * (1 << retryCount);
             await Future.delayed(Duration(seconds: delaySeconds));
+            if (reqOptions.extra['sessionRevision'] != _sessionRevision) {
+              return handler.next(error);
+            }
 
             try {
               final response = await dio.fetch(reqOptions);
@@ -260,76 +260,48 @@ class ApiClient {
   Completer<bool>? _refreshCompleter;
 
   Future<bool> _attemptTokenRefresh() async {
-    if (_refreshCompleter != null) {
-      return _refreshCompleter!.future;
-    }
-    _refreshCompleter = Completer<bool>();
-
+    if (isGuestModeActive) return false;
+    if (_refreshCompleter != null) return _refreshCompleter!.future;
+    final completer = _refreshCompleter = Completer<bool>();
+    final revision = _sessionRevision;
+    bool stale() => isGuestModeActive || _sessionRevision != revision;
+    var refreshed = false;
     try {
-      final sdkRefreshed = await SupabaseClientService.refreshAccessToken();
-      if (sdkRefreshed != null && sdkRefreshed.isNotEmpty) {
-        setAuthToken(sdkRefreshed);
-        await StorageService.saveAuthToken(sdkRefreshed);
-        _refreshCompleter!.complete(true);
-        _refreshCompleter = null;
-        return true;
-      }
-
       final refreshToken = await StorageService.getRefreshToken();
-      final currentToken = _authToken ?? await StorageService.getAuthToken();
-
-      // Guard: Do not attempt refresh if no tokens are stored
-      if ((refreshToken == null || refreshToken.trim().isEmpty) &&
-          (currentToken == null || currentToken.trim().isEmpty)) {
-        _refreshCompleter!.complete(false);
-        _refreshCompleter = null;
+      if (stale() || refreshToken == null || refreshToken.trim().isEmpty) {
         return false;
       }
-
-      final refreshDio = Dio(
-        BaseOptions(
-          baseUrl: AppConfig.baseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
-          headers: {
-            'Content-Type': 'application/json',
-            if (currentToken != null && currentToken.isNotEmpty)
-              'Authorization': 'Bearer $currentToken',
-          },
-        ),
-      );
-
-      final res = await refreshDio.post('/auth/refresh', data: {
-        if (refreshToken != null && refreshToken.isNotEmpty)
-          'refreshToken': refreshToken,
-      });
-
-      if (res.data['success'] == true && res.data['data'] != null) {
-        final newToken = res.data['data']['token'] as String;
-        final newRefresh = res.data['data']['refreshToken'] as String?;
-        setAuthToken(newToken);
-        await StorageService.saveAuthToken(newToken);
-        if (newRefresh != null && newRefresh.isNotEmpty) {
-          await StorageService.saveRefreshToken(newRefresh);
-        }
-        _refreshCompleter!.complete(true);
-        _refreshCompleter = null;
-        return true;
+      // Reuse the same client, project headers and guest/session guards.
+      // Auth endpoints never recurse through the automatic refresh interceptor.
+      final response = await dio.post('/auth/refresh',
+          data: {'refreshToken': refreshToken});
+      if (stale() || response.data['success'] != true) return false;
+      final data = response.data['data'];
+      final newToken = data['token'] as String;
+      final newRefresh = data['refreshToken'] as String?;
+      if (newToken.isEmpty) return false;
+      setAuthToken(newToken);
+      await StorageService.saveAuthToken(newToken);
+      if (!stale() && newRefresh != null && newRefresh.isNotEmpty) {
+        await StorageService.saveRefreshToken(newRefresh);
       }
-    } catch (e) {
-      _authToken = null;
-      await StorageService.clearAuthToken();
-      if (kDebugMode && (e is! DioException || e.response?.statusCode != 401)) {
-        final statusCode = e is DioException ? e.response?.statusCode : null;
-        debugPrint(
-          '[API Client] Token yangilanmadi (HTTP $statusCode).',
-        );
+      refreshed = !stale();
+      return refreshed;
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (!stale() && (status == 401 || status == 403)) {
+        clearAuthToken();
+        await StorageService.clearAuthToken();
+        await StorageService.clearCachedStudent();
       }
+      return false;
+    } catch (error) {
+      debugPrint('[Session] Refresh failed: ${error.runtimeType}');
+      return false;
+    } finally {
+      completer.complete(refreshed);
+      _refreshCompleter = null;
     }
-
-    _refreshCompleter!.complete(false);
-    _refreshCompleter = null;
-    return false;
   }
 
   static bool _hasWarmedUp = false;
@@ -423,6 +395,7 @@ class ApiClient {
     ],
     Dio? probeDio,
   }) async {
+    if (isGuestModeActive) return;
     if (_inFlightWarmUp != null) {
       await _inFlightWarmUp;
       return;
@@ -475,7 +448,7 @@ class ApiClient {
     final rootUrl = AppConfig.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
     int attempt = 0;
 
-    while (stopwatch.elapsed < maxWait) {
+    while (stopwatch.elapsed < maxWait && !isGuestModeActive) {
       attempt += 1;
       final elapsedRatio =
           (stopwatch.elapsedMilliseconds / maxWait.inMilliseconds).clamp(0.12, 0.92);
@@ -644,6 +617,7 @@ class ApiClient {
   }
 
   void clearAuthToken() {
+    _sessionRevision++;
     _authToken = null;
   }
 

@@ -85,6 +85,8 @@
 	<string>AI Ustozda misolni rasmga olish va Support chatida skrinshot yuborish uchun kamera ruxsati kerak.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>AI Ustozda misol rasmini yuklash, profil rasmini tanlash va Support chatida rasm yuborish uchun ruxsat kerak.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>AI Ustozda ovozli savolingizni matnga aylantirish uchun nutqni aniqlashga ruxsat kerak. Ovoz Apple serverlariga yuborilishi mumkin.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AI Ustozga ovozli savol berish va Support chatida ovozli xabar yuborish uchun mikrofon ruxsati kerak.</string>
 </dict>

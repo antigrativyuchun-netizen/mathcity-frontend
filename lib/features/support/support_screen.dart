@@ -334,6 +334,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     _inputFocusNode.addListener(_handleFocusChange);
     _textController.addListener(_handleInputTextChanged);
     _scrollController.addListener(_handleMessageScroll);
+    if (!ref.read(studentProvider).isAuthenticated) return;
     _loadListenedVoices();
 
     if (!_isTestEnv) {
@@ -609,7 +610,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   }
 
   Future<void> _connectSupabaseRealtime() async {
-    if (_isTestEnv || !mounted) return;
+    if (_isTestEnv || !mounted || !ref.read(studentProvider).isAuthenticated) return;
     final client = SupabaseClientService.clientOrNull;
     if (client == null) return;
     final studentId = ref.read(studentProvider).student?.id ??
@@ -695,6 +696,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _connectWebSocket() async {
     try {
       await _disconnectWebSocket();
+      if (!mounted || !ref.read(studentProvider).isAuthenticated) return;
 
       if (AppConfig.backend == BackendProvider.supabase) {
         await _connectSupabaseRealtime();
@@ -1659,6 +1661,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(studentProvider).isAuthenticated) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Yordam')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: SelectableText(
+              'Yordam uchun antigrativyuchun@gmail.com manziliga murojaat qiling. '
+              'Bolalar ota-onasi yoki vasiysi orqali murojaat qilishi mumkin.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = ref.watch(studentProvider).student;
     final bgColor = isDark ? const Color(0xFF0D1020) : _bgLight;
