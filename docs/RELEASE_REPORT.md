@@ -48,6 +48,7 @@ Frontend’dagi 90 ta avvaldan o‘zgargan fayl saqlandi. Backend PR uchun mavju
 | PostgreSQL regression | PASS | 9 ta lokal SQL regression, signup race’da 12 parallel request’ning 1 qabul, 11 rad javobi |
 | `npm --prefix admin run check`, `node admin/release.test.mjs`, production `admin/build.mjs` | PASS | lint, TypeScript va local build |
 | Flutter Web JavaScript release build | PASS | JavaScript artifact qurildi |
+| Netlify preview script local rehearsal | PASS | Alohida clone’da Staging project va publishable key bilan build hamda embedded config tekshirildi. Hosted Netlify build sababi bu sinov bilan tasdiqlanmaydi |
 | Flutter WebAssembly dry run | FAIL | `flutter_secure_storage_web` dagi `dart:html` va `flutter_tts_web` JS tip mosligi. JavaScript release target’iga ta’sir qilmaydi |
 | Lokal APK/AAB | PASS | `1.0.19+20`, release signing, 16 KB tekshiruvi va SHA-256. Android tekshiruv tafsilotlari pastda |
 | Haqiqiy telefon, Google/email, voice/photo, cloud AI va Play’dan o‘rnatilgan build | NOT TESTED | Qurilma taqdim etilmadi. Emulator natijalari real foydalanuvchi va Play tarqatmasini isbotlamaydi |
@@ -91,7 +92,7 @@ Mahalliy production fayllari Desktop’da saqlandi.
 
 ## I. Qolgan qo‘lda bajariladigan amallar
 
-1. **PENDING USER ACTION** — Netlify Dashboard → Site configuration → Build & deploy → Environment variables bo‘limida `MATHCITY_PREVIEW_PUBLISHABLE_KEY` ni faqat Deploy Previews kontekstiga qo‘ying. Staging project publishable key ishlating. So‘ng Deploys → failed preview → Deploy log ni ko‘ring. `Netlify configuration` da build command va publish directory loyiha fayliga mosligini tekshiring. Preview’dagi `backend-config.js` Staging URL ko‘rsatishi shart. Kalit yoki logni ommaviy issue’ga joylamang.
+1. **PENDING USER ACTION** — Har ikkala Netlify project’da **Project configuration → Environment variables** bo‘limini ochib `MATHCITY_PREVIEW_PUBLISHABLE_KEY` qiymatini faqat **Deploy Previews** konteksti uchun qo‘shing. Staging publishable key ishlating. **Deploys → failed deploy → Build log** ni ochib, non-zero exit’dan oldingi birinchi xatoni ko‘ring. Preview’dagi `backend-config.js` Staging URL ko‘rsatishi shart. Kalit yoki logni ommaviy issue’ga joylamang. [Environment variables](https://docs.netlify.com/build/environment-variables/get-started/) va [failed deploy logi](https://docs.netlify.com/resources/troubleshooting/error-reference/) qo‘llanmalari.
 2. **BLOCKER** — Auth va Storage’ni egasi tasdiqlaydigan, tashqi xabar yubormaydigan alohida recovery muhitida sinang. Pullik Supabase xizmat kerak bo‘lsa, hozircha qo‘shmang.
 3. **PENDING USER ACTION** — Play Console → Test and release → Latest releases and bundles’da versionCode 20 va upload key’ni tekshiring. So‘ng App content bo‘limidagi Privacy policy, Target audience, Data safety, Ads, App access va Account deletion’ni haqiqiy data flow asosida yakunlang.
 4. **PENDING USER ACTION** — Mamlakatlar, yoshni mustaqil tasdiqlash, operator vakolati, pullik hisoblar uchun review/refund va saqlash muddatlarini egasi hamda huquqiy maslahatchi belgilaydi.
