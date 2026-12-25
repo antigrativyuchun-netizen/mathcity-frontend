@@ -1,7 +1,9 @@
 @Tags(['golden'])
 library;
 
+import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
 import 'package:flutter/material.dart';
+import 'helpers/eligible_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +33,7 @@ import 'package:mathcity_ai/shared/providers/student_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(GuestLocalLessons.ensureLoaded);
 
   const wideSpecs = <(String label, Size size, bool isDesktop)>[
     ('768', Size(768, 1024), false),
@@ -235,6 +238,7 @@ void main() {
           });
 
           final container = ProviderContainer();
+          if (entry.$1 == 'ai_tutor') useEligibleAccount(container);
           var disposed = false;
           addTearDown(() {
             if (!disposed) container.dispose();

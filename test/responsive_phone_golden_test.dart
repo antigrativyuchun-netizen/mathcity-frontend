@@ -1,7 +1,9 @@
 @Tags(['golden'])
 library;
 
+import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
 import 'package:flutter/material.dart';
+import 'helpers/eligible_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -26,6 +28,7 @@ import 'package:mathcity_ai/shared/providers/weekly_activity_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(GuestLocalLessons.ensureLoaded);
 
   const phoneSpecs = <(String label, Size size)>[
     ('360', Size(360, 800)),
@@ -99,6 +102,7 @@ void main() {
               ),
             ],
           );
+          if (screen.$1 == 'ai_tutor') useEligibleAccount(container);
           var disposed = false;
           addTearDown(() {
             if (!disposed) container.dispose();

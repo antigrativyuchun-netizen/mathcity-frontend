@@ -361,7 +361,7 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
 }
 
 /// Two-column compact equal-height grid: Left = AI Ustoz, Right = Bugungi vazifalar.
-class HomeAiAndTasksGrid extends StatefulWidget {
+class HomeAiAndTasksGrid extends StatelessWidget {
   final AppThemeColors colors;
   final int completedTasksCount;
   final int totalTasksCount;
@@ -380,45 +380,11 @@ class HomeAiAndTasksGrid extends StatefulWidget {
   });
 
   @override
-  State<HomeAiAndTasksGrid> createState() => _HomeAiAndTasksGridState();
-}
-
-class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _onlinePulseController;
-
-  @override
-  void initState() {
-    super.initState();
-    _onlinePulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (LiquidGlassMotion.shouldPauseAnimations(context)) {
-      _onlinePulseController.stop();
-    } else if (!_onlinePulseController.isAnimating) {
-      _onlinePulseController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _onlinePulseController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     final isDark = colors.isDark;
-    final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final total = widget.totalTasksCount > 0 ? widget.totalTasksCount : 1;
-    final done = widget.completedTasksCount.clamp(0, total);
+    final disableAnim = LiquidGlassMotion.shouldPauseAnimations(context);
+    final total = totalTasksCount > 0 ? totalTasksCount : 1;
+    final done = completedTasksCount.clamp(0, total);
     final taskRatio = (done / total).clamp(0.0, 1.0);
 
     return IntrinsicHeight(
@@ -428,8 +394,8 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
           // LEFT CARD: AI USTOZ (Liquid Glass)
           Expanded(
             child: LiquidGlassCard(
-              onTap: widget.onTapAiTutor,
-              padding: const EdgeInsets.all(14),
+              onTap: onTapAiTutor,
+              padding: const EdgeInsets.all(16),
               borderRadius: 24,
               blurSigma: 17,
               child: Column(
@@ -444,15 +410,15 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
                         height: 44,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                            colors: [Color(0xFF167E88), Color(0xFF3446AB)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF7C3AED)
-                                  .withValues(alpha: 0.34),
+                              color: const Color(0xFF3446AB)
+                                  .withValues(alpha: 0.18),
                               blurRadius: 10,
                               offset: const Offset(0, 3),
                             ),
@@ -471,67 +437,9 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
                           ),
                         ),
                       ),
-                      // Pulsing Green Online Indicator
                       Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (disableAnim)
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color(0xFF22C55E),
-                                  ),
-                                )
-                              else
-                                AnimatedBuilder(
-                                  animation: _onlinePulseController,
-                                  builder: (context, _) {
-                                    final glow = 0.25 +
-                                        (_onlinePulseController.value * 0.45);
-                                    final scale = 0.92 +
-                                        (_onlinePulseController.value * 0.22);
-                                    return Transform.scale(
-                                      scale: scale,
-                                      child: Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: const Color(0xFF36D98A),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: const Color(0xFF36D98A)
-                                                  .withValues(alpha: glow),
-                                              blurRadius: 7,
-                                              spreadRadius: 1.5,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              const SizedBox(width: 4),
-                              const Text(
-                                'Onlayn',
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontFamily: 'Nunito',
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF22C55E),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        child: Icon(Icons.arrow_forward_rounded,
+                            color: colors.muted, size: 20),
                       ),
                     ],
                   ),
@@ -552,7 +460,7 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Matematika ustozing',
+                        'Misolni birga tahlil qilamiz',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -575,8 +483,8 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
           // RIGHT CARD: BUGUNGI VAZIFALAR (Liquid Glass)
           Expanded(
             child: LiquidGlassCard(
-              onTap: widget.onTapDailyTasks,
-              padding: const EdgeInsets.all(14),
+              onTap: onTapDailyTasks,
+              padding: const EdgeInsets.all(16),
               borderRadius: 24,
               blurSigma: 17,
               child: Column(
@@ -653,7 +561,7 @@ class _HomeAiAndTasksGridState extends State<HomeAiAndTasksGrid>
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        widget.taskProgressText,
+                        taskProgressText,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

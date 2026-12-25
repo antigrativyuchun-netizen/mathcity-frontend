@@ -52,7 +52,7 @@ class UserAvatar extends StatelessWidget {
           imageContent = Image.memory(
             bytes,
             cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
-          width: size,
+            width: size,
             height: size,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => _buildFallbackInitial(colors, isDark),

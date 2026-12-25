@@ -108,7 +108,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
                   // Hero Course Banner
                   Container(
@@ -177,7 +177,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 32),
+                        const SizedBox(width: 24),
                         Container(
                           width: 130,
                           height: 130,
@@ -194,7 +194,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
                   // Lower Split Console
                   Row(
@@ -236,7 +236,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 24),
                       Expanded(
                         child: InkWell(
                           onTap: () => context.push('/teen/analytics'),

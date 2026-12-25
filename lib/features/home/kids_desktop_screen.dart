@@ -72,7 +72,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               const Text(
                                 'Misollar ishlash',
                                 style: TextStyle(
@@ -153,7 +153,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 32),
+                        const SizedBox(width: 24),
                         Expanded(
                           flex: 4,
                           child: Align(
@@ -175,7 +175,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
 
                   // 2-Column Keng Dashboard Layout (Chap: Asosiy, O'ng: XP/Reyting/Vazifa kartalari)
                   Row(
@@ -196,7 +196,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                               onTap: () =>
                                   context.push('/kids/games/house-building'),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             _buildInteractiveBanner(
                               icon: Icons.smart_toy_rounded,
                               color: AppColors.kidsPrimary,
@@ -206,7 +206,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                               buttonText: 'Savol berish',
                               onTap: () => context.go('/kids/ai-tutor'),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             _buildInteractiveBanner(
                               icon: Icons.sports_esports_rounded,
                               color: const Color(0xFFFF8A00),
@@ -242,7 +242,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             _buildDashboardCard(
                               title: 'Haftalik ketma-ketlik 🔥',
                               subtitle: 'Har kuni 1 tadan dars bajaring',
@@ -305,7 +305,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             _buildDashboardCard(
                               title: 'Haftalik reyting 🏆',
                               subtitle: 'Eng faol o‘quvchilar ro‘yxati',
@@ -313,13 +313,13 @@ class KidsDesktopScreen extends ConsumerWidget {
                                 children: [
                                   _buildLeaderboardPreviewItem(
                                       1, 'Jasur R.', '2,450 XP', '🥇'),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 12),
                                   _buildLeaderboardPreviewItem(
                                       2, 'Malika T.', '2,120 XP', '🥈'),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 12),
                                   _buildLeaderboardPreviewItem(
                                       3, 'Samir K.', '1,890 XP', '🥉'),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 16),
                                   MouseRegion(
                                     cursor: SystemMouseCursors.click,
                                     child: InkWell(
@@ -357,7 +357,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   const GamesSection(),
                   const SizedBox(height: 40),
                 ],
@@ -475,7 +475,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                 ),
                 child: Icon(icon, color: color, size: 26),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 title,
                 style: TextStyle(
@@ -489,7 +489,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                 style:
                     TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: SizedBox(
@@ -527,7 +527,7 @@ class KidsDesktopScreen extends ConsumerWidget {
         return Row(
           children: [
             Text(medal, style: const TextStyle(fontSize: 18)),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 name,

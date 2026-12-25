@@ -71,7 +71,7 @@ class KidsTabletScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Text(
                             'Salom, $name! 🌟',
                             style: const TextStyle(
@@ -193,7 +193,7 @@ class KidsTabletScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
               // 2) AI Ustoz va Bugungi vazifalar ikki ustunda
               Row(
@@ -221,9 +221,9 @@ class KidsTabletScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           _buildTaskRow('10 ta misol yechish', true),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           _buildTaskRow('1 ta video dars ko‘rish', true),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           _buildTaskRow('AI Ustozdan savol so‘rash', false),
                         ],
                       ),
@@ -231,7 +231,7 @@ class KidsTabletScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               const GamesSection(),
               const SizedBox(height: 40),
             ],
@@ -295,7 +295,7 @@ class KidsTabletScreen extends ConsumerWidget {
                       color: Colors.white, size: 14)
                   : null,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title,
@@ -327,7 +327,7 @@ class KidsTabletScreen extends ConsumerWidget {
         return LiquidGlassCard(
           width: double.infinity,
           onTap: onTap,
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           borderRadius: 24,
           blurSigma: 17,
           child: Row(
@@ -341,7 +341,7 @@ class KidsTabletScreen extends ConsumerWidget {
                 ),
                 child: Icon(icon, color: color, size: 26),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

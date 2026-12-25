@@ -648,7 +648,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           // Module Cards
           if (_modules.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
+              padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 child: Text(
                   'Bu sinf uchun modullar tayyorlanmoqda',
@@ -718,7 +718,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
 
               if (_modules.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 60),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Center(
                     child: Text(
                       'Bu sinf uchun modullar tayyorlanmoqda',
@@ -762,7 +762,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     final isComingSoon = module.comingSoon;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isGrid ? 0 : 14),
+      padding: EdgeInsets.only(bottom: isGrid ? 0 : 12),
       child: GestureDetector(
         onTap: () async {
           if (isComingSoon) {
@@ -780,7 +780,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           }
         },
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF160E36).withOpacity(0.9) : Colors.white,
             borderRadius: BorderRadius.circular(20),
@@ -826,7 +826,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
 
               // Title and Meta Info
               Expanded(
@@ -860,7 +860,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
 
               // Right Status Badge
               if (isComingSoon)

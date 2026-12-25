@@ -895,7 +895,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                               // 4. Lessons List
                               if (filteredLessons.isEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 40),
+                                  padding: const EdgeInsets.symmetric(vertical: 24),
                                   child: Center(
                                     child: Column(
                                       children: [

@@ -159,7 +159,7 @@ void main() {
   });
 
   group('DynamicAdPopupDialog UI', () {
-    testWidgets('renders bottom_sheet & hides X when showCloseButton is false',
+    testWidgets('keeps a close action even when the campaign tries to hide it',
         (tester) async {
       final ad = AnnouncementItem(
         id: 'popup_1',
@@ -183,7 +183,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Yangi Reklama'), findsOneWidget);
-      expect(find.byIcon(Icons.close_rounded), findsNothing);
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
     });
   });
 

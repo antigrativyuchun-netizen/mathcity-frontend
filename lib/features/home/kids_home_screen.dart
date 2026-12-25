@@ -403,7 +403,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   // ==============================================================
                   // 1. TOP HEADER: Liquid Glass Username Pill + XP Glow & 3D Coin Pills
                   // ==============================================================
@@ -491,7 +491,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
                   // ==============================================================
                   // 2. ANIMATED GRADIENT AVATAR + LIQUID GLASS WEEKLY STREAK
@@ -552,7 +552,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: WeeklyStreakCard(colors: colors),
                       ),
@@ -571,7 +571,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       isDark: isDark,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
                   // ==============================================================
                   // 4. PREMIUM DARSLAR HERO CARD (Prominent at Top)
@@ -584,7 +584,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       seasonalDecorationsEnabled: showNewYearDecor,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
                   // ==============================================================
                   // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish" (Liquid Glass)
@@ -780,7 +780,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
                   // ==============================================================
                   // 6. AI USTOZ & BUGUNGI VAZIFALAR (2-Column Equal-Height Grid)
@@ -817,7 +817,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     child: _buildExercisesHeroCard(disableAnim),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -982,7 +982,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,

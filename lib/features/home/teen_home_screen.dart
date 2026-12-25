@@ -199,7 +199,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.teenPrimaryLime,
@@ -231,7 +231,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
               // Two Column Cards: Reyting & Ziyo AI
               Row(
@@ -241,7 +241,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                       onTap: () => context.go('/kids/leaderboard'),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: AppColors.teenSurface,
                           borderRadius: BorderRadius.circular(20),
@@ -280,13 +280,13 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: InkWell(
                       onTap: () => context.push('/teen/ai-tutor'),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: AppColors.teenSurface,
                           borderRadius: BorderRadius.circular(20),
@@ -321,14 +321,14 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
               // Teen Analytics Shortcut
               InkWell(
                 onTap: () => context.push('/teen/analytics'),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.teenSurface,
                     borderRadius: BorderRadius.circular(20),
@@ -338,7 +338,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                     children: [
                       Icon(Icons.insights_rounded,
                           color: AppColors.teenPrimaryLime, size: 28),
-                      SizedBox(width: 14),
+                      SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

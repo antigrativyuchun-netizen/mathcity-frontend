@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:mathcity_ai/features/lessons/lesson_reader_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(GuestLocalLessons.ensureLoaded);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -146,25 +148,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Nazorat mini-testi'), findsOneWidget);
 
-      // Answer all fallback test questions (3 questions in fallback mode)
-      await tester.ensureVisible(find.text('Surat'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Surat'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.ensureVisible(find.text('Butun nechta teng bo‘lakka bo‘linganini'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Butun nechta teng bo‘lakka bo‘linganini'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.ensureVisible(find.text('3/4'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('3/4'));
-      await tester.pump(const Duration(milliseconds: 100));
+      final quiz = GuestLocalLessons.resolve('lesson-g2-p2-01').questions;
+      expect(quiz, isNotEmpty);
+      late Finder choice;
+      for (final question in quiz) {
+        final card = find.ancestor(
+          of: find.text(question['prompt'] as String),
+          matching: find.byType(Column),
+        ).first;
+        choice = find.descendant(
+          of: card,
+          matching: find.text(question['correctAnswer'] as String),
+        );
+        await tester.ensureVisible(choice);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(choice);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
 
       // Now "Testni tekshirish" must be enabled!
       final enabledSubmitBtn = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'Testni tekshirish'),
       );
       expect(enabledSubmitBtn.onPressed, isNotNull);
+      expect(Scrollable.of(tester.element(choice)).position.pixels,
+          greaterThan(0));
 
       await tester.tap(find.text('Testni tekshirish'));
       await tester.pump(const Duration(milliseconds: 400));
@@ -176,8 +184,10 @@ void main() {
           .ancestor(of: correctLabel, matching: find.byType(Column))
           .first;
       expect(correctLabel, findsOneWidget);
+      expect(Scrollable.of(tester.element(correctLabel)).position.pixels, 0,
+          reason: 'The score must be visible immediately after submission.');
       expect(
-        find.descendant(of: correctStats, matching: find.text('3')),
+        find.descendant(of: correctStats, matching: find.text(quiz.length.toString())),
         findsOneWidget,
       );
 

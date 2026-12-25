@@ -1,3 +1,4 @@
+import '../theme/seasonal_theme.dart';
 import 'package:flutter/material.dart';
 import '../branding/app_branding.dart';
 
@@ -42,7 +43,8 @@ class MathCityLogo extends StatelessWidget {
         child: ClipOval(
           child: Image.asset(
             logoAsset,
-            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+            cacheWidth: LiquidGlassMotion.limitedDevice
+              ? (size * MediaQuery.devicePixelRatioOf(context)).ceil() : null,
             width: size,
             height: size,
             fit: BoxFit.cover,
@@ -70,7 +72,8 @@ class MathCityLogo extends StatelessWidget {
       child: ClipOval(
         child: Image.asset(
           markAsset,
-          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          cacheWidth: LiquidGlassMotion.limitedDevice
+              ? (size * MediaQuery.devicePixelRatioOf(context)).ceil() : null,
           width: size,
           height: size,
           fit: BoxFit.cover,
