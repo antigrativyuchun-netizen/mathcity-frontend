@@ -607,12 +607,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _disconnectWebSocket() async {
     _wsRetryTimer?.cancel();
     _wsRetryTimer = null;
-    if (_supabaseRealtimeChannel != null) {
+    final previous = _supabaseRealtimeChannel;
+    _supabaseRealtimeChannel = null;
+    if (previous != null) {
       try {
-        await SupabaseClientService.clientOrNull
-            ?.removeChannel(_supabaseRealtimeChannel!);
+        await SupabaseClientService.clientOrNull?.removeChannel(previous);
       } catch (_) {}
-      _supabaseRealtimeChannel = null;
     }
     try {
       await _wsSubscription?.cancel();
@@ -627,7 +627,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _connectSupabaseRealtime() async {
     if (_isTestEnv || !mounted || !ref.read(studentProvider).isAuthenticated) return;
     final client = SupabaseClientService.clientOrNull;
-    if (client == null) return;
+    if (client == null) { _retryWebSocket(); return; }
     final studentId = ref.read(studentProvider).student?.id ??
         (await StorageService.getUserData())['id']?.toString() ??
         client.auth.currentUser?.id;
@@ -645,7 +645,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
           value: studentId,
         ),
         callback: (payload) {
-          if (!mounted) return;
+          if (!mounted || !identical(channel, _supabaseRealtimeChannel) ||
+              ref.read(studentProvider).student?.id != studentId) {
+            return;
+          }
           if (payload.eventType == PostgresChangeEvent.delete) {
             final delId = payload.oldRecord['id']?.toString();
             if (delId != null) {
@@ -689,22 +692,27 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
           }
         },
       );
+      _supabaseRealtimeChannel = channel;
       channel.subscribe((status, [error]) {
-        if (!mounted) return;
-        if (status == RealtimeSubscribeStatus.subscribed) {
+        if (!mounted || !identical(channel, _supabaseRealtimeChannel) ||
+            ref.read(studentProvider).student?.id != studentId) {
+            return;
+          }
+        final connected = status == RealtimeSubscribeStatus.subscribed;
+        setState(() => _isConnected = connected);
+        if (connected) {
+          _wsRetryTimer?.cancel();
           _wsRetryDelaySec = 2;
-          setState(() => _isConnected = true);
-        } else if (status == RealtimeSubscribeStatus.channelError ||
-            status == RealtimeSubscribeStatus.closed ||
-            status == RealtimeSubscribeStatus.timedOut) {
-          _supabaseRealtimeChannel = null;
+          unawaited(_loadMessages(silent: true));
+        } else {
           _retryWebSocket();
         }
       });
-      _supabaseRealtimeChannel = channel;
-      setState(() => _isConnected = true);
     } catch (_) {
-      if (mounted) setState(() => _isConnected = false);
+      if (mounted) {
+        setState(() => _isConnected = false);
+        _retryWebSocket();
+      }
     }
   }
 

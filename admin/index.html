@@ -6761,7 +6761,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-4 pt-1">
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="annShowCloseButton" checked onchange="updateLivePreview()"
+                <input type="checkbox" id="annShowCloseButton" checked disabled
                   class="rounded text-indigo-600 w-4 h-4">
                 <span style="color: var(--mc-text)">Yopish (✕) bosilsa shu ochilishda qayta chiqmasin</span>
               </label>
@@ -7715,13 +7715,7 @@
       revenueBackupInterval = null;
       supportPollingInterval = null;
 
-      if (adminSupportWs) {
-        adminSupportWs.onclose = null;
-        adminSupportWs.onerror = null;
-        adminSupportWs.close();
-        adminSupportWs = null;
-      }
-
+      stopAdminRealtime();
       showLoginModal();
       const loginError = document.getElementById('loginError');
       if (loginError) {
@@ -8312,6 +8306,7 @@
       }).catch(() => { });
       localStorage.removeItem('mathcity_admin_token');
       currentToken = '';
+      stopAdminRealtime();
       showLoginModal();
     }
 
@@ -12979,7 +12974,7 @@
           document.getElementById('annTotalLimit').value = item.totalLimit ?? '';
           document.getElementById('annStartDate').value = toDatetimeLocalValue(item.startDate);
           document.getElementById('annEndDate').value = toDatetimeLocalValue(item.endDate);
-          document.getElementById('annShowCloseButton').checked = item.showCloseButton !== false;
+          document.getElementById('annShowCloseButton').checked = true;
           document.getElementById('annIsActive').checked = item.isActive !== false;
         }
       } else {
@@ -13029,6 +13024,11 @@
       const buttonRoute = document.getElementById('annButtonRoute').value.trim();
       const btn2Text = document.getElementById('annButton2Text').value.trim();
       const btn2Route = document.getElementById('annButton2Route').value.trim();
+      const safeAnnouncementRoutes = new Set(['', 'dismiss', '/kids/home', '/kids/lessons', '/kids/games', '/kids/leaderboard']);
+      if (!safeAnnouncementRoutes.has(buttonRoute) || !safeAnnouncementRoutes.has(btn2Route)) {
+        showToast('Faqat bosh sahifa, darslar, o‘yinlar, reyting yoki yopish amalini tanlang.', 'error');
+        return;
+      }
 
       if (!title || !text) {
         showToast('Iltimos, reklama nomi va tavsif matnini kiriting.', 'error');
@@ -13092,7 +13092,7 @@
         : (maxDailyShows === 2 ? 'twice_per_day'
           : (maxDailyShows === 3 ? 'thrice_per_day'
             : (totalLimit === 1 ? 'once' : 'once_per_day')));
-      const showCloseButton = document.getElementById('annShowCloseButton').checked;
+      const showCloseButton = true;
       const isActive = asDraft ? false : (document.getElementById('annIsActive').checked !== false);
 
       const design = {
@@ -14885,6 +14885,56 @@
     let supportLoadedOnce = false;
     let adminSupportWs = null;
     let supportWsRetryMs = 1500;
+    let adminWsRetry = null;
+    let adminRefreshTimer = null;
+    function stopAdminRealtime() {
+      clearTimeout(adminWsRetry);
+      clearTimeout(adminRefreshTimer);
+      clearInterval(window._adminSupportHeartbeat);
+      window._adminSupportHeartbeat = null;
+      [realtimePollingInterval, revenueBackupInterval, supportPollingInterval].forEach(clearInterval);
+      if (adminSupportWs) {
+        adminSupportWs.onclose = adminSupportWs.onerror = null;
+        adminSupportWs.onmessage = adminSupportWs.onopen = null;
+        adminSupportWs.close();
+        adminSupportWs = null;
+      }
+    }
+
+    function scheduleAdminReconnect() {
+      clearTimeout(adminWsRetry);
+      if (!currentToken) return;
+      adminWsRetry = setTimeout(initAdminSupportWebSocket, supportWsRetryMs);
+      supportWsRetryMs = Math.min(15000, Math.round(supportWsRetryMs * 1.6));
+    }
+
+    // Coalesce bursts and fetch through the role-checked admin API.
+    function scheduleAdminRefresh() {
+      clearTimeout(adminRefreshTimer);
+      adminRefreshTimer = setTimeout(() => {
+        if (!currentToken || document.hidden) return;
+        if (currentView === 'overview') loadDashboardData(true);
+        if (currentView === 'students') loadStudents(true);
+        if (currentView === 'finance' && finAutoRefreshEnabled) loadFinance(true);
+        if (currentView === 'support') {
+          loadSupportThreads(true);
+          if (supportActiveUserId) refreshActiveSupportMessagesSilently();
+        }
+        if (currentView === 'campaigns' &&
+            !document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
+          loadCampaignsView();
+        }
+      }, 250);
+    }
+
+    function resumeAdminRealtime() {
+      if (!currentToken || document.hidden) return;
+      initAdminSupportWebSocket();
+      scheduleAdminRefresh();
+    }
+    window.addEventListener('online', resumeAdminRealtime);
+    document.addEventListener('visibilitychange', resumeAdminRealtime);
+
     let supportMessagesCache = [];
     let supportNextCursor = null;
     let supportHasMore = false;
@@ -14989,11 +15039,13 @@
           const wsHost = (new URL(PROD_API_BASE)).host;
           wsUrl = `${wsProto}//${wsHost}/ws?token=${encodeURIComponent(currentToken)}`;
         }
-        adminSupportWs = new WebSocket(wsUrl);
+        clearTimeout(adminWsRetry);
+        const socket = new WebSocket(wsUrl);
+        adminSupportWs = socket;
 
         adminSupportWs.onopen = () => {
-          console.log('✅ Admin Support WebSocket ulangan');
-          supportWsRetryMs = 1500;
+          if (socket !== adminSupportWs || !currentToken) return;
+          if (!isSupabaseBackend) supportWsRetryMs = 1500;
           if (window._adminSupportHeartbeat) {
             clearInterval(window._adminSupportHeartbeat);
             window._adminSupportHeartbeat = null;
@@ -15005,7 +15057,8 @@
                 event: 'phx_join',
                 payload: {
                   config: {
-                    postgres_changes: [{ event: '*', schema: 'public', table: 'support_messages' }],
+                    postgres_changes: ['support_messages', 'support_threads', 'subscription_plans', 'promotions']
+                      .map(table => ({event: '*', schema: 'public', table})),
                   },
                   access_token: currentToken,
                 },
@@ -15030,9 +15083,25 @@
         };
 
         adminSupportWs.onmessage = async (event) => {
+          if (socket !== adminSupportWs || !currentToken) return;
           try {
             const data = JSON.parse(event.data);
+            if (isSupabaseBackend && (data.event === 'phx_error' ||
+                data.event === 'phx_close' || data.payload?.status === 'error')) {
+              socket.close();
+              return;
+            }
+            if (isSupabaseBackend && data.event === 'phx_reply' &&
+                data.ref === '1' && data.payload?.status === 'ok') {
+              supportWsRetryMs = 1500;
+              scheduleAdminRefresh();
+              return;
+            }
             const pgPayload = data?.event === 'postgres_changes' ? data?.payload?.data : null;
+            if (pgPayload && pgPayload.table !== 'support_messages') {
+              scheduleAdminRefresh();
+              return;
+            }
             const pgRecord = pgPayload?.record || null;
             const pgEventType = String(pgPayload?.type || '').toUpperCase();
             if (pgPayload && pgPayload.table === 'support_messages' && pgRecord) {
@@ -15272,6 +15341,7 @@
         };
 
         adminSupportWs.onclose = () => {
+          if (socket !== adminSupportWs) return;
           adminSupportWs = null;
           if (window._adminSupportHeartbeat) {
             clearInterval(window._adminSupportHeartbeat);
@@ -15282,16 +15352,14 @@
             sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-xs';
             sysBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Qayta ulanmoqda...</span>';
           }
-          const delay = supportWsRetryMs;
-          supportWsRetryMs = Math.min(15000, Math.round(supportWsRetryMs * 1.6));
-          setTimeout(initAdminSupportWebSocket, delay);
+          scheduleAdminReconnect();
         };
 
         adminSupportWs.onerror = () => {
-          if (adminSupportWs) adminSupportWs.close();
+          if (socket === adminSupportWs) socket.close();
         };
       } catch (err) {
-        console.warn('WebSocket init error:', err);
+        scheduleAdminReconnect();
       }
     }
 

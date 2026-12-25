@@ -36,6 +36,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
   Timer? _countdownTicker;
   RealtimeChannel? _realtimeChannel;
   bool _realtimeAttached = false;
+  Timer? _retry;
+  int _delay = 2;
 
   PricingNotifier() : super(PricingState(data: PricingData.initial())) {
     refreshPricing();
@@ -44,6 +46,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
   @override
   void dispose() {
+    _retry?.cancel();
     _countdownTicker?.cancel();
     if (_realtimeChannel != null) {
       unawaited(
@@ -82,8 +85,25 @@ class PricingNotifier extends StateNotifier<PricingState> {
           if (mounted) unawaited(refreshPricing());
         },
       );
-      ch.subscribe();
       _realtimeChannel = ch;
+      ch.subscribe((status, [error]) {
+        if (!mounted || !identical(_realtimeChannel, ch)) return;
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          _retry?.cancel();
+          _delay = 2;
+          if (!state.isLoading) unawaited(refreshPricing());
+          return;
+        }
+        if (_retry?.isActive == true) return;
+        _retry = Timer(Duration(seconds: _delay), () async {
+          if (!mounted || !identical(_realtimeChannel, ch)) return;
+          _realtimeChannel = null;
+          _realtimeAttached = false;
+          try { await client.removeChannel(ch); } catch (_) {}
+          if (mounted) _attachRealtime();
+        });
+        _delay = (_delay * 2).clamp(2, 30);
+      });
     } catch (_) {
       _realtimeAttached = false;
     }
@@ -177,6 +197,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
       return;
     }
 
+    _attachRealtime();
+    final revision = ApiClient().sessionRevision;
     state = state.copyWith(isLoading: true, error: null);
 
     try {
@@ -205,6 +227,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
             );
       }
 
+      if (!mounted || revision != ApiClient().sessionRevision) return;
       final receivedAt = DateTime.now();
 
       if (res.statusCode == 200 &&

@@ -3,6 +3,8 @@ import '../auth/auth_service.dart';
 import '../network/api_client.dart';
 import '../storage/storage_service.dart';
 import 'guest_session_manager.dart';
+import '../supabase/supabase_client_service.dart';
+import '../widgets/neutral_age_check_dialog.dart';
 
 /// Manages authenticated user sessions with full Supabase/backend persistence.
 ///
@@ -16,7 +18,19 @@ class AuthenticatedSessionManager {
 
   final AuthService _authService = AuthService();
 
-  Future<bool> hasStoredSession() => StorageService.hasAuthToken();
+  Future<bool> hasStoredSession() async =>
+      AccountAccess.eligible && await StorageService.hasAuthToken();
+
+  Future<void> startAccountServices({required bool profileCompleted}) async {
+    AccountAccess.authenticated(profileCompleted: profileCompleted);
+    if (!AccountAccess.signedIn || AccountAccess.profilePending) return;
+    try {
+      await SupabaseClientService.initializeIfConfigured();
+      await SupabaseClientService.authorizeRealtime(ApiClient().authToken);
+    } catch (_) {
+      // Realtime is optional. Edge continues to verify all account requests.
+    }
+  }
 
   Future<void> activateAuthenticatedStudent(
     StudentModel student, {
@@ -34,6 +48,7 @@ class AuthenticatedSessionManager {
       await StorageService.saveRefreshToken(refreshToken);
     }
     await StorageService.saveCachedStudent(student.toJson());
+    await startAccountServices(profileCompleted: student.profileCompleted);
   }
 
   Future<void> persistStudentSnapshot(StudentModel student) async {
@@ -58,10 +73,5 @@ class AuthenticatedSessionManager {
 
   Future<AuthResult> restoreSession() => _authService.restoreSession();
 
-  Future<void> clearAuthenticatedSession() async {
-    await _authService.signOut();
-    ApiClient().clearAuthToken();
-    await StorageService.clearCachedStudent();
-    await StorageService.clearAuthToken();
-  }
+  Future<void> clearAuthenticatedSession() => _authService.signOut();
 }

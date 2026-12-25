@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../storage/session_credentials.dart';
+import '../widgets/neutral_age_check_dialog.dart';
 
 /// Native sessions use secure storage. Browsers keep their own local session.
 class SecureSupabaseLocalStorage extends LocalStorage {
@@ -43,10 +44,10 @@ class SupabaseClientService {
   }
 
   static SupabaseClient? get clientOrNull =>
-      isInitialized ? Supabase.instance.client : null;
+      AccountAccess.signedIn && isInitialized ? Supabase.instance.client : null;
 
   static Future<void> initializeIfConfigured() async {
-    if (!isEnabled || _initialized) return;
+    if (!AccountAccess.signedIn || !isEnabled || _initialized) return;
     if (!AppConfig.hasSupabaseClientConfiguration) {
       throw UnsupportedError(
         'BACKEND=supabase tanlangan, lekin SUPABASE_URL yoki SUPABASE_ANON_KEY kiritilmagan.',
@@ -59,10 +60,15 @@ class SupabaseClientService {
       anonKey: AppConfig.supabaseAnonKey,
       authOptions: const FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
-        localStorage: SecureSupabaseLocalStorage(),
+        // The Edge sign-in flow owns credentials. Never resume a separate
+        // session from an earlier install or a URL in a shared-device flow.
+        autoRefreshToken: false,
+        detectSessionInUri: false,
+        localStorage: EmptyLocalStorage(),
       ),
     );
     _initialized = true;
+    if (!AccountAccess.signedIn) await signOut();
   }
 
   static String? get currentAccessToken =>
@@ -79,11 +85,23 @@ class SupabaseClientService {
     }
   }
 
-  static Future<void> signOut() async {
+  /// Edge owns refresh and storage. Realtime only needs the active access
+  /// token in memory to apply RLS to the signed-in user's subscriptions.
+  static Future<void> authorizeRealtime(String? accessToken) async {
     final client = clientOrNull;
-    if (client == null) return;
+    if (client == null || accessToken == null || accessToken.isEmpty) return;
     try {
-      await client.auth.signOut();
+      await client.realtime.setAuth(accessToken);
+    } catch (_) {
+      // Never log credentials. A later refresh or reconnect retries.
+    }
+  }
+
+  static Future<void> signOut() async {
+    if (!isInitialized) return;
+    _initialized = false;
+    try {
+      await Supabase.instance.dispose();
     } catch (_) {}
   }
 

@@ -668,6 +668,7 @@ class ApiClient {
 
   void setAuthToken(String token) {
     _authToken = token;
+    unawaited(SupabaseClientService.authorizeRealtime(token));
   }
 
   void clearAuthToken() {

@@ -76,6 +76,8 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
       return;
     }
     if (_activeUserId == normalized) return;
+    _seenMessageIds.clear();
+    state = const SupportUnreadState();
     _activeUserId = normalized;
     if (_isTestEnv) return;
 
@@ -111,6 +113,8 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
 
   Future<void> refreshUnreadCount() async {
     if (_isTestEnv || _activeUserId == null) return;
+    final uid = _activeUserId;
+    final revision = ApiClient().sessionRevision;
     try {
       final token = await StorageService.getAuthToken();
       if (token == null || token.isEmpty) return;
@@ -132,7 +136,7 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
         final count = rawCount is int
             ? rawCount
             : int.tryParse(rawCount?.toString() ?? '') ?? 0;
-        if (mounted) {
+        if (mounted && uid == _activeUserId && revision == ApiClient().sessionRevision) {
           state = state.copyWith(
             unreadCount: state.isScreenActive ? 0 : count,
           );
@@ -144,10 +148,14 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
   Future<void> _connectSupabaseRealtime() async {
     if (_isTestEnv || _activeUserId == null) return;
     final client = SupabaseClientService.clientOrNull;
-    if (client == null) return;
+    if (client == null) {
+      _scheduleReconnect();
+      return;
+    }
+    final uid = _activeUserId;
     try {
       await _disconnectWebSocket();
-      final uid = _activeUserId;
+      if (uid != _activeUserId) return;
       if (uid == null || !mounted || ApiClient.isGuestModeActive) return;
       final channel = client.channel('support:$uid');
       channel.onPostgresChanges(
@@ -160,17 +168,35 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
           value: uid,
         ),
         callback: (payload) {
+          if (!mounted || uid != _activeUserId || !identical(channel, _supabaseRealtimeChannel)) {
+            return;
+          }
           _handleWsPayload(jsonEncode({
             'type': 'support_message',
             'message': payload.newRecord,
           }));
         },
       );
-      channel.subscribe();
       _supabaseRealtimeChannel = channel;
-      if (mounted) state = state.copyWith(isConnected: true);
+      channel.subscribe((status, [error]) {
+        if (!mounted || uid != _activeUserId ||
+            !identical(channel, _supabaseRealtimeChannel)) {
+            return;
+          }
+        final connected = status == RealtimeSubscribeStatus.subscribed;
+        state = state.copyWith(isConnected: connected);
+        if (connected) {
+          _wsRetryTimer?.cancel();
+          _wsRetryDelaySec = 3;
+          unawaited(refreshUnreadCount());
+        } else {
+          _scheduleReconnect();
+        }
+      });
     } catch (_) {
-      if (mounted) state = state.copyWith(isConnected: false);
+      if (!mounted || uid != _activeUserId) return;
+      state = state.copyWith(isConnected: false);
+      _scheduleReconnect();
     }
   }
 
@@ -380,12 +406,12 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
   Future<void> _disconnectWebSocket() async {
     _wsRetryTimer?.cancel();
     _wsRetryTimer = null;
-    if (_supabaseRealtimeChannel != null) {
+    final previous = _supabaseRealtimeChannel;
+    _supabaseRealtimeChannel = null;
+    if (previous != null) {
       try {
-        await SupabaseClientService.clientOrNull
-            ?.removeChannel(_supabaseRealtimeChannel!);
+        await SupabaseClientService.clientOrNull?.removeChannel(previous);
       } catch (_) {}
-      _supabaseRealtimeChannel = null;
     }
     try {
       await _wsSubscription?.cancel();

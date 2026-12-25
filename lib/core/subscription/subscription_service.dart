@@ -359,22 +359,30 @@ class SubscriptionSnapshotNotifier extends StateNotifier<SubscriptionSnapshot> {
     if (client == null) return;
     _subscribedUserId = userId;
     try {
+      // The purchases table is private and is not published. Never grant
+      // SELECT to make a socket work. StudentNotifier also refreshes the
+      // owner's summary on resume and on its authenticated 30-second timer.
       final channel = client.channel('sub-sync-$userId');
       channel
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
-            table: 'google_play_purchases',
-            filter: PostgresChangeFilter(
-              type: PostgresChangeFilterType.eq,
-              column: 'user_id',
-              value: userId,
-            ),
+            table: 'subscription_plans',
             callback: (_) {
               unawaited(_ref.read(studentProvider.notifier).refreshProfile());
             },
           )
-          .subscribe();
+          .subscribe((status, [error]) {
+            if (!mounted || _subscribedUserId != userId ||
+                !identical(_realtimeChannel, channel)) {
+              return;
+            }
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              unawaited(_ref.read(studentProvider.notifier).refreshProfile());
+            } else if (status == RealtimeSubscribeStatus.closed) {
+              _teardownRealtime(); // Rejoined by the existing ticker.
+            }
+          });
       _realtimeChannel = channel;
     } catch (_) {
       _subscribedUserId = null;

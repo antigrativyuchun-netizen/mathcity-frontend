@@ -93,7 +93,11 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(syncPending());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(syncPending().then((_) async {
+        if (mounted) await refreshProfile();
+      }));
+    }
     if (state != AppLifecycleState.resumed ||
         kIsWeb ||
         !Platform.isAndroid ||

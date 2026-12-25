@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node release.test.mjs",
+    "test": "node release.test.mjs && node realtime.test.mjs",
     "check": "node check-types.mjs"
   },
   "devDependencies": {
