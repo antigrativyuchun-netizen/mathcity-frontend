@@ -54,7 +54,7 @@ void main() {
       expect(find.byType(BackdropFilter), findsOneWidget);
       expect(find.byType(RepaintBoundary), findsWidgets);
 
-      for (final label in ['Asosiy', 'Darslar', 'AI Ustoz', 'Reyting', 'Profil']) {
+      for (final label in ['Asosiy', 'Darslar', 'Mashqlar', 'Reyting', 'Profil']) {
         final tabFinder = find.text(label);
         expect(tabFinder, findsOneWidget);
         final tabSize = tester.getSize(find.ancestor(of: tabFinder, matching: find.byType(Expanded)).first);
@@ -64,7 +64,7 @@ void main() {
 
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
       expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.smart_toy_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.calculate_rounded), findsOneWidget);
       expect(find.byIcon(Icons.leaderboard_rounded), findsOneWidget);
       expect(find.byIcon(Icons.person_rounded), findsOneWidget);
     });
@@ -91,7 +91,7 @@ void main() {
                 builder: (context, state) => const Text('CONTENT_DARSLAR'),
               ),
               GoRoute(
-                path: '/kids/ai-tutor',
+                path: '/kids/practice',
                 builder: (context, state) => const Text('CONTENT_AI_USTOZ'),
               ),
               GoRoute(
@@ -123,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_DARSLAR'), findsOneWidget);
 
-      await tester.tap(find.text('AI Ustoz'));
+      await tester.tap(find.text('Mashqlar'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_AI_USTOZ'), findsOneWidget);
 
@@ -148,7 +148,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       final router = GoRouter(
-        initialLocation: '/kids/ai-tutor',
+        initialLocation: '/kids/practice',
         routes: [
           StatefulShellRoute.indexedStack(
             builder: (context, state, navigationShell) =>
@@ -173,7 +173,7 @@ void main() {
               StatefulShellBranch(
                 routes: [
                   GoRoute(
-                    path: '/kids/ai-tutor',
+                    path: '/kids/practice',
                     builder: (_, __) => const Center(
                       child: _StatefulTabCounter(
                         key: PageStorageKey('ai_state_counter'),
@@ -219,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('LESSONS_TAB'), findsOneWidget);
 
-      await tester.tap(find.text('AI Ustoz'));
+      await tester.tap(find.text('Mashqlar'));
       await tester.pumpAndSettle();
       expect(find.text('AI_CHAT_MSG: 1'), findsOneWidget);
     });
@@ -261,7 +261,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       final router = GoRouter(
-        initialLocation: '/kids/ai-tutor',
+        initialLocation: '/kids/practice',
         routes: [
           ShellRoute(
             builder: (context, state, child) => MediaQuery(
@@ -273,7 +273,7 @@ void main() {
             ),
             routes: [
               GoRoute(
-                path: '/kids/ai-tutor',
+                path: '/kids/practice',
                 builder: (_, __) => const Center(child: Text('AI_KEYBOARD_OPEN')),
               ),
             ],

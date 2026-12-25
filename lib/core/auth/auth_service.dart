@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'deferred_google_stub.dart'
+    if (dart.library.js_interop) 'deferred_google_web.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
@@ -74,6 +76,43 @@ class AuthService {
   static bool _isGoogleSignInInitialized = false;
   static bool _googleSignInInitFailed = false;
 
+  /// A login replaces both credentials, even when the new provider did not
+  /// issue a refresh token. A token rotation within one session is separate.
+  Future<AuthResult> _persistSignIn({
+    required StudentModel student,
+    required String token,
+    required String? refreshToken,
+    required bool isNewUser,
+    required bool profileCompleted,
+  }) async {
+    const cancelled = AuthResult(success: false);
+    if (ApiClient.isGuestModeActive || GuestSessionManager.instance.isActive ||
+        student.isGuest || student.id.isEmpty || token.trim().isEmpty) {
+      return cancelled;
+    }
+    final api = ApiClient()..clearAuthToken();
+    final revision = api.sessionRevision;
+    bool stale() => revision != api.sessionRevision || ApiClient.isGuestModeActive;
+    await StorageService.clearAuthToken();
+    if (stale()) return cancelled;
+    await StorageService.saveAuthToken(token);
+    if (stale()) return cancelled;
+    if (refreshToken != null && refreshToken.trim().isNotEmpty) {
+      await StorageService.saveRefreshToken(refreshToken);
+      if (stale()) return cancelled;
+    }
+    api.setAuthToken(token);
+    await StorageService.saveCachedStudent(student.toJson());
+    if (stale()) return cancelled;
+    return AuthResult(
+      success: true,
+      student: student,
+      token: token,
+      isNewUser: isNewUser,
+      profileCompleted: profileCompleted,
+    );
+  }
+
   /// Check whether the current platform origin is allowed for Google Identity Services
   static bool isOriginAllowedForGoogle() {
     return true;
@@ -81,10 +120,12 @@ class AuthService {
 
   /// Global singleton initialization for GoogleSignIn
   static Future<void> init() async {
+    if (!AccountAccess.eligible || ApiClient.isGuestModeActive) return;
     if (_isGoogleSignInInitialized && _sharedGoogleSignIn != null) return;
     try {
       final String? effectiveClientId;
       if (kIsWeb) {
+        activateWebGoogleSignIn();
         effectiveClientId = webClientId.isNotEmpty
             ? webClientId
             : AppConfig.googleWebClientId;
@@ -104,8 +145,8 @@ class AuthService {
       );
       _isGoogleSignInInitialized = true;
       _googleSignInInitFailed = false;
-    } catch (e, stack) {
-      debugPrint('⚠️ GoogleSignIn initsializatsiya xatosi: $e\n$stack');
+    } catch (e) {
+      debugPrint('[Google] Startup failed: ${e.runtimeType}');
       _googleSignInInitFailed = true;
     }
   }
@@ -244,21 +285,10 @@ class AuthService {
         final bool profileCompleted =
             data['profileCompleted'] == true && !needsProfile;
 
-        ApiClient.setGuestMode(false);
-        GuestSessionManager.instance.endSession();
-        ApiClient().setAuthToken(token);
-        await StorageService.saveAuthToken(token);
-        if (data['refreshToken'] != null &&
-            (data['refreshToken'] as String).isNotEmpty) {
-          await StorageService.saveRefreshToken(data['refreshToken'] as String);
-        }
-
-        final student = StudentModel.fromJson(userData);
-        await StorageService.saveCachedStudent(student.toJson());
-        return AuthResult(
-          success: true,
-          student: student,
+        return await _persistSignIn(
+          student: StudentModel.fromJson(userData),
           token: token,
+          refreshToken: data['refreshToken'] as String?,
           isNewUser: isNewUser,
           profileCompleted: profileCompleted,
         );
@@ -297,7 +327,7 @@ class AuthService {
             isAgeDenied: true,
             requiresParentalConsent: true,
             errorMessage: errMsg ??
-                'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.',
+                RegionalConsentPolicy.underAgeMessage,
           );
         }
       }
@@ -323,6 +353,11 @@ class AuthService {
   }) async {
     final denied = _checkAge(dateOfBirth, countryCode);
     if (denied != null) return denied;
+    final selected = AccountAccess.selection;
+    if (ApiClient.isGuestModeActive || selected == null || !selected.allowsAccount ||
+        selected.dateOfBirth != dateOfBirth || selected.countryCode != countryCode) {
+      return const AuthResult(success: false, needsAgeCheck: true);
+    }
     // Initialize OAuth only after explicit eligibility, never during app startup.
     await init();
     final googleSignIn = _sharedGoogleSignIn;
@@ -342,7 +377,7 @@ class AuthService {
           ? await account
           : await account.timeout(const Duration(seconds: 30), onTimeout: () => null);
 
-      if (googleUser == null) {
+      if (googleUser == null || !identical(selected, AccountAccess.selection) || ApiClient.isGuestModeActive) {
         // Foydalanuvchi oynani yopdi, bekor qildi yoki vaqt tugadi
         return const AuthResult(
           success: false,
@@ -506,21 +541,11 @@ class AuthService {
         final bool isNewUser = res.data['data']['isNewUser'] == true;
         final bool profileCompleted =
             res.data['data']['profileCompleted'] == true;
-        ApiClient.setGuestMode(false);
-        GuestSessionManager.instance.endSession();
-        ApiClient().setAuthToken(token);
-        await StorageService.saveAuthToken(token);
-        if (refreshToken != null && refreshToken.isNotEmpty) {
-          await StorageService.saveRefreshToken(refreshToken);
-        }
-
         final userData = res.data['data']['user'];
-        final student = StudentModel.fromJson(userData);
-        await StorageService.saveCachedStudent(student.toJson());
-        return AuthResult(
-          success: true,
-          student: student,
+        return await _persistSignIn(
+          student: StudentModel.fromJson(userData),
           token: token,
+          refreshToken: refreshToken,
           isNewUser: isNewUser,
           profileCompleted: profileCompleted,
         );
@@ -618,21 +643,11 @@ class AuthService {
         final bool isNewUser = res.data['data']['isNewUser'] == true;
         final bool profileCompleted =
             res.data['data']['profileCompleted'] == true;
-        ApiClient.setGuestMode(false);
-        GuestSessionManager.instance.endSession();
-        ApiClient().setAuthToken(token);
-        await StorageService.saveAuthToken(token);
-        if (refreshToken != null && refreshToken.isNotEmpty) {
-          await StorageService.saveRefreshToken(refreshToken);
-        }
-
         final userData = res.data['data']['user'];
-        final student = StudentModel.fromJson(userData);
-        await StorageService.saveCachedStudent(student.toJson());
-        return AuthResult(
-          success: true,
-          student: student,
+        return await _persistSignIn(
+          student: StudentModel.fromJson(userData),
           token: token,
+          refreshToken: refreshToken,
           isNewUser: isNewUser,
           profileCompleted: profileCompleted,
         );
@@ -819,6 +834,11 @@ class AuthService {
   }) async {
     final denied = _checkAge(dateOfBirth, countryCode);
     if (denied != null) return denied;
+    final selected = AccountAccess.selection;
+    if (ApiClient.isGuestModeActive || selected == null || !selected.allowsAccount ||
+        selected.dateOfBirth != dateOfBirth || selected.countryCode != countryCode) {
+      return const AuthResult(success: false, needsAgeCheck: true);
+    }
     // Apple Sign-In requires secure HTTPS origin on web
     if (kIsWeb) {
       final originScheme = Uri.base.scheme;
@@ -887,19 +907,11 @@ class AuthService {
         final bool isNewUser = res.data['data']['isNewUser'] == true;
         final bool profileCompleted =
             res.data['data']['profileCompleted'] == true;
-        ApiClient().setAuthToken(token);
-        await StorageService.saveAuthToken(token);
-        if (refreshToken != null && refreshToken.isNotEmpty) {
-          await StorageService.saveRefreshToken(refreshToken);
-        }
-
         final userData = res.data['data']['user'];
-        final student = StudentModel.fromJson(userData);
-        await StorageService.saveCachedStudent(student.toJson());
-        return AuthResult(
-          success: true,
-          student: student,
+        return await _persistSignIn(
+          student: StudentModel.fromJson(userData),
           token: token,
+          refreshToken: refreshToken,
           isNewUser: isNewUser,
           profileCompleted: profileCompleted,
         );
@@ -1049,7 +1061,7 @@ class AuthService {
 
   /// Complete student profile with unique username, name, and verified birth date
   Future<AuthResult> completeProfile({
-    required String username,
+    required String? username,
     String? firstName,
     String? lastName,
     String? displayName,
@@ -1072,10 +1084,12 @@ class AuthService {
         );
       }
       // Explicitly attach the active Supabase/stored access token.
+      final revision = ApiClient().sessionRevision;
       final activeToken = SupabaseClientService.currentAccessToken ??
           ApiClient().authToken ??
           await StorageService.getAuthToken();
-      if (activeToken == null || activeToken.trim().isEmpty) {
+      if (revision != ApiClient().sessionRevision || ApiClient.isGuestModeActive ||
+          activeToken == null || activeToken.trim().isEmpty) {
         return const AuthResult(
           success: false,
           errorMessage:
@@ -1083,8 +1097,6 @@ class AuthService {
         );
       }
       final trimmedToken = activeToken.trim();
-      ApiClient.setGuestMode(false);
-      GuestSessionManager.instance.endSession();
       ApiClient().setAuthToken(trimmedToken);
 
       final combinedName = (displayName != null && displayName.trim().isNotEmpty)
@@ -1096,7 +1108,7 @@ class AuthService {
       final res = await ApiClient().dio.post(
         '/auth/complete-profile',
         data: {
-          'username': username.trim(),
+          if (username != null) 'username': username.trim(),
           if (firstName != null && firstName.trim().isNotEmpty)
             'firstName': firstName.trim(),
           if (lastName != null && lastName.trim().isNotEmpty)
@@ -1279,9 +1291,15 @@ class AuthService {
 
   /// In-App Account Deletion (App Store Guideline compliance)
   Future<bool> deleteAccount() async {
+    final api = ApiClient();
+    final revision = api.sessionRevision;
+    if (!AccountAccess.signedIn || ApiClient.isGuestModeActive) return false;
     try {
-      final res = await ApiClient().dio.delete('/auth/account');
-      if (res.data['success'] == true) {
+      final res = await api.dio.delete(
+        '/auth/account',
+        options: Options(extra: {'sessionRevision': revision}),
+      );
+      if (revision == api.sessionRevision && res.data['success'] == true) {
         await signOut();
         return true;
       }
@@ -1294,13 +1312,17 @@ class AuthService {
 
   /// Sign Out (revokes active refresh token server-side when reachable)
   Future<void> signOut() async {
+    final api = ApiClient();
+    final revision = api.sessionRevision;
     try {
       final refreshToken = await StorageService.getRefreshToken();
-      if (ApiClient().authToken != null || (refreshToken != null && refreshToken.isNotEmpty)) {
-        await ApiClient().dio.post(
+      if (api.sessionRevision != revision) return;
+      if (api.authToken != null || (refreshToken != null && refreshToken.isNotEmpty)) {
+        await api.dio.post(
           '/auth/logout',
           data: {'refreshToken': refreshToken},
           options: Options(
+            extra: {'sessionRevision': revision},
             sendTimeout: const Duration(seconds: 3),
             receiveTimeout: const Duration(seconds: 3),
           ),
@@ -1309,7 +1331,9 @@ class AuthService {
     } catch (_) {
       // Never block local logout when offline or when test has no network.
     }
-    ApiClient().clearAuthToken();
+    if (api.sessionRevision != revision) return;
+    api.clearAuthToken();
+    AccountAccess.close();
     await SupabaseClientService.signOut();
     await StorageService.clear();
     final googleSignIn = _sharedGoogleSignIn;

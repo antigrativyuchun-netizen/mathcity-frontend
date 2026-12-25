@@ -212,7 +212,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _handleGoogleSignIn() async {
     if (_isGoogleLoading || _isLoading) return;
     // Compact, neutral pre-account age & region check before invoking Google OAuth.
-    final ageCheck = await NeutralAgeCheckDialog.showWithResult(
+    final ageCheck = AccountAccess.selection ?? await NeutralAgeCheckDialog.showWithResult(
       context,
       actionLabel: 'Google orqali kirish',
     );
@@ -850,7 +850,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               GestureDetector(
                 onTap: () async {
                   if (_isLoading || _isGoogleLoading || _isSuccess) return;
-                  final ageCheck = await NeutralAgeCheckDialog.showWithResult(
+                  final ageCheck = AccountAccess.selection ?? await NeutralAgeCheckDialog.showWithResult(
                     context,
                     actionLabel: 'Ro‘yxatdan o‘tish',
                   );

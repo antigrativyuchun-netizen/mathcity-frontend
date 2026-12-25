@@ -32,10 +32,9 @@ dependencies:
   
 
   google_sign_in: ^6.2.2
-  google_sign_in_web: ^0.12.4+4
+  mathcity_google_web:
+    path: packages/mathcity_google_web
   google_sign_in_platform_interface: ^2.4.4
-  in_app_purchase: ^3.2.0
-  in_app_purchase_android: ^0.5.5
 
   # UI, Math & Charts
   flutter_math_fork: ^0.7.2
@@ -50,13 +49,15 @@ dependencies:
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
   audioplayers: ^6.8.1
-  speech_to_text: ^7.5.0
-  flutter_tts: ^4.2.5
   webview_flutter: ^4.14.1
   web_socket_channel: ^3.0.3
   supabase_flutter: ^2.18.5
 
 dev_dependencies:
+  # Retain the billing adapter and its fixtures for development. Flutter
+  # excludes dev-only Android plugins from release variants.
+  in_app_purchase: ^3.2.0
+  in_app_purchase_android: ^0.5.5
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

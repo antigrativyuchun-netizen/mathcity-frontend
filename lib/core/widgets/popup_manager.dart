@@ -1,3 +1,4 @@
+import '../config/promotion_policy.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -53,6 +54,7 @@ class PopupManager with WidgetsBindingObserver {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    if (!PromotionPolicy.available) return;
     _latestContext = context;
     _latestRef = ref;
 
@@ -66,7 +68,7 @@ class PopupManager with WidgetsBindingObserver {
 
   /// Triggered immediately when backend broadcasts `ads:updated` over WebSocket.
   static Future<void> forceRefreshAndEvaluate() async {
-    if (_isFlutterTestEnv) return;
+    if (!PromotionPolicy.available || _isFlutterTestEnv) return;
     final ref = _latestRef;
     if (ref == null) return;
     _lastFetchAt = null;
@@ -76,6 +78,7 @@ class PopupManager with WidgetsBindingObserver {
 
   /// Starts active-time 1s scheduler tick + periodic backend ad refresh.
   static void startLivePolling(BuildContext context, WidgetRef ref) {
+    if (!PromotionPolicy.available) return;
     _latestContext = context;
     _latestRef = ref;
 
@@ -161,6 +164,7 @@ class PopupManager with WidgetsBindingObserver {
     WidgetRef ref, {
     bool force = false,
   }) async {
+    if (!PromotionPolicy.available) return;
     final now = DateTime.now();
     if (!force &&
         _lastFetchAt != null &&
@@ -223,6 +227,7 @@ class PopupManager with WidgetsBindingObserver {
   }
 
   static Future<void> _tryShowReadyAd() async {
+    if (!PromotionPolicy.available) return;
     if (_isEvaluating || scheduler.isPopupShowing || scheduler.isPaused) return;
     final ctx = _latestContext;
     final ref = _latestRef;

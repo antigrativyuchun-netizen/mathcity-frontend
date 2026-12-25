@@ -12,13 +12,13 @@ void main() {
     expect(RegionalConsentPolicy.consentAgeFor('AT'), 16);
     expect(RegionalConsentPolicy.consentAgeFor('FR'), 16);
     expect(RegionalConsentPolicy.consentAgeFor('CZ'), 16);
-    expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('UZ'), 18);
     expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
-    expect(RegionalConsentPolicy.consentAgeFor('UNKNOWN'), 16);
+    expect(RegionalConsentPolicy.consentAgeFor('UNKNOWN'), 18);
 
     expect(RegionalConsentPolicy.statutoryConsentAgeFor('US'), 13);
     expect(RegionalConsentPolicy.statutoryConsentAgeFor('FR'), 15);
-    expect(RegionalConsentPolicy.statutoryConsentAgeFor('UZ'), 16);
+    expect(RegionalConsentPolicy.statutoryConsentAgeFor('UZ'), 18);
 
     expect(
       RegionalConsentPolicy.requiresParentalConsent(age: 15, countryCode: 'US'),
@@ -30,11 +30,11 @@ void main() {
     );
     expect(
       RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
-      isFalse,
+      isTrue,
     );
     expect(
       RegionalConsentPolicy.requiresParentalConsent(age: 17, countryCode: 'UZ'),
-      isFalse,
+      isTrue,
     );
   });
 

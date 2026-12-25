@@ -20,7 +20,7 @@ void main() {
   });
 
   testWidgets(
-      'MathCity AI splash routes new user to Login with Google, Register & Guest Mode',
+      'MathCity AI offers offline guest before identifiers or Google',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
 
@@ -42,12 +42,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
-    // Must route directly to Login — NO age-gate, NO birth-date, NO duplicate welcome
+    // A neutral entry point. Account forms and autofill are still absent.
     expect(find.text('Tug‘ilgan sana'), findsNothing);
     expect(find.text('Mamlakat / Hudud'), findsNothing);
     expect(find.text('Ota-ona roziligi'), findsNothing);
-    expect(find.textContaining('Google'), findsOneWidget);
-    expect(find.text('Ro‘yxatdan o‘tish'), findsOneWidget);
+    expect(find.textContaining('Google'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const Key('account_entry')), findsOneWidget);
     expect(find.text('Mehmon sifatida davom etish'), findsOneWidget);
 
     // Tap "Mehmon sifatida davom etish" -> enters RAM-only Guest Mode immediately

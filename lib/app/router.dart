@@ -1,10 +1,12 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/responsive/responsive_layout.dart';
 import '../core/widgets/neutral_age_check_dialog.dart';
+import '../core/network/api_client.dart';
 import '../core/widgets/kids_shell_layout.dart';
 import '../features/splash/splash_screen.dart';
-import '../features/auth/login_screen.dart';
+import '../features/auth/account_entry_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/complete_profile_screen.dart';
@@ -87,7 +89,29 @@ Page<void> _buildSmoothEntryPage(
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
+  refreshListenable: ApiClient().sessionExpired,
   redirect: (context, state) {
+    final path = state.uri.path;
+    if (!FamiliesPolicy.previewTutor && path.endsWith('/ai-tutor')) {
+      return '/kids/home';
+    }
+    const local = {'/', '/login', '/privacy-policy', '/privacy', '/terms'};
+    const forms = {'/register', '/forgot-password', '/auth/forgot-password'};
+    if (AccountAccess.profilePending && !path.contains('complete-profile') &&
+        !const {'/privacy','/privacy-policy','/terms'}.contains(path)) {
+      return '/complete-profile';
+    }
+    if (path == '/login' && AccountAccess.signedIn) return '/kids/home';
+    if (!local.contains(path) && !AccountAccess.signedIn) {
+      if (forms.contains(path)) {
+        if (!AccountAccess.eligible || ApiClient.isGuestModeActive) return '/login';
+      } else if (!ApiClient.isGuestModeActive) {
+        return '/login';
+      } else if (path == '/support' || path.contains('complete-profile') ||
+          path == '/settings/certificate' || path.startsWith('/teen/')) {
+        return '/kids/home';
+      }
+    }
     final fullUri = state.uri.toString();
     final sanitized = PaymentPolicy.sanitizeRoute(fullUri);
     if (sanitized != fullUri) {
@@ -103,14 +127,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/login',
       pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const LoginScreen()),
+          _buildSmoothEntryPage(context, state, const AccountEntryScreen()),
     ),
     GoRoute(
       path: '/register',
       // The age check stays in memory and is never encoded in a URL.
       redirect: (context, state) {
         final ageCheck = state.extra;
-        return ageCheck is AgeCheckResult && ageCheck.allowsAccount
+        return ageCheck is AgeCheckResult && identical(ageCheck, AccountAccess.selection) && ageCheck.allowsAccount
             ? null
             : '/login';
       },
@@ -173,10 +197,10 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/kids/ai-tutor',
-              builder: (context, state) => const ZiyoTutorScreen(
-                key: PageStorageKey('tab_kids_ai_tutor'),
-              ),
+              path: FamiliesPolicy.tab,
+              builder: (context, state) => FamiliesPolicy.previewTutor
+                  ? const ZiyoTutorScreen(key: PageStorageKey('tab_kids_ai_tutor'))
+                  : const ExerciseScreen(key: PageStorageKey('tab_kids_practice')),
             ),
           ],
         ),
@@ -338,7 +362,7 @@ final GoRouter appRouter = GoRouter(
       path: '/teen/courses',
       builder: (context, state) => const TeenCourseMapScreen(),
     ),
-    GoRoute(
+    if (FamiliesPolicy.previewTutor) GoRoute(
       path: '/teen/ai-tutor',
       builder: (context, state) => const TeenZiyoTutorScreen(),
     ),

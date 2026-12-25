@@ -1,3 +1,4 @@
+import '../../core/widgets/media_disclosure.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -94,19 +95,15 @@ class SupportMessageItem {
 
   String? get fullAttachmentUrl {
     if (attachmentUrl == null || attachmentUrl!.isEmpty) return null;
-    if (attachmentUrl!.startsWith('http://') || attachmentUrl!.startsWith('https://')) {
-      final uri = Uri.tryParse(attachmentUrl!);
-      if (uri != null &&
-          uri.scheme == 'http' &&
-          uri.host != 'localhost' &&
-          uri.host != '127.0.0.1') {
-        return uri.replace(scheme: 'https').toString();
-      }
-      return attachmentUrl;
+    final raw = attachmentUrl!;
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return null;
+    if (uri.hasScheme || uri.hasAuthority) {
+      return MediaDisclosure.trustedRemote(raw) ? raw : null;
     }
     final base = ApiClient().dio.options.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
-    final path = attachmentUrl!.startsWith('/') ? attachmentUrl! : '/$attachmentUrl';
-    return '$base$path';
+    final url = '$base${raw.startsWith('/') ? raw : '/$raw'}';
+    return MediaDisclosure.trustedRemote(url) ? url : null;
   }
 
   factory SupportMessageItem.fromJson(Map<String, dynamic> json) {
@@ -243,6 +240,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   // Voice recording & single active audio player
   AudioRecorder? _voiceRecorder;
+  String? _recordingPath;
   Timer? _recTimer;
   Timer? _recAmpTimer;
   int _recSeconds = 0;
@@ -421,9 +419,26 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       _playerDoneSub?.cancel();
       _voicePlayer?.dispose();
     } catch (_) {}
-    try {
-      _voiceRecorder?.dispose();
-    } catch (_) {}
+    unawaited(_discardRecording(dispose: true));
+  }
+
+  Future<void> _discardRecording({bool dispose = false}) async {
+    final recorder = _voiceRecorder;
+    final path = _recordingPath;
+    _recordingPath = null;
+    if (dispose) _voiceRecorder = null;
+    if (path != null) {
+      // Recorder disposal alone stops the capture but keeps the file.
+      try {
+        await recorder?.cancel();
+      } catch (_) {}
+    }
+    if (dispose) {
+      try {
+        await recorder?.dispose();
+      } catch (_) {}
+    }
+    if (path != null) await discardRecordedVoice(path);
   }
 
   void _handleInputTextChanged() {
@@ -905,7 +920,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   Future<void> _pickImage(ImageSource source) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isGuest) {
+    if (st == null || st.isGuest || !MediaDisclosure.available) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -915,6 +930,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       );
       return;
     }
+    if (!await MediaDisclosure.confirm(context, MediaUse.supportPhoto) || !mounted) return;
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
@@ -922,9 +938,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         maxWidth: 1920,
         maxHeight: 1920,
         imageQuality: 85,
+        requestFullMetadata: false,
       );
       if (picked != null) {
-        final bytes = await picked.readAsBytes();
+        final bytes = await MediaDisclosure.imagePixels(await picked.readAsBytes());
+        if (!mounted || !MediaDisclosure.available) return;
         setState(() {
           _selectedImage = picked;
           _selectedImageBytes = bytes;
@@ -934,7 +952,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Rasm tanlashda xatolik: $e'),
+            content: const Text('Rasmni ochib bo‘lmadi. Boshqa rasmni tanlang.'),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating,
           ),
@@ -1021,7 +1039,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
 
   Future<void> _sendMessage({String? quickText}) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isGuest) {
+    if (st == null || st.isGuest || !MediaDisclosure.available) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -1057,9 +1075,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       Response res;
       if (hasImage && imageToSend != null && imageBytesToSend != null) {
         final formData = FormData.fromMap({
+          'mediaConsent': 'support-media-v1',
           'image': MultipartFile.fromBytes(
             imageBytesToSend,
-            filename: imageToSend.name.isNotEmpty ? imageToSend.name : 'support_attachment.jpg',
+            filename: 'attachment.png',
+            contentType: DioMediaType.parse('image/png'),
           ),
           if (text.isNotEmpty) 'body': text,
           if (text.isNotEmpty) 'message': text,
@@ -1151,7 +1171,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   Future<void> _startVoiceRecording() async {
     if (_isRecording || _isSending || _isTestEnv) return;
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isGuest) {
+    if (st == null || st.isGuest || !MediaDisclosure.available) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -1161,10 +1181,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       );
       return;
     }
+    if (!await MediaDisclosure.confirm(context, MediaUse.supportVoice) || !mounted) return;
     try {
       _voiceRecorder ??= AudioRecorder();
       final allowed = await _voiceRecorder!.hasPermission();
-      if (!mounted) return;
+      if (!mounted || !MediaDisclosure.available) return;
       if (!allowed) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -1177,10 +1198,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       }
 
       final path = await createTempVoicePath();
+      if (!mounted || !MediaDisclosure.available || _recordingPath != null) return;
       final cfg = kIsWeb
           ? const RecordConfig(encoder: AudioEncoder.opus)
           : const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100);
+      _recordingPath = path;
       await _voiceRecorder!.start(cfg, path: path);
+      if (!mounted) return;
+      if (!MediaDisclosure.available) {
+        await _discardRecording();
+        return;
+      }
 
       _recWaveSamples.clear();
       _recCancelled = false;
@@ -1199,7 +1227,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         }
         setState(() => _recSeconds++);
         if (_recSeconds >= 120) {
-          _stopVoiceRecording(autoSend: false);
+          _stopVoiceRecording();
         }
       });
 
@@ -1220,6 +1248,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         } catch (_) {}
       });
     } catch (e) {
+      await _discardRecording();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -1240,24 +1269,36 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     });
   }
 
-  Future<void> _stopVoiceRecording({bool autoSend = false}) async {
+  Future<void> _stopVoiceRecording() async {
     _recTimer?.cancel();
     _recAmpTimer?.cancel();
-    if (!_isRecording || _voiceRecorder == null) return;
+    final path = _recordingPath;
+    if (!_isRecording || _voiceRecorder == null || path == null) return;
+    _recordingPath = null;
     final dur = math.max(1, _recSeconds).toDouble();
     final wave = _normalizeWaveform(_recWaveSamples);
 
     String? recordedPath;
     try {
       recordedPath = await _voiceRecorder!.stop();
-    } catch (_) {}
+    } catch (_) {
+      try {
+        await _voiceRecorder?.cancel();
+      } catch (_) {}
+    }
 
-    if (!mounted) return;
-    setState(() => _isRecording = false);
-    if (_recCancelled || recordedPath == null || recordedPath.isEmpty) return;
-
+    if (path != recordedPath) await discardRecordedVoice(path);
+    if (mounted) setState(() => _isRecording = false);
+    if (recordedPath == null || recordedPath.isEmpty) return;
+    if (!mounted || _recCancelled || !MediaDisclosure.available) {
+      await discardRecordedVoice(recordedPath);
+      return;
+    }
     final bytes = await readRecordedVoiceBytes(recordedPath);
-    if (bytes == null || bytes.isEmpty || !mounted) return;
+    if (bytes == null || bytes.isEmpty || !mounted || _recCancelled ||
+        !MediaDisclosure.available) {
+      return;
+    }
     if (bytes.length > 5 * 1024 * 1024) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1276,18 +1317,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       _voiceDraftMime = kIsWeb ? 'audio/webm' : 'audio/m4a';
     });
 
-    if (autoSend) {
-      await _sendVoiceDraft();
-    }
+    // The draft is sent only by a separate tap after recording has stopped.
   }
 
   Future<void> _cancelVoiceRecording() async {
     _recCancelled = true;
     _recTimer?.cancel();
     _recAmpTimer?.cancel();
-    try {
-      await _voiceRecorder?.stop();
-    } catch (_) {}
+    await _discardRecording();
     if (mounted) {
       setState(() {
         _isRecording = false;
@@ -1307,6 +1344,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   }
 
   Future<void> _sendVoiceDraft() async {
+    if (!MediaDisclosure.available || !ref.read(studentProvider).isAuthenticated) return;
     final bytes = _voiceDraftBytes;
     if (bytes == null || bytes.isEmpty || _isSending) return;
     final dur = _voiceDraftDuration;
@@ -1331,9 +1369,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     try {
       final fd = FormData.fromMap({
         'message': '',
+        'mediaConsent': 'support-media-v1',
         'audio': MultipartFile.fromBytes(
           bytes,
-          filename: 'voice_${DateTime.now().millisecondsSinceEpoch}.$ext',
+          filename: 'voice.$ext',
           contentType: DioMediaType.parse(mimeType),
         ),
         'duration': dur.toString(),
@@ -2580,12 +2619,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   ),
                 ),
                 IconButton(
-                  onPressed: () => _stopVoiceRecording(autoSend: false),
+                  onPressed: () => _stopVoiceRecording(),
                   icon: const Icon(Icons.stop_circle_outlined, color: _primaryColor, size: 28),
                   tooltip: 'To‘xtatish',
                 ),
                 InkWell(
-                  onTap: () => _stopVoiceRecording(autoSend: true),
+                  onTap: () => _stopVoiceRecording(),
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
                     width: 42,
@@ -2692,7 +2731,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   },
                   onLongPressEnd: (_) {
                     if (_isRecording && !_recCancelled) {
-                      _stopVoiceRecording(autoSend: true);
+                      _stopVoiceRecording();
                     }
                   },
                   child: _TapScaleButton(

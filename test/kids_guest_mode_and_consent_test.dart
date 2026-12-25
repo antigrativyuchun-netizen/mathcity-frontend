@@ -170,8 +170,8 @@ void main() {
       expect(RegionalConsentPolicy.consentAgeFor('IT'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('FR'), 16);
       expect(RegionalConsentPolicy.consentAgeFor('DE'), 16);
-      expect(RegionalConsentPolicy.consentAgeFor('UZ'), 16);
-      expect(RegionalConsentPolicy.consentAgeFor('OTHER'), 16);
+      expect(RegionalConsentPolicy.consentAgeFor('UZ'), 18);
+      expect(RegionalConsentPolicy.consentAgeFor('OTHER'), 18);
 
       expect(
         RegionalConsentPolicy.requiresParentalConsent(age: 12, countryCode: 'US'),
@@ -187,11 +187,11 @@ void main() {
       );
       expect(
         RegionalConsentPolicy.requiresParentalConsent(age: 16, countryCode: 'UZ'),
-        isFalse,
+        isTrue,
       );
       expect(
         RegionalConsentPolicy.requiresParentalConsent(age: 17, countryCode: 'UZ'),
-        isFalse,
+        isTrue,
       );
     });
 
@@ -256,7 +256,7 @@ void main() {
       expect(captured, AgeCheckOutcome.useGuestMode);
     });
 
-    test('blocks guest cloud reads and writes, keeps explicit auth and signed-out public reads',
+    test('blocks all guest and age-unknown reads, writes and auth',
         () async {
       final api = ApiClient();
       final prevAdapter = api.dio.httpClientAdapter;
@@ -305,14 +305,13 @@ void main() {
         );
       }
       expect(adapter.calls, isEmpty);
-      // Explicit guest upgrades remain reachable. Public GET is still
-      // available to signed-out clients outside local-only guest mode.
-      await api.dio.post('/auth/google', data: {'idToken': 'probe'});
-      expect(adapter.calls, ['POST /auth/google']);
+      await expectLater(api.dio.post('/auth/google'), throwsA(isA<DioException>()));
       ApiClient.setGuestMode(false);
-      await api.dio.get('/modules');
-      expect(adapter.calls, contains('GET /modules'));
-      expect(adapter.calls, contains('POST /auth/google'));
+      for (final path in ['/modules','/auth/login','/auth/google','/ai/chat','/auth/register','/auth/recovery']) {
+        await expectLater(api.dio.post(path), throwsA(isA<DioException>()));
+      }
+      await expectLater(api.dio.get('/modules'), throwsA(isA<DioException>()));
+      expect(adapter.calls, isEmpty);
     });
   });
 

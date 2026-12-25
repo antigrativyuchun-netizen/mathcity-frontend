@@ -13,8 +13,8 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flutter_tts/flutter_tts.dart';
+import 'tutor_privacy.dart';
+import '../../core/widgets/media_disclosure.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/session/guest_session_manager.dart';
@@ -26,7 +26,6 @@ import '../../core/widgets/plan_widgets.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
-import '../../shared/repositories/exercise_repository.dart';
 import '../lessons/widgets/math_markdown_view.dart';
 import 'widgets/ai_limit_sheet.dart';
 import 'widgets/right_ai_history_drawer.dart';
@@ -164,12 +163,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
 
-  final stt.SpeechToText _speech = stt.SpeechToText();
-  FlutterTts? _speechOutput;
-  FlutterTts get _flutterTts => _speechOutput ??= FlutterTts();
-  bool _speechAvailable = false;
-  String _speechLocale = 'uz_UZ';
-  String _liveTranscript = '';
+  final _privacy = TutorPrivacy();
   bool _isSpeaking = false;
 
   bool _isLoading = false;
@@ -185,7 +179,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   bool _isUnlimited = false;
   String _planTier = 'FREE';
   bool get _isGuest =>
-      ref.read(studentProvider).student?.isGuest == true ||
+      !MediaDisclosure.available || !ref.read(studentProvider).isAuthenticated ||
       GuestSessionManager.instance.isActive;
 
   bool get _isQuotaExhausted =>
@@ -233,7 +227,6 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     }
     _fetchQuotaStatus();
     _fetchConversations();
-    if (!_isGuest) _initTts();
   }
 
   @override
@@ -262,53 +255,9 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     _textController.dispose();
     _scrollController.dispose();
     _recordingTimer?.cancel();
-    try {
-      _speech.stop();
-      _speech.cancel();
-    } catch (_) {}
-    try {
-      _speechOutput?.stop();
-    } catch (_) {}
+    if (_isRecording) LocalTutorSpeech.cancel();
+    if (_isSpeaking) LocalTutorSpeech.stopSpeaking();
     super.dispose();
-  }
-
-  Future<void> _initSpeech() async {
-    try {
-      _speechAvailable = await _speech.initialize(
-        onError: (val) => debugPrint('ℹ️ [Speech] Error: $val'),
-        onStatus: (val) => debugPrint('ℹ️ [Speech] Status: $val'),
-      );
-      if (_speechAvailable) {
-        final locales = await _speech.locales();
-        final uzLocale =
-            locales.where((l) => l.localeId.startsWith('uz')).firstOrNull;
-        // Never fallback to ru_RU or en_US when user speaks Uzbek. Keep uz_UZ or use server STT
-        _speechLocale = uzLocale?.localeId ?? 'uz_UZ';
-      }
-    } catch (e) {
-      debugPrint('ℹ️ [Speech] Init exception: $e');
-      _speechAvailable = false;
-    }
-  }
-
-  Future<void> _initTts() async {
-    try {
-      await _flutterTts.setLanguage('uz-UZ');
-      await _flutterTts.setPitch(1.0);
-      await _flutterTts.setSpeechRate(0.88);
-      _flutterTts.setCompletionHandler(() {
-        if (mounted) setState(() => _isSpeaking = false);
-      });
-      _flutterTts.setErrorHandler((dynamic err) {
-        debugPrint('ℹ️ [TTS] Handled SpeechSynthesis error: $err');
-        if (mounted) setState(() => _isSpeaking = false);
-      });
-      _flutterTts.setCancelHandler(() {
-        if (mounted) setState(() => _isSpeaking = false);
-      });
-    } catch (e) {
-      debugPrint('ℹ️ [TTS] Init exception: $e');
-    }
   }
 
   String _prepareSpokenText(String input) {
@@ -388,19 +337,22 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   Future<void> _speakText(String text) async {
     if (_isGuest) return;
-    try {
-      if (_isSpeaking) {
-        await _flutterTts.stop();
-        if (mounted) setState(() => _isSpeaking = false);
-        return;
-      }
-      final cleanText = _prepareSpokenText(text);
-      if (cleanText.isEmpty) return;
-      if (mounted) setState(() => _isSpeaking = true);
-      await _flutterTts.speak(cleanText);
-    } catch (e) {
-      debugPrint('ℹ️ [TTS] Handled speak exception gracefully: $e');
-      if (mounted) setState(() => _isSpeaking = false);
+    if (_isSpeaking) {
+      await LocalTutorSpeech.stopSpeaking();
+      return;
+    }
+    final cleanText = _prepareSpokenText(text);
+    if (cleanText.isEmpty || !await MediaDisclosure.confirm(context, MediaUse.readAnswer) ||
+        !mounted || _isGuest) {
+      return;
+    }
+    setState(() => _isSpeaking = true);
+    final ok = await LocalTutorSpeech.speak(cleanText);
+    if (!mounted) return;
+    setState(() => _isSpeaking = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Oflayn o‘zbekcha ovoz mavjud emas yoki o‘qish to‘xtatildi.')));
     }
   }
 
@@ -602,6 +554,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             _messages.add(MessageItem(
               text: m['text'] ?? '',
               isUser: m['role'] == 'user',
+              logId: m['role'] == 'assistant' ? m['id']?.toString() : null,
               formulaLatex: m['formulaLatex'],
               finalAnswer: m['finalAnswer'],
               inputType: m['inputType'] ?? 'TEXT',
@@ -711,7 +664,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    if (_isGuest) return;
+    if (_isGuest || !await MediaDisclosure.confirm(context, MediaUse.tutorPhoto) ||
+        !mounted || _isGuest) {
+      return;
+    }
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -733,6 +689,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 85,
+        requestFullMetadata: false,
       );
       if (!mounted || image == null) return;
       final fileBytes = await image.readAsBytes();
@@ -797,104 +754,46 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       return;
     }
 
-    // Reset independent session state
-    _liveTranscript = '';
-    _recordingSeconds = 0;
-
-    try {
-      // Speech recognition is the only microphone client. The transcript
-      // stays editable on the device until the user explicitly taps Send.
-      if (!_speechAvailable) await _initSpeech();
-      if (!mounted || _isGuest) return;
-      if (!_speechAvailable) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ovozni matnga o‘girish imkoni yo‘q. Savolingizni yozing.'),
-          ),
-        );
-        return;
-      }
-      await _speech.listen(
-        onResult: (result) {
-          if (mounted) _liveTranscript = result.recognizedWords;
-        },
-        localeId: _speechLocale,
-        pauseFor: const Duration(seconds: 3),
-        listenOptions: stt.SpeechListenOptions(
-          partialResults: true,
-          cancelOnError: true,
-          onDevice: (ref.read(studentProvider).student?.age ?? 0) < 16,
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _isRecording = true);
-
-      _recordingTimer?.cancel();
-      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) {
-          timer.cancel();
-          return;
-        }
-        setState(() => _recordingSeconds++);
-      });
-    } catch (e) {
-      debugPrint('[Speech] ${e.runtimeType}');
-      if (!mounted) return;
-      setState(() {
-        _isRecording = false;
-        _recordingSeconds = 0;
-      });
+    if (!await LocalTutorSpeech.canListen()) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-                'Ovoz yozishda xatolik yuz berdi. Mikrofon ulanganligini tekshiring.'),
-            backgroundColor: Color(0xFFDC2626),
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Qurilmada oflayn nutq xizmati mavjud emas. Savolni yozing.')));
       }
+      return;
     }
-  }
-
-  Future<void> _finishVoiceRecording() async {
-    if (!_isRecording) return;
-
+    if (!mounted || !await MediaDisclosure.confirm(context, MediaUse.tutorVoice) ||
+        !mounted || _isGuest) {
+      return;
+    }
+    setState(() {
+      _isRecording = true;
+      _recordingSeconds = 0;
+    });
     _recordingTimer?.cancel();
-    try {
-      await _speech.stop();
-    } catch (error) {
-      debugPrint('[Speech] Stop failed: ${error.runtimeType}');
-    }
-    if (!mounted) return;
-    final transcript = _liveTranscript.trim();
+    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_isRecording) return timer.cancel();
+      setState(() => _recordingSeconds++);
+    });
+    final transcript = (await LocalTutorSpeech.listen() ?? '').trim();
+    _recordingTimer?.cancel();
+    if (!mounted || !_isRecording) return;
     setState(() {
       _isRecording = false;
-      _recordingSeconds = 0;
-      _liveTranscript = '';
-      if (transcript.isNotEmpty) _textController.text = transcript;
+      if (!_isGuest && transcript.isNotEmpty) _textController.text = transcript;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(transcript.isEmpty
-            ? 'Ovoz aniqlanmadi. Qayta urinib ko‘ring yoki savolingizni yozing.'
-            : 'Matnni tekshirib yoki tahrirlab, Yuborish tugmasini bosing.'),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(transcript.isEmpty
+          ? 'Ovoz aniqlanmadi. Savolni yozishingiz mumkin.'
+          : 'Matnni tekshirib, o‘zingiz yuboring.'),
+    ));
   }
 
-  void _cancelRecording() async {
+  Future<void> _finishVoiceRecording() => LocalTutorSpeech.finish();
+
+  void _cancelRecording() {
     _recordingTimer?.cancel();
-    try {
-      await _speech.cancel();
-    } catch (error) {
-      debugPrint('[Speech] Cancel failed: ${error.runtimeType}');
-    }
-    if (!mounted) return;
-    setState(() {
-      _isRecording = false;
-      _recordingSeconds = 0;
-      _liveTranscript = '';
-    });
+    setState(() => _isRecording = false);
+    LocalTutorSpeech.cancel();
   }
 
   void _sendMessage({
@@ -927,6 +826,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       return;
     }
 
+    if (!_isGuest && !await _privacy.allowText(context, text)) return;
+    if (!mounted) return;
     final messageId = const Uuid().v4();
     if (_sentMessageIds.contains(messageId)) return;
     _sentMessageIds.add(messageId);
@@ -989,68 +890,14 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       return;
     }
 
-    final student = ref.read(studentProvider).student;
-    final userAge = student?.age ?? 10;
-    final currentLevel = ExerciseRepository.determineLevelForAge(userAge);
-
-    // Capped at 4 recent history items
-    final recentHistory = _messages.reversed
-        .take(4)
-        .toList()
-        .reversed
-        .map((m) => {
-              'role': m.isUser ? 'user' : 'model',
-              'text': m.text,
-            })
-        .toList();
-
     try {
       final reqOpts = Options(
         sendTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
       );
 
-      if (hasImage) {
-        // Only send the user's text. The backend has no image processor.
-        final res = await ApiClient().dio.post(
-          '/ai/chat/image',
-          data: {
-            'messageId': messageId,
-            'current_question': text.isNotEmpty ? text : null,
-            'prompt': text.isNotEmpty ? text : null,
-            'conversationId': _activeConversationId,
-          },
-          options: reqOpts,
-        );
-
-        if (!mounted) return;
-
-        if (res.data['success'] == true) {
-          final data = res.data['data'];
-          final convId = data['conversationId'];
-          if (convId != null) _activeConversationId = convId;
-
-          final reply = data['reply'] as String? ?? 'Javob olinmadi. Qayta urinib ko‘ring.';
-          final solution = data['solution'];
-
-          setState(() {
-            _messages.add(MessageItem(
-              text: reply,
-              isUser: false,
-              formulaLatex: solution != null ? solution['formulaLatex'] : null,
-              finalAnswer: solution != null ? solution['finalAnswer'] : null,
-              inputType: 'IMAGE',
-              logId: data['logId']?.toString(),
-              suggestedActions: const ['Yana tushuntir', 'O‘xshash misol ber'],
-            ));
-            if (data is Map) {
-              _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
-            }
-          });
-          _fetchConversations();
-          _fetchQuotaStatus();
-        }
-      } else {
+      {
+        // The image is a local reference only. Use the text route for both modes.
         // Try SSE streaming endpoint first with word-by-word reveal
         bool streamHandled = false;
         try {
@@ -1058,13 +905,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             '/ai/chat/stream',
             data: {
               'messageId': messageId,
-              'current_question': text,
               'message': text,
               'action': action,
               'step': _currentStep,
               'conversationId': _activeConversationId,
-              'level': currentLevel,
-              'history': recentHistory,
             },
             options: Options(
               responseType: ResponseType.stream,
@@ -1179,13 +1023,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             '/ai/chat',
             data: {
               'messageId': messageId,
-              'current_question': text,
               'message': text,
               'action': action,
               'step': _currentStep,
               'conversationId': _activeConversationId,
-              'level': currentLevel,
-              'history': recentHistory,
             },
             options: reqOpts,
           );
@@ -1276,6 +1117,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('AI javobi bo‘yicha shikoyat'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: reasons
@@ -1306,33 +1148,12 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       ),
     );
     if (confirmed != true || !mounted) return;
-
+    final accepted = await TutorPrivacy.report(context, msg.logId,
+        _activeConversationId, selectedReason);
+    if (!accepted || !mounted) return;
     final idx = _messages.indexWhere((m) => m.id == msg.id);
     if (idx >= 0) {
-      setState(() {
-        _messages[idx] = _messages[idx].copyWith(feedback: 'REPORTED');
-      });
-    }
-    try {
-      await ApiClient().dio.post('/ai/report', data: {
-        'logId': msg.logId,
-        'reason': selectedReason,
-      });
-    } catch (_) {
-      try {
-        await ApiClient().dio.post('/ai/feedback', data: {
-          'logId': msg.logId,
-          'rating': 'REPORT',
-          'reason': selectedReason,
-        });
-      } catch (_) {}
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Shikoyat qabul qilindi va ko‘rib chiqishga yuborildi.'),
-        ),
-      );
+      setState(() => _messages[idx] = _messages[idx].copyWith(feedback: 'REPORTED'));
     }
   }
 
@@ -2880,9 +2701,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              _liveTranscript.isNotEmpty
-                  ? '🎙️ "$_liveTranscript"'
-                  : 'Ovoz yozilmoqda: $minutes:$seconds',
+              'Ovoz yozilmoqda $minutes:$seconds',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(

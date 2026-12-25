@@ -84,7 +84,8 @@ void main() {
       expect(find.textContaining('hududingizni'), findsOneWidget);
       await selectAge(tester, 15);
       await submit(tester);
-      expect(find.textContaining('kamida 16'), findsOneWidget);
+      expect(find.text(RegionalConsentPolicy.underAgeMessage), findsOneWidget);
+      expect(find.textContaining('kamida 16'), findsNothing);
       expect(calls, 0);
       final button = find.text('Mehmon sifatida davom etish');
       await tester.ensureVisible(button);
@@ -105,7 +106,7 @@ void main() {
       expect(region, 'UZ');
       return wait.future;
     })));
-    await selectAge(tester, 16);
+    await selectAge(tester, 18);
     await submit(tester);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(calls, 1);

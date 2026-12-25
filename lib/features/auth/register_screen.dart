@@ -940,85 +940,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
 
               const SizedBox(height: 14),
 
-              // Neutral Date of Birth selector (COPPA / Google Play Families Policy — no pre-filled age)
-              Text(
-                'Tug‘ilgan sana',
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: AuthTokens.ink(context),
-                ),
-              ),
-              const SizedBox(height: 6),
-              ModernBirthDatePicker(
-                day: _birthDay,
-                month: _birthMonth,
-                year: _birthYear,
-                onDayChanged: (value) => setState(() => _birthDay = value),
-                onMonthChanged: (value) => setState(() => _birthMonth = value),
-                onYearChanged: (value) => setState(() => _birthYear = value),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                key: const Key('register_region_dropdown'),
-                value: _regionCode,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Hudud / Mamlakat',
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                items: RegionalConsentPolicy.regions
-                    .map((r) => DropdownMenuItem(
-                          value: r.code,
-                          child: Text(r.label),
-                        ))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _regionCode = v);
-                },
-              ),
-              if (_birthDay != null &&
-                  _birthMonth != null &&
-                  _birthYear != null) ...[
-                const SizedBox(height: 6),
-                Builder(builder: (_) {
-                  final now = DateTime.now();
-                  final d = DateTime(_birthYear!, _birthMonth!, _birthDay!);
-                  int age = now.year - d.year;
-                  if (now.month < d.month ||
-                      (now.month == d.month && now.day < d.day)) {
-                    age--;
-                  }
-                  final minConsent =
-                      RegionalConsentPolicy.consentAgeFor(_regionCode);
-                  final label = age < 6 || age > 120
-                      ? 'MathCity AI 6–120 yosh uchun mo‘ljallangan.'
-                      : age < minConsent
-                          ? 'Yosh: $age • Hududingiz ($minConsent+) bo‘yicha ota-ona roziligi tasdiqlanishi talab etiladi'
-                          : age < 18
-                              ? 'Yosh: $age • O‘smirlar rejimi (Teen)'
-                              : 'Yosh: $age • Kattalar / Umumiy rejim';
-                  return Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: age < 6 || age > 120
-                          ? AuthTokens.errorLight
-                          : AuthTokens.brand(context),
-                    ),
-                  );
-                }),
+              // Use the one decision made before showing account fields.
+              if (widget.ageCheck?.allowsAccount == true) ...[
+                Text('Tug‘ilgan sana va hudud hisob ochish uchun saqlanadi. '
+                  'Ism o‘rniga taxallusdan foydalanishingiz mumkin.',
+                  style: TextStyle(color: AuthTokens.mute(context),fontSize: 13)),
+                const SizedBox(height: 14),
               ],
-
-              const SizedBox(height: 14),
-
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

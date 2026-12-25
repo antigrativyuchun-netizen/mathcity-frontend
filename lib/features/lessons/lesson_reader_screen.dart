@@ -2447,7 +2447,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'AI Ustoz maslahati',
+                      'Maslahat',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,

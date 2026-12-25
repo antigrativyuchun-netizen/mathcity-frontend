@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
@@ -424,13 +425,15 @@ class HomeAiAndTasksGrid extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: ClipRRect(
+                        child: !FamiliesPolicy.previewTutor
+                            ? const Icon(Icons.calculate_rounded, color: Colors.white, size: 28)
+                            : ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: Image.asset(
                             'assets/images/ai_ustoz_logo.png',
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const Icon(
-                              Icons.smart_toy_rounded,
+                              FamiliesPolicy.icon,
                               color: Colors.white,
                               size: 24,
                             ),
@@ -448,7 +451,7 @@ class HomeAiAndTasksGrid extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'AI Ustoz',
+                        FamiliesPolicy.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -460,7 +463,7 @@ class HomeAiAndTasksGrid extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Misolni birga tahlil qilamiz',
+                        FamiliesPolicy.previewTutor ? 'Misolni birga tahlil qilamiz' : 'Misol yechib ko‘ring',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

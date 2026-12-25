@@ -15,12 +15,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.school_outlined,
       'O‘quv faoliyati',
-      'Hisobingiz bo‘lsa, dars, mashq, test va o‘yin natijalari, coin, XP, yutuqlar va obuna holati saqlanadi. Reytingda taxallusingiz va ballaringiz boshqalarga ko‘rinishi mumkin. Taxallusga haqiqiy ismingizni yozmang. E’lonni ko‘rish, bosish yoki unga munosabat bildirish ham qayd etilishi mumkin.',
+      'Hisobingiz bo‘lsa, dars, mashq, test va o‘yin natijalari, coin, XP, yutuqlar va obuna holati saqlanadi. Reytingda taxallusingiz va ballaringiz boshqalarga ko‘rinishi mumkin. Taxallusga haqiqiy ismingizni yozmang.',
     ),
     (
-      Icons.psychology_outlined,
-      'AI Ustoz va yuborilgan kontent',
-      'Hisob bilan yuborgan savolingizni Supabase serverida MathCity AI matematik dasturi va bilimlar bazasi qayta ishlaydi. Savollar, javoblar va kunlik foydalanish soni saqlanadi. Suhbatni tarixdan olib tashlash va javob haqida shikoyat qilish mumkin. Savol yoki yordam xabariga shaxsiy hujjat, parol yoki karta ma’lumotlarini kiritmang.',
+      Icons.help_outline_rounded,
+      'Yordam xabarlari',
+      'Yordam xizmatiga yuborgan xabaringiz va ilovalaringizni vakolatli xodimlar ko‘rishi mumkin. Shaxsiy hujjat, parol yoki karta ma’lumotlarini yubormang.',
     ),
     (
       Icons.mic_none_rounded,
@@ -55,7 +55,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.document_scanner_outlined,
       'Mehmon rejimi va Android xizmatlari',
-      'Mehmon rejimida bulutli hisob ochilmaydi. Mahalliy matematik yechuvchiga yozgan savollaringiz bulutli AI suhbatiga yuborilmaydi. Android paketida Google Play Billing va uning DataTransport kutubxonasi bor. Ilova reklama identifikatori uchun ruxsat so‘ramaydi.',
+      'Mehmon rejimida bulutli hisob ochilmaydi. Ilova reklama identifikatori uchun ruxsat so‘ramaydi. '
+      'Kirish ekranida mini-test natijalarini saqlashni tanlasangiz, dars raqami, oxirgi va eng yaxshi ball hamda urinishlar soni faqat shu qurilmada qoladi. Bu tanlovni yoqqan boshqa mehmonlar ham natijalarni ko‘ra oladi. Ularni o‘chirish uchun kirish ekranida saqlashni belgilang va “Saqlangan mehmon natijalarini o‘chirish”ni bosing.',
     ),
   ];
 
@@ -112,7 +113,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-24)',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-25)',
                   content:
                       'Ushbu sahifa MathCity AI (6+ bolalar, o‘smirlar va kattalar) ilovasi va Supabase backend’idagi amaldagi ma’lumot oqimlarini tushuntiradi. To‘liq veb-versiya: https://mathcity-frontend-admin.vercel.app/privacy-policy',
                 ),

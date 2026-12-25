@@ -406,7 +406,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
           ],
         ),
         content: Text(
-          'Sizdagi Pro tarifi AI Ustoz va 2x Coin imkoniyatlarini beradi. SAT tayyorlov va Mental arifmetika darslarini ochish uchun Max tarifiga o‘tishingiz mumkin.',
+          'Sizdagi Pro tarifi 2x Coin imkoniyatlarini beradi. SAT tayyorlov va Mental arifmetika darslarini ochish uchun Max tarifiga o‘tishingiz mumkin.',
           style: TextStyle(
             fontSize: 13.5,
             height: 1.45,

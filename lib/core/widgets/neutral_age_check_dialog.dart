@@ -1,11 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 /// Minimum cloud account creation age & regional digital consent policy.
 ///
 /// Product & compliance rule:
 /// - Cloud accounts (Google & Email) require minimum age **16** across all regions.
-/// - Higher statutory thresholds (if added later) are always preserved via `math.max`.
+/// - Use a higher product floor where guardian consent is not implemented.
 /// - Under-16 users are NEVER auto-redirected into Guest Mode; they see an
 ///   honest Uzbek notice and may voluntarily tap the optional Guest Mode button.
 class RegionalConsentPolicy {
@@ -16,11 +18,11 @@ class RegionalConsentPolicy {
   static const int maxAppAge = 120;
 
   static const String underAgeMessage =
-      'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.';
+      'Hozir hisobdan foydalana olmaysiz. Darslar va o‘yinlar mehmon rejimida ochiq.';
 
   static const List<({String code, String label, int consentAge})> regions = [
-    (code: 'UZ', label: 'O‘zbekiston (UZ)', consentAge: 16),
-    (code: 'KZ', label: 'Qozog‘iston (KZ)', consentAge: 16),
+    (code: 'UZ', label: 'O‘zbekiston (UZ)', consentAge: 18),
+    (code: 'KZ', label: 'Qozog‘iston (KZ)', consentAge: 18),
     (code: 'US', label: 'AQSh (US)', consentAge: 13),
     (code: 'GB', label: 'Buyuk Britaniya (GB)', consentAge: 13),
     (code: 'ES', label: 'Ispaniya (ES)', consentAge: 14),
@@ -31,16 +33,16 @@ class RegionalConsentPolicy {
     (code: 'DE', label: 'Germaniya (DE)', consentAge: 16),
     (code: 'NL', label: 'Niderlandiya (NL)', consentAge: 16),
     (code: 'PL', label: 'Polsha (PL)', consentAge: 16),
-    (code: 'OTHER', label: 'Boshqa mamlakat / Hudud', consentAge: 16),
+    (code: 'OTHER', label: 'Boshqa mamlakat / Hudud', consentAge: 18),
   ];
 
-  /// Returns the statutory digital consent age for the region (13–16).
+  /// Regional product threshold. Unreviewed regions default to the higher floor.
   static int statutoryConsentAgeFor(String code) {
     final upper = code.trim().toUpperCase();
     for (final r in regions) {
       if (r.code == upper) return r.consentAge;
     }
-    return 16;
+    return 18;
   }
 
   /// Effective minimum age required to create a MathCity AI cloud account (always >= 16).
@@ -319,14 +321,62 @@ class ModernBirthDatePicker extends StatelessWidget {
   }
 }
 
-/// Compact, neutral pre-account age & region verification dialog shown
-/// immediately BEFORE Google Sign-In or account registration.
-///
-/// Guarantees:
-/// - Zero pre-filled birth date.
-/// - Does NOT transmit birth date before user submits.
-/// - Blocks under-16 cloud account creation with exact Uzbek message.
-/// - NEVER auto-enters Guest Mode; Guest Mode is an explicit optional button.
+/// An eligible date lives only during the sign-in flow. A refusal keeps only
+/// a local, expiring cooldown. It never stores a child's age, DOB or country.
+class AccountAccess {
+  AccountAccess._();
+
+  static const _retryAfterKey = 'account_retry_after_v1';
+  static int _retryAfter = 0;
+  static AgeCheckResult? _selection;
+  static bool _signedIn = false;
+  static AgeCheckResult? get selection => _selection;
+  static bool get signedIn => _signedIn;
+  static bool get eligible => _signedIn || (_selection?.allowsAccount ?? false);
+  static bool get blocked => _retryAfter > DateTime.now().millisecondsSinceEpoch;
+
+  static Future<void> restoreCooldown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _retryAfter = math.max(_retryAfter, prefs.getInt(_retryAfterKey) ?? 0);
+      if (!blocked && prefs.containsKey(_retryAfterKey)) {
+        await prefs.remove(_retryAfterKey);
+      }
+    } catch (_) {
+      // Fail closed if the local age decision cannot be checked.
+      _retryAfter = DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
+    }
+  }
+
+  static void accept(AgeCheckResult selection) {
+    if (!blocked && selection.allowsAccount) _selection = selection;
+  }
+
+  static bool get profilePending => _signedIn && _selection != null;
+
+  static void authenticated({bool profileCompleted = true}) {
+    if (!eligible || blocked) return;
+    _signedIn = true;
+    if (profileCompleted) _selection = null;
+  }
+
+  static void close() {
+    _selection = null;
+    _signedIn = false;
+  }
+
+  static Future<void> decline() async {
+    close();
+    _retryAfter = DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_retryAfterKey, _retryAfter);
+    } catch (_) {
+      // A storage failure must never reopen the form in this process.
+    }
+  }
+}
+
 class NeutralAgeCheckDialog extends StatefulWidget {
   final String actionLabel;
 
@@ -365,7 +415,13 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
   int? _year;
   String _regionCode = 'UZ';
   String? _message;
-  bool _isUnderAgeBlocked = false;
+  bool _isUnderAgeBlocked = AccountAccess.blocked;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isUnderAgeBlocked) _message = RegionalConsentPolicy.underAgeMessage;
+  }
 
   void _verify() {
     if (_day == null || _month == null || _year == null) {
@@ -402,20 +458,22 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
       age: age,
       countryCode: _regionCode,
     )) {
+      unawaited(AccountAccess.decline());
       setState(() {
+        _day = _month = _year = null;
         _isUnderAgeBlocked = true;
         _message = RegionalConsentPolicy.underAgeMessage;
       });
       return;
     }
 
-    Navigator.of(context).pop(
-      AgeCheckResult(
-        outcome: AgeCheckOutcome.allowedForAccount,
-        dateOfBirth: dob,
-        countryCode: _regionCode,
-      ),
+    final result = AgeCheckResult(
+      outcome: AgeCheckOutcome.allowedForAccount,
+      dateOfBirth: dob,
+      countryCode: _regionCode,
     );
+    AccountAccess.accept(result);
+    Navigator.of(context).pop(result);
   }
 
   @override
@@ -477,8 +535,9 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
                 ],
               ),
               const SizedBox(height: 12),
+              if (!_isUnderAgeBlocked) ...[
               Text(
-                'Davom etishdan oldin tug‘ilgan sanangiz va hududingizni tanlang.',
+                'Tug‘ilgan sanangiz va yashash hududingizni tanlang. Tekshiruv qurilmangizda bajariladi.',
                 style: TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 13,
@@ -565,6 +624,7 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
                   }
                 },
               ),
+              ],
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,

@@ -120,7 +120,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               Text(
                 widget.lessonTitle != null
                     ? '«${widget.lessonTitle}» va barcha Premium darslarni to‘liq ochish uchun Max tarifiga ulaning.'
-                    : 'Barcha Premium darslar (SAT va Mental arifmetika), cheksiz AI Ustoz va 5x Coin siz uchun ochiladi.',
+                    : 'Barcha Premium darslar (SAT va Mental arifmetika), 5x Coin siz uchun ochiladi.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,

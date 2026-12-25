@@ -212,7 +212,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Check all 6 Pro feature titles
-      expect(find.text('Pro: Kuniga 50 AI savol · Max: Cheksiz'), findsOneWidget);
+      expect(find.text('Pro: Max: Cheksiz'), findsOneWidget);
       expect(find.text('To‘liq matematika darsliklari'), findsOneWidget);
       expect(find.text('Cheksiz mashqlar'), findsOneWidget);
       expect(find.text('Reklamasiz o‘qish muhiti'), findsOneWidget);

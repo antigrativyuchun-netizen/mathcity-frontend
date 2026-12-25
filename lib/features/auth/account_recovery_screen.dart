@@ -74,7 +74,7 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
     if (!RegionalConsentPolicy.allowsAccount(dob, _country,
         now: DateTime.now().toUtc())) {
       setState(() => _error =
-          'Hisobdan foydalanish uchun kamida 16 yoshda bo‘lish kerak. Mehmon sifatida davom etishingiz mumkin.');
+          RegionalConsentPolicy.underAgeMessage);
       return;
     }
     _update(() => _busy = true);

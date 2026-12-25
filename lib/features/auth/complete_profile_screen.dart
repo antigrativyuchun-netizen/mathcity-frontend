@@ -35,14 +35,17 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   String _selectedRegion = 'UZ';
 
   bool _isSubmitting = false;
+  bool _isSigningOut = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _selectedYear = null;
-    _selectedMonth = null;
-    _selectedDay = null;
+    final selection = AccountAccess.selection;
+    _selectedYear = selection?.dateOfBirth?.year;
+    _selectedMonth = selection?.dateOfBirth?.month;
+    _selectedDay = selection?.dateOfBirth?.day;
+    _selectedRegion = selection?.countryCode ?? _selectedRegion;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -75,9 +78,32 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     super.dispose();
   }
 
+  // Registration has already reserved this login. A new OAuth identity
+  // without a student profile has no stored birth date or username yet.
+  bool _keepsOwnUsername(String value) {
+    final student = ref.read(studentProvider).student;
+    return AccountAccess.profilePending &&
+        student != null &&
+        !student.isGuest &&
+        student.id.isNotEmpty &&
+        student.dateOfBirth?.isNotEmpty == true &&
+        value.isNotEmpty &&
+        value == student.username?.trim();
+  }
+
   void _onUsernameChanged(String value) {
     _debounceTimer?.cancel();
     final clean = value.trim();
+
+    if (_keepsOwnUsername(clean)) {
+      setState(() {
+        _isCheckingUsername = false;
+        _isUsernameAvailable = true;
+        _hasCheckedUsername = true;
+        _usernameStatusMessage = 'Bu sizning foydalanuvchi nomingiz.';
+      });
+      return;
+    }
 
     if (clean.isEmpty) {
       setState(() {
@@ -195,8 +221,24 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     return true;
   }
 
+  Future<void> _signOut() async {
+    if (_isSubmitting || _isSigningOut) return;
+    _debounceTimer?.cancel();
+    setState(() => _isSigningOut = true);
+    try {
+      await ref.read(studentProvider.notifier).logout();
+      if (mounted) context.go('/login');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSigningOut = false;
+        _errorMessage = 'Hisobdan chiqib bo‘lmadi. Qayta urinib ko‘ring.';
+      });
+    }
+  }
+
   Future<void> _handleSubmit() async {
-    if (!_isFormValid || _isSubmitting) return;
+    if (!_isFormValid || _isSubmitting || _isSigningOut) return;
 
     setState(() {
       _isSubmitting = true;
@@ -207,7 +249,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     final firstName = _firstNameController.text.trim();
     final lastName = _lastNameController.text.trim();
     final result = await ref.read(studentProvider.notifier).completeProfile(
-          username: username,
+          username: _keepsOwnUsername(username) ? null : username,
           firstName: firstName.isNotEmpty ? firstName : null,
           lastName: lastName.isNotEmpty ? lastName : null,
           day: _selectedDay!,
@@ -248,9 +290,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final currentYear = DateTime.now().year;
+    final selectedAge = _calculatedAge;
     final student = ref.watch(studentProvider).student;
-    final age = _calculatedAge;
-
     return Theme(
       data: AppTheme.lightTheme,
       child: Scaffold(
@@ -496,7 +537,10 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                 ],
                 const SizedBox(height: 20),
 
-                // 2. Birth Date Selectors (Day, Month, Year)
+                if (AccountAccess.selection != null)
+                  const Text('Hisob uchun avval tanlagan sana va hududingiz saqlanadi.')
+                else ...[
+                // Date and region for a returning incomplete profile.
                 const Text(
                   'Tug‘ilgan sana',
                   style: TextStyle(
@@ -716,72 +760,16 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   },
                 ),
 
-                // Age Indicator Badge
-                if (age != null) ...[
-                  const SizedBox(height: 10),
-                  Builder(builder: (_) {
-                    final minConsent =
-                        RegionalConsentPolicy.consentAgeFor(_selectedRegion);
-                    final needsConsent = age >= 6 && age < minConsent;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: age < 6 || age > 120
-                            ? const Color(0xFFFEF2F2)
-                            : needsConsent
-                                ? const Color(0xFFFFFBEB)
-                                : const Color(0xFFEDE9FE),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            age < 6 || age > 120
-                                ? Icons.warning_amber_rounded
-                                : needsConsent
-                                    ? Icons.shield_outlined
-                                    : Icons.cake_outlined,
-                            size: 20,
-                            color: age < 6 || age > 120
-                                ? const Color(0xFFDC2626)
-                                : needsConsent
-                                    ? const Color(0xFFD97706)
-                                    : const Color(0xFF6A4CFF),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              age < 6 || age > 120
-                                  ? 'Yoshingiz 6 dan kichik yoki 120 dan katta bo‘lmasligi kerak.'
-                                  : needsConsent
-                                      ? 'Yoshingiz: $age yosh • Hududingiz ($minConsent+) bo‘yicha AI Ustoz va media uchun ota-ona roziligi tasdiqlanishi talab etiladi. Hozircha Mehmon rejimidan foydalanishingiz mumkin.'
-                                      : 'Yoshingiz: $age yosh • ${age <= 12 ? 'Bolalar rejimi (Kids)' : (age <= 17 ? 'O‘smirlar rejimi (Teen)' : 'Kattalar / Umumiy rejim')}',
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: age < 6 || age > 120
-                                    ? const Color(0xFFDC2626)
-                                    : needsConsent
-                                        ? const Color(0xFF92400E)
-                                        : const Color(0xFF5B21B6),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
+                if (selectedAge != null && !_isDateValid)
+                  const Text(RegionalConsentPolicy.underAgeMessage),
                 ],
-
                 const SizedBox(height: 28),
 
                 // Continue Button
                 CustomButton(
                   text: 'Davom etish',
                   isLoading: _isSubmitting,
-                  onPressed: () {
+                  onPressed: _isSigningOut ? null : () {
                     if (!_isFormValid) {
                       final u = _usernameController.text.trim();
                       if (u.isEmpty) {
@@ -805,6 +793,11 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   textColor: Colors.white,
                   height: 52,
                 ),
+                if (AccountAccess.profilePending)
+                  TextButton(
+                    onPressed: _isSubmitting || _isSigningOut ? null : _signOut,
+                    child: const Text('Hisobdan chiqish'),
+                  ),
                 const SizedBox(height: 16),
               ],
             ),

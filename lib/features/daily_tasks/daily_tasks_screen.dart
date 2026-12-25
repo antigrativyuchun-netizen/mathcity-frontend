@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -17,16 +18,16 @@ import '../daily_rewards/daily_rewards_sheet.dart';
 int dailyTaskQuotaForPlan(String? plan) {
   switch ((plan ?? 'FREE').toUpperCase()) {
     case 'MAX':
-      return 10;
+      return 9;
     case 'PRO':
-      return 6;
+      return 5;
     default:
       return 3;
   }
 }
 
 /// Pure fallback catalog aligned with backend `daily_tasks` migration so
-/// offline/test environments accurately reflect FREE (3), PRO (6), and MAX (10).
+/// offline/test environments accurately reflect FREE (3), PRO (5), and MAX (9).
 List<Map<String, dynamic>> buildFallbackDailyMissionsForPlan(String? plan) {
   const allTasks = <Map<String, dynamic>>[
     {
@@ -86,21 +87,6 @@ List<Map<String, dynamic>> buildFallbackDailyMissionsForPlan(String? plan) {
       'currentCount': 0,
       'rewardCoins': 4,
       'rewardXP': 45,
-      'isCompleted': false,
-      'isClaimed': false,
-    },
-    {
-      'id': 'dt-ask-ai-1',
-      'key': 'mission_ask_ai_1',
-      'title': 'AI Ustozdan 1 ta savol so‘rang',
-      'description': 'Tushunmagan misolingiz bo‘yicha AI Ustoz bilan suhbatlashing.',
-      'minTier': 'PRO',
-      'route': '/kids/ai-tutor',
-      'iconName': 'smart_toy',
-      'targetCount': 1,
-      'currentCount': 0,
-      'rewardCoins': 3,
-      'rewardXP': 40,
       'isCompleted': false,
       'isClaimed': false,
     },
@@ -250,7 +236,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
         final data = resp.data['data'] as Map? ?? const {};
         final list = List<Map<String, dynamic>>.from(
           data['missions'] ?? const [],
-        );
+        ).where(FamiliesPolicy.allowMission).toList();
         final secs = (data['secondsUntilMidnight'] as num?)?.toInt() ?? 0;
         if (!mounted) return;
         setState(() {
@@ -393,7 +379,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     const shellRoutes = {
       '/kids/home',
       '/kids/lessons',
-      '/kids/ai-tutor',
+      FamiliesPolicy.tab,
       '/kids/leaderboard',
       '/kids/profile',
     };
@@ -1137,8 +1123,8 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     required AppThemeColors colors,
   }) {
     final hint = effectivePlan == 'FREE'
-        ? 'PRO tarifida 6 ta, MAX tarifida esa 10 ta kunlik vazifa va ko‘proq XP mukofotlari ochiladi.'
-        : 'MAX tarifiga o‘tish bilan har kuni 10 ta vazifa va Premium darslarga kirish ochiladi.';
+        ? 'PRO tarifida 5 ta, MAX tarifida esa 9 ta kunlik vazifa va ko‘proq XP mukofotlari ochiladi.'
+        : 'MAX tarifiga o‘tish bilan har kuni 9 ta vazifa va Premium darslarga kirish ochiladi.';
 
     return LiquidGlassCard(
       borderRadius: 22,

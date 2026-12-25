@@ -30,12 +30,12 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
               'Предоставляйте корректные данные аккаунта и сохраняйте конфиденциальность данных для входа. Несовершеннолетним рекомендуется пользоваться сервисом вместе с родителем или законным представителем. Порядок родительского согласия и возрастной проверки должен быть дополнительно подтверждён оператором.',
             ),
             (
-              '3. Материалы и AI',
-              'Не отправляйте пароли, документы и другие чувствительные персональные данные в запросах. Текст, изображения или аудио, отправленные в AI-функцию, могут обрабатываться внешним AI-провайдером и сохраняться согласно фактической конфигурации сервиса. Проверяйте ответы AI перед использованием.',
+              '3. Обращения',
+              'Не отправляйте пароли, документы или данные карт в службу поддержки.',
             ),
             (
               '4. Тарифы и оплата',
-              'Доступные способы оплаты зависят от сборки приложения: Google Play — для сборки Play, Click/Payme — для standalone-сборки. До подтверждения заказа проверьте сумму, период, автопродление и условия в интерфейсе соответствующего платёжного провайдера. Подписки и цифровой доступ активируются после подтверждения платежа сервером. Отмена и возврат регулируются правилами магазина или платёжного провайдера; актуальные условия нужно проверить у них.',
+              'В этой версии нет новых покупок. Доступ по действующей подписке сохраняется до конца её срока.',
             ),
             (
               '5. Допустимое использование',
@@ -65,12 +65,12 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
               'Provide accurate account details and keep sign-in credentials private. Minors should use the service with a parent or legal guardian. The operator must separately confirm its parental-consent and age-assurance processes.',
             ),
             (
-              '3. User content and AI',
-              'Do not include passwords, identity documents, or other sensitive personal data in prompts. Text, images, or audio submitted to an AI feature may be processed by an external AI provider and retained according to the service configuration. Review AI answers before relying on them.',
+              '3. Support messages',
+              'Do not send passwords, identity documents or card details to support.',
             ),
             (
               '4. Plans and payments',
-              'Payment methods depend on the app build: Google Play is intended for the Play build; Click/Payme are intended for the standalone build. Before confirming a purchase, review the amount, billing period, renewal, and terms shown by the applicable store or payment provider. Digital access is activated only after server-side payment confirmation. Cancellation and refunds follow the applicable store or provider rules; verify current terms with them.',
+              'New purchases are disabled in this build. Existing subscriptions remain available until expiry.',
             ),
             (
               '5. Acceptable use',
@@ -100,12 +100,12 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
               'Hisob ma’lumotlarini to‘g‘ri kiriting va kirish ma’lumotlarini sir saqlang. Voyaga yetmaganlar xizmatdan ota-ona yoki qonuniy vasiy bilan foydalanishi tavsiya etiladi. Ota-ona roziligi va yoshni tekshirish jarayonlari operator tomonidan alohida tasdiqlanishi kerak.',
             ),
             (
-              '3. Foydalanuvchi kontenti va AI',
-              'So‘rovlarga parol, shaxsni tasdiqlovchi hujjat yoki boshqa maxfiy shaxsiy ma’lumotlarni kiritmang. AI funksiyasiga yuborilgan matn, rasm yoki ovoz tashqi AI provayderi tomonidan qayta ishlanishi va xizmat sozlamalariga muvofiq saqlanishi mumkin. AI javobini ishlatishdan oldin tekshiring.',
+              '3. Yordam xabarlari',
+              'Yordam xabarlariga parol, shaxsiy hujjat yoki karta ma’lumotlarini kiritmang.',
             ),
             (
               '4. Tarif va to‘lovlar',
-              'To‘lov usuli ilova build’iga bog‘liq: Play build uchun Google Play, standalone build uchun Click/Payme mo‘ljallangan. Xaridni tasdiqlashdan oldin tegishli do‘kon yoki provayder ko‘rsatgan summa, davr, avtomatik yangilanish va shartlarni tekshiring. Raqamli kirish server to‘lovni tasdiqlagandan keyin faollashadi. Bekor qilish va refund tegishli do‘kon yoki provayder qoidalariga bog‘liq; amaldagi shartlarni ulardan tekshiring.',
+              'Bu versiyada yangi xaridlar o‘chirilgan. Amaldagi obuna muddati tugaguncha saqlanadi.',
             ),
             (
               '5. Ruxsat etilgan foydalanish',

@@ -1,11 +1,103 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mathcity_ai/core/network/api_client.dart';
+import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 import 'package:mathcity_ai/features/auth/complete_profile_screen.dart';
 import 'package:mathcity_ai/core/widgets/custom_button.dart';
+import 'package:mathcity_ai/shared/models/student_model.dart';
+import 'package:mathcity_ai/shared/providers/student_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('MathCity AI Complete Profile Screen Tests', () {
+    for (final username in ['new_user', 'new.user']) {
+      testWidgets(
+          'Pending profile keeps the registered login $username and can sign out',
+          (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        FlutterSecureStorage.setMockInitialValues({});
+        AccountAccess.accept(AgeCheckResult(
+          outcome: AgeCheckOutcome.allowedForAccount,
+          dateOfBirth: DateTime(1990, 1, 1),
+          countryCode: 'UZ',
+        ));
+        AccountAccess.authenticated(profileCompleted: false);
+        addTearDown(AccountAccess.close);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(studentProvider.notifier).setStudentForTest(
+              StudentModel.fromJson({
+                'id': 'new-account',
+                'username': username,
+                'displayName': 'Ali',
+                'dateOfBirth': '1990-01-01',
+                'profileCompleted': false,
+              }),
+            );
+        final api = ApiClient()..setAuthToken('test-access');
+        addTearDown(api.clearAuthToken);
+        final requests = <RequestOptions>[];
+        final stub = InterceptorsWrapper(onRequest: (options, handler) {
+          requests.add(options);
+          // A failed submission leaves the pending screen open for logout.
+          handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {
+              'success': options.path != '/auth/complete-profile',
+              'available': false,
+              'error': 'Profilni saqlab bo‘lmadi.',
+            },
+          ));
+        });
+        api.dio.interceptors.add(stub);
+        addTearDown(() => api.dio.interceptors.remove(stub));
+        final router = GoRouter(routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => const CompleteProfileScreen(),
+          ),
+          GoRoute(path: '/login', builder: (_, __) => const Text('Kirish')),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text(username), findsOneWidget);
+        expect(requests, isEmpty);
+
+        final field = find.byType(TextField).last;
+        await tester.enterText(field, 'taken_name');
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(requests.single.path, '/auth/username-available');
+        expect(requests.single.queryParameters['username'], 'taken_name');
+        await tester.enterText(field, username);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(requests, hasLength(1));
+
+        await tester.tap(find.text('Davom etish'));
+        await tester.pumpAndSettle();
+        expect(requests.last.path, '/auth/complete-profile');
+        expect(requests.last.data as Map, isNot(contains('username')));
+        await tester.tap(find.text('Hisobdan chiqish'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kirish'), findsOneWidget);
+        expect(AccountAccess.eligible, isFalse);
+        expect(container.read(studentProvider).student, isNull);
+        expect(api.authToken, isNull);
+      });
+    }
+
     testWidgets(
         'CompleteProfileScreen renders header, username field, date selectors, and initial age badge',
         (WidgetTester tester) async {
@@ -77,7 +169,7 @@ void main() {
     });
 
     testWidgets(
-        'Starts with neutral blank DOB and displays parent guidance when age under 13 is selected',
+        'Starts with neutral blank DOB and keeps threshold private when age under 13 is selected',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -122,8 +214,8 @@ void main() {
       expect(find.text('Ota-onalar bilan birgalikda'), findsNothing);
       expect(find.textContaining('Bolalar xavfsizligi'), findsNothing);
       expect(find.byType(Checkbox), findsNothing);
-      expect(find.textContaining('ota-ona roziligi'), findsOneWidget);
-      expect(find.textContaining('Mehmon rejimidan'), findsOneWidget);
+      expect(find.textContaining('kamida'), findsNothing);
+      expect(find.textContaining('mehmon rejimida'), findsOneWidget);
     });
   });
 }

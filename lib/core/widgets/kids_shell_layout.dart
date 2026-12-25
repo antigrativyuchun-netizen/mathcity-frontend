@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../responsive.dart';
@@ -61,7 +62,7 @@ class KidsShellLayout extends StatelessWidget {
       final location = GoRouterState.of(context).uri.path;
       if (location.startsWith('/kids/lessons')) {
         return 1;
-      } else if (location.startsWith('/kids/ai-tutor')) {
+      } else if (location.startsWith(FamiliesPolicy.tab)) {
         return 2;
       } else if (location.startsWith('/kids/leaderboard')) {
         return 3;

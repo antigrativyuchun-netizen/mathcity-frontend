@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'helpers/eligible_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/features/ai_teacher/ziyo_tutor_screen.dart';
@@ -11,9 +12,13 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    useEligibleAccount(container);
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
           home: ZiyoTutorScreen(),
         ),
       ),

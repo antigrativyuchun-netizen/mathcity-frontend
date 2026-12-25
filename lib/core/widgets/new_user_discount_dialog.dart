@@ -544,7 +544,7 @@ class _NewUserDiscountDialogState extends ConsumerState<NewUserDiscountDialog>
                                   const SizedBox(height: 5),
                                   _buildFeatureRow(
                                     Icons.smart_toy_rounded,
-                                    'Pro: Kuniga 50 AI savol · Max: Cheksiz AI Ustoz',
+                                    'Pro: Max: Mavzular bo‘yicha mini-testlar',
                                     isDark,
                                   ),
                                   const SizedBox(height: 5),

@@ -4,8 +4,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// Intentionally dev-only. Moving these packages back to dependencies adds
+// BillingClient and DataTransport to every Android release. The release flag
+// is locked off and the packaged Android classpath is checked separately.
+// ignore: depend_on_referenced_packages
 import 'package:in_app_purchase/in_app_purchase.dart';
+// ignore: depend_on_referenced_packages
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+// ignore: depend_on_referenced_packages
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../config/app_config.dart';

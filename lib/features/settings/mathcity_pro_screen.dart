@@ -264,7 +264,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Cheksiz AI Ustoz • Premium darslar • 5x Coinlar',
+                  'Premium darslar • 5x Coinlar',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFFA9A4CF), fontSize: 11.5),
                 ),
@@ -934,8 +934,8 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 const SizedBox(height: 8),
                 Text(
                   isMaxTier
-                      ? '⚡ Cheksiz AI Ustoz • 📚 Premium darslar • 🪙 5x Coinlar'
-                      : '🤖 Kuniga 50 AI savol • 📖 1–11-sinf darslari • 🪙 2x Coinlar',
+                      ? '📚 Premium darslar • 🪙 5x Coinlar'
+                      : '📖 1–11-sinf darslari • 🪙 2x Coinlar',
                   style: TextStyle(
                     color: isMaxTier
                         ? const Color(0xFFFFD66B)
@@ -1496,7 +1496,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                               children: [
                                 Expanded(
                                     child: _buildMetricCol(
-                                        'AI Ustoz', '24/7 yordam')),
+                                        'Mashqlar', 'Mustaqil ish')),
                                 Container(
                                     width: 1,
                                     height: 32,
@@ -1729,9 +1729,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         icon: Icons.smart_toy_rounded,
         tileColor: const Color(0x2BFFD66B),
         iconColor: const Color(0xFFFFD66B),
-        title: 'Pro: Kuniga 50 AI savol · Max: Cheksiz',
+        title: 'Pro: Max: Cheksiz',
         description:
-            'Istalgan mavzuda savol bering, qadam-baqadam tushuntirib beradi.',
+            'Mavzularni takrorlang va mini-test orqali bilimni tekshiring.',
       ),
       (
         icon: Icons.menu_book_rounded,
@@ -2058,7 +2058,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: _buildMetricCol('AI Ustoz', '24/7 yordam')),
+                    Expanded(child: _buildMetricCol('Mashqlar', 'Mustaqil ish')),
                     Container(
                         width: 1,
                         height: 36,
@@ -2339,7 +2339,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           ),
           child: Row(
             children: [
-              Expanded(child: _buildMetricCol('AI Ustoz', '24/7 yordam')),
+              Expanded(child: _buildMetricCol('Mashqlar', 'Mustaqil ish')),
               Container(
                   width: 1, height: 32, color: Colors.white.withOpacity(0.12)),
               Expanded(child: _buildMetricCol('Full', 'darsliklar')),

@@ -646,20 +646,20 @@ class _ProfileSubscriptionCardState
         visualState != ProfileSubscriptionVisualState.expiredOrOnHold) {
       return const [
         'Premium darslar',
-        'Cheksiz AI Ustoz',
+        'Mavzular bo‘yicha mini-testlar',
         '5x Coin & XP',
       ];
     }
     if (isPro &&
         visualState != ProfileSubscriptionVisualState.expiredOrOnHold) {
       return [
-        'AI savol limiti (50/kun)',
+        'Mustaqil mashqlar',
         '2x Coin & XP',
         if (isGrandfatheredPro) 'Premium darslar muddatgacha ochiq',
       ];
     }
     return const [
-      'Kuniga 5 AI savol',
+      'Mini-testlar',
       '1x Coin & XP',
       '1–11-sinf darslari',
     ];
@@ -695,7 +695,7 @@ class _ProfileSubscriptionCardState
       case ProfileSubscriptionVisualState.proActive:
         return _CardVisualSpec(
           title: 'MathCity Pro faol',
-          subtitle: 'AI Ustoz limiti va 2x Coin faol',
+          subtitle: '2x Coin faol',
           badgeText: 'PRO FAOL',
           badgeBg: const Color(0xFF10B981),
           badgeFg: Colors.white,

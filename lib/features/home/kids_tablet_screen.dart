@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -203,12 +204,12 @@ class KidsTabletScreen extends ConsumerWidget {
                   Expanded(
                     flex: 5,
                     child: _buildInteractiveActionCard(
-                      icon: Icons.smart_toy_rounded,
+                      icon: FamiliesPolicy.icon,
                       color: AppColors.kidsPrimary,
-                      title: 'AI Ustoz',
-                      description: 'Tushunmagan misollaringizni so‘rang (Ziyo)',
-                      buttonText: 'Savol berish',
-                      onTap: () => context.go('/kids/ai-tutor'),
+                      title: FamiliesPolicy.label,
+                      description: FamiliesPolicy.previewTutor ? 'Misolni birga tahlil qilamiz' : 'Misol yechib ko‘ring',
+                      buttonText: 'Boshlash',
+                      onTap: () => context.go(FamiliesPolicy.tab),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -224,7 +225,7 @@ class KidsTabletScreen extends ConsumerWidget {
                           const SizedBox(height: 12),
                           _buildTaskRow('1 ta video dars ko‘rish', true),
                           const SizedBox(height: 12),
-                          _buildTaskRow('AI Ustozdan savol so‘rash', false),
+                          _buildTaskRow('Misollarni yechish', false),
                         ],
                       ),
                     ),

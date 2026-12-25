@@ -618,7 +618,7 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
                               margin: const EdgeInsets.symmetric(vertical: 4),
                             ),
                             const Text(
-                              'Bosh Muhandis & AI Ustoz',
+                              'Bosh muhandis',
                               style: TextStyle(
                                 fontFamily: 'Nunito',
                                 fontSize: 9,

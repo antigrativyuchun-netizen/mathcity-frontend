@@ -49,6 +49,13 @@ class AppConfig {
     'SUPABASE_URL',
     defaultValue: 'https://jorlwvnjbbzxtvhqcggo.supabase.co',
   );
+  /// Keep a staging install with the Play package name isolated from existing
+  /// production credentials and offline queues, including during upgrades.
+  static String get storageScope =>
+      Uri.tryParse(supabaseUrl)?.host == 'szloqepqhpaydjfjaedw.supabase.co'
+          ? 'closed_staging.'
+          : '';
+
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue: 'sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz',

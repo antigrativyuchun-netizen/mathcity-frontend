@@ -1,10 +1,13 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../config/app_config.dart';
+import '../config/promotion_policy.dart';
 import '../pricing/payment_policy.dart';
 import '../storage/storage_service.dart';
+import '../widgets/neutral_age_check_dialog.dart';
 import '../supabase/supabase_client_service.dart';
 
 enum ServerWarmUpStatus {
@@ -24,25 +27,37 @@ class ApiClient {
   /// Global notifiers when server is sleeping/waking up on Render free tier
   final ValueNotifier<bool> isServerWakingUp = ValueNotifier<bool>(false);
 
-  /// A guest can explicitly request account access. Catalogue browsing, search,
-  /// tutoring and progress stay offline. Never match path fragments or other hosts.
+  /// No cloud traffic before age selection, or while playing as a guest.
   static bool _guestMode = false;
   static bool get isGuestModeActive => _guestMode;
   int _sessionRevision = 0;
   int get sessionRevision => _sessionRevision;
+  final _sessionExpired = ValueNotifier<int>(0);
+  ValueListenable<int> get sessionExpired => _sessionExpired;
+
+  static DioException _sessionChanged(RequestOptions request) => DioException(
+        requestOptions: request,
+        type: DioExceptionType.cancel,
+        error: 'SESSION_CHANGED',
+      );
 
   static void setGuestMode(bool active) {
     if (_guestMode != active) _instance.clearAuthToken();
     _guestMode = active;
+    if (active) {
+      AccountAccess.close();
+      unawaited(SupabaseClientService.signOut());
+    }
   }
 
-  static bool _isAllowedForGuest(RequestOptions options) {
+  static bool _publicAuth(RequestOptions options) {
     if (options.method == 'POST') {
       return const {
         '/auth/login',
         '/auth/recovery',
         '/auth/register',
         '/auth/google',
+        '/auth/apple',
         '/auth/forgot-password',
         '/auth/reset-password',
       }.contains(options.path);
@@ -94,6 +109,7 @@ class ApiClient {
     dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
+        followRedirects: false,
         connectTimeout: Duration(seconds: isSupabase ? 18 : 65),
         receiveTimeout: Duration(seconds: isSupabase ? 25 : 65),
         sendTimeout: Duration(seconds: isSupabase ? 20 : 40),
@@ -105,13 +121,32 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final revision = _sessionRevision;
-          // Strict guest isolation: block all cloud persistence & private calls.
-          if (isGuestModeActive && !_isAllowedForGuest(options)) {
+          final expected = options.extra['sessionRevision'];
+          if (expected != null && expected != revision) {
+            return handler.reject(_sessionChanged(options));
+          }
+          final isPublicAuth = _publicAuth(options);
+          final restoring = (options.method == 'GET' && options.path == '/auth/me') ||
+              (options.method == 'POST' && options.path == '/auth/refresh');
+          final path = Uri.tryParse(options.path);
+          final completing = AccountAccess.profilePending && options.method == 'POST' &&
+              const {'/auth/complete-profile','/auth/logout'}.contains(options.path);
+          if (!isGuestModeActive && path != null && FamiliesPolicy.blocksApi(path)) {
+            return handler.reject(DioException(requestOptions: options,
+                type: DioExceptionType.cancel, error: 'TUTOR_DISABLED'));
+          }
+          if (isGuestModeActive || !AccountAccess.eligible ||
+              (!PromotionPolicy.available && PromotionPolicy.isEndpoint(options.path)) ||
+              (AccountAccess.profilePending && !isPublicAuth && !completing && !restoring &&
+                !(options.method == 'DELETE' && options.path == '/auth/account')) ||
+              (!AccountAccess.signedIn && !isPublicAuth && !restoring) ||
+              path == null || path.hasScheme || path.hasAuthority ||
+              !options.path.startsWith('/')) {
             return handler.reject(
               DioException(
                 requestOptions: options,
                 type: DioExceptionType.cancel,
-                error: 'GUEST_PERSISTENCE_BLOCKED',
+                error: isGuestModeActive ? 'GUEST_PERSISTENCE_BLOCKED' : 'CLOUD_ACCESS_BLOCKED',
                 message:
                     'Mehmon rejimida ma’lumotlar serverga saqlanmaydi.',
               ),
@@ -126,21 +161,7 @@ class ApiClient {
             options.headers['apikey'] = AppConfig.supabaseAnonKey;
           }
 
-          // Do not send Authorization header for public auth routes or guests
-          final publicAuthPaths = [
-            '/auth/login',
-            '/auth/recovery',
-            '/auth/register',
-            '/auth/google',
-            '/auth/apple',
-            '/auth/forgot-password',
-            '/auth/reset-password',
-            '/health',
-          ];
-          final isPublicAuth =
-              publicAuthPaths.any((p) => options.path.contains(p));
-
-          if (isPublicAuth || isGuestModeActive) {
+          if (isPublicAuth) {
             options.headers.removeWhere((k, _) => k.toLowerCase() == 'authorization');
           } else {
             final sdkToken = SupabaseClientService.currentAccessToken;
@@ -167,6 +188,14 @@ class ApiClient {
           options.extra['sessionRevision'] = revision;
           return handler.next(options);
         },
+        onResponse: (response, handler) {
+          final request = response.requestOptions;
+          if (isGuestModeActive ||
+              request.extra['sessionRevision'] != _sessionRevision) {
+            return handler.reject(_sessionChanged(request));
+          }
+          return handler.next(response);
+        },
         onError: (DioException error, handler) async {
           final statusCode = error.response?.statusCode;
           final reqOptions = error.requestOptions;
@@ -189,7 +218,8 @@ class ApiClient {
               !reqOptions.path.contains('/auth/') &&
               reqOptions.extra['authRetried'] != true) {
             final isRefreshed = await _attemptTokenRefresh();
-            if (isRefreshed && _authToken != null) {
+            if (isRefreshed && _authToken != null &&
+                reqOptions.extra['sessionRevision'] == _sessionRevision) {
               reqOptions.extra['authRetried'] = true;
               reqOptions.headers['Authorization'] = 'Bearer $_authToken';
               try {
@@ -259,6 +289,22 @@ class ApiClient {
 
   Completer<bool>? _refreshCompleter;
 
+  Future<void> _expireSession() async {
+    clearAuthToken();
+    AccountAccess.close();
+    final cleanup = Future.wait([
+      StorageService.clearAuthToken(),
+      StorageService.clearCachedStudent(),
+      SupabaseClientService.signOut(),
+    ]);
+    _sessionExpired.value++;
+    try {
+      await cleanup;
+    } catch (error) {
+      debugPrint('[Session] Cleanup failed: ${error.runtimeType}');
+    }
+  }
+
   Future<bool> _attemptTokenRefresh() async {
     if (isGuestModeActive) return false;
     if (_refreshCompleter != null) return _refreshCompleter!.future;
@@ -268,7 +314,9 @@ class ApiClient {
     var refreshed = false;
     try {
       final refreshToken = await StorageService.getRefreshToken();
-      if (stale() || refreshToken == null || refreshToken.trim().isEmpty) {
+      if (stale()) return false;
+      if (refreshToken == null || refreshToken.trim().isEmpty) {
+        if (AccountAccess.signedIn) await _expireSession();
         return false;
       }
       // Reuse the same client, project headers and guest/session guards.
@@ -290,9 +338,7 @@ class ApiClient {
     } on DioException catch (error) {
       final status = error.response?.statusCode;
       if (!stale() && (status == 401 || status == 403)) {
-        clearAuthToken();
-        await StorageService.clearAuthToken();
-        await StorageService.clearCachedStudent();
+        await _expireSession();
       }
       return false;
     } catch (error) {
@@ -300,7 +346,7 @@ class ApiClient {
       return false;
     } finally {
       completer.complete(refreshed);
-      _refreshCompleter = null;
+      if (identical(_refreshCompleter, completer)) _refreshCompleter = null;
     }
   }
 
@@ -395,7 +441,7 @@ class ApiClient {
     ],
     Dio? probeDio,
   }) async {
-    if (isGuestModeActive) return;
+    if (isGuestModeActive || !AccountAccess.eligible) return;
     if (_inFlightWarmUp != null) {
       await _inFlightWarmUp;
       return;
@@ -448,7 +494,7 @@ class ApiClient {
     final rootUrl = AppConfig.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
     int attempt = 0;
 
-    while (stopwatch.elapsed < maxWait && !isGuestModeActive) {
+    while (stopwatch.elapsed < maxWait && !isGuestModeActive && AccountAccess.eligible) {
       attempt += 1;
       final elapsedRatio =
           (stopwatch.elapsedMilliseconds / maxWait.inMilliseconds).clamp(0.12, 0.92);
@@ -507,6 +553,12 @@ class ApiClient {
     List<Duration> retryDelays = defaultAuthRetryDelays,
     bool waitForWarmUp = true,
   }) async {
+    final revision = _sessionRevision;
+    void checkSession() {
+      if (revision != _sessionRevision || isGuestModeActive) {
+        throw _sessionChanged(RequestOptions(path: '/auth/'));
+      }
+    }
     final stopwatch = Stopwatch()..start();
 
     if (waitForWarmUp && _inFlightWarmUp != null) {
@@ -523,7 +575,9 @@ class ApiClient {
 
     while (true) {
       try {
+        checkSession();
         final response = await execute();
+        checkSession();
         _hasWarmedUp = true;
         warmUpStatus.value = ServerWarmUpStatus.ready;
         isServerWakingUp.value = false;
@@ -618,6 +672,7 @@ class ApiClient {
 
   void clearAuthToken() {
     _sessionRevision++;
+    _refreshCompleter = null;
     _authToken = null;
   }
 

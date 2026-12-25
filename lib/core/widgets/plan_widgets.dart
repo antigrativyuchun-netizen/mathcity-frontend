@@ -249,7 +249,7 @@ class PlanStatusCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Kuniga 5 ta AI savol va 1x Coin/XP mukofoti. Pro yoki Max bilan imkoniyatlarni oshiring!',
+              'Darslar va mashqlar uchun odatiy Coin/XP mukofoti.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
@@ -398,8 +398,8 @@ class PlanStatusCard extends StatelessWidget {
             children: [
               Text(
                 isMax
-                    ? 'Cheksiz AI Ustoz · 5x Coin va XP'
-                    : 'Kuniga 50 AI savol · 2x Coin va XP',
+                    ? '5x Coin va XP'
+                    : '2x Coin va XP',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.85),
                   fontSize: 12,
@@ -704,8 +704,8 @@ class _PlanUpgradeCelebrationOverlayState
                             const SizedBox(height: 2),
                             Text(
                               isMax
-                                  ? 'Cheksiz AI Ustoz va 5x Coin/XP ochildi'
-                                  : 'Kuniga 50 AI savol va 2x Coin/XP ochildi',
+                                  ? '5x Coin/XP ochildi'
+                                  : '2x Coin/XP ochildi',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.92),
                                 fontSize: 12.5,

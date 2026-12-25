@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,19 +11,24 @@ enum SessionCredential {
   refresh('refresh_token'),
   supabase('supabase_auth_session_v1');
 
-  const SessionCredential(this._key);
+  const SessionCredential(this._name);
 
-  final String _key;
+  final String _name;
+  String get _key => '${AppConfig.storageScope}$_name';
   String get _present => 'native_session_v1_$_key';
   static const _vault = FlutterSecureStorage();
-  static Future<void> _pending = Future<void>.value();
+  static Future<void>? _pending;
 
   static Future<T> _serialize<T>(Future<T> Function() operation) {
-    final result = _pending.then((_) => operation());
+    final result = (_pending ?? Future<void>.value()).then((_) => operation());
     // The caller receives write failures. Keep subsequent logout operations
     // runnable even when a secure-storage provider becomes unavailable.
-    _pending = result.then<void>((_) => null, onError: (Object error) {
+    final tail = result.then<void>((_) => null, onError: (Object error) {
       debugPrint('[Session] Storage operation failed: ${error.runtimeType}');
+    });
+    _pending = tail;
+    tail.whenComplete(() {
+      if (identical(_pending, tail)) _pending = null;
     });
     return result;
   }

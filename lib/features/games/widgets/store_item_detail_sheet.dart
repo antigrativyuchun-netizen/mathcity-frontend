@@ -1,3 +1,4 @@
+import '../../../core/widgets/media_disclosure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -97,8 +98,7 @@ class StoreItemDetailSheet extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: (item.thumbnailUrl != null &&
-                        item.thumbnailUrl!.isNotEmpty)
+                child: (MediaDisclosure.trustedRemote(item.thumbnailUrl))
                     ? Image.network(
                         item.thumbnailUrl!,
                         fit: BoxFit.cover,

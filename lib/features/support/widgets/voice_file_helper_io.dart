@@ -7,11 +7,20 @@ Future<String> createTempVoicePath() async {
 
 Future<Uint8List?> readRecordedVoiceBytes(String path) async {
   if (path.isEmpty) return null;
-  final file = File(path);
-  if (!await file.exists()) return null;
-  final bytes = await file.readAsBytes();
   try {
-    await file.delete();
-  } catch (_) {}
-  return bytes;
+    return await File(path).readAsBytes();
+  } on FileSystemException {
+    return null;
+  } finally {
+    await discardRecordedVoice(path);
+  }
+}
+
+Future<void> discardRecordedVoice(String path) async {
+  if (path.isEmpty) return;
+  try {
+    await File(path).delete();
+  } on FileSystemException {
+    // The recorder may have already removed the file during cancellation.
+  }
 }

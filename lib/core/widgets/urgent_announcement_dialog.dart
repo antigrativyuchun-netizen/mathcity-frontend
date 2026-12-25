@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/promotion_policy.dart';
 import '../network/api_client.dart';
 import 'announcement_popup.dart';
 
@@ -239,7 +240,7 @@ class _UrgentAnnouncementDialogState extends State<UrgentAnnouncementDialog>
     if (_isClosing) return;
     _isClosing = true;
 
-    // Record dismissal for 24h
+    if (PromotionPolicy.available) {
     try {
       ApiClient().dio.post('/announcements/${widget.item.id}/dismiss').ignore();
       final prefs = await SharedPreferences.getInstance();
@@ -252,6 +253,7 @@ class _UrgentAnnouncementDialogState extends State<UrgentAnnouncementDialog>
       );
     } catch (_) {}
 
+    }
     AnnouncementManager.markDismissed(widget.item.id);
     widget.onDismiss?.call();
 
@@ -270,7 +272,7 @@ class _UrgentAnnouncementDialogState extends State<UrgentAnnouncementDialog>
 
     final route = widget.item.buttonRoute ?? '/kids/leaderboard';
     if (context.mounted) {
-      context.push(route);
+      context.push(PromotionPolicy.destination(route));
     }
   }
 

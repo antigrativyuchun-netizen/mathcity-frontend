@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -198,13 +199,13 @@ class KidsDesktopScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 24),
                             _buildInteractiveBanner(
-                              icon: Icons.smart_toy_rounded,
+                              icon: FamiliesPolicy.icon,
                               color: AppColors.kidsPrimary,
-                              title: 'Ziyo — AI Ustoz 🤖',
+                              title: FamiliesPolicy.label,
                               description:
-                                  'Katta ekranda interaktiv masalalar tahlili, ovozli savol-javob va qadam-baqadam yechimlar.',
-                              buttonText: 'Savol berish',
-                              onTap: () => context.go('/kids/ai-tutor'),
+                                  FamiliesPolicy.previewTutor ? 'Misolni birga tahlil qilamiz' : 'Misol yechib ko‘ring',
+                              buttonText: 'Boshlash',
+                              onTap: () => context.go(FamiliesPolicy.tab),
                             ),
                             const SizedBox(height: 24),
                             _buildInteractiveBanner(
@@ -238,7 +239,7 @@ class KidsDesktopScreen extends ConsumerWidget {
                                       '1 ta dars videosini ko‘rish', true),
                                   const SizedBox(height: 12),
                                   _buildTaskItem(
-                                      'AI Ustoz bilan 5 daqiqa mashq', false),
+                                      '5 daqiqa mashq qilish', false),
                                 ],
                               ),
                             ),

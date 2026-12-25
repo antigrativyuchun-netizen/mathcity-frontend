@@ -3001,14 +3001,14 @@ class _TariffDetailsSheet extends StatelessWidget {
                         muted,
                       ),
                       _detailRow(
-                        'AI Ustoz limiti',
-                        isMaxTier ? 'Cheksiz savollar' : 'Kuniga 50 ta savol',
+                        'Mustaqil mashqlar',
+                        'Ochiq',
                         ink,
                         muted,
                       ),
                       _detailRow(
                         'Kunlik vazifalar',
-                        isMaxTier ? '10 ta vazifa' : '6 ta vazifa',
+                        isMaxTier ? '9 ta vazifa' : '5 ta vazifa',
                         ink,
                         muted,
                       ),

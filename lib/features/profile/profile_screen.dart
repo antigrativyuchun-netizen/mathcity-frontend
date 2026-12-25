@@ -1,3 +1,4 @@
+import '../../core/widgets/media_disclosure.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -436,7 +437,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Future<void> _pickImage(ImageSource source) async {
     final st = ref.read(studentProvider).student;
-    if (st != null && st.isGuest) {
+    if (st == null || st.isGuest || !MediaDisclosure.available) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -446,17 +447,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       );
       return;
     }
+    if (!await MediaDisclosure.confirm(context, MediaUse.avatar) || !mounted) return;
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
         maxWidth: 512,
         maxHeight: 512,
         imageQuality: 85,
+        requestFullMetadata: false,
       );
 
       if (pickedFile == null) return;
 
-      final bytes = await pickedFile.readAsBytes();
+      final bytes = await MediaDisclosure.imagePixels(await pickedFile.readAsBytes());
+      if (!mounted || !MediaDisclosure.available) return;
       if (bytes.lengthInBytes > 2 * 1024 * 1024) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -470,7 +474,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
       setState(() => _isUploadingAvatar = true);
 
-      final base64String = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      final base64String = 'data:image/png;base64,${base64Encode(bytes)}';
       final success =
           await ref.read(studentProvider.notifier).updateAvatar(base64String);
 
@@ -2460,16 +2464,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           final base64Part = url.split(',').last;
           return Image.memory(base64Decode(base64Part), fit: BoxFit.cover);
         } catch (_) {}
-      } else if (url.startsWith('http')) {
-        final uri = Uri.tryParse(url);
-        final safeUrl = (uri != null &&
-                uri.scheme == 'http' &&
-                uri.host != 'localhost' &&
-                uri.host != '127.0.0.1')
-            ? uri.replace(scheme: 'https').toString()
-            : url;
+      } else if (MediaDisclosure.trustedRemote(url)) {
         return Image.network(
-          safeUrl,
+          url,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Icon(
             Icons.person_outline_rounded,

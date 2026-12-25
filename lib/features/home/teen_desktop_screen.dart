@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,8 +53,8 @@ class TeenDesktopScreen extends ConsumerWidget {
                         true, () {}),
                     _buildNavItem(Icons.menu_book_rounded, 'O‘quv kursi', false,
                         () => context.push('/teen/courses')),
-                    _buildNavItem(Icons.psychology_rounded, 'AI Ustoz', false,
-                        () => context.push('/teen/ai-tutor')),
+                    _buildNavItem(FamiliesPolicy.icon, FamiliesPolicy.label, false,
+                        () => context.push(FamiliesPolicy.teenTab)),
                     _buildNavItem(Icons.location_city_rounded, 'Ilmiy shahar',
                         false, () => context.push('/teen/city')),
                     _buildNavItem(Icons.insights_rounded, 'Akademik tahlil',
@@ -201,7 +202,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: InkWell(
-                          onTap: () => context.push('/teen/ai-tutor'),
+                          onTap: () => context.push(FamiliesPolicy.teenTab),
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
                             height: 180,
@@ -214,11 +215,11 @@ class TeenDesktopScreen extends ConsumerWidget {
                             child: const Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.psychology_rounded,
+                                Icon(FamiliesPolicy.icon,
                                     color: AppColors.teenPrimaryLime, size: 36),
                                 Spacer(),
                                 Text(
-                                  'AI Ustoz',
+                                  FamiliesPolicy.label,
                                   style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
@@ -226,7 +227,7 @@ class TeenDesktopScreen extends ConsumerWidget {
                                 ),
                                 SizedBox(height: 4),
                                 Text(
-                                  'LaTeX formula renderlash va bosqichma-bosqich isbotlar.',
+                                  'Mavzu bo‘yicha misollarni mustaqil yeching.',
                                   style: TextStyle(
                                       color: AppColors.teenMutedText,
                                       fontSize: 13),

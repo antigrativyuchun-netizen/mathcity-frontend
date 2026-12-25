@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -81,9 +82,9 @@ class GlassBottomNav extends StatefulWidget {
       route: '/kids/lessons',
     ),
     GlassNavItem(
-      label: 'AI Ustoz',
-      icon: Icons.smart_toy_rounded,
-      route: '/kids/ai-tutor',
+      label: FamiliesPolicy.label,
+      icon: FamiliesPolicy.icon,
+      route: FamiliesPolicy.tab,
     ),
     GlassNavItem(
       label: 'Reyting',

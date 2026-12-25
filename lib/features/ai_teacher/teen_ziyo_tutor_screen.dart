@@ -8,7 +8,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'tutor_privacy.dart';
+import '../../core/widgets/media_disclosure.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
@@ -29,9 +30,8 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   final _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final ImagePicker _picker = ImagePicker();
-  final stt.SpeechToText _speech = stt.SpeechToText();
+  final _privacy = TutorPrivacy();
   bool _isListening = false;
-  bool _speechAvailable = false;
   bool _isLoading = false;
   String? _activeConversationId;
   Uint8List? _selectedImageBytes;
@@ -43,7 +43,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   bool _isUnlimited = false;
   String _planTier = 'FREE';
   bool get _isGuest =>
-      ref.read(studentProvider).student?.isGuest == true ||
+      !MediaDisclosure.available || !ref.read(studentProvider).isAuthenticated ||
       GuestSessionManager.instance.isActive;
 
   bool get _isQuotaExhausted =>
@@ -192,6 +192,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
               'id': m['id']?.toString() ??
                   'm_${DateTime.now().microsecondsSinceEpoch}',
               'role': m['role']?.toString() ?? 'assistant',
+              if (m['role'] == 'assistant') 'logId': m['id']?.toString(),
               'text': m['text']?.toString() ?? '',
               'formula': m['formulaLatex']?.toString(),
               'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
@@ -365,55 +366,34 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   Future<void> _toggleVoiceInput() async {
     if (_isGuest) return;
     if (_isListening) {
-      try {
-        await _speech.stop();
-      } catch (_) {}
-      if (mounted) setState(() => _isListening = false);
+      await LocalTutorSpeech.finish();
       return;
     }
-    try {
-      if (!_speechAvailable) {
-        _speechAvailable = await _speech.initialize();
-      }
-      if (!_speechAvailable) {
-        _showSnack(
-          'Mikrofon yoki ovozdan matnga (STT) xizmati bu qurilmada mavjud emas.',
-          isError: true,
-        );
-        return;
-      }
-      if (mounted) setState(() => _isListening = true);
-      await _speech.listen(
-        onResult: (res) {
-          if (!mounted) return;
-          setState(() {
-            _controller.text = res.recognizedWords;
-          });
-          if (res.finalResult) {
-            setState(() => _isListening = false);
-          }
-        },
-        localeId: 'uz_UZ',
-        listenOptions: stt.SpeechListenOptions(
-          partialResults: true,
-          cancelOnError: true,
-          onDevice: _isGuest ||
-              (ref.read(studentProvider).student?.parentalConsentRequired ??
-                  true) ||
-              ((ref.read(studentProvider).student?.age ?? 0) < 16),
-        ),
-      );
-    } catch (_) {
-      if (mounted) setState(() => _isListening = false);
-      _showSnack(
-        'Mikrofon ruxsati berilmadi. Sozlamalardan mikrofonga ruxsat bering.',
-        isError: true,
-      );
+    if (!await LocalTutorSpeech.canListen()) {
+      if (mounted) _showSnack('Qurilmada oflayn nutq xizmati mavjud emas. Savolni yozing.');
+      return;
+    }
+    if (!mounted || !await MediaDisclosure.confirm(context, MediaUse.tutorVoice) ||
+        !mounted || _isGuest) {
+      return;
+    }
+    setState(() => _isListening = true);
+    final transcript = await LocalTutorSpeech.listen();
+    if (!mounted) return;
+    setState(() => _isListening = false);
+    if (!_isGuest && transcript != null && transcript.trim().isNotEmpty) {
+      _controller.text = transcript.trim();
+      _showSnack('Matnni tekshirib, o‘zingiz yuboring.');
+    } else {
+      _showSnack('Ovoz aniqlanmadi. Savolni yozishingiz mumkin.');
     }
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    if (_isGuest) return;
+    if (_isGuest || !await MediaDisclosure.confirm(context, MediaUse.tutorPhoto) ||
+        !mounted || _isGuest) {
+      return;
+    }
     try {
       if (kIsWeb && source == ImageSource.gallery) {
         final result =
@@ -435,6 +415,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 85,
+        requestFullMetadata: false,
       );
       if (!mounted || image == null) return;
       final fileBytes = await image.readAsBytes();
@@ -499,6 +480,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('AI javobi bo‘yicha shikoyat'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: reasons
@@ -529,30 +511,10 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() {
-      msg['feedback'] = 'REPORTED';
-    });
-    try {
-      await ApiClient().dio.post('/ai/report', data: {
-        'logId': logId,
-        'reason': selectedReason,
-      });
-    } catch (_) {
-      try {
-        await ApiClient().dio.post('/ai/feedback', data: {
-          'logId': logId,
-          'rating': 'REPORT',
-          'reason': selectedReason,
-        });
-      } catch (_) {}
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Shikoyat qabul qilindi va ko‘rib chiqishga yuborildi.'),
-        ),
-      );
-    }
+    final accepted = await TutorPrivacy.report(context, logId,
+        _activeConversationId, selectedReason);
+    if (!accepted || !mounted) return;
+    setState(() => msg['feedback'] = 'REPORTED');
   }
 
   void _send(String message, {String action = 'chat', Uint8List? retryImage}) async {
@@ -569,6 +531,8 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
       return;
     }
 
+    if (!_isGuest && !await _privacy.allowText(context, trimmed)) return;
+    if (!mounted) return;
     if (retryImage == null) {
       _controller.clear();
       setState(() {
@@ -626,50 +590,15 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         receiveTimeout: const Duration(seconds: 30),
       );
 
-      if (hasImage) {
-        // Only send the user's text. The backend has no image processor.
-        final res = await ApiClient().dio.post(
-          '/ai/chat/image',
-          data: {
-            'prompt': trimmed.isNotEmpty ? trimmed : null,
-            'current_question': trimmed.isNotEmpty ? trimmed : null,
-            'conversationId': _activeConversationId,
-          },
-          options: reqOpts,
-        );
-
-        if (!mounted) return;
-        if (res.data['success'] == true) {
-          final data = res.data['data'];
-          if (data['conversationId'] != null) {
-            _activeConversationId = data['conversationId'].toString();
-          }
-          final solution = data['solution'];
-          setState(() {
-            _messages.add({
-              'id': 'a_${DateTime.now().microsecondsSinceEpoch}',
-              'role': 'assistant',
-              'text': data['reply'] ?? 'Javob olinmadi. Qayta urinib ko‘ring.',
-              'formula': solution != null ? solution['formulaLatex'] : null,
-              'logId': data['logId']?.toString(),
-              'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
-            });
-            if (data is Map) {
-              _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
-            }
-            _isLoading = false;
-          });
-        }
-      } else {
+      {
+        // The image is a local reference only. Use the text route for both modes.
         bool streamHandled = false;
         try {
           final streamRes = await ApiClient().dio.post<ResponseBody>(
             '/ai/chat/stream',
             data: {
               'message': trimmed,
-              'current_question': trimmed,
               'action': action,
-              'mode': 'TEEN',
               'conversationId': _activeConversationId,
             },
             options: Options(
@@ -766,9 +695,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
             '/ai/chat',
             data: {
               'message': trimmed,
-              'current_question': trimmed,
               'action': action,
-              'mode': 'TEEN',
               'conversationId': _activeConversationId,
             },
             options: reqOpts,
@@ -878,6 +805,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
 
   @override
   void dispose() {
+    if (_isListening) LocalTutorSpeech.cancel();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();

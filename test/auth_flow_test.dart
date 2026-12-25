@@ -204,7 +204,7 @@ void main() {
             home: RegisterScreen(
               ageCheck: AgeCheckResult(
                 outcome: AgeCheckOutcome.allowedForAccount,
-                countryCode: 'UZ',
+                countryCode: 'DE',
                 dateOfBirth: DateTime(DateTime.now().year - 17, 5, 15),
               ),
             ),
@@ -228,10 +228,8 @@ void main() {
       await tester.pump();
 
       // Registration uses the verified date from the preceding age screen.
-      final dob = tester.widget<ModernBirthDatePicker>(
-        find.byType(ModernBirthDatePicker),
-      );
-      expect([dob.day, dob.month, dob.year], [15, 5, DateTime.now().year - 17]);
+      expect(find.byType(ModernBirthDatePicker), findsNothing);
+      expect(find.textContaining('Tug‘ilgan sana va hudud'), findsOneWidget);
       await tester.tap(find.text('Hisob yaratish'));
       await tester.pumpAndSettle();
 

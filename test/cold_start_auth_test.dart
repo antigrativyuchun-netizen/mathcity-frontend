@@ -9,7 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mathcity_ai/core/auth/auth_service.dart';
+import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
+import 'package:mathcity_ai/core/session/guest_session_manager.dart';
+import 'package:mathcity_ai/core/storage/storage_service.dart';
+import 'package:mathcity_ai/core/widgets/media_disclosure.dart';
+import 'package:mathcity_ai/shared/providers/student_provider.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
 import 'package:mathcity_ai/features/auth/login_screen.dart';
 
@@ -90,6 +95,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    AccountAccess.accept(AgeCheckResult(outcome: AgeCheckOutcome.allowedForAccount,
+        dateOfBirth: DateTime(1990,1,1),countryCode: 'UZ'));
     SharedPreferences.setMockInitialValues({});
     ApiClient().resetWarmUpForTest();
     AuthService.configureForTest(
@@ -102,8 +109,123 @@ void main() {
   });
 
   tearDown(() {
+    AccountAccess.close();
     AuthService.configureForTest();
     ApiClient().resetWarmUpForTest();
+  });
+
+  group('Account changes during network requests', () {
+    final api = ApiClient();
+    late HttpClientAdapter previousAdapter;
+    setUp(() {
+      previousAdapter = api.dio.httpClientAdapter;
+      api.clearAuthToken();
+    });
+    tearDown(() {
+      api.dio.httpClientAdapter = previousAdapter;
+      GuestSessionManager.instance.endSession();
+      ApiClient.setGuestMode(false);
+      api.clearAuthToken();
+    });
+
+    test('a late registration response cannot replace a guest', () async {
+      final started = Completer<void>();
+      final reply = Completer<ResponseBody>();
+      api.dio.httpClientAdapter = _ScriptedHttpClientAdapter((request, _) {
+        started.complete();
+        return reply.future;
+      });
+      final pending = AuthService().register(
+        name: 'Test',
+        loginOrEmail: 'test_account',
+        password: 'Synthetic123',
+        dob: DateTime(1990),
+        countryCode: 'UZ',
+        acceptedTerms: true,
+      );
+      await started.future;
+      ApiClient.setGuestMode(true);
+      GuestSessionManager.instance.startSession();
+      reply.complete(_jsonBody(201, _validLoginPayload()));
+      expect((await pending).success, isFalse);
+      expect(ApiClient.isGuestModeActive, isTrue);
+      expect(GuestSessionManager.instance.isActive, isTrue);
+      expect(api.authToken, isNull);
+      expect(await StorageService.getAuthToken(), isNull);
+      expect(await StorageService.getRefreshToken(), isNull);
+      expect(await StorageService.getCachedStudent(), isNull);
+    });
+
+    test('switching sessions stops a delayed authentication retry', () async {
+      var tries = 0;
+      final pending = api.runIdempotentAuthRequest<void>(
+        () async {
+          tries++;
+          throw TimeoutException('test');
+        },
+        retryDelays: const [Duration(milliseconds: 1)],
+        onStatus: (_) => api.clearAuthToken(),
+      );
+      await expectLater(pending, throwsA(isA<DioException>().having(
+          (e) => e.error, 'cancelled for a new session', 'SESSION_CHANGED')));
+      expect(tries, 1);
+    });
+
+    test('login without refresh credentials cannot inherit a previous token',
+        () async {
+      await StorageService.saveRefreshToken('previous-account');
+      final payload = _validLoginPayload();
+      (payload['data'] as Map).remove('refreshToken');
+      final adapter = _ScriptedHttpClientAdapter(
+          (_, __) async => _jsonBody(200, payload));
+      api.dio.httpClientAdapter = adapter;
+      final revision = api.sessionRevision;
+      final result = await AuthService().login(
+          identifier: 'new-account', password: 'Synthetic123');
+      expect(result.success, isTrue);
+      expect(await StorageService.getRefreshToken(), isNull);
+      expect(await StorageService.getAuthToken(), 'jwt-access-token');
+      AccountAccess.authenticated();
+      await expectLater(
+        api.dio.post('/activity/heartbeat',
+            options: Options(extra: {'sessionRevision': revision})),
+        throwsA(isA<DioException>().having(
+            (e) => e.error, 'previous account', 'SESSION_CHANGED')),
+      );
+      expect(adapter.calls, 1);
+    });
+
+    for (final status in [401, 403, 503]) {
+      test('refresh HTTP $status only ends access for a rejected session',
+          () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        AccountAccess.authenticated();
+        api.setAuthToken('expired-token');
+        await StorageService.saveAuthToken('expired-token');
+        await StorageService.saveRefreshToken('test-refresh');
+        await StorageService.saveCachedStudent({'id': 'student'});
+        final paths = <String>[];
+        api.dio.httpClientAdapter = _ScriptedHttpClientAdapter((request, _) async {
+          paths.add(request.path);
+          return _jsonBody(request.path == '/auth/refresh' ? status : 401,
+              {'success': false});
+        });
+        expect(container.read(studentProvider).isAuthenticated, isTrue);
+        expect(MediaDisclosure.available, isTrue);
+        await expectLater(api.dio.get('/profile/summary'),
+            throwsA(isA<DioException>()));
+        expect(paths, ['/profile/summary', '/auth/refresh']);
+        final retained = status == 503;
+        expect(MediaDisclosure.available, retained);
+        expect(AccountAccess.eligible, retained);
+        expect(container.read(studentProvider).isAuthenticated, retained);
+        expect(api.authToken != null, retained);
+        expect(await StorageService.hasAuthToken(), retained);
+        expect(await StorageService.getRefreshToken() != null, retained);
+        expect(await StorageService.getCachedStudent() != null, retained);
+      });
+    }
   });
 
   group('1. Strict Auth Error Classification & Backoff Retry', () {
@@ -264,6 +386,7 @@ void main() {
     });
 
     test('Payment verify POST is NEVER retried automatically in ApiClient global onError interceptor', () async {
+      AccountAccess.authenticated();
       final originalAdapter = ApiClient().dio.httpClientAdapter;
       final adapter = _ScriptedHttpClientAdapter((options, callIndex) async {
         return _jsonBody(503, {'success': false, 'error': 'Busy'});

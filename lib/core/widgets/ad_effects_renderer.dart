@@ -25,18 +25,18 @@ Color parseAdHexColor(String? raw, Color fallback) {
 String resolveAdMediaUrl(String? rawUrl, {String? baseUrl}) {
   final trimmed = (rawUrl ?? '').trim();
   if (trimmed.isEmpty) return '';
-  if (trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://') ||
-      trimmed.startsWith('data:')) {
-    return trimmed;
+  final base = Uri.tryParse(baseUrl ?? AppConfig.baseUrl);
+  final relative = Uri.tryParse(trimmed);
+  if (relative == null) return '';
+  final uri = base?.resolveUri(relative);
+  if (base == null || uri == null || uri.scheme != 'https' ||
+      uri.userInfo.isNotEmpty || uri.host != base.host || uri.port != base.port ||
+      uri.hasQuery || uri.hasFragment ||
+      !(uri.path.startsWith('/storage/v1/object/public/mathcity-public-media/') ||
+        uri.path.startsWith('/api/media/files/'))) {
+    return '';
   }
-  final host = (baseUrl ?? AppConfig.baseUrl)
-      .replaceFirst(RegExp(r'/api/?$'), '')
-      .replaceFirst(RegExp(r'/$'), '');
-  if (trimmed.startsWith('/')) {
-    return '$host$trimmed';
-  }
-  return '$host/$trimmed';
+  return uri.toString();
 }
 
 /// Entrance animator supporting all 15 Ads Studio enter animations with safe opacity clamping.

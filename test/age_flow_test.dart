@@ -34,7 +34,7 @@ void main() {
     }
   });
 
-  test('Registration allows all 16+ target ages: 16, 17, 18, 25, 60',
+  test('Registration allows eligible ages in DE: 16, 17, 18, 25, 60',
       () async {
     final now = DateTime.now();
     SharedPreferences.setMockInitialValues({});
@@ -70,6 +70,7 @@ void main() {
       final res = await AuthService().register(
         name: 'Tester $validAge',
         loginOrEmail: 'tester_age_$validAge',
+        countryCode: 'DE',
         acceptedTerms: true,
         password: 'Password123',
         confirmPassword: 'Password123',
@@ -109,7 +110,7 @@ void main() {
     expect(find.text('Misollar ishlash'), findsOneWidget);
     expect(find.text('Reyting'), findsAtLeastNWidgets(1));
     expect(find.text('Uy qurish'), findsOneWidget);
-    expect(find.text('AI Ustoz'), findsAtLeastNWidgets(1));
+    expect(find.text('Mashqlar'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
@@ -125,6 +126,6 @@ void main() {
 
     expect(find.text('Kvadrat tenglamalar va Diskriminant'), findsOneWidget);
     expect(find.text('Reyting'), findsAtLeastNWidgets(1));
-    expect(find.text('AI Ustoz'), findsAtLeastNWidgets(1));
+    expect(find.text('Mashqlar'), findsAtLeastNWidgets(1));
   });
 }

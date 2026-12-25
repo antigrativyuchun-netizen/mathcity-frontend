@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/session/guest_session_manager.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/user_avatar.dart';
@@ -1020,7 +1021,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   color: colors.ink),
                             ),
                             subtitle: Text(
-                              'Natijalar, coinlar va AI suhbatlari faqat shu sessiyada saqlanadi. Bulutda saqlash uchun hisobingizga kiring.',
+                              GuestSessionManager.instance.savesScores
+                                  ? 'Mini-test ballari va urinishlar shu qurilmada qoladi. Ularni kirish ekranidan o‘chirishingiz mumkin. Suhbatlar saqlanmaydi.'
+                                  : 'Natijalar, coinlar va darslar tarixi faqat shu sessiyada saqlanadi. Bulutda saqlash uchun hisobingizga kiring.',
                               style:
                                   TextStyle(fontSize: 12, color: colors.muted),
                             ),
@@ -1678,7 +1681,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 children: const [
                   _ProBenefitRow(
-                      text: 'Cheksiz AI Ustoz va 5x Coin ko‘paytirgich'),
+                      text: '5x Coin ko‘paytirgich'),
                   SizedBox(height: 6),
                   _ProBenefitRow(
                       text: 'Barcha Premium darslar (SAT va Mental arifmetika) ochiq'),
@@ -1786,11 +1789,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 children: const [
                   _ProBenefitRow(
-                      text: 'Kuniga 50 ta AI Ustoz javobi va 2x Coin'),
+                      text: '2x Coin'),
                   SizedBox(height: 6),
                   _ProBenefitRow(
                       text:
-                          'Max ga o‘tsangiz: Premium darslar, Cheksiz AI va 5x Coin bonus!'),
+                          'Max ga o‘tsangiz: Premium darslar, 5x Coin bonus!'),
                 ],
               ),
             ),
@@ -1885,7 +1888,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             child: Column(
               children: const [
-                _ProBenefitRow(text: 'AI Ustoz yordami va audio tushuntirishlar'),
+                _ProBenefitRow(text: 'Mavzular bo‘yicha mini-testlar'),
                 SizedBox(height: 6),
                 _ProBenefitRow(
                     text: 'Rasmiy tasdiqlangan matematika sertifikati'),

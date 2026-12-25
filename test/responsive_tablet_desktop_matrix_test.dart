@@ -88,7 +88,7 @@ void main() {
               builder: (_, __) => const LessonsScreen(),
             ),
             GoRoute(
-              path: '/kids/ai-tutor',
+              path: '/kids/practice',
               builder: (_, __) => const ZiyoTutorScreen(),
             ),
             GoRoute(

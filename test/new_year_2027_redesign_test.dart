@@ -53,22 +53,22 @@ class _StubStudentNotifier extends StudentNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('New Year 2027 — Tiered Daily Tasks (FREE=3, PRO=6, MAX=10)', () {
+  group('New Year 2027 — Tiered Daily Tasks (FREE=3, PRO=5, MAX=9)', () {
     test('dailyTaskQuotaForPlan and fallback catalog counts match spec', () {
       expect(dailyTaskQuotaForPlan('FREE'), 3);
-      expect(dailyTaskQuotaForPlan('PRO'), 6);
-      expect(dailyTaskQuotaForPlan('MAX'), 10);
+      expect(dailyTaskQuotaForPlan('PRO'), 5);
+      expect(dailyTaskQuotaForPlan('MAX'), 9);
 
       final freeTasks = buildFallbackDailyMissionsForPlan('FREE');
       final proTasks = buildFallbackDailyMissionsForPlan('PRO');
       final maxTasks = buildFallbackDailyMissionsForPlan('MAX');
 
       expect(freeTasks.length, 3);
-      expect(proTasks.length, 6);
-      expect(maxTasks.length, 10);
+      expect(proTasks.length, 5);
+      expect(maxTasks.length, 9);
 
       // Unique keys and real positive rewards
-      expect(maxTasks.map((t) => t['key']).toSet().length, 10);
+      expect(maxTasks.map((t) => t['key']).toSet().length, 9);
       for (final task in maxTasks) {
         expect((task['rewardXP'] as int) > 0, isTrue);
         expect((task['rewardCoins'] as int) >= 0, isTrue);
@@ -77,7 +77,7 @@ void main() {
       }
     });
 
-    testWidgets('DailyTasksScreen displays 3 for FREE, 6 for PRO, 10 for MAX',
+    testWidgets('DailyTasksScreen displays 3 for FREE, 5 for PRO, 9 for MAX',
         (tester) async {
       tester.view.physicalSize = const Size(412, 920);
       tester.view.devicePixelRatio = 1.0;
@@ -85,8 +85,8 @@ void main() {
 
       for (final entry in [
         (plan: 'FREE', expected: '0 / 3 bajarildi', label: 'FREE • 3 ta vazifa'),
-        (plan: 'PRO', expected: '0 / 6 bajarildi', label: 'PRO • 6 ta vazifa'),
-        (plan: 'MAX', expected: '0 / 10 bajarildi', label: 'MAX • 10 ta vazifa'),
+        (plan: 'PRO', expected: '0 / 5 bajarildi', label: 'PRO • 5 ta vazifa'),
+        (plan: 'MAX', expected: '0 / 9 bajarildi', label: 'MAX • 9 ta vazifa'),
       ]) {
         final student = _buildTestStudent(planType: entry.plan);
         await tester.pumpWidget(

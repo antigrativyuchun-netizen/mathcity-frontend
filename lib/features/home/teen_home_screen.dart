@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -283,7 +284,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: InkWell(
-                      onTap: () => context.push('/teen/ai-tutor'),
+                      onTap: () => context.push(FamiliesPolicy.teenTab),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.all(16),
@@ -295,11 +296,11 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                         child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.psychology_rounded,
+                            Icon(FamiliesPolicy.icon,
                                 color: AppColors.teenPrimaryLime, size: 32),
                             SizedBox(height: 12),
                             Text(
-                              'AI Ustoz',
+                              FamiliesPolicy.label,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -308,7 +309,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'LaTeX formula va isbotlar',
+                              'Misollarni yeching',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppColors.teenMutedText,
@@ -398,7 +399,7 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
         onTap: (index) {
           if (index == 0) context.go('/teen/home');
           if (index == 1) context.push('/teen/courses');
-          if (index == 2) context.push('/teen/ai-tutor');
+          if (index == 2) context.push(FamiliesPolicy.teenTab);
           if (index == 3) context.go('/kids/leaderboard');
           if (index == 4) context.push('/teen/analytics');
         },
@@ -412,8 +413,8 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
             label: 'Kurslar',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.psychology_rounded),
-            label: 'AI Ustoz',
+            icon: Icon(FamiliesPolicy.icon),
+            label: FamiliesPolicy.label,
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard_rounded),

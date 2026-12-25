@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
@@ -152,8 +153,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
 
   int _quotaForPlan(String? plan) {
     final upper = (plan ?? 'FREE').toUpperCase();
-    if (upper == 'MAX') return 10;
-    if (upper == 'PRO') return 6;
+    if (upper == 'MAX') return 9;
+    if (upper == 'PRO') return 5;
     return 3;
   }
 
@@ -183,8 +184,9 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
       final data =
           await ref.read(studentProvider.notifier).fetchDailyMissions();
       if (data != null && mounted) {
-        final missions = data['missions'] as List<dynamic>? ?? [];
-        final completed = data['completedCount'] as int? ?? 0;
+        final missions = (data['missions'] as List<dynamic>? ?? [])
+            .where(FamiliesPolicy.allowMission).toList();
+        final completed = missions.where((m) => m['isCompleted'] == true).length;
         String taskDesc = '5 ta matematika masalasini to‘g‘ri yeching';
         if (missions.isNotEmpty) {
           final firstPending = missions.firstWhere(
@@ -794,7 +796,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ? _totalTasksCount
                           : _quotaForPlan(student?.effectivePlan),
                       taskProgressText: _taskProgressText,
-                      onTapAiTutor: () => context.go('/kids/ai-tutor'),
+                      onTapAiTutor: () => context.go(FamiliesPolicy.tab),
                       onTapDailyTasks: () => context.push('/kids/daily-tasks'),
                     ),
                   ),

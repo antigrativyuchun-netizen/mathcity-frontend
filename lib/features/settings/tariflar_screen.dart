@@ -348,9 +348,9 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       const SizedBox(height: 6),
                       Text(
                         isMax
-                            ? 'Cheksiz AI Ustoz va 5x Coin/XP faol · $remainingDays kun qoldi'
+                            ? '5x Coin/XP faol · $remainingDays kun qoldi'
                             : isPro
-                                ? 'Kuniga 50 AI savol va 2x Coin/XP faol · $remainingDays kun qoldi'
+                                ? '2x Coin/XP faol · $remainingDays kun qoldi'
                                 : (isTrialExpired
                                     ? '30 kunlik bepul sinov muddati tugadi.'
                                     : 'Sinov muddatiga $trialDays kun qoldi.'),
@@ -505,7 +505,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                       const SizedBox(height: 12),
                       _buildFeatureItem(
                         Icons.check_circle_rounded,
-                        'AI Ustoz — Pro: kuniga 50 savol, Max: cheksiz',
+                        'Mavzular bo‘yicha mustaqil mashqlar',
                       ),
                       const SizedBox(height: 12),
                       _buildFeatureItem(
@@ -623,7 +623,7 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
                         ),
                         const SizedBox(height: 12),
                         CustomButton(
-                          text: 'Max ga o‘tish (Cheksiz AI + 5x)',
+                          text: 'Max ga o‘tish (5x Coin)',
                           backgroundColor: const Color(0xFF7C3AED),
                           borderRadius: 18,
                           icon: const Icon(Icons.stars_rounded,

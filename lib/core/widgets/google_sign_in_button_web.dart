@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
-import 'package:google_sign_in_web/google_sign_in_web.dart' as web_plugin;
+import 'package:mathcity_google_web/mathcity_google_web.dart' as web_plugin;
 
 export 'google_sign_in_button_stub.dart' show GoogleSignInButton;
 

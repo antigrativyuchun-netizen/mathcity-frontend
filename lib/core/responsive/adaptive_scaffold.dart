@@ -1,3 +1,4 @@
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +37,7 @@ class AdaptiveScaffold extends ConsumerWidget {
   static const List<({String label, IconData icon, String route})> navItems = [
     (label: 'Asosiy', icon: Icons.home_rounded, route: '/kids/home'),
     (label: 'Darslar', icon: Icons.menu_book_rounded, route: '/kids/lessons'),
-    (label: 'AI Ustoz', icon: Icons.smart_toy_rounded, route: '/kids/ai-tutor'),
+    (label: FamiliesPolicy.label, icon: FamiliesPolicy.icon, route: FamiliesPolicy.tab),
     (
       label: 'Reyting',
       icon: Icons.leaderboard_rounded,

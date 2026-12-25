@@ -107,7 +107,7 @@ void main() {
       expect(find.text('MathCity AI'), findsOneWidget);
       expect(find.text('Asosiy'), findsOneWidget);
       expect(find.text('Darslar'), findsOneWidget);
-      expect(find.text('AI Ustoz'), findsOneWidget);
+      expect(find.text('Mashqlar'), findsOneWidget);
       expect(find.text('Reyting'), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
 

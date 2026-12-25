@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../branding/app_branding.dart';
 import '../network/api_client.dart';
-import '../pricing/payment_policy.dart';
+import '../config/promotion_policy.dart';
 import '../pricing/pricing_provider.dart';
 import '../supabase/supabase_client_service.dart';
 import '../theme/seasonal_theme.dart';
@@ -193,7 +193,7 @@ class AnnouncementCustomLayersOverlay extends StatelessWidget {
             : (alignStr == 'right' ? Alignment.centerRight : Alignment.center);
         final hasShadow = l['shadow'] == true;
         final text = (l['text'] ?? '').toString();
-        final src = (l['src'] ?? '').toString();
+        final src = resolveAdMediaUrl((l['src'] ?? '').toString());
 
         Widget child;
         if (type == 'image' && src.isNotEmpty) {
@@ -484,7 +484,7 @@ class AnnouncementManager {
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   static void recordView(String id) {
-    if (_isFlutterTest) return;
+    if (!PromotionPolicy.available || _isFlutterTest) return;
     try {
       ApiClient().dio.post('/announcements/$id/view', data: {
         'sessionId': DateTime.now().toIso8601String().substring(0, 16),
@@ -493,7 +493,7 @@ class AnnouncementManager {
   }
 
   static void recordClick(String id) {
-    if (_isFlutterTest) return;
+    if (!PromotionPolicy.available || _isFlutterTest) return;
     try {
       ApiClient().dio.post('/announcements/$id/click', data: {
         'sessionId': DateTime.now().toIso8601String().substring(0, 16),
@@ -502,7 +502,7 @@ class AnnouncementManager {
   }
 
   static void recordDuration(String id, int durationMs) {
-    if (_isFlutterTest || durationMs <= 0) return;
+    if (!PromotionPolicy.available || _isFlutterTest || durationMs <= 0) return;
     try {
       ApiClient().dio.post('/announcements/$id/duration', data: {
         'durationMs': durationMs,
@@ -511,7 +511,7 @@ class AnnouncementManager {
   }
 
   static Future<({bool liked, int likesCount})?> toggleLike(String id) async {
-    if (_isFlutterTest) return null;
+    if (!PromotionPolicy.available || _isFlutterTest) return null;
     try {
       final res = await ApiClient().dio.post('/announcements/$id/like');
       if (res.statusCode == 200 &&
@@ -572,6 +572,7 @@ class AnnouncementManager {
   }
 
   static void startLivePolling(BuildContext context, WidgetRef ref) {
+    if (!PromotionPolicy.available) return;
     _pollingTimer?.cancel();
     _foregroundTicker?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
@@ -591,7 +592,7 @@ class AnnouncementManager {
   }
 
   static void _attachRealtime(BuildContext context, WidgetRef ref) {
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!PromotionPolicy.available || _isFlutterTest) return;
     if (_realtimeChannel != null) return;
     final client = SupabaseClientService.clientOrNull;
     if (client == null) return;
@@ -691,7 +692,7 @@ class AnnouncementManager {
     WidgetRef ref, {
     bool forceRefresh = false,
   }) async {
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!PromotionPolicy.available || _isFlutterTest) return;
     if (ApiClient.isGuestModeActive) return;
     final st = ref.read(studentProvider).student;
     if (st != null && st.isGuest) return;
@@ -1035,7 +1036,7 @@ class _UrgentAnnouncementDialogState extends State<_UrgentAnnouncementDialog>
                                   AnnouncementManager.recordClick(
                                       widget.item.id);
                                   _dismissDialog();
-                                  context.push(route);
+                                  context.push(PromotionPolicy.destination(route));
                                 },
                                 child: Center(
                                   child: Text(
@@ -1366,7 +1367,7 @@ class _SpecialOfferDialogState extends ConsumerState<_SpecialOfferDialog>
                                       AnnouncementManager.recordClick(
                                           widget.item.id);
                                       _dismissDialog();
-                                      context.push(route);
+                                      context.push(PromotionPolicy.destination(route));
                                     },
                                     child: Center(
                                       child: Row(
@@ -1709,7 +1710,7 @@ Future<bool?> showDynamicAdPopupDialog(
   final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   final result = await showGeneralDialog<bool>(
     context: context,
-    barrierDismissible: item.showCloseButton,
+    barrierDismissible: true,
     barrierLabel: 'Reklama yopish',
     barrierColor: Colors.black.withValues(alpha: 0.56),
     transitionDuration:
@@ -1886,7 +1887,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     widget.onClicked?.call();
     _closeSelf(clicked: true);
     if (target.isEmpty || target == 'dismiss') return;
-    final safeTarget = PaymentPolicy.sanitizeRoute(target);
+    final safeTarget = PromotionPolicy.destination(target);
     if (safeTarget.startsWith('/')) {
       try {
         context.push(safeTarget);
@@ -2166,7 +2167,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
             onSecondaryPressed: secondaryBtn == null
                 ? null
                 : () => _handleRoute(secondaryBtn.route),
-            showCloseButton: item.showCloseButton,
+            showCloseButton: true,
             onClose: () => _closeSelf(clicked: false),
             timerWidget: timerWidget,
             priceWidget: priceWidget,
@@ -2513,8 +2514,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
                                 ],
                               ),
                             ),
-                            if (item.showCloseButton)
-                              Positioned(
+                            Positioned(
                                 top: 6,
                                 right: 6,
                                 child: IconButton(
@@ -2572,7 +2572,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (item.showCloseButton) _closeSelf(clicked: false);
+          _closeSelf(clicked: false);
         },
       },
       child: Focus(autofocus: true, child: dialogCore),
