@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/billing/play_billing_service.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/games_pro_theme.dart';
-import '../../../../shared/providers/student_provider.dart';
+import 'package:mathcity_ai/core/billing/play_billing_service.dart';
+import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
+import 'package:mathcity_ai/shared/providers/student_provider.dart';
 import '../../payment/widgets/subscription_checkout_sheet.dart';
 
 /// Modal Paywall Bottom Sheet ("Pro kerak") when tapping a locked Pro Lesson

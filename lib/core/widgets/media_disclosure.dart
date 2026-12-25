@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
@@ -46,7 +46,9 @@ class MediaDisclosure {
 
   static Future<bool> confirm(BuildContext context, MediaUse use) async {
     if (!available || !context.mounted) return false;
-    final (title, description, choice) = switch (use) {
+    final prompt = switch (use) {
+      MediaUse.tutorText || MediaUse.tutorPhoto || MediaUse.tutorVoice ||
+          MediaUse.readAnswer when !kDebugMode => null,
       MediaUse.tutorText => (
         'AI Ustoz bilan suhbat',
         'Yuborgan matningiz MathCity serverida ishlanadi. Savol va javob hisobingiz tarixida saqlanadi. Suhbatni tarixdan o‘chira olasiz. Ism, telefon, manzil yoki parol yozmang.',
@@ -76,6 +78,8 @@ class MediaDisclosure {
         'Tanlagan rasmingiz MathCity serverida profilga saqlanadi va boshqa foydalanuvchilarga ko‘rinishi mumkin. Shaxsiy surat o‘rniga belgi tanlashingiz mumkin. Rasmni profilingizdan olib tashlashingiz mumkin.',
         'Roziman, tanlash'),
     };
+    if (prompt == null) return false;
+    final (title, description, choice) = prompt;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(

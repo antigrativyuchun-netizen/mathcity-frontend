@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/games_pro_theme.dart';
-import '../../../../core/theme/seasonal_theme.dart';
+import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
+import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 
 /// Full-Width "Uy qurish" Card for Math Games Hub matching Figma Design
 class HouseBuildingCard extends StatelessWidget {

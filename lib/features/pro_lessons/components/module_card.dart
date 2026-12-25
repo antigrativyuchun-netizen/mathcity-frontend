@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/games_pro_theme.dart';
-import '../../../../core/theme/seasonal_theme.dart';
+import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
+import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 import 'locked_lesson_card.dart';
 
 /// Module container with circular progress, chips (darslar soni, vaqt, daraja),

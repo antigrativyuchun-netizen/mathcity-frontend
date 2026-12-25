@@ -3,35 +3,12 @@ package com.mathcityai.mathcity_ai
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
-    private var speech: LocalTutorSpeech? = null
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (requestCode == LocalTutorSpeech.REQUEST_AUDIO) {
-            speech?.permissionResult(grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
-        } else {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        }
-    }
-
-    override fun onStop() {
-        speech?.stop()
-        super.onStop()
-    }
-
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        speech?.dispose()
-        speech = null
-        super.cleanUpFlutterEngine(flutterEngine)
-    }
-
+class MainActivity : TutorHost() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        speech = LocalTutorSpeech(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.mathcityai.mathcity_ai/external_links"

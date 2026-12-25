@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/games_pro_theme.dart';
+import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
 
 /// Sticky Top Banner for Free Users in Pro Lessons Screen
 class ProBanner extends StatefulWidget {

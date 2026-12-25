@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/games_pro_theme.dart';
+import 'package:mathcity_ai/core/theme/app_theme.dart';
+import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
 
 /// Dars qatori: chapda raqam kvadrat (01, 02...), nom (2 qator gacha),
 /// ostida vaqt va "Qulflangan"/"Ochiq" chip, o'ngda dumaloq tugma: qulf (sariq) yoki play (binafsha).
