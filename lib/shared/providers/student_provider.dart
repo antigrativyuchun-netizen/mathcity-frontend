@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:uuid/uuid.dart';
 import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -902,8 +903,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     String? attemptId,
     bool exactOneCoin = false,
   }) async {
-    final String resolvedAttemptId = attemptId ??
-        'att_${DateTime.now().microsecondsSinceEpoch}_${questionId.hashCode.abs()}';
+    final resolvedAttemptId = attemptId ?? const Uuid().v4();
 
     final s = state.student;
     final String planTier = s?.effectivePlan ?? 'FREE';
@@ -1212,6 +1212,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     final revision = ApiClient().sessionRevision;
     if (owner == null || !_canSync(owner, revision)) return;
     final items = await StorageService.getSyncQueue(userId: owner, queue: queue);
+    var priorFailure = false;
     for (final item in items) {
       if (!_canSync(owner, revision)) return;
       final options = Options(extra: {'sessionRevision': revision});
@@ -1225,6 +1226,11 @@ class StudentNotifier extends StateNotifier<StudentState>
             options: options,
             data: {'displayName': item['displayName'], 'grade': item['grade']},
           );
+        } else if (item['action'] == 'PERFECT_BONUS') {
+          if (priorFailure) continue;
+          res = await ApiClient().dio.post('/practice/bonus',
+              options: options,
+              data: {'idempotencyKey': item['attemptId']});
         } else {
           res = await ApiClient().dio.post(
             '/practice/submit',
@@ -1241,7 +1247,10 @@ class StudentNotifier extends StateNotifier<StudentState>
           );
         }
         if (!_canSync(owner, revision)) return;
-        if (res.data['success'] != true) continue;
+        if (res.data['success'] != true) {
+          priorFailure = true;
+          continue;
+        }
         await StorageService.removeSyncedItem(item, userId: owner, queue: queue);
         if (!_canSync(owner, revision)) return;
         if (queue == OfflineQueue.practice && res.data['data'] != null) {
@@ -1258,6 +1267,7 @@ class StudentNotifier extends StateNotifier<StudentState>
           }
         }
       } catch (_) {
+        priorFailure = true;
         // Keep unacknowledged entries in their original owner's queue.
       }
     }
@@ -1271,30 +1281,45 @@ class StudentNotifier extends StateNotifier<StudentState>
   }) async {
     final isTestEnv =
         !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    final idem = 'bonus_${sessionId ?? DateTime.now().microsecondsSinceEpoch}';
+    final idem = 'bonus_${sessionId ?? const Uuid().v4()}';
 
     if (isTestEnv && submitPracticeOverride == null) {
       updateCoins(bonusCoins);
       return bonusCoins;
     }
 
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision)) return 0;
+    final receipt = <String, dynamic>{
+      'action': 'PERFECT_BONUS',
+      'attemptId': idem,
+    };
+    final pending = await StorageService.getSyncQueue(
+        userId: owner, queue: OfflineQueue.practice);
+    if (!_canSync(owner, revision)) return 0;
+    if (!pending.any((item) => item['attemptId'] == idem)) {
+      if (!await StorageService.addToSyncQueue(receipt,
+          userId: owner, queue: OfflineQueue.practice)) {
+        return 0;
+      }
+    }
+    if (pending.isNotEmpty || !_canSync(owner, revision)) return 0;
     try {
-      final res = await ApiClient().dio.post(
-            '/practice/bonus',
-            data: {
-              'bonusCoins': bonusCoins,
-              'perfectCount': 20,
-              'idempotencyKey': idem,
-            },
-            options: Options(
-              sendTimeout: const Duration(seconds: 6),
-              receiveTimeout: const Duration(seconds: 6),
-            ),
-          );
-      if (!mounted) return 0;
+      final res = await ApiClient().dio.post('/practice/bonus',
+          data: {'idempotencyKey': idem},
+          options: Options(
+            extra: {'sessionRevision': revision},
+            sendTimeout: const Duration(seconds: 6),
+            receiveTimeout: const Duration(seconds: 6),
+          ));
+      if (!_canSync(owner, revision)) return 0;
       if (res.data['success'] == true && res.data['data'] != null) {
+        await StorageService.removeSyncedItem({...receipt, 'userId': owner},
+            userId: owner, queue: OfflineQueue.practice);
+        if (!_canSync(owner, revision)) return 0;
         final data = Map<String, dynamic>.from(res.data['data'] as Map);
-        final awarded = (data['coinsAwarded'] as num?)?.toInt() ?? bonusCoins;
+        final awarded = (data['coinsAwarded'] as num?)?.toInt() ?? 0;
         final newBalance = (data['coinBalance'] as num?)?.toInt() ??
             (data['newCoinBalance'] as num?)?.toInt();
         if (state.student != null) {
@@ -1308,8 +1333,8 @@ class StudentNotifier extends StateNotifier<StudentState>
         }
         return awarded;
       }
-    } catch (e) {
-      debugPrint('ℹ️ [StudentNotifier] 20/20 bonus sync xatosi: $e');
+    } catch (_) {
+      // Replay the same operation after reconnect.
     }
     return 0;
   }

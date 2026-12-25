@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:uuid/uuid.dart';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -95,7 +96,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     super.initState();
     PromoDialogController.instance.onLessonStarted();
     _activeLevel = widget.initialLevel;
-    _sessionId = 'practice-${DateTime.now().millisecondsSinceEpoch}';
+    _sessionId = const Uuid().v4();
     _focusNode = FocusNode();
     _questions = [];
 
@@ -637,7 +638,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
           _wrongCount == 0 &&
           _questions.length >= 20 &&
           _bonusCoinsEarned == 0 &&
-          _sessionCoinsEarned > 0) {
+          (_sessionCoinsEarned > 0 || ref.read(studentProvider).isAuthenticated)) {
         final awardedBonus =
             await ref.read(studentProvider.notifier).awardPerfectExerciseBonus(
                   bonusCoins: 5,

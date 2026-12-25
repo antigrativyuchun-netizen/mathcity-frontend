@@ -118,6 +118,24 @@ void main() {
     expect(await StorageService.getSyncQueue(userId: 'other'), hasLength(1));
   });
 
+  test('offline bonus waits for answers and keeps its operation ID', () async {
+    await _queueAnswer(owner, 'practice-A');
+    await StorageService.addToSyncQueue({
+      'action': 'PERFECT_BONUS', 'attemptId': 'bonus-session-A',
+    }, userId: owner, queue: OfflineQueue.practice);
+    adapter.status = 503;
+    await notifier.syncOfflineAnswers();
+    expect(adapter.calls.map((r) => r.path), ['/practice/submit']);
+    expect(await _answers(owner), hasLength(2));
+    adapter.status = 200;
+    await notifier.syncOfflineAnswers();
+    expect(adapter.calls.last.path, '/practice/bonus');
+    expect(adapter.calls.last.data, {'idempotencyKey': 'bonus-session-A'});
+    expect(await _answers(owner), isEmpty);
+    await notifier.syncOfflineAnswers();
+    expect(adapter.calls, hasLength(3));
+  });
+
   test('a replacement owner cannot receive results or send the next answer',
       () async {
     await _queueAnswer(owner, 'old-1');
