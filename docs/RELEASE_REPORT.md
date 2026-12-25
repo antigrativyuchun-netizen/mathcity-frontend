@@ -14,7 +14,9 @@ Asosiy ochiq to‘siqlar — tiklangan ma’lumotlardagi 22 profilga mustaqil yo
 |---|---|---|
 | Frontend | `fix/remove-mlkit-and-staging-oauth-helper` · `16463762da3a8a43b9df023b9b6ce2b3ec15604d` | Yoshni qayta ko‘rish, guest sessiyasi, server bilan tiklash, ilova testlari va Netlify Deploy Preview uchun Staging sozlamasi |
 | Frontend | `fix/remove-mlkit-and-staging-oauth-helper` · `81d89c9089a005efdbe2c383da961aa406fdf609` | macOS 26 golden testlarida tor raster taqqoslash, taqqoslovchi testlari va PR’larda Staging-only preview buildi |
+| Frontend | `fix/remove-mlkit-and-staging-oauth-helper` · `796d35aa3c48b5c2d7b18d0ce76fee269b0d4027` | Sakkizta reliz hujjati, hisobot va staging dalillari |
 | Backend | `fix/staging-ticket-consume-and-oauth-aud` · `8047736d26505ac76eeffcd59b97e233a536b354` | Signup va tiklash ruxsatlari, RPC, Edge tekshiruvlari, SQL sinovlari, legacy backend test mosligi |
+| Backend | `fix/staging-ticket-consume-and-oauth-aud` · `df2fa079e0d0cc63f11d15213c45ff2708981c9f` | Sakkizta reliz hujjati va backup/restore dalillari |
 
 Frontend’dagi 90 ta avvaldan o‘zgargan fayl saqlandi. Backend PR uchun mavjud fayllar saqlangan holda 31 fayl yuborildi. Mavjud PNG golden’lar o‘zgarmadi. Hujjatlar commitlari quyida yakuniy yuborilgandan keyin qo‘shiladi.
 
@@ -53,9 +55,10 @@ Frontend’dagi 90 ta avvaldan o‘zgargan fayl saqlandi. Backend PR uchun mavju
 
 ### GitHub PR va preview
 
-- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19). 81d commitdan so‘ng [Run 51749288317](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51749288317) dagi secrets job PASS. `flutter-and-admin` macOS 26 uchun 15 daqiqa runner kutib, test step’i boshlanmasdan `cancelled` bo‘ldi. Final test, Xcode iOS compile va iOS step natijalari yo‘q. Final SHA uchun CI PASS deb yozilmaydi.
+- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19). Dastlab [Run 51749288317](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51749288317) macOS runner ololmay cancelled bo‘ldi, test bosqichi boshlanmadi. Keyingi [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536) exact SHA `796d35aa3c48b5c2d7b18d0ce76fee269b0d4027` uchun secrets, `flutter analyze`, Admin checks/build, `flutter test` va signing/publish qilmaydigan iOS plugin compile PASS. Web va Android production build job’lari PR branch’da SKIPPED. Vercel Preview PASS.
 - Ikki Netlify Deploy Preview job’i FAIL. Sayt build logi olinmagan. Dashboard’dagi deploy sozlamalari PR config’ini bekor qilayaptimi va staging publishable key mavjudmi, tasdiqlanmagan. Xato sababini 401 yoki boshqa зүйл гэж taxmin qilmang. [mathcitai logi](https://app.netlify.com/projects/mathcitai/deploys/6b2e1e3f712a7e1c65522b6a), [mathcityai logi](https://app.netlify.com/projects/mathcityai/deploys/6b2e1e3f2d217d0cc67996cc).
-- [Vercel Preview](https://vercel.com/antigrativyuchun-netizen/mathcity-frontend-admin/4TQRhJPZ9vzJtmTSzfh7a6bWuZk3) PASS. Backend [PR #13 CI](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/51745866533) PASS, production deploy job’lari ishga tushmagan.
+- **FAIL** — Netlify header, redirect va page checks har ikkala sayt preview’ida red. GitHub statusida faqat `Deploy failed` ko‘rsatilgan. Build logiga kirish yo‘q, sabab tasdiqlanmagan. [mathcitai deploy](https://app.netlify.com/projects/mathcitai/deploys/6b2e23632265e09de60318d9), [mathcityai deploy](https://app.netlify.com/projects/mathcityai/deploys/6b2e2363d3e7bc6034846150).
+- [Vercel Preview](https://vercel.com/antigrativyuchun-netizen/mathcity-frontend-admin/FiTdzsR63LKVK64ywxeduKDQSbgU) PASS. Backend docs commit [Run 51752322322](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/51752322322) PASS. Migration va Edge deploy job’lari SKIPPED.
 
 ## F. Production backup va tiklash
 

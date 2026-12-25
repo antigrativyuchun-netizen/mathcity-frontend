@@ -4,7 +4,7 @@
 
 Production release yoki merge qilinmaydi. Code va PR’lar:
 
-- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19) — `16463762` va `81d89c9` yuborilgan. Secrets job PASS. macOS runner 15 daqiqa tayinlanmay, ish cancelled bo‘ldi. Netlify preview’lari qizil.
+- Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19) — `796d35a` hujjat commitida secrets, Flutter/Admin testlari va signing/publish qilmaydigan iOS compile PASS. Netlify preview’lari FAIL.
 - Backend [PR #13](https://github.com/antigrativyuchun-netizen/mathcity-backend/pull/13) — `8047736` yuborilgan, CI PASS. Production deploy job’lari skip.
 
 ## Gate
@@ -13,8 +13,8 @@ Production release yoki merge qilinmaydi. Code va PR’lar:
 |---|---|---|
 | Flutter local | PASS | Analyze 0, test 603/603 |
 | Backend local | PASS | Deno 46/46, 9 SQL regression, Jest 1323 pass, DB test 7/7 |
-| Frontend GitHub | BLOCKER | macOS job runner ololmadi. Test step’i umuman ishga tushmadi |
-| Netlify Preview | FAIL | Ikki deploy qizil, build logi yo‘q |
+| Frontend GitHub Actions | PASS | [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536), secret, analyze, Flutter test va iOS compile PASS |
+| Netlify Preview | FAIL | Ikki site deploy qizil, build logi yo‘q |
 | Backend GitHub | PASS | [PR #13 CI](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/51745866533) |
 | SQL backup va local restore | PASS | 28 checksum, oltita migration, 19 ta jamlanma taqqoslandi |
 | Auth/Storage managed recovery | BLOCKER | Alohida hosted tiklash sinovi tugamagan |
