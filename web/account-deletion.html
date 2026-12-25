@@ -15,6 +15,7 @@
     h1,h2 { line-height:1.25; } a { color:var(--brand); } .notice { color:var(--muted); font-size:14px; }
     label { display:block; font-weight:700; margin:12px 0 6px; font-size:14px; }
     input, textarea, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); font:inherit; }
+    input[type="checkbox"] { width:auto; margin-right:6px; }
     button { margin-top:14px; padding:12px 20px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-weight:700; cursor:pointer; font-size:15px; }
     button:disabled { opacity:0.6; cursor:not-allowed; }
     #statusMsg { margin-top:12px; font-weight:700; font-size:14px; }
@@ -30,11 +31,27 @@
     <p><a href="/privacy.html">Maxfiylik siyosati</a> · <a href="/terms.html">Foydalanish shartlari</a></p>
   </section>
 
+  <section id="ownerSection" hidden>
+    <h2>Staging hisobimni hozir o‘chirish</h2>
+    <p>Bu amalni qaytarib bo‘lmaydi. Faqat o‘zingizning sinov hisobingiz bilan kiring. Boshqa hisob yoki vasiy so‘rovi uchun pastdagi shakldan foydalaning.</p>
+    <form id="ownerForm" method="post" autocomplete="off">
+      <label for="ownerLogin">Sinov hisobi logini</label>
+      <input id="ownerLogin" required maxlength="20" autocapitalize="none" spellcheck="false">
+      <label for="ownerPassword">Parol</label>
+      <input id="ownerPassword" type="password" required maxlength="256" autocomplete="off">
+      <label for="confirmLogin">Tasdiqlash uchun loginni qayta yozing</label>
+      <input id="confirmLogin" required maxlength="20" autocapitalize="none" spellcheck="false">
+      <label><input type="checkbox" id="ownerCheck" required>Hisobim va dars natijalarim o‘chirilishini tasdiqlayman.</label>
+      <button id="deleteOwner" type="submit" disabled>Hisobimni butunlay o‘chirish</button>
+      <div id="ownerStatus" role="status"></div>
+    </form>
+  </section>
+
   <section>
     <h2>Veb orqali hisobni o‘chirish so‘rovini yuborish</h2>
     <p class="notice">Ilova o‘chirilgan bo‘lsa, quyidagi shakl orqali so‘rov yuboring. Begona hisobni o‘chirishning oldini olish uchun hisob egasi ekaningiz tasdiqlanadi.</p>
-    <form id="deletionForm">
-      <label for="identifier">Email yoki Username</label>
+    <form id="deletionForm" method="post">
+      <label for="identifier">Email yoki login</label>
       <input id="identifier" name="identifier" required placeholder="masalan: oquvchi@mail.uz yoki username">
 
       <label for="requesterRole">So‘rov yuboruvchi</label>
@@ -44,9 +61,10 @@
       </select>
 
       <label for="reason">Sabab yoki izoh (ixtiyoriy)</label>
-      <textarea id="reason" name="reason" rows="3" placeholder="Izoh (parol yoki karta raqamini kiritmang)"></textarea>
+      <textarea id="reason" name="reason" rows="3" maxlength="500" placeholder="Izoh (parol yoki karta raqamini kiritmang)"></textarea>
 
-      <button type="submit" id="submitBtn">O‘chirish so‘rovini yuborish</button>
+      <label><input type="checkbox" id="confirmCheck" required>Men hisob egasi yoki uning ota-onasi yoxud qonuniy vasiysiman.</label>
+      <button type="submit" id="submitBtn" disabled>O‘chirish so‘rovini yuborish</button>
       <div id="statusMsg" role="status"></div>
     </form>
   </section>
@@ -63,35 +81,134 @@
   const statusEl = document.getElementById('statusMsg');
   const submitBtn = document.getElementById('submitBtn');
   const backendConfig = window.__MATHCITY_CONFIG__;
-  const apiBase = backendConfig?.BACKEND === 'render'
-    ? String(backendConfig.API_BASE_URL || '').replace(/\/+$/, '')
-    : '';
+  const project = backendConfig?.SUPABASE_URL;
+  const publicKey = backendConfig?.SUPABASE_ANON_KEY;
+  const apiBase = `${project}/functions/v1/mathcity-v1`;
+  const configured = backendConfig?.BACKEND === 'supabase'
+    && /^https:\/\/(szloqepqhpaydjfjaedw|jorlwvnjbbzxtvhqcggo)\.supabase\.co$/.test(project)
+    && backendConfig.API_BASE_URL === apiBase
+    && /^(?:sb_publishable_[\w-]+|[\w-]+\.[\w-]+\.[\w-]+)$/.test(publicKey);
+  submitBtn.disabled = !configured;
+  if (!configured) {
+    statusEl.className = 'err';
+    statusEl.textContent = 'So‘rov shakli hozir ishlamayapti. Quyidagi email orqali murojaat qiling.';
+  }
 
+  // A receipt is never proof of ownership. Only the staging build offers
+  // immediate self-deletion, using a fresh login and no client-supplied user ID.
+  if (configured && project === 'https://szloqepqhpaydjfjaedw.supabase.co') {
+    const field = id => document.getElementById(id);
+    const ownerForm = field('ownerForm');
+    const button = field('deleteOwner');
+    const status = field('ownerStatus');
+    field('ownerSection').hidden = false;
+    button.disabled = false;
+    ownerForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const login = field('ownerLogin').value.trim().toLowerCase();
+      const password = field('ownerPassword').value;
+      field('ownerPassword').value = '';
+      const confirmed = () => field('ownerCheck').checked
+        && field('ownerLogin').value.trim().toLowerCase() === login
+        && field('confirmLogin').value.trim().toLowerCase() === login;
+      if (!/^[a-z0-9_.]{4,20}$/.test(login) || !password || !confirmed()) {
+        status.className = 'err';
+        status.textContent = 'Loginlarni tekshiring, parolni kiriting va o‘chirishni tasdiqlang.';
+        return;
+      }
+      button.disabled = true;
+      ownerForm.setAttribute('aria-busy', 'true');
+      status.className = '';
+      status.textContent = 'Hisob tekshirilmoqda…';
+      const options = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
+      let deleted = false;
+      try {
+        const auth = await fetch(apiBase + '/auth/login', {
+          ...options, method: 'POST',
+          headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: login, password }),
+        });
+        const session = await auth.json();
+        const token = session?.data?.accessToken;
+        if (auth.status !== 200 || session?.success !== true || typeof token !== 'string' || !token
+            || session.data.user?.username?.toLowerCase() !== login || !confirmed()) {
+          status.className = 'err';
+          status.textContent = 'Hisob egasi tasdiqlanmadi. Hisob o‘chirilmadi.';
+          return;
+        }
+        const res = await fetch(apiBase + '/auth/account', {
+          ...options, method: 'DELETE', headers: { apikey: publicKey, Authorization: 'Bearer ' + token },
+        });
+        const result = await res.json();
+        if (res.status !== 200 || result?.success !== true || result.deleted !== true
+            || result.storageWarnings !== 0) throw new Error();
+        deleted = true;
+        ownerForm.reset();
+        status.className = 'ok';
+        status.textContent = 'Server hisob o‘chirilganini tasdiqladi.';
+      } catch (_) {
+        status.className = 'err';
+        status.textContent = 'Hisob o‘chirilganini tasdiqlab bo‘lmadi. Yordam xizmatiga murojaat qiling.';
+      } finally {
+        ownerForm.removeAttribute('aria-busy');
+        field('ownerCheck').checked = false;
+        button.disabled = deleted;
+      }
+    });
+  }
+
+  const pendingRequests = new Map();
+  const retryKeys = new Map();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!configured || submitBtn.disabled) return;
+    const identifier = document.getElementById('identifier').value.trim();
+    const role = document.getElementById('requesterRole').value;
+    if (!identifier || !['USER', 'PARENT_GUARDIAN'].includes(role)
+        || !document.getElementById('confirmCheck').checked) {
+      statusEl.className = 'err';
+      statusEl.textContent = 'Email yoki loginni kiriting va so‘rov yuborish huquqingizni tasdiqlang.';
+      return;
+    }
+    const route = role === 'PARENT_GUARDIAN' ? 'parent-delete-request' : 'account-deletion-request';
+    const reason = document.getElementById('reason').value.trim().slice(0, 500);
+    const requestKey = JSON.stringify([role, identifier.toLowerCase(), reason]);
+    if (pendingRequests.has(requestKey)) {
+      statusEl.className = 'ok';
+      statusEl.textContent = pendingRequests.get(requestKey);
+      return;
+    }
     statusEl.textContent = '';
     statusEl.className = '';
     submitBtn.disabled = true;
     try {
-      if (!apiBase) throw new Error('Backend configuration is missing or unsupported.');
-      const payload = {
-        identifier: document.getElementById('identifier').value.trim(),
-        requesterRole: document.getElementById('requesterRole').value,
-        reason: document.getElementById('reason').value.trim(),
-      };
-      const res = await fetch(`${apiBase}/api/settings/account-deletion-request`, {
+      const headers = { 'Content-Type': 'application/json', apikey: publicKey };
+      // Reuse the key if the server accepted the request but its response was lost.
+      if (project === 'https://szloqepqhpaydjfjaedw.supabase.co' && window.crypto?.randomUUID) {
+        if (!retryKeys.has(requestKey)) retryKeys.set(requestKey, window.crypto.randomUUID());
+        headers['Idempotency-Key'] = retryKeys.get(requestKey);
+      }
+      const res = await fetch(`${apiBase}/settings/${route}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers,
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+        body: JSON.stringify({ identifier, reason: reason || undefined }),
       });
       const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
+      const receipt = json?.receiptId ?? json?.requestId;
+      if (res.status === 202 && json?.success === true && json.status === 'PENDING'
+          && typeof receipt === 'string' && receipt.trim()) {
         statusEl.className = 'ok';
-        statusEl.textContent = json.message || 'So‘rov qabul qilindi. Tasdiqlangandan so‘ng hisob o‘chiriladi.';
+        statusEl.textContent = `So‘rov qabul qilindi va tekshiruvni kutmoqda. So‘rov raqami ${receipt}.`;
+        retryKeys.delete(requestKey);
+        pendingRequests.set(requestKey, statusEl.textContent);
         form.reset();
       } else {
         statusEl.className = 'err';
-        statusEl.textContent = json.error || 'So‘rov yuborishda xatolik yuz berdi. Iltimos, antigrativyuchun@gmail.com ga yozing.';
+        statusEl.textContent = 'So‘rov qabul qilingani tasdiqlanmadi. Qayta urinib ko‘ring yoki email orqali murojaat qiling.';
       }
     } catch (_) {
       statusEl.className = 'err';

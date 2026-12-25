@@ -21,15 +21,13 @@ rm -rf build/web
 echo "📦 Bog'liqliklar yuklanmoqda (flutter pub get)..."
 flutter pub get
 
-SUPABASE_URL_VAL="${SUPABASE_URL:-https://jorlwvnjbbzxtvhqcggo.supabase.co}"
-SUPABASE_ANON_VAL="${SUPABASE_ANON_KEY:-sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz}"
-echo "🌐 Ishlab chiqarish Supabase manzili: $SUPABASE_URL_VAL"
-
-flutter build web --release \
-  --pwa-strategy=none \
-  --dart-define=BACKEND=supabase \
-  --dart-define=SUPABASE_URL="$SUPABASE_URL_VAL" \
-  --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_VAL"
+PRODUCTION_URL="https://jorlwvnjbbzxtvhqcggo.supabase.co"
+SUPABASE_URL_VAL="${SUPABASE_URL:-$PRODUCTION_URL}"
+SUPABASE_ANON_VAL="${SUPABASE_ANON_KEY:-}"
+if [[ "${SUPABASE_URL_VAL%/}" == "$PRODUCTION_URL" ]]; then
+  SUPABASE_ANON_VAL="${SUPABASE_ANON_VAL:-sb_publishable_Skm9Am9RWquzwIj6VNtLPA_5fD1WmLz}"
+fi
+bash scripts/build-web-client.sh build/web "$SUPABASE_URL_VAL" "$SUPABASE_ANON_VAL"
 
 # Remove 0-byte placeholder service worker emitted with --pwa-strategy=none
 rm -f build/web/flutter_service_worker.js
