@@ -56,8 +56,7 @@ Frontend’dagi 90 ta avvaldan o‘zgargan fayl saqlandi. Backend PR uchun mavju
 ### GitHub PR va preview
 
 - Frontend [PR #19](https://github.com/antigrativyuchun-netizen/mathcity-frontend/pull/19). Dastlab [Run 51749288317](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51749288317) macOS runner ololmay cancelled bo‘ldi, test bosqichi boshlanmadi. Keyingi [Run 51752111536](https://github.com/antigrativyuchun-netizen/mathcity-frontend/actions/runs/51752111536) exact SHA `796d35aa3c48b5c2d7b18d0ce76fee269b0d4027` uchun secrets, `flutter analyze`, Admin checks/build, `flutter test` va signing/publish qilmaydigan iOS plugin compile PASS. Web va Android production build job’lari PR branch’da SKIPPED. Vercel Preview PASS.
-- Ikki Netlify Deploy Preview job’i FAIL. Sayt build logi olinmagan. Dashboard’dagi deploy sozlamalari PR config’ini bekor qilayaptimi va staging publishable key mavjudmi, tasdiqlanmagan. Xato sababini 401 yoki boshqa зүйл гэж taxmin qilmang. [mathcitai logi](https://app.netlify.com/projects/mathcitai/deploys/6b2e1e3f712a7e1c65522b6a), [mathcityai logi](https://app.netlify.com/projects/mathcityai/deploys/6b2e1e3f2d217d0cc67996cc).
-- **FAIL** — Netlify header, redirect va page checks har ikkala sayt preview’ida red. GitHub statusida faqat `Deploy failed` ko‘rsatilgan. Build logiga kirish yo‘q, sabab tasdiqlanmagan. [mathcitai deploy](https://app.netlify.com/projects/mathcitai/deploys/6b2e23632265e09de60318d9), [mathcityai deploy](https://app.netlify.com/projects/mathcityai/deploys/6b2e2363d3e7bc6034846150).
+- **FAIL** — Netlify header, redirect va page checks har ikkala sayt preview’ida qizil. GitHub statusida faqat `Deploy failed` ko‘rsatilgan. Build logiga kirish yo‘q, sabab tasdiqlanmagan. [mathcitai deploy](https://app.netlify.com/projects/mathcitai/deploys/6b2e23632265e09de60318d9), [mathcityai deploy](https://app.netlify.com/projects/mathcityai/deploys/6b2e2363d3e7bc6034846150).
 - [Vercel Preview](https://vercel.com/antigrativyuchun-netizen/mathcity-frontend-admin/FiTdzsR63LKVK64ywxeduKDQSbgU) PASS. Backend docs commit [Run 51752322322](https://github.com/antigrativyuchun-netizen/mathcity-backend/actions/runs/51752322322) PASS. Migration va Edge deploy job’lari SKIPPED.
 
 ## F. Production backup va tiklash
@@ -96,7 +95,7 @@ Mahalliy production fayllari Desktop’da saqlandi.
 2. **BLOCKER** — Auth va Storage’ni egasi tasdiqlaydigan, tashqi xabar yubormaydigan alohida recovery muhitida sinang. Pullik Supabase xizmat kerak bo‘lsa, hozircha qo‘shmang.
 3. **PENDING USER ACTION** — Play Console → Test and release → Latest releases and bundles’da versionCode 20 va upload key’ni tekshiring. So‘ng App content bo‘limidagi Privacy policy, Target audience, Data safety, Ads, App access va Account deletion’ni haqiqiy data flow asosida yakunlang.
 4. **PENDING USER ACTION** — Mamlakatlar, yoshni mustaqil tasdiqlash, operator vakolati, pullik hisoblar uchun review/refund va saqlash muddatlarini egasi hamda huquqiy maslahatchi belgilaydi.
-5. **BLOCKER** — Final frontend SHA uchun GitHub testlari PASS bo‘lishi, Netlify buildning sababi hal qilinishi va haqiqiy qurilmadagi yakuniy E2E bajarilishi kerak. PR’lar ochiq. Production merge yoki deploy so‘ralmadi.
+5. **BLOCKER** — Netlify build logi va muhit konfiguratsiyasini egasi tekshirishi kerak. Haqiqiy qurilmadagi yakuniy E2E hamda managed Auth/Storage recovery sinovi ochiq. PR’lar ochiq. Production merge yoki deploy so‘ralmadi.
 
 ## J. Asosiy dalil fayllari
 
