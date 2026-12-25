@@ -45,6 +45,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     _selectedDay = null;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final student = ref.read(studentProvider).student;
       if (student != null) {
         final parts = student.displayName.trim().split(RegExp(r'\s+'));
@@ -132,6 +133,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     }
 
     setState(() {
+      _isUsernameAvailable = false;
       _isCheckingUsername = true;
       _hasCheckedUsername = false;
       _usernameStatusMessage = 'Tekshirilmoqda...';
@@ -139,7 +141,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
 
     _debounceTimer = Timer(const Duration(milliseconds: 400), () async {
       final res = await AuthService().checkUsername(clean);
-      if (!mounted) return;
+      if (!mounted || _usernameController.text.trim() != clean) return;
 
       setState(() {
         _isCheckingUsername = false;
@@ -151,28 +153,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     });
   }
 
-  int _maxDaysInMonth(int? year, int? month) {
-    if (month == null) return 31;
-    if (year == null) {
-      return [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
-    }
-    final isLeapYear = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
-    final days = [
-      31,
-      isLeapYear ? 29 : 28,
-      31,
-      30,
-      31,
-      30,
-      31,
-      31,
-      30,
-      31,
-      30,
-      31
-    ];
-    return days[month - 1];
-  }
+  int _maxDaysInMonth(int? year, int? month) =>
+      RegionalConsentPolicy.daysInMonth(year, month);
 
   int? get _calculatedAge {
     if (_selectedYear == null ||
@@ -200,7 +182,10 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
 
     final age = _calculatedAge;
     if (age == null) return false;
-    if (age < RegionalConsentPolicy.minAccountAge || age > 120) return false;
+    if (age < RegionalConsentPolicy.consentAgeFor(_selectedRegion) ||
+        age > RegionalConsentPolicy.maxAppAge) {
+      return false;
+    }
     return true;
   }
 

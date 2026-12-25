@@ -179,6 +179,12 @@ class SubscriptionCheckoutSheet extends ConsumerStatefulWidget {
     String? externalPaymentsModeOverride,
     bool? playUiPreviewOverride,
   }) {
+    if (ApiClient.isGuestModeActive) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Mehmon rejimida obuna mavjud emas.')),
+      );
+      return Future.value(false);
+    }
     return showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,

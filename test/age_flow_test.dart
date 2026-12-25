@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +37,7 @@ void main() {
   test('Registration allows all 16+ target ages: 16, 17, 18, 25, 60',
       () async {
     final now = DateTime.now();
+    SharedPreferences.setMockInitialValues({});
     final mockDio = Dio();
     mockDio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
@@ -68,11 +70,13 @@ void main() {
       final res = await AuthService().register(
         name: 'Tester $validAge',
         loginOrEmail: 'tester_age_$validAge',
+        acceptedTerms: true,
         password: 'Password123',
         confirmPassword: 'Password123',
         dob: dob,
       );
       expect(res.isAgeDenied, isFalse, reason: 'Age $validAge was rejected');
+      expect(res.success, isTrue, reason: 'Age $validAge did not register');
     }
   });
 

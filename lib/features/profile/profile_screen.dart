@@ -17,6 +17,7 @@ import '../../shared/widgets/glass_bottom_nav.dart';
 import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
+import '../../shared/models/weekly_activity_model.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
 import '../daily_rewards/daily_rewards_sheet.dart';
@@ -24,7 +25,9 @@ import '../daily_tasks/daily_tasks_screen.dart';
 import 'widgets/profile_subscription_card.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.today});
+
+  final DateTime? today;
   
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -55,8 +58,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _loadWeeklyActivity();
+    // Reserve all seven columns before first paint, even without a session.
+    _setActivityDays(null);
+    _isLoadingWeekly = ref.read(studentProvider).isAuthenticated;
+    if (_isLoadingWeekly) unawaited(_loadWeeklyActivity());
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !ref.read(studentProvider).isAuthenticated) return;
       ref.read(studentProvider.notifier).startHeartbeat();
       ref.read(supportUnreadProvider.notifier).refreshUnreadCount();
     });
@@ -125,82 +132,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Future<void> _loadWeeklyActivity() async {
     final data = await ref.read(studentProvider.notifier).fetchWeeklyActivity();
-    if (mounted && data != null && data['week'] != null) {
-      setState(() {
-        _weeklyActivity = List<Map<String, dynamic>>.from(data['week']);
-        _isLoadingWeekly = false;
-        final todayIdx =
-            _weeklyActivity.indexWhere((w) => w['isToday'] == true);
-        _selectedDayIndex =
-            todayIdx != -1 ? todayIdx : (data['currentDayIndex'] ?? 0);
-      });
-    } else if (mounted) {
-      setState(() {
-        _isLoadingWeekly = false;
-        if (_weeklyActivity.isEmpty) {
-          _weeklyActivity = [
-            {
-              'dayKey': 'Du',
-              'dayName': 'Dushanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-            {
-              'dayKey': 'Se',
-              'dayName': 'Seshanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-            {
-              'dayKey': 'Ch',
-              'dayName': 'Chorshanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-            {
-              'dayKey': 'Pa',
-              'dayName': 'Payshanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-            {
-              'dayKey': 'Ju',
-              'dayName': 'Juma',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-            {
-              'dayKey': 'Sh',
-              'dayName': 'Shanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': true
-            },
-            {
-              'dayKey': 'Ya',
-              'dayName': 'Yakshanba',
-              'minutes': 0,
-              'lessonsDone': 0,
-              'problemsSolved': 0,
-              'isToday': false
-            },
-          ];
-          _selectedDayIndex = 5;
-        }
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _setActivityDays(data);
+      _isLoadingWeekly = false;
+    });
   }
+
+  void _setActivityDays(Map<String, dynamic>? data) {
+    final week = data?['week'];
+    final days = data?['days'];
+    if (week is List && week.isNotEmpty) {
+      _weeklyActivity = week.whereType<Map<String, dynamic>>().toList();
+    } else if (days is List && days.isNotEmpty || _weeklyActivity.isEmpty) {
+      final hasScores = days is List && days.isNotEmpty;
+      final activity = hasScores
+          ? WeeklyActivityData.fromJson(data!)
+          : WeeklyActivityData.empty(today: widget.today);
+      _weeklyActivity = [
+        for (final day in activity.days)
+          {
+            'dayKey': day.weekday,
+            'dayName': day.weekdayName,
+            // Supabase reports points. Legacy responses report minutes.
+            if (hasScores) 'score': day.score else 'minutes': 0,
+            'lessonsDone': day.lessonsCompleted,
+            'problemsSolved': day.correctAnswers,
+            'isToday': day.isToday,
+          },
+      ];
+    }
+    _selectedDayIndex =
+        _weeklyActivity.indexWhere((day) => day['isToday'] == true);
+  }
+
+  String _activityLabel(Map<String, dynamic> day) => day['score'] is num
+      ? "${day['score']} ball"
+      : "${day['minutes'] ?? 0} min";
 
   void _showStudyHistorySheet() async {
     HapticFeedback.lightImpact();
@@ -326,7 +294,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   void _showDayActivityDetail(Map<String, dynamic> day) {
     HapticFeedback.selectionClick();
     final dayName = day['dayName'] ?? day['dayKey'] ?? 'Kun';
-    final minutes = day['minutes'] ?? 0;
+    final activity = _activityLabel(day);
     final lessons = day['lessonsDone'] ?? 0;
     final problems = day['problemsSolved'] ?? 0;
 
@@ -339,7 +307,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         duration: const Duration(seconds: 3),
         content: Text(
-          '$dayName · $minutes min · $lessons dars · $problems ta misol',
+          '$dayName · $activity · $lessons dars · $problems ta misol',
           style: const TextStyle(
               fontWeight: FontWeight.w700, color: Colors.white, fontSize: 13),
         ),
@@ -1351,9 +1319,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                           final dayData = _weeklyActivity[i];
                                           final isSelected =
                                               _selectedDayIndex == i;
-                                          final minutes =
-                                              (dayData['minutes'] ?? 0) as int;
-                                          final hasActivity = minutes > 0;
+                                          final value =
+                                              ((dayData['score'] ?? dayData['minutes'] ?? 0) as num).toInt();
+                                          final hasActivity = value > 0;
                                           final isToday =
                                               dayData['isToday'] == true;
                                           final dayLabel = (dayData['dayKey'] ??
@@ -1373,7 +1341,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                                     MainAxisAlignment.end,
                                                 children: [
                                                   // Tooltip bubble
-                                                  if (isSelected && minutes > 0)
+                                                  if (isSelected && value > 0)
                                                     Container(
                                                       padding: const EdgeInsets
                                                           .symmetric(
@@ -1399,7 +1367,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                                         ],
                                                       ),
                                                       child: Text(
-                                                        '$minutes min',
+                                                        _activityLabel(dayData),
                                                         style: const TextStyle(
                                                           color: Colors.white,
                                                           fontSize: 11,
@@ -1420,12 +1388,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                                           ? 1.0
                                                           : _columnGrowthController
                                                               .value;
-                                                      const maxMinutes = 15;
+                                                      const chartScale = 15;
                                                       final calculatedHeight =
-                                                          minutes == 0
+                                                          value == 0
                                                               ? 10.0
-                                                              : (minutes /
-                                                                      maxMinutes *
+                                                              : (value /
+                                                                      chartScale *
                                                                       84.0)
                                                                   .clamp(10.0,
                                                                       84.0);
@@ -2240,8 +2208,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             crossAxisAlignment: CrossAxisAlignment.end,
             children: List.generate(_weeklyActivity.length, (index) {
               final dayData = _weeklyActivity[index];
-              final minutes = (dayData['minutes'] ?? 0) as int;
-              final hasActivity = minutes > 0;
+              final value = ((dayData['score'] ?? dayData['minutes'] ?? 0) as num).toInt();
+              final hasActivity = value > 0;
               final isToday = dayData['isToday'] == true;
               final dayLabel =
                   (dayData['dayKey'] ?? dayData['day'] ?? '') as String;
@@ -2262,7 +2230,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '$minutes min',
+                            _activityLabel(dayData),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -2277,10 +2245,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         builder: (context, child) {
                           final animVal =
                               disableAnim ? 1.0 : _columnGrowthController.value;
-                          const maxMinutes = 15;
-                          final calculatedHeight = minutes == 0
+                          const chartScale = 15;
+                          final calculatedHeight = value == 0
                               ? 10.0
-                              : (minutes / maxMinutes * 84.0).clamp(10.0, 84.0);
+                              : (value / chartScale * 84.0).clamp(10.0, 84.0);
                           final barHeight = calculatedHeight * animVal;
 
                           return Container(

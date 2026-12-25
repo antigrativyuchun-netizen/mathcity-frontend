@@ -65,7 +65,8 @@ void main() {
     ('exercise', () => const ExerciseScreen()),
     ('ai_tutor', () => const ZiyoTutorScreen()),
     ('leaderboard', () => const LeaderboardScreen()),
-    ('profile', () => const ProfileScreen()),
+    // Freeze the local calendar on the Saturday in the existing golden.
+    ('profile', () => ProfileScreen(today: DateTime(2026, 12, 19))),
     ('pro', () => const MathCityProScreen(seasonalBrandingOverride: true)),
     ('ad_popup', () => Scaffold(body: DynamicAdPopupDialog(item: adSample))),
     ('login', () => const LoginScreen(seasonalBrandingOverride: true)),

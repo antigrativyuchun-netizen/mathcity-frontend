@@ -1,53 +1,18 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'session_credentials.dart';
 
 class StorageService {
-  static const _secureStorage = FlutterSecureStorage();
-  static const String _keyToken = 'auth_token';
-  static const String _keyRefreshToken = 'refresh_token';
   static const String _keyUserMode = 'user_mode';
   static const String _keyUserAge = 'user_age';
   static const String _keyUserName = 'user_name';
   static const String _keyCachedStudent = 'cached_student_profile_v2';
   static const String _keySyncQueue = 'pending_offline_sync_queue';
 
-  static bool get _isTestEnv =>
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  static Future<void> saveAuthToken(String token) =>
+      SessionCredential.access.save(token);
 
-  static Future<void> saveAuthToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyToken, token);
-    if (!_isTestEnv) {
-      try {
-        await _secureStorage.write(key: _keyToken, value: token);
-      } catch (_) {}
-    }
-  }
-
-  static Future<String?> getAuthToken() async {
-    if (!_isTestEnv) {
-      try {
-        final secureVal = await _secureStorage.read(key: _keyToken);
-        if (secureVal != null && secureVal.trim().isNotEmpty) {
-          return secureVal.trim();
-        }
-      } catch (_) {}
-    }
-    final prefs = await SharedPreferences.getInstance();
-    final prefVal = prefs.getString(_keyToken);
-    if (prefVal != null && prefVal.trim().isNotEmpty) {
-      if (!_isTestEnv) {
-        try {
-          await _secureStorage.write(key: _keyToken, value: prefVal.trim());
-        } catch (_) {}
-      }
-      return prefVal.trim();
-    }
-    return null;
-  }
+  static Future<String?> getAuthToken() => SessionCredential.access.read();
 
   static Future<bool> hasAuthToken() async {
     final token = await getAuthToken();
@@ -55,39 +20,16 @@ class StorageService {
   }
 
   static Future<void> clearAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyToken);
-    await prefs.remove(_keyRefreshToken);
-    if (!_isTestEnv) {
-      try {
-        await _secureStorage.delete(key: _keyToken);
-        await _secureStorage.delete(key: _keyRefreshToken);
-      } catch (_) {}
-    }
+    await Future.wait([
+      SessionCredential.access.remove(),
+      SessionCredential.refresh.remove(),
+    ]);
   }
 
-  static Future<void> saveRefreshToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyRefreshToken, token);
-    if (!_isTestEnv) {
-      try {
-        await _secureStorage.write(key: _keyRefreshToken, value: token);
-      } catch (_) {}
-    }
-  }
+  static Future<void> saveRefreshToken(String token) =>
+      SessionCredential.refresh.save(token);
 
-  static Future<String?> getRefreshToken() async {
-    if (!_isTestEnv) {
-      try {
-        final secureVal = await _secureStorage.read(key: _keyRefreshToken);
-        if (secureVal != null && secureVal.trim().isNotEmpty) {
-          return secureVal.trim();
-        }
-      } catch (_) {}
-    }
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyRefreshToken);
-  }
+  static Future<String?> getRefreshToken() => SessionCredential.refresh.read();
 
   /// Bulletproof offline-first StudentModel snapshot persistence
   static Future<void> saveCachedStudent(
@@ -249,10 +191,6 @@ class StorageService {
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    if (!_isTestEnv) {
-      try {
-        await _secureStorage.deleteAll();
-      } catch (_) {}
-    }
+    await Future.wait(SessionCredential.values.map((entry) => entry.remove()));
   }
 }

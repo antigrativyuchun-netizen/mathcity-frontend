@@ -12,6 +12,7 @@ import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../shared/models/lesson_model.dart';
 import '../../shared/models/module_model.dart';
+import 'guest_local_lessons.dart';
 import '../../shared/providers/student_provider.dart';
 
 class ModuleLessonsScreen extends ConsumerStatefulWidget {
@@ -44,6 +45,21 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
   }
 
   Future<void> _fetchModuleData({bool silent = false}) async {
+    if (ApiClient.isGuestModeActive) {
+      await GuestLocalLessons.ensureLoaded();
+      if (!mounted || !ApiClient.isGuestModeActive) return;
+      final lessons = GuestLocalLessons.lessonsForModule(widget.moduleId);
+      setState(() {
+        _lessons = lessons;
+        _module = lessons.isEmpty
+            ? null
+            : GuestLocalLessons.modulesForGrade(lessons.first.grade)
+                .where((module) => module.id == widget.moduleId)
+                .firstOrNull;
+        _isLoading = false;
+      });
+      return;
+    }
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTest) {
       _loadFallbackData();

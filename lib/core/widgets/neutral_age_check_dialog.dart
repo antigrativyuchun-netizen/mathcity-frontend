@@ -68,6 +68,18 @@ class RegionalConsentPolicy {
     return age;
   }
 
+  /// A DOB is a civil date. UTC conversion can move local midnight to yesterday.
+  static String calendarDate(DateTime dob) =>
+      DateTime.utc(dob.year, dob.month, dob.day).toIso8601String().split('T').first;
+
+  static bool allowsAccount(DateTime? dob, String? countryCode, {DateTime? now}) {
+    if (dob == null || countryCode == null || countryCode.trim().isEmpty) {
+      return false;
+    }
+    final age = calculateAge(dob, now: now);
+    return age >= consentAgeFor(countryCode) && age <= maxAppAge;
+  }
+
   static bool requiresParentalConsent({
     required int age,
     required String countryCode,
@@ -88,6 +100,10 @@ enum AgeCheckOutcome {
 }
 
 class AgeCheckResult {
+  bool get allowsAccount =>
+      outcome == AgeCheckOutcome.allowedForAccount &&
+      RegionalConsentPolicy.allowsAccount(dateOfBirth, countryCode);
+
   final AgeCheckOutcome outcome;
   final DateTime? dateOfBirth;
   final String? countryCode;
@@ -259,7 +275,7 @@ class ModernBirthDatePicker extends StatelessWidget {
                   ? now.day
                   : RegionalConsentPolicy.daysInMonth(year, v);
               if (day != null && day! > newMax) {
-                onDayChanged(newMax);
+                onDayChanged(null);
               }
             },
           ),
@@ -284,7 +300,7 @@ class ModernBirthDatePicker extends StatelessWidget {
             onChanged: (v) {
               onYearChanged(v);
               if (v == now.year && month != null && month! > now.month) {
-                onMonthChanged(now.month);
+                onMonthChanged(null);
               }
               final effMonth = (v == now.year && month != null && month! > now.month)
                   ? now.month
@@ -293,7 +309,7 @@ class ModernBirthDatePicker extends StatelessWidget {
                   ? now.day
                   : RegionalConsentPolicy.daysInMonth(v, effMonth);
               if (day != null && day! > newMax) {
-                onDayChanged(newMax);
+                onDayChanged(null);
               }
             },
           ),
@@ -462,7 +478,7 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Davom etishdan oldin tug‘ilgan sanangiz va hududingizni tanlang. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.',
+                'Davom etishdan oldin tug‘ilgan sanangiz va hududingizni tanlang.',
                 style: TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 13,

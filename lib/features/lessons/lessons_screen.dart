@@ -13,6 +13,7 @@ import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/module_model.dart';
+import 'guest_local_lessons.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
 
@@ -37,6 +38,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
   void initState() {
     super.initState();
     _fetchModules();
+    if (ApiClient.isGuestModeActive) return;
 
     _autoSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && _searchQuery.isEmpty) _fetchModules(silent: true);
@@ -51,6 +53,15 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
   }
 
   Future<void> _fetchModules({bool silent = false}) async {
+    if (ApiClient.isGuestModeActive) {
+      await GuestLocalLessons.ensureLoaded();
+      if (!mounted || !ApiClient.isGuestModeActive) return;
+      setState(() {
+        _modules = GuestLocalLessons.modulesForGrade(_selectedGrade);
+        _isLoading = false;
+      });
+      return;
+    }
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTest) {
       _loadFallbackModules();
@@ -293,6 +304,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
       setState(() {
         _searchQuery = '';
         _searchResults = [];
+        _isLoading = false;
       });
       return;
     }
@@ -301,6 +313,18 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
       _searchQuery = query.trim();
       _isLoading = true;
     });
+
+    if (ApiClient.isGuestModeActive) {
+      await GuestLocalLessons.ensureLoaded();
+      if (!mounted || !ApiClient.isGuestModeActive || _searchQuery != query.trim()) {
+        return;
+      }
+      setState(() {
+        _searchResults = GuestLocalLessons.search(_selectedGrade, query);
+        _isLoading = false;
+      });
+      return;
+    }
 
     try {
       final res = await ApiClient().dio.get(

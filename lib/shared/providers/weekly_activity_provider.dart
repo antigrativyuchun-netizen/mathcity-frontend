@@ -53,6 +53,10 @@ class WeeklyActivityNotifier extends StateNotifier<WeeklyActivityState> {
   }
 
   Future<void> loadActivity() async {
+    if (ApiClient.isGuestModeActive) {
+      state = WeeklyActivityState(data: WeeklyActivityData.empty());
+      return;
+    }
     // 1. Try local cache first for instant UI response (offline-first)
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -76,6 +80,10 @@ class WeeklyActivityNotifier extends StateNotifier<WeeklyActivityState> {
   }
 
   Future<void> refresh() async {
+    if (ApiClient.isGuestModeActive) {
+      state = WeeklyActivityState(data: WeeklyActivityData.empty());
+      return;
+    }
     try {
       final token = await StorageService.getAuthToken();
       if (!mounted) return;

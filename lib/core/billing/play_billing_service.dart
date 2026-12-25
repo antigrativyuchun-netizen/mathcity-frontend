@@ -386,9 +386,15 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
         googlePlayOverride: _googlePlayOverride,
       );
 
-  /// Attaches purchaseStream early in app lifecycle and recovers pending/past purchases.
+  bool get _canUseStore =>
+      !_disposed &&
+      !ApiClient.isGuestModeActive &&
+      isPlayDistribution &&
+      PaymentPolicy.isPlayBillingEnabled(override: _playBillingEnabledOverride);
+
+  /// The kill-switch covers SDK startup, store queries and purchase recovery.
   Future<void> initialize({bool recoverPending = true}) async {
-    if (!isPlayDistribution || _disposed) return;
+    if (!_canUseStore) return;
     _purchaseSub ??= _gateway.purchaseStream.listen(
       _onPurchaseUpdates,
       onError: (_) {
@@ -417,7 +423,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
 
     await _detectDebugInstallSource();
     await refreshCatalogAndPrices();
-    if (recoverPending && state.isStoreAvailable) {
+    if (_canUseStore && recoverPending && state.isStoreAvailable) {
       await _recoverUnacknowledgedPastPurchases();
     }
   }
@@ -452,7 +458,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
   /// Queries backend catalog + official Play Store ProductDetails with retry.
   /// Never populates hardcoded fallback UZS prices on Play distribution.
   Future<void> refreshCatalogAndPrices() async {
-    if (!isPlayDistribution || _disposed) return;
+    if (!_canUseStore) return;
     state = state.copyWith(
       isInitialized: true,
       isLoading: true,
@@ -645,7 +651,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
     required String currentUserPlan,
     bool hasActivePaidSubscription = false,
   }) async {
-    if (!isPlayDistribution) return false;
+    if (!isPlayDistribution || _disposed || ApiClient.isGuestModeActive) return false;
     if (!PaymentPolicy.isPlayBillingEnabled(
         override: _playBillingEnabledOverride)) {
       state = state.copyWith(
@@ -757,7 +763,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
 
   /// Restores user's Play Store subscriptions and submits tokens for backend verification.
   Future<void> restorePurchases() async {
-    if (!isPlayDistribution || _disposed) return;
+    if (!_canUseStore) return;
     state = state.copyWith(
       isLoading: true,
       flowStatus: PlayPurchaseFlowStatus.verifying,
@@ -826,7 +832,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
 
   /// Opens native Google Play Subscription management page.
   Future<bool> openManageSubscriptions({String? productId}) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    if (ApiClient.isGuestModeActive || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
     final skuQuery = (productId != null && productId.isNotEmpty)
         ? '&sku=${Uri.encodeComponent(productId)}'
         : '';
@@ -870,6 +876,7 @@ class PlayBillingService extends StateNotifier<PlayBillingState> {
   }
 
   Future<void> _processSinglePurchase(PurchaseDetails purchase) async {
+    if (!_canUseStore) return;
     final token = purchase.verificationData.serverVerificationData;
     final dedupKey = token.isNotEmpty
         ? token

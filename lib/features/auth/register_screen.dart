@@ -9,7 +9,9 @@ import '../../core/widgets/responsive_auth_shell.dart';
 import '../../shared/providers/student_provider.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  final AgeCheckResult? ageCheck;
+
+  const RegisterScreen({super.key, this.ageCheck});
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -52,6 +54,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   @override
   void initState() {
     super.initState();
+    final ageCheck = widget.ageCheck;
+    if (ageCheck != null && ageCheck.allowsAccount) {
+      final dob = ageCheck.dateOfBirth!;
+      _birthDay = dob.day;
+      _birthMonth = dob.month;
+      _birthYear = dob.year;
+      _regionCode = ageCheck.countryCode!;
+    }
     _nameController.addListener(() => setState(() {}));
     _loginController.addListener(() => setState(() {}));
     _passwordController.addListener(() => setState(() {}));
@@ -293,15 +303,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     }
 
     final selectedDob = DateTime(_birthYear!, _birthMonth!, _birthDay!);
-    final now = DateTime.now();
-    int computedAge = now.year - selectedDob.year;
-    if (now.month < selectedDob.month ||
-        (now.month == selectedDob.month && now.day < selectedDob.day)) {
-      computedAge--;
+    if (selectedDob.year != _birthYear ||
+        selectedDob.month != _birthMonth ||
+        selectedDob.day != _birthDay) {
+      setState(() => _errorMessage = 'Iltimos, haqiqiy tug‘ilgan sanani tanlang.');
+      _triggerShake();
+      return;
     }
-    if (computedAge < 16 || computedAge > 120) {
-      setState(() => _errorMessage =
-          'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.');
+    if (!RegionalConsentPolicy.allowsAccount(selectedDob, _regionCode)) {
+      setState(() => _errorMessage = RegionalConsentPolicy.underAgeMessage);
       _triggerShake();
       return;
     }
@@ -341,7 +351,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         setState(() => _isSuccess = true);
         await Future.delayed(const Duration(milliseconds: 600));
         if (!mounted) return;
-        context.go('/kids/home');
+        context.go(result.profileCompleted && result.student!.profileCompleted
+            ? '/kids/home'
+            : '/complete-profile');
       } else {
         final msg = result.errorMessage ??
             'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.';
@@ -939,89 +951,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 ),
               ),
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<int>(
-                      value: _birthDay,
-                      isExpanded: true,
-                      hint: const Text('Kun'),
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      items: List.generate(31, (i) => i + 1)
-                          .map((d) =>
-                              DropdownMenuItem(value: d, child: Text('$d')))
-                          .toList(),
-                      onChanged: (v) => setState(() => _birthDay = v),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: DropdownButtonFormField<int>(
-                      value: _birthMonth,
-                      isExpanded: true,
-                      hint: const Text('Oy'),
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      items: const [
-                        'Yan',
-                        'Fev',
-                        'Mar',
-                        'Apr',
-                        'May',
-                        'Iyn',
-                        'Iyl',
-                        'Avg',
-                        'Sen',
-                        'Okt',
-                        'Noy',
-                        'Dek',
-                      ]
-                          .asMap()
-                          .entries
-                          .map((e) => DropdownMenuItem(
-                              value: e.key + 1, child: Text(e.value)))
-                          .toList(),
-                      onChanged: (v) => setState(() => _birthMonth = v),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: DropdownButtonFormField<int>(
-                      value: _birthYear,
-                      isExpanded: true,
-                      hint: const Text('Yil'),
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      items: List.generate(
-                        115,
-                        (i) => DateTime.now().year - 6 - i,
-                      )
-                          .map((y) =>
-                              DropdownMenuItem(value: y, child: Text('$y')))
-                          .toList(),
-                      onChanged: (v) => setState(() => _birthYear = v),
-                    ),
-                  ),
-                ],
+              ModernBirthDatePicker(
+                day: _birthDay,
+                month: _birthMonth,
+                year: _birthYear,
+                onDayChanged: (value) => setState(() => _birthDay = value),
+                onMonthChanged: (value) => setState(() => _birthMonth = value),
+                onYearChanged: (value) => setState(() => _birthYear = value),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/responsive/responsive_layout.dart';
+import '../core/widgets/neutral_age_check_dialog.dart';
 import '../core/widgets/kids_shell_layout.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -106,8 +107,22 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/register',
-      pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const RegisterScreen()),
+      // The age check stays in memory and is never encoded in a URL.
+      redirect: (context, state) {
+        final ageCheck = state.extra;
+        return ageCheck is AgeCheckResult && ageCheck.allowsAccount
+            ? null
+            : '/login';
+      },
+      pageBuilder: (context, state) => _buildSmoothEntryPage(
+        context,
+        state,
+        RegisterScreen(ageCheck: state.extra as AgeCheckResult),
+      ),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      redirect: (_, __) => '/auth/forgot-password',
     ),
     GoRoute(
       path: '/auth/forgot-password',

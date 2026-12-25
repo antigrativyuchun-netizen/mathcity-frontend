@@ -67,7 +67,7 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
   /// Synchronizes background WebSocket + polling lifecycle with the signed-in user.
   void syncUser(String? userId) {
     final normalized = (userId ?? '').trim();
-    if (normalized.isEmpty) {
+    if (normalized.isEmpty || normalized == 'local_guest' || ApiClient.isGuestModeActive) {
       if (_activeUserId != null) {
         _activeUserId = null;
         _stopConnections();
@@ -147,7 +147,8 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
     if (client == null) return;
     try {
       await _disconnectWebSocket();
-      final uid = _activeUserId!;
+      final uid = _activeUserId;
+      if (uid == null || !mounted || ApiClient.isGuestModeActive) return;
       final channel = client.channel('support:$uid');
       channel.onPostgresChanges(
         event: PostgresChangeEvent.insert,

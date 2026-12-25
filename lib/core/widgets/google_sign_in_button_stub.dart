@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../theme/auth_design_tokens.dart';
 import 'google_logo.dart';
 
@@ -74,3 +75,8 @@ class GoogleSignInButton extends StatelessWidget {
     );
   }
 }
+
+Future<GoogleSignInAccount?> pickGoogleAccount(
+  BuildContext context,
+  GoogleSignIn google,
+) => google.signIn();

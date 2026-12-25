@@ -1,0 +1,14 @@
+{
+  "name": "mathcity-admin-validation",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node release.test.mjs",
+    "check": "node check-types.mjs"
+  },
+  "devDependencies": {
+    "@types/three": "0.128.0",
+    "eslint": "9.39.2",
+    "typescript": "5.9.3"
+  }
+}

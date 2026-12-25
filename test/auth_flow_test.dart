@@ -5,6 +5,7 @@ import 'package:mathcity_ai/features/auth/login_screen.dart';
 import 'package:mathcity_ai/features/auth/register_screen.dart';
 import 'package:mathcity_ai/features/auth/forgot_password_screen.dart';
 import 'package:mathcity_ai/core/widgets/mathcity_logo.dart';
+import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 
 void main() {
   group('MathCity AI Authentication System Tests', () {
@@ -198,9 +199,15 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
-        const ProviderScope(
+        ProviderScope(
           child: MaterialApp(
-            home: RegisterScreen(),
+            home: RegisterScreen(
+              ageCheck: AgeCheckResult(
+                outcome: AgeCheckOutcome.allowedForAccount,
+                countryCode: 'UZ',
+                dateOfBirth: DateTime(DateTime.now().year - 17, 5, 15),
+              ),
+            ),
           ),
         ),
       );
@@ -220,20 +227,11 @@ void main() {
           'Password123');
       await tester.pump();
 
-      final dobDropdowns = find.byType(DropdownButtonFormField<int>);
-      await tester.tap(dobDropdowns.at(0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('15').last);
-      await tester.pumpAndSettle();
-      await tester.tap(dobDropdowns.at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('May').last);
-      await tester.pumpAndSettle();
-      await tester.tap(dobDropdowns.at(2));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('${DateTime.now().year - 17}').last);
-      await tester.pumpAndSettle();
-
+      // Registration uses the verified date from the preceding age screen.
+      final dob = tester.widget<ModernBirthDatePicker>(
+        find.byType(ModernBirthDatePicker),
+      );
+      expect([dob.day, dob.month, dob.year], [15, 5, DateTime.now().year - 17]);
       await tester.tap(find.text('Hisob yaratish'));
       await tester.pumpAndSettle();
 

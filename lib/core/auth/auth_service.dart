@@ -7,11 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../network/api_client.dart';
+import '../widgets/neutral_age_check_dialog.dart';
 import '../session/guest_session_manager.dart';
 import '../storage/storage_service.dart';
 import '../supabase/supabase_client_service.dart';
 import '../config/app_config.dart';
 import '../../shared/models/student_model.dart';
+
+typedef GoogleAccountPicker = Future<GoogleSignInAccount?> Function(
+    GoogleSignIn google);
 
 class AuthResult {
   final bool success;
@@ -25,6 +29,8 @@ class AuthResult {
   final bool isServerUnavailable;
   final bool isCredentialError;
   final bool needsAgeCheck;
+  // Transient login result only. Never persist this capability with a session.
+  final String? recoveryProof;
 
   const AuthResult({
     required this.success,
@@ -38,6 +44,7 @@ class AuthResult {
     this.isServerUnavailable = false,
     this.isCredentialError = false,
     this.needsAgeCheck = false,
+    this.recoveryProof,
   });
 }
 
@@ -125,30 +132,28 @@ class AuthService {
     _googleSignInInitFailed = false;
   }
 
-  /// Controlled lazy initialization for GoogleSignIn
-  GoogleSignIn? _getGoogleSignIn() {
-    if (_googleSignInInitFailed) return null;
-    if (!_isGoogleSignInInitialized || _sharedGoogleSignIn == null) {
-      init();
-    }
-    return _sharedGoogleSignIn;
-  }
-
-  /// Stream of Google user accounts (fired by GIS button or silent login)
-  Stream<GoogleSignInAccount?> get onGoogleAccountChanged {
-    final gsi = _getGoogleSignIn();
-    if (gsi == null) return const Stream.empty();
-    return gsi.onCurrentUserChanged;
-  }
-
   Future<AuthResult>? _ongoingGoogleAuth;
-  bool _isAuthenticating = false;
 
-  /// Check whether an authentication request is currently in-flight
-  bool get isAuthenticating => _isAuthenticating;
+  static AuthResult? _checkAge(DateTime? dob, String? countryCode) {
+    if (dob == null || countryCode == null || countryCode.trim().isEmpty) {
+      return const AuthResult(
+        success: false,
+        needsAgeCheck: true,
+        errorMessage: 'Tug‘ilgan sana va hududingizni tanlang.',
+      );
+    }
+    if (!RegionalConsentPolicy.allowsAccount(dob, countryCode)) {
+      return const AuthResult(
+        success: false,
+        isAgeDenied: true,
+        errorMessage: RegionalConsentPolicy.underAgeMessage,
+      );
+    }
+    return null;
+  }
 
   /// Authenticate Google User with Backend (Single-flight in-flight guard)
-  Future<AuthResult> authenticateGoogleUser(
+  Future<AuthResult> _authenticateGoogleUser(
     GoogleSignInAccount googleUser, {
     DateTime? dateOfBirth,
     String? countryCode,
@@ -174,7 +179,6 @@ class AuthService {
     String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
-    _isAuthenticating = true;
     try {
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
@@ -184,7 +188,7 @@ class AuthService {
         'displayName': googleUser.displayName ?? 'O‘quvchi',
         'platform': kIsWeb ? 'web' : 'mobile',
         if (dateOfBirth != null)
-          'dateOfBirth': dateOfBirth.toUtc().toIso8601String(),
+          'dateOfBirth': RegionalConsentPolicy.calendarDate(dateOfBirth),
         if (countryCode != null && countryCode.trim().isNotEmpty)
           'countryCode': countryCode.trim().toUpperCase(),
       };
@@ -198,13 +202,14 @@ class AuthService {
         requestBody['credential'] = idToken;
       }
       final accessToken = googleAuth.accessToken?.trim();
-      if (accessToken != null && accessToken.isNotEmpty) {
+      if (!SupabaseClientService.isEnabled &&
+          accessToken != null && accessToken.isNotEmpty) {
         requestBody['accessToken'] = accessToken;
       }
 
       // Guard: Do not send doomed request to backend if both tokens are missing
       if ((idToken == null || idToken.isEmpty) &&
-          (accessToken == null || accessToken.isEmpty)) {
+          (SupabaseClientService.isEnabled || accessToken == null || accessToken.isEmpty)) {
         debugPrint(
             '⚠️ [AuthService] Google autentifikatsiya tokenlari (idToken/accessToken) bo‘sh keldi.');
         return const AuthResult(
@@ -270,7 +275,7 @@ class AuthService {
         );
       }
     } catch (e) {
-      debugPrint('ℹ️ Google orqali kirish backend natijasi: $e');
+      debugPrint('[Google] Backend error: ${e.runtimeType}');
       if (e is DioException && e.response?.data is Map) {
         final data = e.response!.data as Map;
         final rawErr = data['error'];
@@ -303,8 +308,6 @@ class AuthService {
         genericNetworkMsg:
             'Google orqali tizimga kirishda server bilan aloqa uzildi.',
       );
-    } finally {
-      _isAuthenticating = false;
     }
   }
 
@@ -313,13 +316,16 @@ class AuthService {
 
   /// Sign In With Google with graceful fallback and no startup crash
   Future<AuthResult> signInWithGoogle({
+    GoogleAccountPicker? pickAccount,
     DateTime? dateOfBirth,
     String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
-    // Ensure GoogleSignIn is fully initialized before invoking signIn().
+    final denied = _checkAge(dateOfBirth, countryCode);
+    if (denied != null) return denied;
+    // Initialize OAuth only after explicit eligibility, never during app startup.
     await init();
-    final googleSignIn = _getGoogleSignIn();
+    final googleSignIn = _sharedGoogleSignIn;
     if (googleSignIn == null) {
       return const AuthResult(
         success: false,
@@ -329,13 +335,12 @@ class AuthService {
     }
 
     try {
-      final GoogleSignInAccount? googleUser = await googleSignIn
-          .signIn()
-          .timeout(const Duration(seconds: 30), onTimeout: () {
-        debugPrint(
-            '⚠️ [AuthService/Google] signIn() so‘rovi 30 soniyada javob bermadi.');
-        return null;
-      });
+      final account = pickAccount == null
+          ? googleSignIn.signIn()
+          : pickAccount(googleSignIn);
+      final googleUser = kIsWeb
+          ? await account
+          : await account.timeout(const Duration(seconds: 30), onTimeout: () => null);
 
       if (googleUser == null) {
         // Foydalanuvchi oynani yopdi, bekor qildi yoki vaqt tugadi
@@ -346,14 +351,14 @@ class AuthService {
         );
       }
 
-      return await authenticateGoogleUser(
+      return await _authenticateGoogleUser(
         googleUser,
         dateOfBirth: dateOfBirth,
         countryCode: countryCode,
         onWarmUpStatus: onWarmUpStatus,
       );
     } catch (e) {
-      debugPrint('ℹ️ [AuthService/Google] Kirish xatoligi: $e');
+      debugPrint('[Google] Sign-in error: ${e.runtimeType}');
       final errStr = e.toString().toLowerCase();
 
       // 1. Foydalanuvchi bekor qildi yoki oynani yopdi
@@ -552,7 +557,7 @@ class AuthService {
     String? confirmPassword,
     DateTime? dob,
     String countryCode = 'OTHER',
-    bool acceptedTerms = true,
+    bool acceptedTerms = false,
     String acceptedTermsVersion = '2026-12-24',
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
@@ -570,29 +575,16 @@ class AuthService {
       );
     }
 
-    if (dob == null) {
+    final denied = _checkAge(dob, countryCode);
+    if (denied != null) return denied;
+    if (!acceptedTerms) {
       return const AuthResult(
         success: false,
-        errorMessage: 'Iltimos, tug‘ilgan sanangizni tanlang.',
+        errorMessage: 'Davom etish uchun foydalanish shartlarini tasdiqlang.',
       );
     }
-
-    final birthDate = dob;
-    final now = DateTime.now();
-    int age = now.year - birthDate.year;
-    if (now.month < birthDate.month ||
-        (now.month == birthDate.month && now.day < birthDate.day)) {
-      age--;
-    }
-
-    if (age < 16 || age > 120) {
-      return const AuthResult(
-        success: false,
-        isAgeDenied: true,
-        errorMessage:
-            'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. Hisob yaratish uchun kamida 16 yoshda bo‘lishingiz kerak.',
-      );
-    }
+    final birthDate = dob!;
+    final age = RegionalConsentPolicy.calculateAge(birthDate);
 
     try {
       final res = await ApiClient().runIdempotentAuthRequest(
@@ -604,7 +596,7 @@ class AuthService {
                 'loginOrEmail': loginOrEmail.trim(),
                 'password': password,
                 'confirmPassword': confirmPassword ?? password,
-                'dateOfBirth': birthDate.toIso8601String(),
+                'dateOfBirth': RegionalConsentPolicy.calendarDate(birthDate),
                 'countryCode': countryCode,
                 'grade': (age - 5).clamp(1, 11),
                 'acceptedTerms': acceptedTerms,
@@ -680,80 +672,60 @@ class AuthService {
   }
 
   Future<AuthResult> _doRestoreSession() async {
+    const rejected = AuthResult(success: false);
+    final api = ApiClient();
+    final revision = api.sessionRevision;
+    bool stale() => ApiClient.isGuestModeActive || revision != api.sessionRevision;
+    if (stale()) return rejected;
     try {
       final savedToken = await StorageService.getAuthToken();
-      if (savedToken != null && savedToken.isNotEmpty) {
-        ApiClient().setAuthToken(savedToken);
-
-        // Instant offline fallback from local cache
-        StudentModel? fallbackStudent;
-        final cachedJson = await StorageService.getCachedStudent();
-        if (cachedJson != null) {
-          try {
-            fallbackStudent = StudentModel.fromJson(cachedJson);
-          } catch (_) {}
+      if (savedToken == null || savedToken.isEmpty || stale()) return rejected;
+      api.setAuthToken(savedToken);
+      try {
+        final response = await _dio.get('/auth/me');
+        if (stale() || response.data['success'] != true) return rejected;
+        final student = StudentModel.fromJson(response.data['data']);
+        if (student.isGuest || student.id.isEmpty) return rejected;
+        return AuthResult(success: true, student: student, token: savedToken);
+      } on DioException catch (error) {
+        if (error.response?.statusCode != 401) rethrow;
+        final refresh = await StorageService.getRefreshToken();
+        if (stale()) return rejected;
+        if (refresh == null || refresh.isEmpty) rethrow;
+        final response = await _dio.post('/auth/refresh',
+            data: {'refreshToken': refresh});
+        if (stale() || response.data['success'] != true) return rejected;
+        final data = response.data['data'];
+        final token = data['token'] as String;
+        final student = StudentModel.fromJson(data['user']);
+        if (student.isGuest || student.id.isEmpty || token.isEmpty) return rejected;
+        final newRefresh = data['refreshToken'] as String?;
+        if (newRefresh != null && newRefresh.isNotEmpty) {
+          await StorageService.saveRefreshToken(newRefresh);
         }
-
-        try {
-          final res = await ApiClient().dio.get('/auth/me');
-          if (res.data['success'] == true) {
-            final student = StudentModel.fromJson(res.data['data']);
-            await StorageService.saveCachedStudent(student.toJson());
-            return AuthResult(
-                success: true, student: student, token: savedToken);
-          }
-        } catch (meError) {
-          final is401 =
-              meError is DioException && meError.response?.statusCode == 401;
-          if (is401) {
-            // Token expired - attempt refresh with stored refresh token
-            try {
-              final storedRefresh = await StorageService.getRefreshToken();
-              final refreshRes =
-                  await ApiClient().dio.post('/auth/refresh', data: {
-                if (storedRefresh != null) 'refreshToken': storedRefresh,
-              });
-              if (refreshRes.data['success'] == true) {
-                final newToken = refreshRes.data['data']['token'] as String;
-                final newRefresh =
-                    refreshRes.data['data']['refreshToken'] as String?;
-                ApiClient().setAuthToken(newToken);
-                await StorageService.saveAuthToken(newToken);
-                if (newRefresh != null && newRefresh.isNotEmpty) {
-                  await StorageService.saveRefreshToken(newRefresh);
-                }
-                final student =
-                    StudentModel.fromJson(refreshRes.data['data']['user']);
-                await StorageService.saveCachedStudent(student.toJson());
-                return AuthResult(
-                    success: true, student: student, token: newToken);
-              }
-            } catch (refreshError) {
-              if (refreshError is DioException &&
-                  (refreshError.response?.statusCode == 401 ||
-                      refreshError.response?.statusCode == 403)) {
-                // Token definitely rejected by server
-                await StorageService.clear();
-                ApiClient().clearAuthToken();
-                return const AuthResult(success: false);
-              }
-            }
-          }
-          // Server might be sleeping (Render spin-up) or network is offline
-          // DO NOT clear tokens! Return cached student so user stays logged in!
-          if (fallbackStudent != null) {
-            return AuthResult(
-                success: true, student: fallbackStudent, token: savedToken);
-          }
-          // If we had a token, treat as temporary offline success even without full profile
-          return AuthResult(success: true, token: savedToken);
-        }
+        if (stale()) return rejected;
+        api.setAuthToken(token);
+        await StorageService.saveAuthToken(token);
+        if (stale()) return rejected;
+        return AuthResult(success: true, student: student, token: token);
       }
-    } catch (e) {
-      debugPrint('⚠️ Sessiyani tiklashda ogohlantirish: $e');
+    } on DioException catch (error) {
+      if (stale()) return rejected;
+      final status = error.response?.statusCode;
+      if (status == 401 || status == 403 || status == 404) {
+        api.clearAuthToken();
+        await StorageService.clearAuthToken();
+        await StorageService.clearCachedStudent();
+        return classifyAuthError(error,
+            fallbackCredentialMsg: 'Hisobga qayta kiring.',
+            genericNetworkMsg: 'Hisobni tekshirib bo‘lmadi.');
+      }
+      // Retain credentials on outages. A cached profile cannot grant access.
+      return const AuthResult(success: false, isServerUnavailable: true);
+    } catch (error) {
+      debugPrint('[Session] Restore failed: ${error.runtimeType}');
+      return rejected;
     }
-
-    return const AuthResult(success: false);
   }
 
   /// Request password reset code
@@ -841,8 +813,12 @@ class AuthService {
 
   /// Sign In With Apple (Native iOS/macOS & Web flow)
   Future<AuthResult> signInWithApple({
+    DateTime? dateOfBirth,
+    String? countryCode,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
+    final denied = _checkAge(dateOfBirth, countryCode);
+    if (denied != null) return denied;
     // Apple Sign-In requires secure HTTPS origin on web
     if (kIsWeb) {
       final originScheme = Uri.base.scheme;
@@ -884,6 +860,8 @@ class AuthService {
             'identityToken': credential.identityToken,
             'authorizationCode': credential.authorizationCode,
             'nonce': rawNonce,
+            'dateOfBirth': RegionalConsentPolicy.calendarDate(dateOfBirth!),
+            'countryCode': countryCode,
             'appleUserId': credential.userIdentifier,
             'email': credential.email,
             'fullName':
@@ -1083,6 +1061,16 @@ class AuthService {
     String parentalConsentVersion = '2026-12-24',
   }) async {
     try {
+      final dob = DateTime.utc(year, month, day);
+      if (ApiClient.isGuestModeActive ||
+          dob.year != year || dob.month != month || dob.day != day ||
+          !RegionalConsentPolicy.allowsAccount(dob, countryCode)) {
+        return const AuthResult(
+          success: false,
+          isAgeDenied: true,
+          errorMessage: 'Hisob va tug‘ilgan sanani tekshiring.',
+        );
+      }
       // Explicitly attach the active Supabase/stored access token.
       final activeToken = SupabaseClientService.currentAccessToken ??
           ApiClient().authToken ??
@@ -1174,6 +1162,21 @@ class AuthService {
     if (e is DioException) {
       final status = e.response?.statusCode;
       final parsed = _parseDioErrorMessage(e);
+
+      final body = e.response?.data;
+      final error = body is Map ? body['error'] : null;
+      final code = error is Map ? error['code'] : error;
+      if (status == 403 && code == 'REVERIFICATION_REQUIRED') {
+        final proof = body is Map ? body['recoveryProof'] : null;
+        return AuthResult(
+          recoveryProof: proof is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(proof) ? proof : null,
+          success: false,
+          isAgeDenied: true,
+          errorMessage: 'Hisobingizni qayta tasdiqlash yoki o‘chirish uchun '
+              'antigrativyuchun@gmail.com manziliga murojaat qiling. '
+              'Mehmon rejimidan foydalanishingiz mumkin.',
+        );
+      }
 
       if (ApiClient.isCredentialRejection(e)) {
         return AuthResult(
@@ -1293,7 +1296,7 @@ class AuthService {
   Future<void> signOut() async {
     try {
       final refreshToken = await StorageService.getRefreshToken();
-      if (refreshToken != null && refreshToken.isNotEmpty) {
+      if (ApiClient().authToken != null || (refreshToken != null && refreshToken.isNotEmpty)) {
         await ApiClient().dio.post(
           '/auth/logout',
           data: {'refreshToken': refreshToken},
@@ -1309,7 +1312,7 @@ class AuthService {
     ApiClient().clearAuthToken();
     await SupabaseClientService.signOut();
     await StorageService.clear();
-    final googleSignIn = _getGoogleSignIn();
+    final googleSignIn = _sharedGoogleSignIn;
     if (googleSignIn != null) {
       try {
         await googleSignIn.signOut();

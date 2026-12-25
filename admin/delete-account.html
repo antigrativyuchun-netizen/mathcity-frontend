@@ -409,7 +409,7 @@
         So‘rov to‘g‘ridan-to‘g‘ri MathCity AI serveriga yuboriladi. Begona hisobni o‘chirishning oldini olish uchun hisob egasi ekaningiz tasdiqlanganidan so‘ng (odatda 7–30 kun ichida) o‘chirish bajariladi.
       </p>
 
-      <form id="deletionForm" novalidate>
+      <form id="deletionForm" method="post" novalidate>
         <div class="field">
           <label for="identifier" id="lblIdentifier">Email manzil yoki Username *</label>
           <input id="identifier" name="identifier" type="text" autocomplete="username" maxlength="200" required placeholder="masalan: oquvchi@mail.uz yoki math_user">
@@ -434,7 +434,7 @@
           <span id="lblConfirm">Men ushbu hisob egasi yoki voyaga yetmagan foydalanuvchining ota-onasi / qonuniy vasiysi ekanimni hamda o‘chirish doimiy jarayon ekanini tasdiqlayman.</span>
         </label>
 
-        <button type="submit" class="submit-btn" id="submitBtn">O‘chirish so‘rovini yuborish</button>
+        <button type="submit" class="submit-btn" id="submitBtn" disabled>O‘chirish so‘rovini yuborish</button>
       </form>
 
       <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
@@ -445,13 +445,13 @@
     </section>
 
     <section class="card">
-      <h2 id="inAppTitle">Ilova ichidan darhol o‘chirish</h2>
-      <p class="notice" style="margin-top:0;" id="inAppLead">Agar hisobingizga kira olsangiz, kutmasdan ilova ichida darhol o‘chirishingiz mumkin:</p>
+      <h2 id="inAppTitle">Ilova ichidan o‘chirish</h2>
+      <p class="notice" style="margin-top:0;" id="inAppLead">Hisobingizga kira olsangiz, quyidagi amallarni bajaring.</p>
       <ol class="steps">
         <li><span class="step-num">1</span><span id="step1"><strong>MathCity AI</strong> ilovasini oching va hisobingizga kiring.</span></li>
         <li><span class="step-num">2</span><span id="step2"><strong>Profil → Sozlamalar → Hisobni o‘chirish</strong> bo‘limiga o‘ting.</span></li>
         <li><span class="step-num">3</span><span id="step3">Tasdiqlash oynasida foydalanuvchi nomingizni (username) kiriting.</span></li>
-        <li><span class="step-num">4</span><span id="step4"><strong>O‘chirish</strong> tugmasini bosing — hisobingiz va faol sessiyalaringiz darhol yopiladi.</span></li>
+        <li><span class="step-num">4</span><span id="step4"><strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa, yuqoridagi shakl orqali yordam so‘rang.</span></li>
       </ol>
     </section>
 
@@ -467,16 +467,16 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong id="tdDelLabel">To‘liq o‘chiriladi</strong></td>
+              <td><strong id="tdDelLabel">O‘chiriladigan ma’lumotlar</strong></td>
               <td id="tdDelVal">Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, AI Ustoz suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.</td>
             </tr>
             <tr>
-              <td><strong id="tdKeepLabel">Anonim shaklda saqlanishi mumkin</strong></td>
-              <td id="tdKeepVal">Qonunchilik va buxgalteriya talablari uchun zarur bo‘lgan obuna/to‘lov tranzaksiya yozuvlari (ism, email va shaxsiy identifikatorlardan ajratilgan holda).</td>
+              <td><strong id="tdKeepLabel">Saqlanishi mumkin</strong></td>
+              <td id="tdKeepVal">Qonun talab qilgan moliyaviy yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur ma’lumotlar. Google Play orqali olingan obunani alohida bekor qiling.</td>
             </tr>
             <tr>
               <td><strong id="tdTimeLabel">Ko‘rib chiqish muddati</strong></td>
-              <td id="tdTimeVal">Ilova ichida: darhol. Veb orqali yuborilgan so‘rovlar: egalik tasdiqlangach, odatda 7–30 kun ichida.</td>
+              <td id="tdTimeVal">Ilova o‘chirishni tasdiqlashingiz bilan boshlaydi. Veb-so‘rovlar egalik tasdiqlangach, odatda 7–30 kun ichida ko‘rib chiqiladi.</td>
             </tr>
           </tbody>
         </table>
@@ -498,11 +498,12 @@
 
   <script>
     (function () {
-      const DEFAULT_SUPA_URL = 'https://jorlwvnjbbzxtvhqcggo.supabase.co';
-      const cfg = window.__MATHCITY_CONFIG__ || {};
-      const supaUrl = String(cfg.SUPABASE_URL || DEFAULT_SUPA_URL).replace(/\/+$/, '');
-      const anonKey = String(cfg.SUPABASE_ANON_KEY || '').trim();
+      const cfg = window.__MATHCITY_CONFIG__;
+      const supaUrl = String(cfg?.SUPABASE_URL || '').replace(/\/+$/, '');
+      const anonKey = String(cfg?.SUPABASE_ANON_KEY || '').trim();
       const apiBase = `${supaUrl}/functions/v1/mathcity-v1`;
+      const configured = /^https:\/\/(jorlwvnjbbzxtvhqcggo|szloqepqhpaydjfjaedw)\.supabase\.co$/.test(supaUrl)
+        && Boolean(anonKey);
 
       const copy = {
         uz: {
@@ -523,21 +524,21 @@
           submitBtn: 'O‘chirish so‘rovini yuborish',
           submitting: 'Yuborilmoqda...',
           securityNotice: 'Xavfsizlik uchun bu shaklga hech qachon parol, SMS kod yoki bank karta ma’lumotlarini kiritmang.',
-          inAppTitle: 'Ilova ichidan darhol o‘chirish',
-          inAppLead: 'Agar hisobingizga kira olsangiz, kutmasdan ilova ichida darhol o‘chirishingiz mumkin:',
+          inAppTitle: 'Ilova ichidan o‘chirish',
+          inAppLead: 'Hisobingizga kira olsangiz, quyidagi amallarni bajaring.',
           step1: '<strong>MathCity AI</strong> ilovasini oching va hisobingizga kiring.',
           step2: '<strong>Profil → Sozlamalar → Hisobni o‘chirish</strong> bo‘limiga o‘ting.',
           step3: 'Tasdiqlash oynasida foydalanuvchi nomingizni (username) kiriting.',
-          step4: '<strong>O‘chirish</strong> tugmasini bosing — hisobingiz va faol sessiyalaringiz darhol yopiladi.',
+          step4: '<strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa, yuqoridagi shakl orqali yordam so‘rang.',
           dataTitle: 'Qaysi ma’lumotlar o‘chiriladi va qaysilari saqlanadi?',
           thCategory: 'Toifa',
           thDetails: 'Tafsilotlar',
-          tdDelLabel: 'To‘liq o‘chiriladi',
+          tdDelLabel: 'O‘chiriladigan ma’lumotlar',
           tdDelVal: 'Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, AI Ustoz suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.',
-          tdKeepLabel: 'Anonim shaklda saqlanishi mumkin',
-          tdKeepVal: 'Qonunchilik va buxgalteriya talablari uchun zarur bo‘lgan obuna/to‘lov tranzaksiya yozuvlari (ism, email va shaxsiy identifikatorlardan ajratilgan holda).',
+          tdKeepLabel: 'Saqlanishi mumkin',
+          tdKeepVal: 'Qonun talab qilgan moliyaviy yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur ma’lumotlar. Google Play orqali olingan obunani alohida bekor qiling.',
           tdTimeLabel: 'Ko‘rib chiqish muddati',
-          tdTimeVal: 'Ilova ichida: darhol. Veb orqali yuborilgan so‘rovlar: egalik tasdiqlangach, odatda 7–30 kun ichida.',
+          tdTimeVal: 'Ilova o‘chirishni tasdiqlashingiz bilan boshlaydi. Veb-so‘rovlar egalik tasdiqlangach, odatda 7–30 kun ichida ko‘rib chiqiladi.',
           emailTitle: 'Email orqali murojaat',
           emailDesc: 'Agar veb shakl bilan muammo yuz bersa, to‘g‘ridan-to‘g‘ri qo‘llab-quvvatlash pochtasiga yozishingiz mumkin:',
           footerCopy: '© 2026 MathCity AI · Barcha huquqlar himoyalangan.',
@@ -570,21 +571,21 @@
           submitBtn: 'Submit Deletion Request',
           submitting: 'Submitting...',
           securityNotice: 'For your safety, never enter passwords, SMS codes, or payment card numbers in this form.',
-          inAppTitle: 'Delete Immediately Inside the App',
-          inAppLead: 'If you can sign in to the app, you can delete your account immediately without waiting:',
+          inAppTitle: 'Delete an account in the app',
+          inAppLead: 'If you can sign in, follow these steps.',
           step1: 'Open the <strong>MathCity AI</strong> app and sign in.',
           step2: 'Navigate to <strong>Profile → Settings → Delete Account</strong>.',
           step3: 'Enter your username in the confirmation dialog.',
-          step4: 'Tap <strong>Delete</strong> — your account and active sessions are removed immediately.',
+          step4: 'Tap <strong>Delete</strong>. If you see an error, use the form above to request help.',
           dataTitle: 'What Data Is Deleted vs. Retained?',
           thCategory: 'Category',
           thDetails: 'Details',
-          tdDelLabel: 'Permanently Deleted',
+          tdDelLabel: 'Data covered by deletion',
           tdDelVal: 'Profile details, login credentials and session tokens, learning progress, coins/XP, AI Tutor conversations and messages, avatar, and uploaded media attachments.',
-          tdKeepLabel: 'May Be Retained Anonymized',
-          tdKeepVal: 'Subscription and payment transaction ledger records stripped of personal identifiers, strictly where required by accounting or tax laws.',
+          tdKeepLabel: 'Data we may retain',
+          tdKeepVal: 'Financial records required by law and information needed to verify your request. Cancel any existing Google Play subscription separately.',
           tdTimeLabel: 'Processing Timeframe',
-          tdTimeVal: 'In-app: immediate. Web requests: typically within 7–30 days after ownership verification.',
+          tdTimeVal: 'In-app deletion begins when you confirm. We usually review web requests within 7–30 days of verifying ownership.',
           emailTitle: 'Contact by Email',
           emailDesc: 'If you encounter an issue with the web form, you may email our support team directly:',
           footerCopy: '© 2026 MathCity AI · All rights reserved.',
@@ -731,6 +732,7 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const t = copy[curLang];
+        if (!configured || submitBtn.disabled) return;
         statusBox.className = 'status-box';
         const identifier = identifierInput.value.trim();
         const reason = reasonInput.value.trim().slice(0, 500);
@@ -761,13 +763,16 @@
           const res = await fetch(endpoint, {
             method: 'POST',
             headers,
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
             body: JSON.stringify({
               identifier,
               reason: reason || undefined
             })
           });
           const data = await res.json().catch(() => ({}));
-          if (res.ok && data && data.success) {
+          if (res.status === 202 && data?.success === true && data.status === 'PENDING' && data.requestId) {
             showSuccess(String(data.requestId || ''), String(data.message || ''));
             form.reset();
             charCount.textContent = '0';
@@ -789,6 +794,8 @@
         }
       });
 
+      submitBtn.disabled = !configured;
+      if (!configured) showError(copy[curLang].errGeneric);
       btnUz.addEventListener('click', () => applyLang('uz'));
       btnEn.addEventListener('click', () => applyLang('en'));
       themeToggle.addEventListener('click', () => {

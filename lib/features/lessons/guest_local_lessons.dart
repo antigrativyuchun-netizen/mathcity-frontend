@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../../shared/models/lesson_model.dart';
+import '../../shared/models/module_model.dart';
 
 /// Offline-first curriculum catalog for Guest Mode and offline fallback.
 ///
@@ -24,6 +25,53 @@ class GuestLocalLessons {
   static int get loadedModuleCount => _modules.length;
   static int get loadedQuestionCount => _bundleAnswerKeys.length;
   static List<Map<String, dynamic>> get modules => List.unmodifiable(_modules);
+
+  // Some bundled lessons have only a grade and course, without a module.
+  // Make those lessons navigable without guessing a curriculum part.
+  static String _catalogId(Map<String, dynamic> lesson) {
+    final id = lesson['moduleId']?.toString() ?? '';
+    return id.isEmpty ? "offline-grade-${lesson['grade']}" : id;
+  }
+
+  static List<ModuleModel> modulesForGrade(int grade) {
+    final byId = <String, List<Map<String, dynamic>>>{};
+    for (final lesson in _lessonsById.values) {
+      if (lesson['grade'] == grade) {
+        byId.putIfAbsent(_catalogId(lesson), () => []).add(lesson);
+      }
+    }
+    return [
+      for (final entry in byId.entries)
+        ModuleModel.fromJson({
+          'id': entry.key,
+          'grade': grade,
+          'title': '$grade-sinf · Matematika',
+          ...?_modules.where((module) => module['id'] == entry.key).firstOrNull,
+          'comingSoon': false,
+          'lessonCount': entry.value.length,
+          'questionCount': entry.value.fold<int>(0, (total, lesson) =>
+              total + (_questionsByLesson[lesson['id']]?.length ?? 0)),
+          'totalMinutes': entry.value.fold<int>(0, (total, lesson) =>
+              total + ((lesson['estMinutes'] as num?)?.toInt() ?? 6)),
+        }),
+    ];
+  }
+
+  static List<LessonModel> lessonsForModule(String id) => [
+        for (final lesson in _lessonsById.values)
+          if (_catalogId(lesson) == id) resolve(lesson['id'] as String).lesson,
+      ]..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+
+  static List<Map<String, dynamic>> search(int grade, String query) {
+    final term = query.trim().toLowerCase();
+    if (term.isEmpty) return [];
+    return _lessonsById.values.where((lesson) {
+      if (lesson['grade'] != grade) return false;
+      return ['title', 'description', 'chapterTitle'].any(
+        (field) => lesson[field]?.toString().toLowerCase().contains(term) ?? false,
+      );
+    }).map((lesson) => Map<String, dynamic>.from(lesson)).toList();
+  }
 
   static Map<String, Map<String, String>> get answerKeysByQuestionId => {
         ..._seedAnswerKeys,
@@ -67,6 +115,19 @@ class GuestLocalLessons {
       for (final lesson in lessons) {
         final id = lesson['id']?.toString() ?? '';
         if (id.isNotEmpty) {
+          // Early imports defaulted 15 unassigned lessons to grade one.
+          // Reconcile locally only if course and lesson independently agree.
+          if (lesson['moduleId'] == null && lesson['grade'] == 1) {
+            final course = RegExp(r'^course-g(\d+)-').firstMatch(
+              lesson['courseId']?.toString() ?? '',
+            );
+            final topic = RegExp(r'^lesson-[gkt](\d+)-').firstMatch(id);
+            final grade = int.tryParse(course?.group(1) ?? '');
+            if (grade != null && grade >= 2 && grade <= 11 &&
+                course?.group(1) == topic?.group(1)) {
+              lesson['grade'] = grade;
+            }
+          }
           _lessonsById[id] = lesson;
         }
       }
@@ -116,12 +177,7 @@ class GuestLocalLessons {
     final fullLesson = _lessonsById[lessonId];
     if (fullLesson != null) {
       final grade = (fullLesson['grade'] as num?)?.toInt() ?? 1;
-      final kpRaw = fullLesson['keyPoints'];
-      final keyPoints = kpRaw is List
-          ? kpRaw.map((e) => e.toString()).toList()
-          : (kpRaw is String && kpRaw.trim().isNotEmpty
-              ? [kpRaw.trim()]
-              : const <String>[]);
+      final keyPoints = LessonModel.parseStringList(fullLesson['keyPoints']);
       final qs = (_questionsByLesson[lessonId] ?? const [])
           .map((q) => Map<String, dynamic>.from(q))
           .where((q) {
@@ -150,7 +206,11 @@ class GuestLocalLessons {
           emoji: fullLesson['emoji']?.toString() ?? '📘',
           intro: fullLesson['intro']?.toString(),
           keyPoints: keyPoints,
-          miniExample: fullLesson['miniExample']?.toString(),
+          miniExample: (fullLesson['miniExample'] ??
+                  fullLesson['formulaLatex'] ??
+                  qs.firstOrNull?['prompt'] ??
+                  fullLesson['description'])
+              ?.toString(),
           rewardCoins: 0,
           rewardXP: 0,
           orderIndex: (fullLesson['orderIndex'] as num?)?.toInt() ?? 1,

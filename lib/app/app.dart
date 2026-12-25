@@ -24,25 +24,26 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
     super.initState();
     Future.microtask(() {
       if (!mounted) return;
-      final uid = ref.read(studentProvider).student?.id;
-      ref.read(supportUnreadProvider.notifier).syncUser(uid);
-      if (PaymentPolicy.isGooglePlayDistribution()) {
-        unawaited(ref.read(playBillingProvider.notifier).initialize());
-      }
+      final student = ref.read(studentProvider);
+      _syncAccountServices(student.isAuthenticated ? student.student?.id : null);
     });
+  }
+
+  void _syncAccountServices(String? uid) {
+    ref.read(supportUnreadProvider.notifier).syncUser(uid);
+    if (uid != null &&
+        PaymentPolicy.isPlayBillingEnabled() &&
+        PaymentPolicy.isGooglePlayDistribution()) {
+      unawaited(ref.read(playBillingProvider.notifier).initialize());
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     ref.listen<String?>(
-      studentProvider.select((s) => s.student?.id),
-      (_, nextId) {
-        ref.read(supportUnreadProvider.notifier).syncUser(nextId);
-        if (nextId != null && PaymentPolicy.isGooglePlayDistribution()) {
-          unawaited(ref.read(playBillingProvider.notifier).initialize());
-        }
-      },
+      studentProvider.select((s) => s.isAuthenticated ? s.student?.id : null),
+      (_, nextId) => _syncAccountServices(nextId),
     );
 
     return MaterialApp.router(

@@ -22,7 +22,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _soundEnabled = true;
   bool _animationsEnabled = true;
-  bool _dailyReminderEnabled = true;
+  bool _dailyReminderEnabled = false;
+  bool _smsDeliveryAvailable = false;
   String _reminderTime = '19:00';
 
   @override
@@ -39,14 +40,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _loadRemoteSettings() async {
+    if (!ref.read(studentProvider).isAuthenticated) return;
     final settings = await ref.read(studentProvider.notifier).fetchSettings();
     if (mounted && settings != null) {
       setState(() {
         _soundEnabled = settings['soundEnabled'] ?? true;
         _animationsEnabled = settings['animationsEnabled'] ?? true;
+        _smsDeliveryAvailable = settings['smsDeliveryAvailable'] == true;
         _dailyReminderEnabled = settings['dailyReminderEnabled'] ??
             settings['reminderSmsEnabled'] ??
-            true;
+            false;
         _reminderTime = settings['reminderTime'] ??
             settings['reminderSmsTime'] ??
             '19:00';
@@ -80,19 +83,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .setAnimationsEnabled(newAnim);
     }
 
-    final Map<String, dynamic> patch = {
-      'soundEnabled': newSound,
-      'animationsEnabled': newAnim,
-      'dailyReminderEnabled': newReminder,
-      'reminderSmsEnabled': newReminder,
-      'reminderTime': newTime,
-      'reminderSmsTime': newTime,
+    if (!ref.read(studentProvider).isAuthenticated) return;
+    final patch = <String, dynamic>{
+      if (sound != null) 'soundEnabled': newSound,
+      if (anim != null) 'animationsEnabled': newAnim,
+      if (_smsDeliveryAvailable && reminder != null)
+        'reminderSmsEnabled': newReminder,
+      if (_smsDeliveryAvailable && time != null) 'reminderSmsTime': newTime,
+      if (_smsDeliveryAvailable && phone != null) 'phone': phone,
     };
-    if (phone != null) {
-      patch['phone'] = phone;
+    if (patch.isEmpty) return;
+    final saved = await ref.read(studentProvider.notifier).updateSettings(patch);
+    if (mounted && !saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sozlamalar serverda saqlanmadi.')),
+      );
+      await _loadRemoteSettings();
     }
-
-    await ref.read(studentProvider.notifier).updateSettings(patch);
   }
 
   Future<void> _pickReminderTime() async {
@@ -763,6 +770,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                       const SizedBox(height: 24),
 
+                      if (_smsDeliveryAvailable && student != null && !student.isGuest) ...[
                       // 4. ESLATMALAR
                       _buildSectionTitle('ESLATMALAR (SMS)', colors),
                       const SizedBox(height: 10),
@@ -781,7 +789,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             value: _dailyReminderEnabled,
                             onChanged: (val) async {
                               if (val) {
-                                final phone = student?.phone?.trim() ?? '';
+                                final phone = student.phone?.trim() ?? '';
                                 if (phone.isEmpty) {
                                   final enteredPhone =
                                       await _showPhonePromptDialog(context, colors);
@@ -825,7 +833,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               iconBg: const Color(0xFF3B82F6)
                                   .withValues(alpha: 0.12),
                               title: 'Telefon raqam',
-                              subtitle: (student?.phone != null && student!.phone!.trim().isNotEmpty)
+                              subtitle: (student.phone != null && student.phone!.trim().isNotEmpty)
                                   ? student.phone!
                                   : 'Raqam kiritilmagan',
                               trailing: Container(
@@ -884,6 +892,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                       const SizedBox(height: 24),
 
+                      ],
                       // 5. MATHCITY PRO CARD
                       _buildMathCityProCard(colors, student, isPro, isMax),
 

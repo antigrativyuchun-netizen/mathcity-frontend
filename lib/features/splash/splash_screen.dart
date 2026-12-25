@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/auth/auth_service.dart';
+import '../../core/network/api_client.dart';
 import '../../core/session/authenticated_session_manager.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -55,6 +55,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _goSafely(String route) {
     if (_navigated || !mounted) return;
     _navigated = true;
+    if (route == '/login') ApiClient().clearAuthToken();
     _hardTimeoutTimer?.cancel();
     context.go(route);
   }
@@ -67,41 +68,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       if (!mounted || _navigated) return;
 
       if (hasToken) {
-        final cached = await AuthenticatedSessionManager.instance
-            .loadValidCachedStudent()
-            .timeout(const Duration(milliseconds: 1000), onTimeout: () => null);
-        if (cached != null && !cached.isGuest && mounted) {
-          ref.read(studentProvider.notifier).setCachedStudent(cached.toJson());
-        }
-        AuthService.warmUpBackend();
-        try {
-          final restored = await AuthenticatedSessionManager.instance
-              .restoreSession()
-              .timeout(const Duration(milliseconds: 2800));
-          if (!mounted || _navigated) return;
-          if (restored.success && restored.student != null) {
-            await AuthenticatedSessionManager.instance
-                .activateAuthenticatedStudent(
-              restored.student!,
-              token: restored.token,
-            );
-            if (!mounted || _navigated) return;
-            _goSafely(
-              restored.student!.profileCompleted
-                  ? '/kids/home'
-                  : '/complete-profile',
-            );
-            return;
-          }
-          if (cached != null && !cached.isGuest) {
-            _goSafely(cached.profileCompleted ? '/kids/home' : '/complete-profile');
-            return;
-          }
-        } catch (_) {
-          if (cached != null && !cached.isGuest) {
-            _goSafely(cached.profileCompleted ? '/kids/home' : '/complete-profile');
-            return;
-          }
+        final restored = await ref.read(studentProvider.notifier)
+            .initializeSession()
+            .timeout(const Duration(milliseconds: 3300));
+        if (!mounted || _navigated) return;
+        if (restored.success && restored.student != null) {
+          _goSafely(restored.student!.profileCompleted
+              ? '/kids/home'
+              : '/complete-profile');
+          return;
         }
       }
 

@@ -1,11 +1,7 @@
 import 'dart:typed_data';
 
-/// On-device OCR placeholder kept after removing `google_mlkit_text_recognition`.
-///
-/// Removing the ML Kit SDK completely eliminates `MlKitInitProvider`,
-/// `MlKitComponentDiscoveryService`, and `TransportBackendDiscovery` from the
-/// Android app manifest so zero diagnostic/telemetry traffic runs at startup
-/// before neutral age verification.
+/// OCR is disabled. Play Billing still includes DataTransport independently
+/// of ML Kit, so assess SDK traffic against each signed release.
 class LocalMathOcrService {
   LocalMathOcrService._();
 
