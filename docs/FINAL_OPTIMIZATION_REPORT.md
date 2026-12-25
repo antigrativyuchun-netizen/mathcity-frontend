@@ -71,7 +71,7 @@ Families policy, SDK, webview, AI/photo/voice flow, eski artifact va delete beha
 | Managed Auth/Storage recovery | BLOCKER — hosted restore sinovi yo‘q |
 | Staging | PASS — ruxsatli 14 migration, mathcity-v1 v13; sintetik test account’lar tozalangan |
 | Production | PASS — bu ishda migration, Hook, deploy yoki ma’lumot yozish qilinmadi |
-| GitHub Actions | PENDING — yangi branch commit’idan keyin run kerak; workflow unit/Admin’ni Ubuntu, golden/iOS compile’ni alohida macOS job’da yuritadi. |
+| GitHub Actions | PARTIAL — PR #19 run `51770794971`: Ubuntu Flutter/Admin/secrets PASS; macOS job’da 55/136 golden raster check FAIL, iOS compile hali bajarilmagan. PR #13 run `51770792660`: legacy build/test/audit, secrets, Deno va local SQL PASS; deploy joblari PR sabab SKIP. Raster tuzatishidan keyingi PR #19 run hali kutilmoqda. |
 
 Jest testlari synthetic RAG fixture qoldirdi; faqat test yaratgan fixture diff va .DS_Store boshlang‘ich Git holatiga qaytarildi.
 
@@ -92,6 +92,7 @@ Jest testlari synthetic RAG fixture qoldirdi; faqat test yaratgan fixture diff v
 | PASS | Backend local Admin preview faqat `127.0.0.1` ga bind qiladi | `src/adminServer.ts`; command `admin:local` deb nomlandi. |
 | PASS | Admin release test’i cwd’dan qat’i nazar o‘z fixture’larini topadi | Admin check, test, build local PASS. |
 | PASS | Pixel/golden testlar CI’da saqlanadi, Linux’dan mustaqil macOS job’ga ajratildi | 467 non-golden + 136 golden = 603 local PASS. |
+| PARTIAL | macOS golden raster farqini tuzatish | CI’da 55/136 baseline faqat chekka/font antialias piksellarida farq qildi. `MacRasterComparator` endi har macOS runner’da qo‘llanadi; 0.5% pixel cap, 32/channel cap, edge-only va jami xato limiti saqlanadi. Lokal 136 golden qayta PASS; remote rerun kutilmoqda. |
 | NOT TESTED | Flutter runtime performance “fix” | ADB frame trace bottleneck ajratmadi; tahminsiz performance code o‘zgartirilmadi. |
 
 ### Auth va shaxsiy ma’lumotlar xavfsizligi

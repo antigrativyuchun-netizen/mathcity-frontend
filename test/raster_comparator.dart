@@ -3,9 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// macOS 26 and 27 rasterize curved edges and font coverage differently.
-/// Keep geometry, solid fills and higher contrast changes strict. Even at
-/// edges, cap the individual channel delta AND the total error budget.
+/// macOS hosted runners can rasterize curved edges and font coverage slightly
+/// differently across OS and Skia/CoreText versions. Keep geometry, solid
+/// fills and higher-contrast changes strict. Even at edges, cap both the
+/// individual channel delta and the total error budget.
 bool matchesRaster(
     Uint8List expected, Uint8List actual, int width, int height) {
   final pixels = width * height;

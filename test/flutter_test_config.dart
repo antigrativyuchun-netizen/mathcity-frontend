@@ -10,9 +10,7 @@ import 'raster_comparator.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   FlutterSecureStorage.setMockInitialValues({});
   final original = goldenFileComparator;
-  if (original is LocalFileComparator &&
-      Platform.isMacOS &&
-      RegExp(r'\b26[.]').hasMatch(Platform.operatingSystemVersion)) {
+  if (original is LocalFileComparator && Platform.isMacOS) {
     goldenFileComparator = MacRasterComparator(
         original.basedir.resolve('flutter_test_config.dart'));
     // testMain registers tests. Restore only once they have actually run.
