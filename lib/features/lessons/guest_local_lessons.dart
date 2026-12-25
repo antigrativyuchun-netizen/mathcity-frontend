@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
+import '../../core/session/guest_session_manager.dart';
 import '../../shared/models/lesson_model.dart';
 import '../../shared/models/module_model.dart';
+import 'course_lesson_sequence.dart';
 
 /// Offline-first curriculum catalog for Guest Mode and offline fallback.
 ///
@@ -22,6 +24,7 @@ class GuestLocalLessons {
 
   static bool get isFullBundleLoaded => _loaded;
   static int get loadedLessonCount => _lessonsById.length;
+  static Iterable<String> get lessonIds => _lessonsById.keys;
   static int get loadedModuleCount => _modules.length;
   static int get loadedQuestionCount => _bundleAnswerKeys.length;
   static List<Map<String, dynamic>> get modules => List.unmodifiable(_modules);
@@ -33,7 +36,18 @@ class GuestLocalLessons {
     return id.isEmpty ? "offline-grade-${lesson['grade']}" : id;
   }
 
-  static List<ModuleModel> modulesForGrade(int grade) {
+  static int _modulePercent(List<Map<String, dynamic>> lessons, Map<String, dynamic> scores) {
+    final guest = GuestSessionManager.instance;
+    if (lessons.isEmpty) return 0;
+    final sum = lessons.fold<int>(0, (total, lesson) {
+      final result = guest.isActive ? guest.getTestResult(lesson['id'] as String)
+          : scores[lesson['id']];
+      return total + (result?['bestPercent'] as int? ?? 0);
+    });
+    return (sum / lessons.length).round();
+  }
+
+  static List<ModuleModel> modulesForGrade(int grade, {Map<String, dynamic> scores = const {}}) {
     final byId = <String, List<Map<String, dynamic>>>{};
     for (final lesson in _lessonsById.values) {
       if (lesson['grade'] == grade) {
@@ -49,6 +63,7 @@ class GuestLocalLessons {
           ...?_modules.where((module) => module['id'] == entry.key).firstOrNull,
           'comingSoon': false,
           'lessonCount': entry.value.length,
+          'percent': _modulePercent(entry.value, scores),
           'questionCount': entry.value.fold<int>(0, (total, lesson) =>
               total + (_questionsByLesson[lesson['id']]?.length ?? 0)),
           'totalMinutes': entry.value.fold<int>(0, (total, lesson) =>
@@ -57,10 +72,19 @@ class GuestLocalLessons {
     ];
   }
 
-  static List<LessonModel> lessonsForModule(String id) => [
+  static List<LessonModel> lessonsForModule(String id, {Map<String, dynamic> scores = const {}}) => [
         for (final lesson in _lessonsById.values)
-          if (_catalogId(lesson) == id) resolve(lesson['id'] as String).lesson,
+          if (_catalogId(lesson) == id) resolve(lesson['id'] as String, scores: scores).lesson,
       ]..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+
+  static Future<CourseLessonTarget?> nextLesson(LessonModel lesson) async {
+    await ensureLoaded();
+    return findNextCourseLesson(
+      modules: modulesForGrade(lesson.grade),
+      currentLesson: lesson,
+      loadModuleLessons: (id) async => lessonsForModule(id),
+    );
+  }
 
   static List<Map<String, dynamic>> search(int grade, String query) {
     final term = query.trim().toLowerCase();
@@ -77,6 +101,9 @@ class GuestLocalLessons {
         ..._seedAnswerKeys,
         ..._bundleAnswerKeys,
       };
+
+  static Map<String, String>? answerKeyFor(String id) =>
+      _bundleAnswerKeys[id] ?? _seedAnswerKeys[id];
 
   static final Map<String, Map<String, String>> _seedAnswerKeys = {
     for (final q in _allRawSeedQuestions)
@@ -172,7 +199,7 @@ class GuestLocalLessons {
 
   /// Resolves ANY of the 411 curriculum lessons + its verified questions/answer keys.
   static ({LessonModel lesson, List<Map<String, dynamic>> questions}) resolve(
-    String lessonId,
+    String lessonId, {Map<String, dynamic> scores = const {}}
   ) {
     final fullLesson = _lessonsById[lessonId];
     if (fullLesson != null) {
@@ -188,7 +215,13 @@ class GuestLocalLessons {
       final testOnly = qs
           .where((q) => (q['kind'] ?? 'test').toString().toLowerCase() == 'test')
           .toList();
-      final chosenQuestions = testOnly.isNotEmpty ? testOnly : qs;
+      final practice = qs
+          .where((q) => q['kind'].toString().toLowerCase() == 'practice')
+          .map(QuestionModel.fromJson)
+          .toList();
+      final guest = GuestSessionManager.instance;
+      final result = guest.isActive ? guest.getTestResult(lessonId) : scores[lessonId];
+      final best = result?['bestPercent'] as int? ?? 0;
 
       return (
         lesson: LessonModel(
@@ -215,11 +248,15 @@ class GuestLocalLessons {
           rewardXP: 0,
           orderIndex: (fullLesson['orderIndex'] as num?)?.toInt() ?? 1,
           sectionCount: 1,
-          isCompleted: false,
+          practice: practice,
+          isCompleted: best >= 60,
+          percent: best,
+          lastPercent: result?['percent'] as int? ?? 0,
+          attempts: result?['attempts'] as int? ?? 0,
           isReview: fullLesson['isReview'] == true,
           estMinutes: (fullLesson['estMinutes'] as num?)?.toInt() ?? 6,
         ),
-        questions: chosenQuestions,
+        questions: testOnly,
       );
     }
 
@@ -243,7 +280,7 @@ class GuestLocalLessons {
     },
     {
       'id': 'q-lesson-g1-01-t2',
-      'prompt': 'Quyidagi mevalardan qaysi biri yashil rangda bo‘ladi?',
+      'prompt': 'Quyidagilardan qaysi biri yashil rangda?',
       'options': ['Banan 🍌', 'Apelsin 🍊', 'Bodring 🥒', 'Qulupnay 🍓'],
       'correctAnswer': 'Bodring 🥒',
       'explanation': 'Bodring yashil rangda bo‘ladi.',

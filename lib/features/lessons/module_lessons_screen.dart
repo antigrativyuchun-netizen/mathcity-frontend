@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
+import '../../core/storage/offline_lessons.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
@@ -31,11 +32,18 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
   bool _isLoading = true;
   ModuleModel? _module;
   List<LessonModel> _lessons = [];
+  bool _wasCurrent = false;
 
   @override
-  void initState() {
-    super.initState();
-    _fetchModuleData();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Next lesson replaces the reader route. The original push future cannot
+    // tell us when the student returns from that chain of lessons.
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (current && !_wasCurrent) {
+      _fetchModuleData(silent: _module != null);
+    }
+    _wasCurrent = current;
   }
 
   @override
@@ -95,9 +103,21 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
       }
     } catch (_) {}
 
-    if (mounted) {
+    if (!mounted) return;
+    final owner = ref.read(studentProvider).student?.id;
+    await GuestLocalLessons.ensureLoaded();
+    final scores = owner == null ? <String,dynamic>{} : await OfflineLessons.scores(owner);
+    if (!mounted || owner != ref.read(studentProvider).student?.id) return;
+    final local = GuestLocalLessons.lessonsForModule(widget.moduleId, scores: scores);
+    if (local.isEmpty) {
       _loadFallbackData();
+      return;
     }
+    setState(() {
+      _lessons = local;
+      _module = _createFallbackModule();
+      _isLoading = false;
+    });
   }
 
   ModuleModel _createFallbackModule() {
@@ -981,14 +1001,15 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                   ),
                 ),
               ),
-              Text(
-                '$earnedXp / $totalXp XP',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFFFD54F),
+              if (!ApiClient.isGuestModeActive)
+                Text(
+                  '$earnedXp / $totalXp XP',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFFFD54F),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1107,7 +1128,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     }
 
     return GestureDetector(
-      onTap: () async {
+      onTap: () {
         if (effectiveLocked) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -1117,10 +1138,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
           );
           return;
         }
-        await context.push('/kids/lesson/${lesson.id}');
-        if (mounted) {
-          _fetchModuleData(silent: true);
-        }
+        context.push('/kids/lesson/${lesson.id}');
       },
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -1263,45 +1281,59 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // +XP chip
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6C3CE0).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '+${lesson.rewardXP} XP',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF6C3CE0),
-                        ),
+                if (ApiClient.isGuestModeActive)
+                  Flexible(
+                    child: Text(
+                      lesson.attempts == 0
+                          ? '~${lesson.estMinutes} daqiqa'
+                          : '${lesson.attempts} ta urinish',
+                      style: TextStyle(
+                        color: colors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 5),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // +XP chip
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6C3CE0).withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '+${lesson.rewardXP} XP',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF6C3CE0),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
 
-                    // +Coin chip
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFC83D).withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '+${lesson.rewardCoins} 🪙',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFB45309),
+                      // +Coin chip
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFC83D).withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '+${lesson.rewardCoins} 🪙',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFB45309),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(width: 6),
 
                 // Action Pill

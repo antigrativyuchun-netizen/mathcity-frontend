@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
+import '../../core/storage/offline_lessons.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
@@ -92,9 +93,20 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
       }
     } catch (_) {}
 
-    if (mounted) {
+    if (!mounted) return;
+    final owner = ref.read(studentProvider).student?.id;
+    await GuestLocalLessons.ensureLoaded();
+    final scores = owner == null ? <String,dynamic>{} : await OfflineLessons.scores(owner);
+    if (!mounted || owner != ref.read(studentProvider).student?.id) return;
+    final local = GuestLocalLessons.modulesForGrade(_selectedGrade, scores: scores);
+    if (local.isEmpty) {
       _loadFallbackModules();
+      return;
     }
+    setState(() {
+      _modules = local;
+      _isLoading = false;
+    });
   }
 
   void _loadFallbackModules() {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/responsive.dart';
 import '../../core/storage/storage_service.dart';
@@ -48,6 +49,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   final Map<int, int> _selectedAnswerIndices = {};
   final Map<int, int> _practiceSelected = {};
   String? _testAttemptId;
+  String _operationId = const Uuid().v4();
+  bool _localCatalog = false;
   Map<String, dynamic>? _testResult;
   int? _unansweredHighlightIndex;
   bool _showErrorsOnly = false;
@@ -188,7 +191,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   Future<void> _recordStep(int step) async {
-    if (_lesson == null || _isGuest) return;
+    if (_lesson == null || _isGuest || _localCatalog) return;
     try {
       final res = await ApiClient().dio.post(
         '/lessons/${_lesson!.id}/step',
@@ -257,7 +260,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   void _persistActiveTestProgress() {
     final lesson = _lesson;
     if (lesson == null || _quizSubmitted || _testSaveEndpointMissing) return;
-    // STRICT RULE: Guest test progress lives ONLY in RAM — never persisted.
+    // Answers and in-progress guest tests always stay in memory.
     if (_isGuest) return;
     final answersMap = _buildAnswersByQId();
     final attemptId = _testAttemptId;
@@ -270,6 +273,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     );
 
     _saveTestDebounce?.cancel();
+    if (_localCatalog || attemptId == null || attemptId.startsWith('att_local_')) return;
     _saveTestDebounce = Timer(const Duration(milliseconds: 350), () async {
       if (!mounted || _quizSubmitted || _lesson == null) return;
       await _saveTestAttemptProgress(answersMap, _testAttemptId);
@@ -277,7 +281,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   bool _isRetryableTestRequestError(Object error) {
-    if (error is! DioException) return false;
+    if (error is! DioException || error.type == DioExceptionType.cancel) {
+      return false;
+    }
     final statusCode = error.response?.statusCode;
     return statusCode == null ||
         statusCode == 408 ||
@@ -386,6 +392,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             lessonId: lesson.id,
           );
 
+    if (_localCatalog) {
+      if (!mounted) return;
+      _testAttemptId = 'att_local_$_operationId';
+      if (localSaved?['answers'] is Map) {
+        setState(() => _applySavedAnswersMap(localSaved!['answers'] as Map));
+      }
+      return;
+    }
     try {
       final res = await ApiClient().dio.post(
         '/lessons/${lesson.id}/test/start',
@@ -512,14 +526,16 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
     // Guest mode: grade immediately in-memory without backend persistence or hanging!
     if (_isGuest) {
-      _gradeTestLocally(saveFailed: false, isGuestPreview: true);
+      await _gradeTestLocally(saveFailed: false, isGuestPreview: true);
       return;
     }
 
     setState(() => _isSavingProgress = true);
 
+    final owner = _currentUserId;
+    final revision = ApiClient().sessionRevision;
+    final answersMap = <String, String>{};
     try {
-      final answersMap = <String, String>{};
       for (int i = 0; i < _quizQuestions.length; i++) {
         final q = _quizQuestions[i];
         final qId = q['id']?.toString() ?? '$i';
@@ -530,7 +546,10 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             : (_selectedAnswers[i] ?? '');
       }
 
-      final resultData = await _submitTestToBackend(answersMap);
+      final resultData = _localCatalog || _testAttemptId == null ||
+              _testAttemptId!.startsWith('att_local_')
+          ? null : await _submitTestToBackend(answersMap);
+      if (!mounted || owner != _currentUserId || revision != ApiClient().sessionRevision) return;
       if (resultData != null) {
         final xpAwarded = (resultData['xpAwarded'] as num?)?.toInt() ?? 0;
         final coinsAwarded = (resultData['coinsAwarded'] as num?)?.toInt() ?? 0;
@@ -591,18 +610,22 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
     // Keep an offline result visible without hanging or granting cloud rewards.
     _saveTestDebounce?.cancel();
-    if (mounted) {
-      _gradeTestLocally(saveFailed: true, isGuestPreview: false);
+    if (mounted && owner == _currentUserId && revision == ApiClient().sessionRevision) {
+      await _gradeTestLocally(saveFailed: true, isGuestPreview: false,
+          queuedAnswers: answersMap);
+      if (!mounted) return;
+      if (_testResult?['pendingSync'] == true) return;
       _showTestSaveFailure(
         onRetry: () => unawaited(_submitTestAttempt()),
       );
     }
   }
 
-  void _gradeTestLocally({
+  Future<void> _gradeTestLocally({
     required bool saveFailed,
     required bool isGuestPreview,
-  }) {
+    Map<String, String>? queuedAnswers,
+  }) async {
     final totalQ = _quizQuestions.length;
     int correct = 0;
     final reviews = <Map<String, dynamic>>[];
@@ -621,7 +644,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
               ? _lessonTestAnswerKey[i]
               : const <String, dynamic>{});
       final correctAnswerRaw = answerKey['correctAnswer']?.toString() ?? '';
-      final bundledKey = GuestLocalLessons.answerKeysByQuestionId[questionId];
+      final bundledKey = GuestLocalLessons.answerKeyFor(questionId);
       final correctAnswer = correctAnswerRaw.isNotEmpty
           ? correctAnswerRaw
           : (bundledKey?['correctAnswer'] ?? '');
@@ -649,11 +672,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     }
     final pct = keyedCount > 0 && totalQ > 0
         ? ((correct / totalQ) * 100).round()
-        : (totalQ > 0 ? 100 : 0);
+        : 0;
     final resultPayload = {
       'percent': pct,
-      'isPassed': keyedCount > 0 ? pct >= 60 : true,
-      'correctCount': keyedCount > 0 ? correct : totalQ,
+      'isPassed': keyedCount == totalQ && pct >= 60,
+      'correctCount': correct,
       'incorrectCount': keyedCount > 0 ? (totalQ - correct) : 0,
       'totalCount': totalQ,
       'xpAwarded': 0,
@@ -661,10 +684,51 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       'questions': reviews,
       'saveFailed': saveFailed,
       'isGuestPreview': isGuestPreview,
-      'answerKeyUnavailable': keyedCount == 0,
+      'answerKeyUnavailable': keyedCount != totalQ,
     };
+    if (queuedAnswers != null && queuedAnswers.length == totalQ &&
+        totalQ > 0 && _lesson != null && !_isGuest &&
+        ref.read(studentProvider).isAuthenticated) {
+      final owner = _currentUserId;
+      final id = _lesson!.id;
+      final revision = ApiClient().sessionRevision;
+      final queued = await StorageService.addToSyncQueue({
+        'lessonId': id, 'operationId': _operationId,
+        if (_testAttemptId != null && !_testAttemptId!.startsWith('att_local_'))
+          'attemptId': _testAttemptId,
+        'answers': queuedAnswers,
+        if (keyedCount == totalQ) 'percent': pct,
+      }, userId: owner, queue: OfflineQueue.lesson);
+      if (!mounted || owner != _currentUserId || revision != ApiClient().sessionRevision) return;
+      if (queued) {
+        resultPayload['saveFailed'] = false;
+        resultPayload['pendingSync'] = true;
+        await StorageService.clearActiveLessonTest(userId: owner, lessonId: id);
+        if (!mounted || owner != _currentUserId || revision != ApiClient().sessionRevision) return;
+      }
+    }
     if (isGuestPreview && _lesson != null) {
-      GuestSessionManager.instance.recordTestResult(_lesson!.id, resultPayload);
+      final guest = GuestSessionManager.instance;
+      resultPayload['localCoin'] = guest.savesScores && pct >= 60 &&
+          keyedCount == totalQ && !guest.completedLessons.contains(_lesson!.id);
+      guest.recordTestResult(_lesson!.id, resultPayload);
+      if (pct >= 60 && keyedCount == totalQ) {
+        ref.read(studentProvider.notifier).markLessonCompleted(
+              lessonId: _lesson!.id,
+              rewardCoins: guest.savesScores ? 1 : 0,
+              rewardXP: 0,
+            );
+      }
+      if (guest.savesScores && keyedCount > 0) {
+        setState(() => _isSavingProgress = true);
+        final saved = await guest.saveScores();
+        if (!mounted) return;
+        if (!saved) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Natija qurilmaga yozilmadi. U faqat shu seansda ko‘rinadi.'),
+          ));
+        }
+      }
     }
     setState(() {
       _correctCount = correct;
@@ -673,7 +737,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       _testResult = resultPayload;
     });
     _syncBackGuard();
-    if (pct >= 60 && _lesson != null && !isGuestPreview) {
+    if (pct >= 60 && _lesson != null) {
       unawaited(_resolveNextCourseLesson(_lesson!));
     }
   }
@@ -718,8 +782,46 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     return null;
   }
 
+  Future<CourseLessonTarget?> _nextOnlineLesson(LessonModel currentLesson) async {
+    final response = await ApiClient().dio.get(
+      '/modules',
+      queryParameters: {'grade': currentLesson.grade},
+    );
+    final rawModules = response.data?['data'];
+    if (response.data?['success'] != true || rawModules is! List) {
+      throw StateError('Kurs mavzularini yuklab bo‘lmadi.');
+    }
+
+    final modules = rawModules
+        .whereType<Map>()
+        .map((item) => ModuleModel.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+    return findNextCourseLesson(
+      modules: modules,
+      currentLesson: currentLesson,
+      loadModuleLessons: (moduleId) async {
+        final lessonsResponse = await ApiClient().dio.get(
+              '/modules/${Uri.encodeComponent(moduleId)}/lessons',
+            );
+        final rawLessons = lessonsResponse.data?['data'];
+        if (lessonsResponse.data?['success'] != true || rawLessons is! List) {
+          throw StateError('Mavzu darslarini yuklab bo‘lmadi.');
+        }
+        return rawLessons
+            .whereType<Map>()
+            .map((item) =>
+                LessonModel.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+      },
+    );
+  }
+
   Future<void> _resolveNextCourseLesson(LessonModel currentLesson) async {
     if (!mounted) return;
+    final guest = _isGuest;
+    final revision = ApiClient().sessionRevision;
+    bool stale() => !mounted || !_quizSubmitted ||
+        revision != ApiClient().sessionRevision || guest != _isGuest;
     setState(() {
       _isResolvingNextLesson = true;
       _courseFinished = false;
@@ -728,39 +830,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     });
 
     try {
-      final response = await ApiClient().dio.get(
-        '/modules',
-        queryParameters: {'grade': currentLesson.grade},
-      );
-      final rawModules = response.data?['data'];
-      if (response.data?['success'] != true || rawModules is! List) {
-        throw StateError('Kurs mavzularini yuklab bo‘lmadi.');
-      }
+      final target = guest || _localCatalog || _testResult?['pendingSync'] == true
+          ? await GuestLocalLessons.nextLesson(currentLesson)
+          : await _nextOnlineLesson(currentLesson);
 
-      final modules = rawModules
-          .whereType<Map>()
-          .map((item) => ModuleModel.fromJson(Map<String, dynamic>.from(item)))
-          .toList();
-      final target = await findNextCourseLesson(
-        modules: modules,
-        currentLesson: currentLesson,
-        loadModuleLessons: (moduleId) async {
-          final lessonsResponse = await ApiClient().dio.get(
-                '/modules/${Uri.encodeComponent(moduleId)}/lessons',
-              );
-          final rawLessons = lessonsResponse.data?['data'];
-          if (lessonsResponse.data?['success'] != true || rawLessons is! List) {
-            throw StateError('Mavzu darslarini yuklab bo‘lmadi.');
-          }
-          return rawLessons
-              .whereType<Map>()
-              .map((item) =>
-                  LessonModel.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-        },
-      );
-
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _nextCourseTarget = target;
         _courseFinished = target == null;
@@ -770,18 +844,23 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       if (kDebugMode) {
         debugPrint('[LessonReader] Keyingi darsni aniqlashda xatolik: $error');
       }
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _isResolvingNextLesson = false;
-        _nextLessonResolutionError =
-            'Keyingi darsni aniqlab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.';
+        _nextLessonResolutionError = guest
+            ? 'Keyingi dars qurilmada topilmadi. Mavzularga qayting.'
+            : 'Keyingi darsni aniqlab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.';
       });
     }
   }
 
   void _navigateToNextCourseLesson() {
     if (_courseFinished) {
-      context.pushReplacement('/kids/lesson-complete');
+      if (_isGuest) {
+        context.go('/kids/lessons');
+      } else {
+        context.pushReplacement('/kids/lesson-complete');
+      }
       return;
     }
     final target = _nextCourseTarget;
@@ -793,6 +872,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   void _retryTest() {
+    _operationId = const Uuid().v4();
     _saveTestDebounce?.cancel();
     _testAttemptId = null;
     setState(() {
@@ -814,14 +894,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   void _fetchLesson() async {
+    if (_isGuest) {
+      await GuestLocalLessons.ensureLoaded();
+      if (mounted && _isGuest) _loadFallbackLesson();
+      return;
+    }
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTest) {
       _loadFallbackLesson();
-      return;
-    }
-    if (_isGuest) {
-      await GuestLocalLessons.ensureLoaded();
-      if (mounted) _loadFallbackLesson();
       return;
     }
 
@@ -943,7 +1023,10 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     }
   }
 
-  void _loadFallbackLesson() {
+  Future<void> _loadFallbackLesson() async {
+    await GuestLocalLessons.ensureLoaded();
+    if (!mounted) return;
+    _localCatalog = true;
     final local = GuestLocalLessons.resolve(widget.lessonId);
     final lesson = local.lesson;
     final fallbackQuestions = local.questions;
@@ -1004,15 +1087,16 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       }
     }
 
-    // Offline / fallback completion (authenticated user only)
+    // No verified receipt means no change to the spendable wallet.
+    if (!mounted || _isGuest) return;
     ref.read(studentProvider.notifier).markLessonCompleted(
           lessonId: _lesson!.id,
-          rewardCoins: _lesson!.rewardCoins,
-          rewardXP: _lesson!.rewardXP,
+          rewardCoins: 0,
+          rewardXP: 0,
         );
 
     if (mounted) {
-      _showSuccessDialog(true, _lesson!.rewardCoins, _lesson!.rewardXP);
+      _showSuccessDialog(false, 0, 0);
     }
   }
 
@@ -1245,6 +1329,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
               Expanded(
                 child: context.isCompact
                     ? SingleChildScrollView(
+                        key: _readingKey(lesson),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 20, vertical: 16),
                         child: _buildCurrentStepContent(colors, lesson),
@@ -1260,6 +1345,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                                 constraints:
                                     const BoxConstraints(maxWidth: 680),
                                 child: SingleChildScrollView(
+                                  key: _readingKey(lesson),
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 24, vertical: 16),
                                   child:
@@ -1278,6 +1364,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       ),
     );
   }
+
+  // Preserve position while answering, but open each step and the score
+  // summary at the top, even when the last answer was far down the page.
+  Key _readingKey(LessonModel lesson) =>
+      ValueKey((lesson.id, _currentStep, _quizSubmitted));
 
   Widget _buildExpandedTwoPanel(AppThemeColors colors, LessonModel lesson) {
     return Center(
@@ -1300,6 +1391,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                       border: Border.all(color: colors.border),
                     ),
                     child: SingleChildScrollView(
+                      key: _readingKey(lesson),
                       child: _buildCurrentStepContent(colors, lesson),
                     ),
                   ),
@@ -1439,9 +1531,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
-                    '20 ta test savoli · 120 XP · 12 🪙',
-                    style: TextStyle(
+                  Text(
+                    _isGuest
+                        ? '${_quizQuestions.length} ta test savoli'
+                        : '${_quizQuestions.length} ta test savoli · ${_lesson!.rewardXP} XP · ${_lesson!.rewardCoins} 🪙',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFFB45309),
@@ -1890,7 +1984,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         // Subtext under button
         Center(
           child: Text(
-            '~${lesson.estMinutes} daqiqa · +${lesson.rewardXP} XP · +${lesson.rewardCoins} 🪙',
+            _isGuest
+                ? '~${lesson.estMinutes} daqiqa · ${_quizQuestions.length} ta test savoli'
+                : '~${lesson.estMinutes} daqiqa · +${lesson.rewardXP} XP · +${lesson.rewardCoins} 🪙',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -2174,12 +2270,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
             children: [
               Icon(Icons.edit_note_rounded, color: colors.primary, size: 24),
               const SizedBox(width: 8),
-              Text(
-                'Tayyorlov mashqlari (${practiceQs.length} ta)',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  color: colors.ink,
+              Expanded(
+                child: Text(
+                  'Tayyorlov mashqlari (${practiceQs.length} ta)',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: colors.ink,
+                  ),
                 ),
               ),
             ],
@@ -2358,8 +2456,9 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Keyingi bosqichda siz 20 ta nazorat test savollariga javob berasiz. '
-                      '60% dan yuqori natija bilan keyingi mavzuni ochasiz hamda XP va tangalarga ega bo‘lasiz. Tayyormisiz?',
+                      'Mini-testda ${_quizQuestions.length} ta savol bor. '
+                      'Testdan o‘tish uchun kamida 60% to‘g‘ri javob bering.'
+                      '${!_isGuest ? '' : GuestSessionManager.instance.savesScores ? ' Ball va urinishlar shu qurilmada saqlanadi.' : ' Natija faqat shu mehmon seansida saqlanadi.'}',
                       style: TextStyle(
                           fontSize: 13,
                           height: 1.4,
@@ -2494,12 +2593,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Javob berildi: $answeredCount/$totalCount',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: colors.ink,
+                  Expanded(
+                    child: Text(
+                      'Javob berildi: $answeredCount/$totalCount',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: colors.ink,
+                      ),
                     ),
                   ),
                   Text(
@@ -2725,6 +2826,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        if (result['localCoin'] == true)
+          const Text('+1 mehmon tangasi · faqat shu qurilmada'),
+        if (result['pendingSync'] == true)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('Natija saqlandi. Server javoblarni tekshirganidan so‘ng tanga balansda ko‘rinadi.',
+              textAlign: TextAlign.center),
+          ),
         if (result['saveFailed'] == true) ...[
           Container(
             width: double.infinity,
@@ -2765,15 +2874,17 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
           ),
         ),
         const SizedBox(height: AppThemeMetrics.resultSectionGap),
-        ResultStaggeredItem(
-          index: 2,
-          child: XpCard(
-            xpAwarded: xpAwarded,
-            coinsAwarded: coinsAwarded,
-            isPassed: isPassed,
+        if (result['isGuestPreview'] != true) ...[
+          ResultStaggeredItem(
+            index: 2,
+            child: XpCard(
+              xpAwarded: xpAwarded,
+              coinsAwarded: coinsAwarded,
+              isPassed: isPassed,
+            ),
           ),
-        ),
-        const SizedBox(height: 18),
+          const SizedBox(height: 18),
+        ],
         if (rawReviews.isNotEmpty)
           ResultStaggeredItem(
             index: 3,
@@ -3087,7 +3198,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
         isResolvingNext: _isResolvingNextLesson,
         courseFinished: _courseFinished,
         nextLessonTitle: nextLabel,
-        nextLessonId: target?.lesson.id,
+        nextLessonId: _isGuest ? null : target?.lesson.id,
         resolutionError: _nextLessonResolutionError,
         onRetry: _retryTest,
         onRetrySave: () => unawaited(_submitTestAttempt()),

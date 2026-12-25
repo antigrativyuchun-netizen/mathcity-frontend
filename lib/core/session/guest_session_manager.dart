@@ -1,17 +1,16 @@
 import '../../shared/models/student_model.dart';
+import 'guest_progress_store.dart';
 
-/// Ephemeral, strictly in-memory session manager for Guest users.
-///
-/// Design guarantees:
-/// - NEVER writes to SharedPreferences, FlutterSecureStorage, or Supabase.
-/// - All progress, lesson completions, test results, coins, XP, and AI Tutor
-///   history exist ONLY in RAM for the current app process and vanish on restart.
+/// Guest sessions are ephemeral by default. Only an explicitly selected
+/// local score store can retain summaries of completed mini-tests.
 class GuestSessionManager {
   GuestSessionManager._();
 
   static final GuestSessionManager instance = GuestSessionManager._();
 
   bool _isActive = false;
+  GuestProgressStore? _progress;
+  bool get savesScores => _progress != null;
   int houseStage = 0;
   StudentModel? _guestStudent;
   final Set<String> _completedLessons = <String>{};
@@ -23,9 +22,17 @@ class GuestSessionManager {
   Set<String> get completedLessons => Set.unmodifiable(_completedLessons);
   List<Map<String, dynamic>> get aiMessages => List.unmodifiable(_aiMessages);
 
-  /// Starts a fresh in-memory Guest session.
-  StudentModel startSession() {
+  StudentModel startSession({GuestProgressStore? progress}) {
     clearData();
+    _progress = progress;
+    if (progress != null) {
+      _testResults.addAll(progress.restore());
+      for (final entry in _testResults.entries) {
+        if ((entry.value['bestPercent'] as int) >= 60) {
+          _completedLessons.add(entry.key);
+        }
+      }
+    }
     _isActive = true;
     _guestStudent = StudentModel(
       id: 'local_guest',
@@ -37,10 +44,12 @@ class GuestSessionManager {
       parentalConsentRequired: false,
       parentalConsentStatus: 'NOT_REQUIRED',
       isGuest: true,
+      completedLessons: _completedLessons.toList(),
+      completedLessonsCount: _completedLessons.length,
       age: 10,
       mode: 'KIDS',
       grade: 5,
-      coinBalance: 0,
+      coinBalance: _completedLessons.length,
       totalXP: 0,
       level: 1,
       cityLevel: 1,
@@ -62,6 +71,7 @@ class GuestSessionManager {
 
   /// Ends the guest session and clears every in-memory artifact.
   void endSession() {
+    _progress = null;
     _isActive = false;
     _guestStudent = null;
     clearData();
@@ -81,11 +91,21 @@ class GuestSessionManager {
 
   void recordTestResult(String lessonId, Map<String, dynamic> result) {
     if (!_isActive) return;
-    _testResults[lessonId] = Map<String, dynamic>.from(result);
+    final previous = _testResults[lessonId];
+    final best = previous?['bestPercent'] as int? ?? 0;
+    final score = result['percent'] as int? ?? 0;
+    _testResults[lessonId] = {
+      ...result,
+      'bestPercent': score > best ? score : best,
+      'attempts': (previous?['attempts'] as int? ?? 0) + 1,
+    };
   }
 
   Map<String, dynamic>? getTestResult(String lessonId) =>
       _testResults[lessonId];
+
+  Future<bool> saveScores() =>
+      _progress?.save(_testResults) ?? Future.value(false);
 
   void appendAiMessage(Map<String, dynamic> message) {
     if (!_isActive) return;
@@ -139,7 +159,7 @@ class GuestSessionManager {
       return 'Salom! Men Ziyo Ustoz — MathCity AI yordamchingizman (AI). '
           'Menga istalgan matematika misolini yozing (masalan: `12 * 8`, `200 ning 15%`, `√81`, `x + 4 = 10` '
           'yoki `2x + 3 = 11`).\n\n'
-          '💡 *Mehmon rejimi: natijalar va suhbatlar faqat shu sessiyada ko‘rinadi va saqlanmaydi.*';
+          '💡 *Mehmon rejimi: bu suhbat saqlanmaydi.*';
     }
 
     return 'Savolingizni qabul qildim: "$trimmed". '

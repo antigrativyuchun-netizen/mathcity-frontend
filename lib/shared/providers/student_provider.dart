@@ -1,17 +1,18 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/pricing/payment_policy.dart';
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/network/api_client.dart';
 import '../../core/session/authenticated_session_manager.dart';
+import '../../core/session/guest_progress_store.dart';
 import '../../core/session/guest_session_manager.dart';
+import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/storage/storage_service.dart';
+import '../../core/storage/offline_lessons.dart';
 import '../models/student_model.dart';
 import 'weekly_activity_provider.dart';
 
@@ -85,12 +86,14 @@ class StudentNotifier extends StateNotifier<StudentState>
   StudentNotifier([this._ref]) : super(StudentState()) {
     _widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
     _widgetsBinding.addObserver(this);
+    ApiClient().sessionExpired.addListener(_onSessionExpired);
     _loadTestStudent();
     _startPlanPolling();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(syncPending());
     if (state != AppLifecycleState.resumed ||
         kIsWeb ||
         !Platform.isAndroid ||
@@ -147,7 +150,7 @@ class StudentNotifier extends StateNotifier<StudentState>
           token.isNotEmpty &&
           state.student != null &&
           !state.student!.isGuest) {
-        unawaited(refreshProfile());
+        unawaited(syncPending().then((_) => refreshProfile()));
       }
     });
   }
@@ -207,33 +210,55 @@ class StudentNotifier extends StateNotifier<StudentState>
     state = state.copyWith(student: s);
   }
 
+  void _onSessionExpired() {
+    stopHeartbeat();
+    _answeredQuestionIds.clear();
+    state = StudentState();
+  }
+
   @override
   void dispose() {
+    ApiClient().sessionExpired.removeListener(_onSessionExpired);
     _widgetsBinding.removeObserver(this);
     _heartbeatTimer?.cancel();
     _planPollTimer?.cancel();
     super.dispose();
   }
 
+  bool _canSync(String owner, int revision) =>
+      mounted &&
+      owner.isNotEmpty &&
+      state.isAuthenticated &&
+      state.student?.id == owner &&
+      ApiClient().sessionRevision == revision &&
+      !ApiClient.isGuestModeActive &&
+      !GuestSessionManager.instance.isActive &&
+      AccountAccess.signedIn &&
+      !AccountAccess.profilePending;
+
   Future<bool> updateAvatar(String avatarUrl) async {
-    if (!state.isAuthenticated) return false;
-    if (state.student != null) {
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision)) return false;
+    try {
+      final res = await ApiClient().dio.patch(
+        '/users/me/avatar',
+        options: Options(extra: {'sessionRevision': revision}),
+        data: {
+          'avatarUrl': avatarUrl,
+          if (avatarUrl.isNotEmpty) 'mediaConsent': 'profile-image-v1',
+        },
+      );
+      if (!_canSync(owner, revision) || res.data['success'] != true) {
+        return false;
+      }
       final updated = state.student!.copyWith(avatarUrl: avatarUrl);
       state = state.copyWith(student: updated);
       unawaited(_persistToCache(updated));
-    }
-    try {
-      final res = await ApiClient().dio.patch('/users/me/avatar', data: {
-        'avatarUrl': avatarUrl,
-      });
-      return res.data['success'] == true;
-    } catch (_) {
-      unawaited(StorageService.addToSyncQueue({
-        'action': 'UPDATE_AVATAR',
-        'avatarUrl': avatarUrl,
-        'timestamp': DateTime.now().toIso8601String(),
-      }));
       return true;
+    } catch (_) {
+      // Do not queue a private image for background upload or another user.
+      return false;
     }
   }
 
@@ -242,29 +267,36 @@ class StudentNotifier extends StateNotifier<StudentState>
     required int grade,
     int? age,
   }) async {
-    if (!state.isAuthenticated) return false;
-    if (state.student != null) {
-      final updated = state.student!.copyWith(
-        displayName: displayName,
-        grade: grade,
-      );
-      state = state.copyWith(student: updated);
-      unawaited(_persistToCache(updated));
-    }
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision)) return false;
+    final updated = state.student!.copyWith(
+      displayName: displayName,
+      grade: grade,
+    );
+    state = state.copyWith(student: updated);
+    unawaited(_persistToCache(updated));
     try {
-      final res = await ApiClient().dio.put('/students/profile', data: {
-        'displayName': displayName,
-        'grade': grade,
-      });
-      return res.data['success'] == true;
-    } catch (_) {
-      unawaited(StorageService.addToSyncQueue({
+      final res = await ApiClient().dio.put(
+        '/students/profile',
+        options: Options(extra: {'sessionRevision': revision}),
+        data: {'displayName': displayName, 'grade': grade},
+      );
+      return _canSync(owner, revision) && res.data['success'] == true;
+    } on DioException catch (error) {
+      if (!_canSync(owner, revision) ||
+          error.type == DioExceptionType.cancel ||
+          (error.response?.statusCode ?? 500) < 500) {
+        return false;
+      }
+      return StorageService.addToSyncQueue({
         'action': 'UPDATE_PROFILE',
         'displayName': displayName,
         'grade': grade,
         'timestamp': DateTime.now().toIso8601String(),
-      }));
-      return true;
+      }, userId: owner);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -296,7 +328,7 @@ class StudentNotifier extends StateNotifier<StudentState>
   /// replace a newer login, logout or explicitly selected guest session.
   Future<AuthResult> initializeSession() async {
     const failed = AuthResult(success: false);
-    if (GuestSessionManager.instance.isActive) return failed;
+    if (!AccountAccess.eligible || GuestSessionManager.instance.isActive) return failed;
     final revision = ApiClient().sessionRevision;
     final result = await AuthenticatedSessionManager.instance.restoreSession();
     if (!mounted || GuestSessionManager.instance.isActive ||
@@ -304,10 +336,11 @@ class StudentNotifier extends StateNotifier<StudentState>
       return failed;
     }
     if (result.success && result.student != null) {
+      await AuthenticatedSessionManager.instance.startAccountServices(profileCompleted: result.student!.profileCompleted);
+      if (!mounted || !AccountAccess.signedIn || revision != ApiClient().sessionRevision) return failed;
       state = StudentState(student: result.student);
       unawaited(_persistToCache(result.student!));
-      unawaited(syncOfflineAnswers());
-      unawaited(syncOfflineQueue());
+      if (!AccountAccess.profilePending) unawaited(syncPending());
     }
     return result;
   }
@@ -367,13 +400,16 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   /// Reload student profile from backend and update subscription/coins/xp/streak
   Future<void> refreshProfile() async {
-    if (state.student?.isGuest == true ||
-        GuestSessionManager.instance.isActive ||
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision) ||
         state.student?.profileCompleted == false) {
       return;
     }
     try {
-      final res = await ApiClient().dio.get('/profile/summary');
+      final res = await ApiClient().dio.get('/profile/summary',
+          options: Options(extra: {'sessionRevision': revision}));
+      if (!_canSync(owner, revision)) return;
       if (res.data['success'] == true && res.data['data'] != null) {
         final d = res.data['data'];
         if (mounted && state.student != null) {
@@ -447,11 +483,15 @@ class StudentNotifier extends StateNotifier<StudentState>
     } catch (_) {}
 
     try {
-      final res = await ApiClient().dio.get('/students/profile');
+      if (!_canSync(owner, revision)) return;
+      final res = await ApiClient().dio.get('/students/profile',
+          options: Options(extra: {'sessionRevision': revision}));
+      if (!_canSync(owner, revision)) return;
       if (res.data['success'] == true) {
         final prevPlan = state.student?.effectivePlan;
         final userData = res.data['data'];
         final student = StudentModel.fromJson(userData);
+        if (student.id != owner) return;
         final upgraded = _detectUpgradedPlan(prevPlan, student.effectivePlan);
         state = state.copyWith(
           student: student,
@@ -580,7 +620,6 @@ class StudentNotifier extends StateNotifier<StudentState>
             student: updated,
             lastCoinsAwarded: coins,
           );
-          unawaited(_persistLocalCoinsAndXP(updatedCoins, updatedXp));
           unawaited(_persistToCache(updated));
         }
         return {
@@ -735,12 +774,21 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   Future<bool> deleteAccountConfirm({String? username}) async {
     if (!state.isAuthenticated) return false;
+    final owner = state.student!.id;
+    final revision = ApiClient().sessionRevision;
     try {
-      final res =
-          await ApiClient().dio.delete('/me', data: {'username': username});
+      final res = await ApiClient().dio.delete(
+        '/me',
+        data: {'username': username},
+        options: Options(extra: {'sessionRevision': revision}),
+      );
       if (res.data['success'] == true) {
-        await _authService.signOut();
-        state = StudentState();
+        if (mounted && state.student?.id == owner &&
+            revision == ApiClient().sessionRevision) {
+          await logout();
+        } else {
+          await StorageService.clearStudentProgress(owner);
+        }
         return true;
       }
     } catch (_) {}
@@ -813,7 +861,6 @@ class StudentNotifier extends StateNotifier<StudentState>
       longestStreak: longestStreak ?? s.longestStreak,
     );
     state = state.copyWith(student: updated);
-    unawaited(_persistLocalCoinsAndXP(updated.coinBalance, updatedXp));
     unawaited(_persistToCache(updated));
   }
 
@@ -869,6 +916,7 @@ class StudentNotifier extends StateNotifier<StudentState>
         (!isTestEnv || submitPracticeOverride != null);
 
     if (useServerPath) {
+      final revision = ApiClient().sessionRevision;
       _lastPracticeErrorMessage = null;
       final serverData = submitPracticeOverride != null
           ? await submitPracticeOverride!(
@@ -889,6 +937,17 @@ class StudentNotifier extends StateNotifier<StudentState>
               exactOneCoin: exactOneCoin,
             );
 
+      if (!mounted ||
+          state.student?.id != s?.id ||
+          revision != ApiClient().sessionRevision) {
+        return {
+          'isCorrect': isCorrectLocally,
+          'coinsAwarded': 0,
+          'xpAwarded': 0,
+          'syncFailed': true,
+          'attemptId': resolvedAttemptId,
+        };
+      }
       if (serverData == null) {
         return {
           'isCorrect': isCorrectLocally,
@@ -953,7 +1012,6 @@ class StudentNotifier extends StateNotifier<StudentState>
             correctQuestionCount: newCorrect,
           ),
         );
-        unawaited(_persistLocalCoinsAndXP(newCoins, newXP));
         unawaited(_persistToCache(state.student!));
 
         final ref = _ref;
@@ -1037,17 +1095,6 @@ class StudentNotifier extends StateNotifier<StudentState>
     };
   }
 
-  Future<void> _persistLocalCoinsAndXP(int coins, int xp) async {
-    if (!state.isAuthenticated) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('cached_coin_balance', coins);
-      await prefs.setInt('cached_total_xp', xp);
-    } catch (e) {
-      debugPrint('ℹ️ [StudentNotifier] Keshga saqlashda xatolik: $e');
-    }
-  }
-
   Future<Map<String, dynamic>?> _syncAnswerToServer({
     required String questionId,
     required String answer,
@@ -1058,6 +1105,9 @@ class StudentNotifier extends StateNotifier<StudentState>
     String difficulty = 'EASY',
     bool exactOneCoin = false,
   }) async {
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision)) return null;
     try {
       final res = await ApiClient().dio.post(
             '/practice/submit',
@@ -1077,12 +1127,13 @@ class StudentNotifier extends StateNotifier<StudentState>
               if (timeSpentMs != null) 'timeSpentMs': timeSpentMs,
             },
             options: Options(
+              extra: {'sessionRevision': revision},
               sendTimeout: const Duration(seconds: 6),
               receiveTimeout: const Duration(seconds: 6),
             ),
           );
 
-      if (!mounted) return null;
+      if (!_canSync(owner, revision)) return null;
 
       if (res.data['success'] == true && res.data['data'] != null) {
         return Map<String, dynamic>.from(res.data['data'] as Map);
@@ -1090,6 +1141,9 @@ class StudentNotifier extends StateNotifier<StudentState>
       _lastPracticeErrorMessage =
           res.data['message']?.toString() ?? 'Server javobi noto‘g‘ri qaytdi.';
     } on DioException catch (e) {
+      if (!_canSync(owner, revision) || e.type == DioExceptionType.cancel) {
+        return null;
+      }
       final status = e.response?.statusCode ?? 0;
       if (status == 429) {
         _lastPracticeErrorMessage = e.response?.data?['message']?.toString() ??
@@ -1101,94 +1155,108 @@ class StudentNotifier extends StateNotifier<StudentState>
             'Javobni tekshirib bo‘lmadi.';
         return null;
       }
-      _lastPracticeErrorMessage =
-          'Internet aloqasi uzilgan. Javob saqlandi, coinlar internet ulanganda hisoblanadi.';
-      await _queueOfflineAnswer(
-          questionId, answer, timeSpentMs, difficulty, attemptId);
-    } catch (e) {
-      debugPrint(
-          'ℹ️ [StudentNotifier] Server sinxronizatsiyasi kechikmoqda, oflayn saqlandi: $e');
-      _lastPracticeErrorMessage =
-          'Internet aloqasi uzilgan. Javob saqlandi, coinlar internet ulanganda hisoblanadi.';
-      await _queueOfflineAnswer(
-          questionId, answer, timeSpentMs, difficulty, attemptId);
+      final saved = await StorageService.addToSyncQueue({
+        'questionId': questionId,
+        'answer': answer,
+        'difficulty': difficulty,
+        'attemptId': attemptId,
+        'timeSpentMs': timeSpentMs,
+        'timestamp': DateTime.now().toIso8601String(),
+      }, userId: owner, queue: OfflineQueue.practice);
+      if (saved && _canSync(owner, revision)) {
+        _lastPracticeErrorMessage =
+            'Internet aloqasi uzilgan. Javob saqlandi, coinlar internet ulanganda hisoblanadi.';
+      }
+    } catch (_) {
+      return null;
     }
     return null;
   }
 
-  Future<void> _queueOfflineAnswer(
-    String questionId,
-    String answer,
-    int? timeSpentMs, [
-    String difficulty = 'EASY',
-    String? attemptId,
-  ]) async {
-    if (!state.isAuthenticated) return;
+  bool _syncing = false;
+  Future<void> syncPending() async {
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (_syncing || owner == null || !_canSync(owner, revision)) return;
+    _syncing = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList('offline_practice_answers') ?? [];
-      final item = jsonEncode({
-        'questionId': questionId,
-        'answer': answer,
-        'difficulty': difficulty,
-        if (attemptId != null) 'attemptId': attemptId,
-        'timeSpentMs': timeSpentMs,
-        'timestamp': DateTime.now().toIso8601String(),
-      });
-      list.add(item);
-      await prefs.setStringList('offline_practice_answers', list);
-    } catch (_) {}
+      final count = await OfflineLessons.sync(
+        owner: owner,
+        active: () => _canSync(owner, revision),
+        post: (path, body) async {
+          final res = await ApiClient().dio.post(path, data: body,
+              options: Options(extra: {'sessionRevision': revision}));
+          if (res.data?['success'] != true) return {};
+          return Map<String, dynamic>.from(res.data['data'] as Map);
+        },
+      );
+      if (!_canSync(owner, revision)) return;
+      if (count > 0) await refreshProfile();
+      if (_canSync(owner, revision)) await syncOfflineAnswers();
+      if (_canSync(owner, revision)) await syncOfflineQueue();
+    } finally {
+      _syncing = false;
+    }
   }
 
-  Future<void> syncOfflineAnswers() async {
-    if (!state.isAuthenticated) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList('offline_practice_answers');
-      if (list == null || list.isEmpty) return;
+  Future<void> syncOfflineAnswers() => _syncOffline(OfflineQueue.practice);
 
-      final remaining = <String>[];
-      for (final raw in list) {
-        try {
-          final map = jsonDecode(raw) as Map<String, dynamic>;
-          final res = await ApiClient().dio.post('/practice/submit', data: {
-            'questionId': map['questionId'],
-            'selectedOption': map['answer'],
-            'answer': map['answer'],
-            'difficulty': map['difficulty'] ?? 'EASY',
-            if (map['attemptId'] != null) 'attemptId': map['attemptId'],
-            if (map['timeSpentMs'] != null) 'timeSpentMs': map['timeSpentMs'],
-          });
-          if (res.data['success'] != true) {
-            remaining.add(raw);
-          } else if (mounted &&
-              state.student != null &&
-              res.data['data'] != null) {
-            final data = Map<String, dynamic>.from(res.data['data'] as Map);
-            final int? serverCoins = (data['newCoinBalance'] as num?)?.toInt();
-            final int? serverXP = (data['newTotalXP'] as num?)?.toInt();
-            final int? serverLevel = (data['newLevel'] as num?)?.toInt();
-            if (serverCoins != null) {
-              state = state.copyWith(
-                student: state.student!.copyWith(
-                  coinBalance: serverCoins,
-                  totalXP: serverXP ?? state.student!.totalXP,
-                  level: serverLevel ?? state.student!.level,
-                ),
-              );
-              unawaited(
-                _persistLocalCoinsAndXP(
-                    serverCoins, serverXP ?? state.student!.totalXP),
-              );
-              unawaited(_persistToCache(state.student!));
-            }
-          }
-        } catch (_) {
-          remaining.add(raw);
+  Future<void> syncOfflineQueue() => _syncOffline(OfflineQueue.profile);
+
+  Future<void> _syncOffline(OfflineQueue queue) async {
+    final owner = state.student?.id;
+    final revision = ApiClient().sessionRevision;
+    if (owner == null || !_canSync(owner, revision)) return;
+    final items = await StorageService.getSyncQueue(userId: owner, queue: queue);
+    for (final item in items) {
+      if (!_canSync(owner, revision)) return;
+      final options = Options(extra: {'sessionRevision': revision});
+      try {
+        final Response<dynamic> res;
+        if (queue == OfflineQueue.profile) {
+          // Never replay old photos or unrecognized mutations.
+          if (item['action'] != 'UPDATE_PROFILE') continue;
+          res = await ApiClient().dio.put(
+            '/students/profile',
+            options: options,
+            data: {'displayName': item['displayName'], 'grade': item['grade']},
+          );
+        } else {
+          res = await ApiClient().dio.post(
+            '/practice/submit',
+            options: options,
+            data: {
+              'questionId': item['questionId'],
+              'selectedOption': item['answer'],
+              'answer': item['answer'],
+              'difficulty': item['difficulty'] ?? 'EASY',
+              'attemptId': item['attemptId'],
+              'idempotencyKey': item['attemptId'],
+              if (item['timeSpentMs'] != null) 'timeSpentMs': item['timeSpentMs'],
+            },
+          );
         }
+        if (!_canSync(owner, revision)) return;
+        if (res.data['success'] != true) continue;
+        await StorageService.removeSyncedItem(item, userId: owner, queue: queue);
+        if (!_canSync(owner, revision)) return;
+        if (queue == OfflineQueue.practice && res.data['data'] != null) {
+          final data = res.data['data'];
+          final coins = (data['newCoinBalance'] as num?)?.toInt();
+          if (coins != null) {
+            final updated = state.student!.copyWith(
+              coinBalance: coins,
+              totalXP: (data['newTotalXP'] as num?)?.toInt(),
+              level: (data['newLevel'] as num?)?.toInt(),
+            );
+            state = state.copyWith(student: updated);
+            unawaited(_persistToCache(updated));
+          }
+        }
+      } catch (_) {
+        // Keep unacknowledged entries in their original owner's queue.
       }
-      await prefs.setStringList('offline_practice_answers', remaining);
-    } catch (_) {}
+    }
   }
 
   /// Awards the exact +5 bonus coins when a student solves all 20 exercises
@@ -1232,8 +1300,6 @@ class StudentNotifier extends StateNotifier<StudentState>
             lastCoinsAwarded: awarded,
             student: state.student!.copyWith(coinBalance: updatedBalance),
           );
-          unawaited(
-              _persistLocalCoinsAndXP(updatedBalance, state.student!.totalXP));
           unawaited(_persistToCache(state.student!));
         }
         return awarded;
@@ -1315,51 +1381,6 @@ class StudentNotifier extends StateNotifier<StudentState>
     }
   }
 
-  Future<void> syncOfflineQueue() async {
-    if (!state.isAuthenticated) return;
-    try {
-      final queue = await StorageService.getSyncQueue();
-      if (queue.isEmpty) return;
-
-      bool queueChanged = false;
-      final remaining = <Map<String, dynamic>>[];
-      for (final item in queue) {
-        final action = item['action'];
-        try {
-          if (action == 'UPDATE_AVATAR' && item['avatarUrl'] != null) {
-            final res = await ApiClient().dio.patch('/users/me/avatar', data: {
-              'avatarUrl': item['avatarUrl'],
-            });
-            if (res.data['success'] != true) {
-              remaining.add(item);
-            } else {
-              queueChanged = true;
-            }
-          } else if (action == 'UPDATE_PROFILE') {
-            final res = await ApiClient().dio.put('/students/profile', data: {
-              'displayName': item['displayName'],
-              'grade': item['grade'],
-            });
-            if (res.data['success'] != true) {
-              remaining.add(item);
-            } else {
-              queueChanged = true;
-            }
-          }
-        } catch (_) {
-          remaining.add(item);
-        }
-      }
-
-      if (queueChanged) {
-        await StorageService.clearSyncQueue();
-        for (final rem in remaining) {
-          await StorageService.addToSyncQueue(rem);
-        }
-      }
-    } catch (_) {}
-  }
-
   // --- Subscription restore ---
   Future<bool> restoreSubscription() async {
     state = state.copyWith(isLoading: true);
@@ -1379,6 +1400,19 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   Future<bool> restorePurchases() => restoreSubscription();
 
+  Future<bool> _activateSignIn(AuthResult result) async {
+    final api = ApiClient();
+    final revision = api.sessionRevision;
+    if (!mounted || ApiClient.isGuestModeActive || result.token != api.authToken ||
+        !AccountAccess.eligible) {
+      return false;
+    }
+    await AuthenticatedSessionManager.instance.startAccountServices(
+      profileCompleted: result.profileCompleted && result.student!.profileCompleted,
+    );
+    return mounted && revision == api.sessionRevision && AccountAccess.signedIn;
+  }
+
   // --- Google Sign-In Integration ---
   Future<AuthResult> signInWithGoogle({
     GoogleAccountPicker? pickAccount,
@@ -1395,8 +1429,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     );
 
     if (result.success && result.student != null) {
-      await AuthenticatedSessionManager.instance
-          .activateAuthenticatedStudent(result.student!, token: result.token);
+      if (!await _activateSignIn(result)) return const AuthResult(success: false);
       state = state.copyWith(student: result.student, isLoading: false);
     } else {
       state = state.copyWith(
@@ -1424,8 +1457,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     );
 
     if (result.success && result.student != null) {
-      await AuthenticatedSessionManager.instance
-          .activateAuthenticatedStudent(result.student!, token: result.token);
+      if (!await _activateSignIn(result)) return const AuthResult(success: false);
       state = state.copyWith(
           student: result.student, isLoading: false, errorMessage: null);
     } else {
@@ -1474,8 +1506,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     );
 
     if (result.success && result.student != null) {
-      await AuthenticatedSessionManager.instance
-          .activateAuthenticatedStudent(result.student!, token: result.token);
+      if (!await _activateSignIn(result)) return const AuthResult(success: false);
       state = state.copyWith(
           student: result.student, isLoading: false, errorMessage: null);
     } else {
@@ -1508,7 +1539,7 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   // --- Complete Profile ---
   Future<AuthResult> completeProfile({
-    required String username,
+    required String? username,
     String? firstName,
     String? lastName,
     String? displayName,
@@ -1531,11 +1562,9 @@ class StudentNotifier extends StateNotifier<StudentState>
       parentalConsent: parentalConsent,
     );
     if (result.success && result.student != null) {
-      await AuthenticatedSessionManager.instance.activateAuthenticatedStudent(
-        result.student!,
-        token: result.token,
-      );
+      if (!await _activateSignIn(result)) return const AuthResult(success: false);
       state = state.copyWith(student: result.student, isLoading: false);
+      unawaited(_persistToCache(result.student!));
     } else {
       state =
           state.copyWith(isLoading: false, errorMessage: result.errorMessage);
@@ -1561,19 +1590,26 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   // --- In-App Account Deletion ---
   Future<bool> deleteAccount() async {
+    if (!state.isAuthenticated) return false;
+    final owner = state.student!.id;
     final success = await _authService.deleteAccount();
     if (success) {
-      state = StudentState();
+      await StorageService.clearStudentProgress(owner);
+      if (mounted && state.student?.id == owner) {
+        stopHeartbeat();
+        _answeredQuestionIds.clear();
+        AccountAccess.close();
+        state = StudentState();
+      }
     }
     return success;
   }
 
-  // --- Ephemeral In-Memory Guest Mode (no cloud or disk persistence) ---
-  void enterGuestMode() {
+  void enterGuestMode({GuestProgressStore? progress}) {
     stopHeartbeat();
     _answeredQuestionIds.clear();
     ApiClient.setGuestMode(true);
-    final guest = GuestSessionManager.instance.startSession();
+    final guest = GuestSessionManager.instance.startSession(progress: progress);
     state = StudentState(
       student: guest,
       isLoading: false,
@@ -1585,17 +1621,18 @@ class StudentNotifier extends StateNotifier<StudentState>
   // NEVER auto-enter Guest Mode after logout; leave user unauthenticated on /login.
   Future<void> logout() async {
     _answeredQuestionIds.clear();
+    final owner = state.student?.id;
     final wasGuest = state.student?.isGuest == true;
     stopHeartbeat();
     GuestSessionManager.instance.endSession();
     ApiClient.setGuestMode(false);
     if (!wasGuest) {
       await AuthenticatedSessionManager.instance.clearAuthenticatedSession();
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.clear();
-      } catch (_) {}
+      // The profile snapshot may already be absent after a failed refresh.
+      if (owner != null) await StorageService.clearStudentProgress(owner);
     }
+    if (!mounted || state.student?.id != owner) return;
+    AccountAccess.close();
     state = StudentState();
   }
 }
