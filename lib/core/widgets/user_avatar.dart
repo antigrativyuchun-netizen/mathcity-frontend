@@ -1,3 +1,4 @@
+import 'media_disclosure.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -50,7 +51,8 @@ class UserAvatar extends StatelessWidget {
           final bytes = base64Decode(base64Data);
           imageContent = Image.memory(
             bytes,
-            width: size,
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          width: size,
             height: size,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => _buildFallbackInitial(colors, isDark),
@@ -58,16 +60,10 @@ class UserAvatar extends StatelessWidget {
         } catch (_) {
           imageContent = _buildFallbackInitial(colors, isDark);
         }
-      } else if (url.startsWith('http://') || url.startsWith('https://')) {
-        final uri = Uri.tryParse(url);
-        final safeUrl = (uri != null &&
-                uri.scheme == 'http' &&
-                uri.host != 'localhost' &&
-                uri.host != '127.0.0.1')
-            ? uri.replace(scheme: 'https').toString()
-            : url;
+      } else if (MediaDisclosure.trustedRemote(url)) {
         imageContent = Image.network(
-          safeUrl,
+          url,
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -92,6 +88,7 @@ class UserAvatar extends StatelessWidget {
       } else if (url.startsWith('assets/')) {
         imageContent = Image.asset(
           url,
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           width: size,
           height: size,
           fit: BoxFit.cover,

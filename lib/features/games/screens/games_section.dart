@@ -108,22 +108,21 @@ class GamesSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(
-                              'O‘yinlar',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                color: colors.ink,
-                                letterSpacing: -0.2,
-                              ),
+                          Text(
+                            'O‘yinlar',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: colors.ink,
+                              letterSpacing: -0.2,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          if (MediaQuery.sizeOf(context).width >= 380)
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 2.5),
@@ -137,8 +136,8 @@ class GamesSection extends StatelessWidget {
                                 width: 1,
                               ),
                             ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: const Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Icon(Icons.stars_rounded,
                                     color: Color(0xFFF59E0B), size: 12),

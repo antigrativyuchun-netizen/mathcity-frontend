@@ -53,6 +53,8 @@ abstract final class SeasonalTheme {
 
 /// Shared accessibility, test-harness, and low-power motion/blur helpers.
 abstract final class LiquidGlassMotion {
+  static final bool limitedDevice = !kIsWeb &&
+      Platform.isAndroid && Platform.numberOfProcessors <= 4;
   static bool get isFlutterTest {
     if (kIsWeb) return false;
     try {
@@ -69,7 +71,7 @@ abstract final class LiquidGlassMotion {
     WidgetRef? ref,
     bool allowInTest = false,
   }) {
-    if (!allowInTest && isFlutterTest) return true;
+    if (limitedDevice || (!allowInTest && isFlutterTest)) return true;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return true;
     if (ref != null && !ref.watch(animationsEnabledProvider)) return true;
     return false;
@@ -82,7 +84,7 @@ abstract final class LiquidGlassMotion {
     bool lowPowerFallback = false,
     double preferredSigma = 18.0,
   }) {
-    if (!enableBlur || lowPowerFallback) return 0.0;
+    if (!enableBlur || lowPowerFallback || limitedDevice) return 0.0;
     return preferredSigma.clamp(15.0, 22.0);
   }
 }

@@ -42,6 +42,7 @@ class MathCityLogo extends StatelessWidget {
         child: ClipOval(
           child: Image.asset(
             logoAsset,
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
             width: size,
             height: size,
             fit: BoxFit.cover,
@@ -69,6 +70,7 @@ class MathCityLogo extends StatelessWidget {
       child: ClipOval(
         child: Image.asset(
           markAsset,
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           width: size,
           height: size,
           fit: BoxFit.cover,

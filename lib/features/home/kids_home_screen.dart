@@ -96,7 +96,9 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_mathAnimController.isAnimating) {
+      if (mounted && !_mathAnimController.isAnimating &&
+          !LiquidGlassMotion.shouldPauseAnimations(context) &&
+          ref.read(animationsEnabledProvider)) {
         _mathAnimController.repeat();
       }
       if (mounted) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_theme.dart';
+import '../theme/seasonal_theme.dart';
 
 /// High-Performance Animated Math & Cosmic Background for MathCity AI.
 ///
@@ -63,7 +64,7 @@ class _AnimatedMathBackgroundState extends ConsumerState<AnimatedMathBackground>
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
-    if (!animationsEnabled || reduceMotion || isTest) {
+    if (!animationsEnabled || reduceMotion || isTest || LiquidGlassMotion.limitedDevice) {
       if (_controller.isAnimating) {
         _controller.stop();
       }
@@ -100,7 +101,7 @@ class _AnimatedMathBackgroundState extends ConsumerState<AnimatedMathBackground>
     final effectiveIsDark = widget.isDark ?? themeIsDark;
     final animationsEnabled = ref.watch(animationsEnabledProvider);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final shouldAnimate = animationsEnabled && !reduceMotion;
+    final shouldAnimate = animationsEnabled && !reduceMotion && !LiquidGlassMotion.limitedDevice;
 
     return RepaintBoundary(
       child: IgnorePointer(

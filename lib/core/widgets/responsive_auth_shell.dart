@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/auth_design_tokens.dart';
+import '../theme/seasonal_theme.dart';
 import 'mathcity_logo.dart';
 
 /// A premium, highly responsive shell for MathCity AI authentication screens.
@@ -45,7 +46,7 @@ class _ResponsiveAuthShellState extends State<ResponsiveAuthShell>
       duration: const Duration(seconds: 4),
     );
     // Don't repeat animation in test environments to keep widget tests synchronous
-    if (!kIsWeb && kDebugMode && _isTesting()) {
+    if (LiquidGlassMotion.limitedDevice || !kIsWeb && kDebugMode && _isTesting()) {
       // Keep static for test harness
     } else {
       _animCtrl.repeat(reverse: true);
@@ -55,7 +56,7 @@ class _ResponsiveAuthShellState extends State<ResponsiveAuthShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_animCtrl.isAnimating && !(!kIsWeb && kDebugMode && _isTesting())) {
+      if (!LiquidGlassMotion.limitedDevice && !_animCtrl.isAnimating && !(!kIsWeb && kDebugMode && _isTesting())) {
         _animCtrl.repeat(reverse: true);
       }
     } else {

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
-import '../../core/session/authenticated_session_manager.dart';
-import '../../shared/providers/student_provider.dart';
+import '../../core/theme/seasonal_theme.dart';
 
 /// Clean, Light/Dark adaptive MathCity AI splash screen matching the Android 12+
 /// native splash so there is zero jarring jump or double splash screen.
@@ -61,31 +60,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _bootstrapAndEnterApp() async {
-    try {
-      final hasToken = await AuthenticatedSessionManager.instance
-          .hasStoredSession()
-          .timeout(const Duration(milliseconds: 1200), onTimeout: () => false);
-      if (!mounted || _navigated) return;
-
-      if (hasToken) {
-        final restored = await ref.read(studentProvider.notifier)
-            .initializeSession()
-            .timeout(const Duration(milliseconds: 3300));
-        if (!mounted || _navigated) return;
-        if (restored.success && restored.student != null) {
-          _goSafely(restored.student!.profileCompleted
-              ? '/kids/home'
-              : '/complete-profile');
-          return;
-        }
-      }
-
-      // Smooth brief handoff matching native splash (never double-stacked banners)
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      _goSafely('/login');
-    } catch (_) {
-      _goSafely('/login');
-    }
+    // A shared device may have changed hands. Ask the current person before
+    // reading any previous credentials or attempting session restoration.
+    await Future<void>.delayed(Duration(
+      milliseconds: LiquidGlassMotion.limitedDevice ? 160 : 520,
+    ));
+    _goSafely('/login');
   }
 
   @override
@@ -126,6 +106,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   children: [
                     Image.asset(
                       'assets/branding/mathcity_m_splash.png',
+                      cacheWidth: (logoSize * MediaQuery.devicePixelRatioOf(context)).ceil(),
                       width: logoSize,
                       height: logoSize,
                       fit: BoxFit.contain,

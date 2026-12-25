@@ -614,8 +614,8 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           // Section Header
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Modullar',

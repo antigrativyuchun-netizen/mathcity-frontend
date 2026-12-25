@@ -858,8 +858,8 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                               const SizedBox(height: 16),
 
                               // 3. Lessons Section Header
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     'Darslar (${filteredLessons.length})',
@@ -935,7 +935,8 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                                     crossAxisCount: context.isExpanded ? 3 : 2,
                                     crossAxisSpacing: 14,
                                     mainAxisSpacing: 14,
-                                    mainAxisExtent: 184,
+                                    mainAxisExtent: 184 + (MediaQuery.textScalerOf(context)
+                                        .scale(16) - 16).clamp(0, 48) * 8,
                                   ),
                                   itemCount: filteredLessons.length,
                                   itemBuilder: (context, idx) => _buildLessonCard(
