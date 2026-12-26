@@ -53,7 +53,9 @@ class _LiquidGlassCardState extends State<LiquidGlassCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final disableAnim = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final lightweight = LiquidGlassMotion.limitedDevice || widget.lowPowerFallback;
+    final disableAnim = lightweight ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     final effectiveSigma = LiquidGlassMotion.effectiveBlurSigma(
       enableBlur: widget.enableBlur,
       lowPowerFallback: widget.lowPowerFallback,
@@ -108,7 +110,7 @@ class _LiquidGlassCardState extends State<LiquidGlassCard> {
           color: resolvedBorderColor,
           width: widget.borderWidth,
         ),
-        boxShadow: shadows,
+        boxShadow: lightweight ? null : shadows,
       ),
       child: Stack(
         children: [

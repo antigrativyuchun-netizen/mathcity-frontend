@@ -1,4 +1,5 @@
 import 'package:mathcity_ai/core/config/families_policy.dart';
+import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -158,7 +159,9 @@ class _GlassBottomNavState extends State<GlassBottomNav>
   }
 
   void _animateLensTo(double target) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = LiquidGlassMotion.limitedDevice ||
+        widget.lowPowerFallback ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     if (reduceMotion) {
       _lensController.stop();
       _lensController.value = target;
@@ -200,25 +203,24 @@ class _GlassBottomNavState extends State<GlassBottomNav>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final media = MediaQuery.of(context);
     final screenW = media.size.width;
-    final reduceMotion = media.disableAnimations;
+    final lightweight = LiquidGlassMotion.limitedDevice || widget.lowPowerFallback;
+    final reduceMotion = lightweight || media.disableAnimations;
     final horizMargin = screenW < 360 ? 10.0 : 16.0;
     final isWide = screenW >= 600;
     final itemCount = GlassBottomNav.defaultItems.length;
 
-    final double blurSigma = widget.lowPowerFallback
-        ? 10.0
-        : (kIsWeb ? 18.0 : 22.0);
+    final double blurSigma = kIsWeb ? 18.0 : 22.0;
 
     // True Apple App Store / iOS Liquid Glass translucency: lets scrolling cards
     // and ambient aurora softly show through the frosted pill.
     final List<Color> glassFill = isDark
         ? [
-            const Color(0xFF2B2168).withValues(alpha: widget.lowPowerFallback ? 0.80 : 0.44),
-            const Color(0xFF15103B).withValues(alpha: widget.lowPowerFallback ? 0.74 : 0.32),
+            const Color(0xFF2B2168).withValues(alpha: lightweight ? 0.97 : 0.44),
+            const Color(0xFF15103B).withValues(alpha: lightweight ? 0.97 : 0.32),
           ]
         : [
-            Colors.white.withValues(alpha: widget.lowPowerFallback ? 0.80 : 0.46),
-            const Color(0xFFEAE4FF).withValues(alpha: widget.lowPowerFallback ? 0.70 : 0.30),
+            Colors.white.withValues(alpha: lightweight ? 0.97 : 0.46),
+            const Color(0xFFEAE4FF).withValues(alpha: lightweight ? 0.97 : 0.30),
           ];
 
     final Color activeColor =
@@ -239,7 +241,7 @@ class _GlassBottomNavState extends State<GlassBottomNav>
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(32),
-            boxShadow: [
+            boxShadow: lightweight ? null : [
               BoxShadow(
                 color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.14),
                 blurRadius: 28,
@@ -255,6 +257,7 @@ class _GlassBottomNavState extends State<GlassBottomNav>
           child: ClipRRect(
             borderRadius: BorderRadius.circular(32),
             child: BackdropFilter(
+              enabled: !lightweight,
               filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
               child: CustomPaint(
                 foregroundPainter: _SpecularGlassBorderPainter(

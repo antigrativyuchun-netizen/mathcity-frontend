@@ -250,6 +250,8 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         expect(find.text('3'), findsOneWidget);
+        final filter = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
+        expect(filter.enabled, isFalse);
       }
       tester.view.resetPhysicalSize();
     });

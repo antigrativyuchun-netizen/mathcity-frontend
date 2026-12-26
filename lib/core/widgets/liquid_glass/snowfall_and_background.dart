@@ -286,7 +286,7 @@ class _NewYearBackgroundState extends ConsumerState<NewYearBackground>
             ),
           ),
         ),
-        if (showSnow)
+        if (showSnow && !LiquidGlassMotion.limitedDevice)
           SnowfallOverlay(
             isDark: widget.isDark,
             flakeCount: widget.isDark ? 30 : 24,
@@ -348,6 +348,8 @@ class _AuroraMathPainter extends CustomPainter {
           );
     canvas.drawRect(
         baseRect, Paint()..shader = baseGrad.createShader(baseRect));
+
+    if (LiquidGlassMotion.limitedDevice) return;
 
     final swayX = math.sin(progress * math.pi * 2) * (w * 0.08);
     final swayY = math.cos(progress * math.pi * 2) * (h * 0.05);
