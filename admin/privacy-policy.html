@@ -538,16 +538,15 @@
       </section>
 
       <section class="card" id="uz-permissions">
-        <h2><span class="sec-num">5</span> Kamera, galereya, mikrofon va Android ruxsatlari</h2>
-        <p>Android ilovasi quyidagi ruxsatlarni e’lon qiladi.</p>
+        <h2><span class="sec-num">5</span> Galereya, mikrofon va Android ruxsatlari</h2>
+        <p>Android Play Families versiyasi faqat quyidagi ruxsatlarni e’lon qiladi:</p>
         <ul>
           <li><code>INTERNET</code> va <code>ACCESS_NETWORK_STATE</code> — serverga ulanish va internet holatini tekshirish uchun.</li>
-          <li><code>CAMERA</code> — faqat foydalanuvchi misolni rasmga olish yoki profil suratini yaratish tugmasini bosganda.</li>
-          <li><code>RECORD_AUDIO</code> — faqat foydalanuvchi AI Ustozga ovozli savol berish yoki Support chatiga ovozli xabar yuborishni tanlaganda.</li>
-          <li><code>READ_EXTERNAL_STORAGE</code> (<code>maxSdkVersion="32"</code>) — eski Android versiyalarida rasm tanlash uchun.</li>
-          <li><code>com.android.vending.BILLING</code> Google Play Billing kutubxonasi bilan keladi. Yangi xaridlar o‘chirilgan.</li>
+          <li><code>RECORD_AUDIO</code> (<code>microphone required="false"</code>) — faqat hisobli foydalanuvchi Support chatiga ovozli xabar yuborishni o‘zi tanlaganda.</li>
+          <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX tizim himoyasi uchun.</li>
+          <li>Profil yoki Support uchun rasm tanlash Android tizim foto tanlagichi orqali amalga oshiriladi va yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi.</li>
         </ul>
-        <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
+        <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>, joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
       </section>
 
       <section class="card" id="uz-billing">
@@ -567,9 +566,9 @@
           <li>Bulutli hisob ochish uchun kamida <strong>16 yosh</strong> talab qilinadi. Mahalliy qonun yuqoriroq yoshni talab qilsa, u amal qiladi.</li>
           <li>Ro‘yxatdan o‘tish yoki Google orqali kirishdan oldin ilova tug‘ilgan sana va hududni so‘raydi. Ilova avval yoshni qurilmangizda tekshiradi. Davom etishga ruxsat berilganda sana va hudud serverga tekshirish uchun yuboriladi.</li>
           <li>Yoshingiz yetmasa, mehmon rejimini o‘zingiz tanlang. U hisob ochmaydi. Oflayn darslar, mashqlar va mahalliy matematik yechuvchi mavjud. Mehmon savollari bulutli AI xizmatiga yuborilmaydi.</li>
-          <li>Android paketida Google Play Billing va unga bog‘liq DataTransport kutubxonasi bor. Ilova ML Kit orqali matn tanish kutubxonasidan foydalanmaydi.</li>
+          <li>Android Families paketidan Google Play Billing (<code>BillingClient</code>), <code>DataTransport</code> va ML Kit matn tanish kutubxonalari chiqarib tashlangan.</li>
           <li>Eski hisobga kirish uchun yoshni qayta tasdiqlash talab etilishi mumkin. Bu masalada yordam kerak bo‘lsa, biz bilan bog‘laning.</li>
-          <li>Reytingda taxallus va ballar boshqalarga ko‘rinishi mumkin. Taxallusga haqiqiy ismingizni yozmang.</li>
+          <li>Reytingda boshqalarga faqat taxallus (<code>username</code>) va daraja ko‘rinadi — haqiqiy ism, sinf va profil surati ko‘rsatilmaydi. Taxallusga haqiqiy ismingizni yozmang.</li>
         </ul>
       </section>
 
@@ -758,16 +757,15 @@
       </section>
 
       <section class="card" id="en-permissions">
-        <h2><span class="sec-num">5</span> Camera, Gallery, Microphone &amp; Permissions</h2>
-        <p>The Android app declares the following permissions.</p>
+        <h2><span class="sec-num">5</span> Gallery, Microphone &amp; Android Permissions</h2>
+        <p>The Android Play Families build declares only the following permissions:</p>
         <ul>
           <li><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code> — backend communication and connectivity checks.</li>
-          <li><code>CAMERA</code> — used only when the user chooses to capture a math problem photo or profile picture.</li>
-          <li><code>RECORD_AUDIO</code> — used only when the user records a voice math question or a support voice message.</li>
-          <li><code>READ_EXTERNAL_STORAGE</code> (<code>maxSdkVersion="32"</code>) — photo selection on older Android versions.</li>
-          <li>The Google Play Billing library includes <code>com.android.vending.BILLING</code>. New purchases are disabled.</li>
+          <li><code>RECORD_AUDIO</code> (<code>microphone required="false"</code>) — used only when a signed-in user explicitly records a support voice message.</li>
+          <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX dynamic receiver protection.</li>
+          <li>Photo selection for Profile or Support uses the OS photo picker only when triggered by a signed-in user, and re-encodes pixels to strip EXIF and GPS metadata before upload.</li>
         </ul>
-        <p><strong>Permissions NOT requested:</strong> location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>
+        <p><strong>Permissions NOT requested:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>, location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>
       </section>
 
       <section class="card" id="en-billing">
@@ -787,9 +785,9 @@
           <li>Cloud accounts require a minimum age of <strong>16 years</strong>. A higher local legal minimum takes precedence.</li>
           <li>Before registration or Google Sign-In, the app asks for your date of birth and region. It checks your age on your device first. If you qualify and continue, it sends your date of birth and region to the server for verification.</li>
           <li>If you are too young for an account, you can choose Guest Mode. You can use offline lessons, exercises and a local math solver without creating an account. Guest questions stay out of the cloud tutor.</li>
-          <li>The Android package includes Google Play Billing and its DataTransport library. The app does not use ML Kit text recognition.</li>
+          <li>The Android Play Families build excludes Google Play Billing (<code>BillingClient</code>), <code>DataTransport</code>, and ML Kit text recognition libraries.</li>
           <li>Older accounts may require age verification before access. Contact support for help with verification.</li>
-          <li>Other users can see your leaderboard handle and scores. Avoid including your real name in your handle.</li>
+          <li>Other users on the leaderboard see only your handle (<code>username</code>) and level — never your real name, grade, or profile photo. Avoid including your real name in your handle.</li>
         </ul>
       </section>
 
