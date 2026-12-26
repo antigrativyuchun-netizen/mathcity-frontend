@@ -35,13 +35,13 @@
   const content = {
     uz: {
       title: 'MathCity AI — Maxfiylik siyosati',
-      note: 'Versiya: 2026-12-06. Ushbu hujjat ilovadagi haqiqiy ma’lumot oqimlarini aks ettiradi.',
+      note: 'Versiya: 2026-12-26. Ushbu hujjat ilovadagi haqiqiy ma’lumot oqimlarini aks ettiradi.',
       terms: 'Foydalanish shartlari',
       del: 'Hisobni o‘chirish',
       sections: [
         ['1. Hisob va profil ma’lumotlari', 'Ro‘yxatdan o‘tish va kirish uchun email, foydalanuvchi nomi (username) va xeshlangan parol ishlatiladi. Google orqali kirilganda autentifikatsiya identifikatori olinadi. Profil tarkibiga ko‘rsatiladigan ism, tug‘ilgan sana, yosh, sinf, avatar va ixtiyoriy telefon raqami kirishi mumkin.'],
         ['2. O‘quv faoliyati va o‘yinlar', 'Darslar, mashqlar, test natijalari, o‘yin ballari, coin/XP, yutuqlar va obuna holati hisobga bog‘langan holda PostgreSQL ma’lumotlar bazasida saqlanadi.'],
-        ['3. AI Ustoz va bolalar xavfsizligi', 'Matematik savollar birinchi navbatda lokal MathUnderstandingEngine va tasdiqlangan bilimlar bazasi (RAG) orqali qayta ishlanadi. 18 yoshdan kichik o‘quvchilar uchun yosh cheklovi bo‘lgan tashqi AI API lariga ma’lumot uzatilishi bloklanadi. AI javoblari bo‘yicha ilova ichida shikoyat yuborish imkoniyati mavjud.'],
+        ['3. Ustoz AI va bolalar xavfsizligi', 'Ustoz AI faqat server allowlist’idagi 18+ kattalar test hisoblariga ochiq. Ruxsat etilgan foydalanuvchilarning faqat matnli matematika savoli va oxirgi 8 ta suhbat xabari kirish filtridan o‘tgach Supabase Edge Function orqali Anthropic Claude Messages API’ga yuboriladi (ism, email, telefon, rasm, fayl yoki ovoz yuborilmaydi). 18 yoshdan kichik foydalanuvchilar tasdiqlanadigan ota-ona roziligi (VPC) joriy etilmaguncha serverda bloklanadi. Har bir AI javobi ostida ilova ichida «Shikoyat qilish» tugmasi mavjud va «Bu AI, inson emas» yozuvi ko‘rsatiladi.'],
         ['4. Kamera, rasm va mikrofon', 'Kamera, galereya va mikrofon ruxsatlari faqat foydalanuvchi rasm yoki ovoz funksiyasini tanlaganda so‘raladi. Yuklangan qo‘llab-quvvatlash mediasi faqat support suhbatlari uchun ishlatiladi.'],
         ['5. To‘lovlar va obunalar', 'Google Play versiyasida xaridlar Google Play Billing orqali, standalone versiyada esa Click yoki Payme orqali amalga oshiriladi. Server faqat tranzaksiya identifikatori, summa, tarif, chegirma va shifrlangan xarid tokenini saqlaydi; karta raqami yoki CVV saqlanmaydi.'],
         ['6. Ma’lumotlarni saqlash va hisobni o‘chirish', 'Foydalanuvchi Sozlamalar bo‘limidan ma’lumotlarini JSON ko‘rinishida yuklab olishi va hisobini o‘chirishi mumkin. Hisob o‘chirilganda profil, sessiya tokenlari, AI suhbatlari, AI loglari va media biriktirmalar o‘chiriladi; qonuniy hisob-kitob uchun zarur bo‘lgan tranzaksiya yozuvlari shaxsiy identifikatorlardan ajratilgan (anonim) holda saqlanishi mumkin.'],
@@ -57,7 +57,7 @@
       sections: [
         ['1. Аккаунт и профиль', 'Для входа используются email, имя пользователя и хэшированный пароль (либо Google Sign-In). Профиль может содержать имя, дату рождения, возраст, класс, аватар и необязательный номер телефона.'],
         ['2. Учебная активность', 'Уроки, упражнения, тесты, игры, монеты/XP, достижения и статус подписки хранятся в базе данных PostgreSQL с привязкой к аккаунту.'],
-        ['3. AI-Учитель и безопасность детей', 'Математические запросы обрабатываются локальным движком MathUnderstandingEngine и базой знаний (RAG). Передача данных несовершеннолетних во внешние AI-API с возрастным ограничением 18+ заблокирована. В приложении доступна кнопка жалобы на ответ AI.'],
+        ['3. Ustoz AI и безопасность детей', 'Ustoz AI доступен только взрослым (18+) тестовым аккаунтам из серверного allowlist. После прохождения фильтров безопасности через Supabase Edge Function в Anthropic Claude Messages API передается только текстовый математический вопрос и последние 8 сообщений чата (без email, имени, телефона, фото, файлов и голоса). Пользователям младше 18 лет доступ закрыт на сервере до внедрения проверяемого согласия родителей (VPC). Под каждым ответом есть кнопка жалобы и уведомление «Это ИИ, не человек».'],
         ['4. Камера, изображения и микрофон', 'Доступ к камере, фото и микрофону запрашивается только при выборе соответствующих функций пользователем.'],
         ['5. Платежи и подписки', 'В сборке Google Play используется Google Play Billing, в standalone-сборке — Click/Payme. Полные номера карт и CVV не сохраняются.'],
         ['6. Хранение и удаление аккаунта', 'В настройках доступны экспорт данных и удаление аккаунта. При удалении стираются профиль, сессии, AI-история, AI-логи и медиафайлы; записи о платежах могут сохраняться в обезличенном виде по требованиям бухгалтерского учета.'],
@@ -73,7 +73,7 @@
       sections: [
         ['1. Account and Profile', 'Registration and login process email, username, hashed password, or Google Sign-In identifiers. Profiles may include display name, date of birth, age, grade, avatar, and optional phone number.'],
         ['2. Learning Activity', 'Lessons, practice attempts, game scores, coins/XP, achievements, and subscription entitlement states are stored in PostgreSQL linked to your account.'],
-        ['3. AI Tutor and Child Safety', 'Math questions are handled primarily by the local MathUnderstandingEngine and verified local RAG knowledge base. Sending under-18 student data to external AI APIs restricted to 18+ users is blocked. Users can report any AI response in-app.'],
+        ['3. Ustoz AI and Child Safety', 'Ustoz AI is server-gated exclusively to allowlisted adult (18+) test accounts. After passing input safety filters, only the text math prompt and up to the last 8 chat turns are sent through a Supabase Edge Function to Anthropic Claude Messages API (no email, name, phone, images, files, or audio). Users under 18 are blocked server-side until Verifiable Parental Consent (VPC) is implemented. Every AI reply shows an AI disclosure ("This is AI, not a human") and an in-app Report button.'],
         ['4. Camera, Images, and Microphone', 'Camera, photo library, and microphone permissions are requested only when explicitly triggered by the user.'],
         ['5. Payments and Subscriptions', 'The Google Play build uses Google Play Billing; the standalone build uses Click/Payme. Raw card numbers and CVV codes are never stored.'],
         ['6. Data Export and Account Deletion', 'Users can export data and delete their account in Settings or via the web deletion request form. Deletion removes profile data, refresh sessions, AI conversations/logs, and media attachments; required financial ledger records may be retained in anonymized form.'],

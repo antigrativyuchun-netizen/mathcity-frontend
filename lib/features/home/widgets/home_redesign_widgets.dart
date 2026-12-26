@@ -456,7 +456,9 @@ class HomeAiAndTasksGrid extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        FamiliesPolicy.label,
+                        FamiliesPolicy.previewTutor
+                            ? FamiliesPolicy.label
+                            : FamiliesPolicy.homePracticeLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

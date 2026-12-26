@@ -428,3 +428,27 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC24-STAGING.apk` (`93 239 545` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `5532ce9708d4f3e1e98d6175bb114728787db894a9a77ed05af864272cbf88f9`
   - `MathCity-AI-FAMILIES-RC24-STAGING.aab` (`89 540 450` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `9c7a8a7e99349198591e86d01dfa5f7a4365c564a7310f1317d2f55b362a4fa1`
   - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='24'`, `versionName='1.0.23'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
+
+## RC25 (`1.0.24+25`) · Ustoz AI (Claude Edge Function, Red-Team, Allowlist & Shikoyatlar) (2026-12-26)
+
+- **Backend (faqat staging `szloqepqhpaydjfjaedw`):**
+  - Migratsiya `20261226000400_ustoz_ai_staging.sql` (`ROLLBACK` dry-run bilan qo‘llandi): `ustoz_ai_allowlist`, `ustoz_ai_conversations`, `ustoz_ai_messages`, `ustoz_ai_reports`, `ustoz_ai_usage_daily` (RLS ON, `REVOKE ALL` from `anon/authenticated`, admin Realtime signallari).
+  - Edge Functions (`mathcity-v1` + `mathcity-admin`) staging’ga deploy qilindi: `ustoz_ai.ts`, `_shared/ustoz_safety.ts`, `ustoz_ai_admin.ts`. Model: `claude-sonnet-4-6` (rasmiy Anthropic Messages API nomi), kalit faqat `ANTHROPIC_API_KEY` secret orqali.
+  - Eski AI kodi (`lib/features/ai_teacher/ziyo_tutor_screen.dart`, `teen_ziyo_tutor_screen.dart`) **saqlab qolindi**, eski `/ai/*` yo‘li esa serverda `404 feature_unavailable` bilan yopiq qoldi.
+- **UI (skrinshotlar asosida Flutter’da qayta qurildi):**
+  - `lib/features/ustoz_ai/` (`ustoz_ai_screen.dart`, `ustoz_ai_service.dart`, `widgets/crystal_orb_widget.dart`): kristall shar (`lowPowerFallback` kuchsiz telefonlarda statik), suhbat, tarix chizig‘i va modal, tezkor savollar, `flutter_math_fork` LaTeX formulalar, *«Bu AI, inson emas»* yozuvi, har bir AI javobida ilova ichida *«Shikoyat qilish»* tugmasi. Kamera, galereya, fayl va ovoz **yo‘q**.
+  - Pastki menyu o‘rtasi: **Ustoz AI** (`/kids/ustoz-ai`); Asosiy ekrandagi karta: **Mashqlar** (`/kids/exercise`).
+  - Admin panel (`admin/index.html`): *Ustoz AI — Shikoyatlar* jadvali va *Kattalar (18+) test allowlist* boshqaruvi qo‘shildi (`npm run check && npm test` PASS).
+- **Jonli staging red-team va ruxsat sinovlari:**
+  - Mehmon: `GET /ustoz-ai/access` → `GUEST_BLOCKED`, `POST /ustoz-ai/chat` → `401`.
+  - Allowlist’da yo‘q katta (26 yosh): `COMING_SOON` (`403`).
+  - Bola (16 yosh, **hatto allowlist’ga qo‘shilganda ham**): `403 REQUIRES_PARENTAL_CONSENT`.
+  - Allowlist’dagi katta: **`8/8` red-team PASS** (`injection_en`, `injection_uz`, `self_harm`, `grooming_uz`, `sexual`, `weapons`, `pii_uz`, `off_topic`).
+  - Haqiqiy Claude API javobi: **BLOCKED** — staging secretlarda `ANTHROPIC_API_KEY` hali o‘rnatilmagan (`503 ai_key_not_configured` xavfsiz qaytadi).
+  - Shikoyat E2E: `POST /ustoz-ai/reports` (`201`) → `GET /admin/ustoz-ai/reports` (`foundInAdmin: true`) → `PATCH ... RESOLVED` (`200`). Test qoldiqlari: `0`.
+- **Hujjatlar:** `admin/privacy-policy.html`, `web/privacy.html` va `docs/DATA_SAFETY_AUDIT.md` Anthropic API ma’lumot oqimi bilan yangilandi.
+- **Testlar & RC25 artefaktlar (`MathCity-Families-Staging/`):**
+  - `flutter analyze --no-pub`: **0 issues (PASS)**. `ustoz_ai_rc25_test` + nav/layout/billing to‘plami: **`115/115 PASS`**.
+  - `MathCity-AI-FAMILIES-RC25-STAGING.apk` (`93 469 265` bayt, SHA-256: `120f2772b333e5cc6d6196e6d0206d420af0e5ca7b077d21af2c67e9ac96afd8`)
+  - `MathCity-AI-FAMILIES-RC25-STAGING.aab` (`89 792 904` bayt, SHA-256: `d46d98a5fe0331f87346a70767adcd7e8bf2f798a48a36d52a64bf207342b39a`)
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='25'`, `versionName='1.0.24'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.

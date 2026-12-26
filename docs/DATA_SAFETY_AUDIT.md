@@ -31,3 +31,14 @@ Bu texnik tekshiruv huquqiy xulosa yoki qonunlarga muvofiqlik kafolati emas. Och
 | **Auth / Storage / Prefs** | **Mavjud (`True`)** | `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage` (faqat ro‘yxatdan o‘tgan foydalanuvchi uchun Supabase staging bilan sinxron). |
 | **Dars qulfi (`catalog_access_policy`)** | **Staging ajratildi** | Standart/fail-closed **`PAID`** (`40/41` qulflangan), staging’da **`FAMILIES_FREE`** (`0/41` qulflangan). |
 | **Play Console Data Safety tasdig‘i** | **PENDING USER ACTION** | Formani agent tasdiqlamaydi; real Android qurilmada URL/payload kuzatuvidan keyin egasi tasdiqlaydi. |
+
+## RC25 (`1.0.24+25`) — Ustoz AI (Anthropic Claude API) ma’lumot oqimi deklaratsiyasi (2026-12-26)
+
+| Yo‘nalish | Holat | AI’ga yuboriladigan / yuborilmaydigan ma’lumotlar |
+|---|---|---|
+| **Ustoz AI (Anthropic Messages API)** | **Server-gated (18+ test allowlist)** | Faqat allowlist’dagi 18+ kattalar test hisoblari uchun: **matnli matematika savoli** va shu suhbatning oxirgi 8 ta xabari kirish filtridan so‘ng Supabase Edge Function (`mathcity-v1/ustoz-ai/chat`) orqali Anthropic Claude API (`claude-sonnet-4-6`) ga HTTPS/TLS bilan yuboriladi. |
+| **Anthropic’ga YUBORILMAYDIGAN ma’lumotlar** | **Bloklangan** | Email, ism/familiya, telefon raqami, user ID, tug‘ilgan sana, rasm, kamera, fayl, ovoz/mikrofon audio. |
+| **Bolalar (<18) va Mehmonlar** | **Serverda bloklangan (`403`)** | Tasdiqlanadigan ota-ona roziligi (VPC) joriy etilmaguncha `REQUIRES_PARENTAL_CONSENT` / `GUEST_BLOCKED` qaytadi — Anthropic’ga `0` bayt yuboriladi. |
+| **Saqlash va shikoyatlar** | **Supabase PostgreSQL (RLS)** | Suhbatlar (`ustoz_ai_conversations`, `ustoz_ai_messages`), kunlik limit (`ustoz_ai_usage_daily`) va ilova ichidagi shikoyatlar (`ustoz_ai_reports` → Admin panelda ko‘rinadi). |
+| **AI ekanini bildirish va Shikoyat** | **Majburiy UI** | Har suhbat ekranida *«Bu AI, inson emas»* yozuvi va har bir AI javobi ostida ilova ichida *«Shikoyat qilish»* tugmasi mavjud. |
+| **Data Safety formasi (Play Console)** | **PENDING USER ACTION** | Ustoz AI production’da yoqilishidan oldin Play Console Data Safety’da «Messages / User-generated prompts → App functionality / Safety (shared with Anthropic as AI processor)» qismi egasi tomonidan tasdiqlanishi kerak. |

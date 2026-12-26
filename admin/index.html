@@ -4126,6 +4126,72 @@
               </table>
             </div>
           </div>
+
+          <!-- USTOZ AI: SHIKOYATLAR VA KATTALAR TEST ALLOWLIST -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm">🛡️ Ustoz AI — Shikoyatlar (In-App Reports)</h3>
+                <p class="text-[11px] text-slate-400">Foydalanuvchilar tomonidan «Shikoyat qilish» tugmasi orqali yuborilgan AI javoblari</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="ustozReportStatusFilter" onchange="loadUstozAiReports()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <option value="">Barchasi</option>
+                  <option value="OPEN">Ochiq (OPEN)</option>
+                  <option value="REVIEWED">Ko‘rib chiqilgan</option>
+                  <option value="RESOLVED">Hal qilingan</option>
+                  <option value="DISMISSED">Rad etilgan</option>
+                </select>
+                <button type="button" onclick="loadUstozAiReports()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Yangilash</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs mc-resp-table">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th class="px-5 py-3">Vaqt</th>
+                    <th class="px-5 py-3">Sabab</th>
+                    <th class="px-5 py-3">AI javob parchasi</th>
+                    <th class="px-5 py-3">Izoh</th>
+                    <th class="px-5 py-3">Holat</th>
+                    <th class="px-5 py-3 text-right">Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="ustozAiReportsBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tr><td colspan="6" class="px-5 py-4 text-center text-slate-400">Yuklanmoqda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm">🔐 Ustoz AI — Kattalar (18+) test allowlist</h3>
+                <p class="text-[11px] text-slate-400">Faqat ro‘yxatdagi kattalar test akkauntlariga Ustoz AI ochiladi; bolalar serverda bloklanadi</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="ustozAllowUserId" type="text" placeholder="User ID (legacy_user_id)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs w-48" />
+                <input id="ustozAllowNote" type="text" placeholder="Izoh (ixtiyoriy)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs w-40" />
+                <button type="button" onclick="addUstozAiAllowlist()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Qo‘shish</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs mc-resp-table">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th class="px-5 py-3">User ID</th>
+                    <th class="px-5 py-3">Izoh</th>
+                    <th class="px-5 py-3">Holat</th>
+                    <th class="px-5 py-3 text-right">Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="ustozAiAllowlistBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tr><td colspan="4" class="px-5 py-4 text-center text-slate-400">Yuklanmoqda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- MODAL: BULK RAG IMPORT (CSV / JSON) -->
@@ -11051,9 +11117,115 @@
         loadRagKnowledge();
         loadAiReviewQueue();
         if (typeof loadAiReports === 'function') loadAiReports();
+        if (typeof loadUstozAiReports === 'function') loadUstozAiReports();
+        if (typeof loadUstozAiAllowlist === 'function') loadUstozAiAllowlist();
         loadAiLogs();
       } catch (err) {
         console.error('loadAiAnalytics error:', err);
+      }
+    }
+
+    async function loadUstozAiReports() {
+      const tbody = document.getElementById('ustozAiReportsBody');
+      if (!tbody) return;
+      try {
+        const status = document.getElementById('ustozReportStatusFilter')?.value || '';
+        const q = status ? `?status=${encodeURIComponent(status)}` : '';
+        const res = await apiFetch(`/api/admin/ustoz-ai/reports${q}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        const rows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-4 text-center text-slate-400">Hozircha shikoyatlar yo‘q</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((r) => `
+          <tr>
+            <td class="px-5 py-3 whitespace-nowrap text-slate-500">${escapeHtml((r.created_at || '').slice(0, 16).replace('T', ' '))}</td>
+            <td class="px-5 py-3 font-bold text-rose-600">${escapeHtml(r.reason || '')}</td>
+            <td class="px-5 py-3 max-w-xs truncate" title="${escapeHtml(r.message_excerpt || '')}">${escapeHtml(r.message_excerpt || '—')}</td>
+            <td class="px-5 py-3 max-w-xs truncate" title="${escapeHtml(r.details || '')}">${escapeHtml(r.details || '—')}</td>
+            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(r.status || 'OPEN')}</span></td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="updateUstozAiReport('${escapeHtml(r.id)}','RESOLVED')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">Hal qilindi</button>
+              <button type="button" onclick="updateUstozAiReport('${escapeHtml(r.id)}','DISMISSED')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Rad etish</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-4 text-center text-rose-500">Shikoyatlarni yuklashda xatolik</td></tr>';
+      }
+    }
+
+    async function updateUstozAiReport(reportId, status) {
+      try {
+        await apiFetch(`/api/admin/ustoz-ai/reports/${encodeURIComponent(reportId)}`, {
+          method: 'PATCH',
+          headers: { 'Authorization': `Bearer ${currentToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        loadUstozAiReports();
+      } catch (err) {
+        console.error('updateUstozAiReport error:', err);
+      }
+    }
+
+    async function loadUstozAiAllowlist() {
+      const tbody = document.getElementById('ustozAiAllowlistBody');
+      if (!tbody) return;
+      try {
+        const res = await apiFetch('/api/admin/ustoz-ai/allowlist', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        const rows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-4 text-center text-slate-400">Allowlist bo‘sh (barcha foydalanuvchilar uchun «Tez orada»)</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((r) => `
+          <tr>
+            <td class="px-5 py-3 font-mono text-xs">${escapeHtml(r.user_id || '')}</td>
+            <td class="px-5 py-3 text-slate-600">${escapeHtml(r.note || '—')}</td>
+            <td class="px-5 py-3">${r.enabled ? '<span class="text-emerald-600 font-bold">Faol</span>' : '<span class="text-slate-400">O‘chiq</span>'}</td>
+            <td class="px-5 py-3 text-right">
+              <button type="button" onclick="removeUstozAiAllowlist('${escapeHtml(r.user_id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">O‘chirish</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-4 text-center text-rose-500">Allowlist yuklanmadi</td></tr>';
+      }
+    }
+
+    async function addUstozAiAllowlist() {
+      const userId = document.getElementById('ustozAllowUserId')?.value?.trim() || '';
+      const note = document.getElementById('ustozAllowNote')?.value?.trim() || '';
+      if (!userId) return;
+      try {
+        await apiFetch('/api/admin/ustoz-ai/allowlist', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, note, enabled: true })
+        });
+        document.getElementById('ustozAllowUserId').value = '';
+        document.getElementById('ustozAllowNote').value = '';
+        loadUstozAiAllowlist();
+      } catch (err) {
+        console.error('addUstozAiAllowlist error:', err);
+      }
+    }
+
+    async function removeUstozAiAllowlist(userId) {
+      try {
+        await apiFetch(`/api/admin/ustoz-ai/allowlist/${encodeURIComponent(userId)}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        loadUstozAiAllowlist();
+      } catch (err) {
+        console.error('removeUstozAiAllowlist error:', err);
       }
     }
 
@@ -14935,6 +15107,8 @@
         if (currentView === 'ai' && !isEditingInput) {
           if (typeof loadRagKnowledge === 'function') loadRagKnowledge();
           if (typeof loadAiAnalytics === 'function') loadAiAnalytics();
+          if (typeof loadUstozAiReports === 'function') loadUstozAiReports();
+          if (typeof loadUstozAiAllowlist === 'function') loadUstozAiAllowlist();
         }
         if (currentView === 'settings' && !isEditingInput) {
           if (typeof loadSettings === 'function') loadSettings();

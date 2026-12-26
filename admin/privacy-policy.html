@@ -429,7 +429,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">So‘nggi yangilanish</span>
-            <span class="meta-value">2026-yil 24-dekabr</span>
+            <span class="meta-value">2026-yil 26-dekabr</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Aloqa</span>
@@ -524,17 +524,18 @@
       </section>
 
       <section class="card" id="uz-ai">
-        <h2><span class="sec-num">4</span> AI Ustoz va suhbatlar tarixi</h2>
-        <p>MathCity AI tarkibidagi <strong>AI Ustoz</strong> bo‘limi o‘quvchilarga matematik misollarni tushuntirish va yechishda yordam beradi:</p>
+        <h2><span class="sec-num">4</span> Ustoz AI va suhbatlar tarixi</h2>
+        <p>MathCity AI tarkibidagi <strong>Ustoz AI</strong> bo‘limi faqat ruxsat etilgan (server allowlist’dagi 18+ kattalar) foydalanuvchilarga matematik masalalarni tushuntirishda yordam beradi. 18 yoshdan kichik foydalanuvchilarga tasdiqlanadigan ota-ona roziligi (VPC) joriy etilmaguncha Ustoz AI ochilmaydi:</p>
         <ul>
-          <li>Hisobdan yuborilgan savollarga javob berish uchun MathCity AI Supabase serveridagi matematik dastur va bilimlar bazasidan foydalanadi.</li>
-          <li>Yordam xizmatiga rasm yoki ovozli xabar yuborsangiz, fayl va xabarlar serverga uzatiladi. Vakolatli xodimlar ularni murojaatingizni ko‘rib chiqish uchun ochishi mumkin. Nutqni matnga yoki matnni ovozga aylantirishni tanlasangiz, telefoningizdagi xizmat ham ovoz yoki matnni o‘z serverida qayta ishlashi mumkin.</li>
-          <li>Filtrlar barcha shaxsiy ma’lumotlarni aniqlay olmaydi. Savolingiz asl matnida saqlanishi mumkin.</li>
-          <li>Suhbat tarixi va kunlik cheklovlar uchun savol, javob va foydalanish soni saqlanadi. Suhbatni ilovadagi tarixdan olib tashlashingiz mumkin.</li>
-          <li><strong>Shikoyat:</strong> AI javobida xatolik yoki noo‘rin kontent aniqlansa, ilova ichidagi shikoyat (report) funksiyasi orqali xabar berishingiz mumkin.</li>
+          <li><strong>AI provayderga uzatiladigan ma’lumotlar (Anthropic Claude API):</strong> faqat foydalanuvchi yuborgan <em>matnli matematika savoli</em> va shu suhbatning oxirgi 8 ta xabari (kontekst) xavfsizlik filtridan o‘tgach, Supabase Edge Function orqali <strong>Anthropic Messages API</strong> ga yuboriladi. Email, ism, telefon raqami, foydalanuvchi ID, rasm, kamera, fayl yoki ovoz AI provayderga <strong>yuborilmaydi</strong>.</li>
+          <li><strong>Bolalar va mehmonlar himoyasi:</strong> mehmon rejimi hamda 18 yoshdan kichik foydalanuvchilar server darajasida bloklanadi va ularning hech qanday ma’lumoti Anthropic API’ga yuborilmaydi.</li>
+          <li><strong>Kirish–chiqish filtri va kunlik limit:</strong> savollar va javoblar zararli, noo‘rin, o‘quvdan tashqari kontent hamda shaxsiy ma’lumotlar (PII) bo‘yicha tekshiriladi; kuniga cheklangan miqdorda so‘rov ruxsat etiladi.</li>
+          <li><strong>Suhbat tarixi va o‘chirish:</strong> suhbatlar foydalanuvchi hisobida (Supabase PostgreSQL) saqlanadi; foydalanuvchi istalgan suhbatni tarixdan o‘chirishi mumkin.</li>
+          <li><strong>Shikoyat («Shikoyat qilish»):</strong> har bir AI javobi ostida ilova ichidagi «Shikoyat qilish» tugmasi mavjud. Shikoyatlar administrator panelida ko‘rib chiqiladi.</li>
+          <li><strong>AI ekanini bildirish:</strong> Ustoz AI sun’iy intellekt tizimi bo‘lib, inson o‘qituvchi emas.</li>
         </ul>
         <div class="callout warn">
-          <strong>Eslatma:</strong> AI Ustoz yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
+          <strong>Eslatma:</strong> Ustoz AI yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
         </div>
       </section>
 
@@ -752,7 +753,9 @@
           <li>If you send a photo or voice message to support, we receive the attachment and message. Authorized staff can view them to help with your request. If you choose speech recognition or read-aloud, your device’s speech provider may also process audio or text on its own servers.</li>
           <li>Filters cannot detect all personal information. We may store your question as entered.</li>
           <li>We store questions, answers and usage counts to show conversation history and apply daily limits. You can remove conversations from your history inside the app.</li>
-          <li><strong>Content Reporting:</strong> Users can report inaccurate or inappropriate AI responses directly inside the app.</li>
+          <li><strong>AI Provider Transmission (Anthropic Claude API):</strong> For server-allowlisted adult (18+) test accounts only, the user’s <em>text math prompt</em> and up to the last 8 conversation turns are sent via a Supabase Edge Function to the Anthropic Messages API after passing input safety filters. Email addresses, names, phone numbers, user IDs, photos, camera captures, files, and voice audio are <strong>not</strong> sent to Anthropic.</li>
+          <li><strong>Minors &amp; Guests Blocked:</strong> Guest sessions and users under 18 are blocked server-side until Verifiable Parental Consent (VPC) is implemented; zero minor prompts are transmitted to Anthropic.</li>
+          <li><strong>Content Reporting &amp; Disclosure:</strong> Every AI reply clearly states that Ustoz AI is an AI assistant (not a human) and provides an in-app <em>Report ("Shikoyat qilish")</em> button reviewed in the Admin moderation queue.</li>
         </ul>
         <div class="callout warn">
           <strong>Safety Reminder:</strong> Never enter passwords, government IDs, payment card details, or sensitive personal documents into AI Tutor or Support chat.

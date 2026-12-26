@@ -204,12 +204,18 @@ class KidsTabletScreen extends ConsumerWidget {
                   Expanded(
                     flex: 5,
                     child: _buildInteractiveActionCard(
-                      icon: FamiliesPolicy.icon,
+                      icon: FamiliesPolicy.previewTutor
+                          ? FamiliesPolicy.icon
+                          : FamiliesPolicy.homePracticeIcon,
                       color: AppColors.kidsPrimary,
-                      title: FamiliesPolicy.label,
+                      title: FamiliesPolicy.previewTutor
+                          ? FamiliesPolicy.label
+                          : FamiliesPolicy.homePracticeLabel,
                       description: FamiliesPolicy.previewTutor ? 'Misolni birga tahlil qilamiz' : 'Misol yechib ko‘ring',
                       buttonText: 'Boshlash',
-                      onTap: () => context.go(FamiliesPolicy.tab),
+                      onTap: () => FamiliesPolicy.previewTutor
+                          ? context.go(FamiliesPolicy.tab)
+                          : context.push(FamiliesPolicy.homePracticeRoute),
                     ),
                   ),
                   const SizedBox(width: 16),

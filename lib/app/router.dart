@@ -21,6 +21,7 @@ import '../features/lessons/lesson_reader_screen.dart';
 import '../features/lessons/lesson_complete_screen.dart';
 import '../features/lessons/teen_course_map_screen.dart';
 import '../features/practice/exercise_screen.dart';
+import '../features/ustoz_ai/ustoz_ai_screen.dart';
 import '../features/games/games_hub_screen.dart';
 import '../features/games/house_building_screen.dart';
 import '../features/games/fraction_battle_game_screen.dart';
@@ -200,13 +201,7 @@ final GoRouter appRouter = GoRouter(
               path: FamiliesPolicy.tab,
               builder: (context, state) => FamiliesPolicy.previewTutor
                   ? const ZiyoTutorScreen(key: PageStorageKey('tab_kids_ai_tutor'))
-                  : ExerciseScreen(
-                      key: const PageStorageKey('tab_kids_exercise'),
-                      lessonId: state.uri.queryParameters['lessonId'],
-                      sectionId: state.uri.queryParameters['sectionId'],
-                      initialLevel:
-                          int.tryParse(state.uri.queryParameters['level'] ?? ''),
-                    ),
+                  : const UstozAiScreen(key: PageStorageKey('tab_kids_ustoz_ai')),
             ),
           ],
         ),
@@ -249,6 +244,14 @@ final GoRouter appRouter = GoRouter(
       path: '/kids/exercise/:id',
       builder: (context, state) => ExerciseScreen(
         questionId: state.pathParameters['id'],
+        lessonId: state.uri.queryParameters['lessonId'],
+        sectionId: state.uri.queryParameters['sectionId'],
+        initialLevel: int.tryParse(state.uri.queryParameters['level'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: '/kids/exercise',
+      builder: (context, state) => ExerciseScreen(
         lessonId: state.uri.queryParameters['lessonId'],
         sectionId: state.uri.queryParameters['sectionId'],
         initialLevel: int.tryParse(state.uri.queryParameters['level'] ?? ''),

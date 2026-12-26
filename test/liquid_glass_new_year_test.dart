@@ -292,7 +292,8 @@ void main() {
         expect(find.text('SAT tayyorlov · Mental arifmetika'), findsOneWidget);
         expect(find.text('Reyting'), findsNWidgets(2));
         expect(find.text('Uy qurish'), findsOneWidget);
-        expect(find.text('Mashqlar'), findsNWidgets(2));
+        expect(find.text('Mashqlar'), findsOneWidget);
+        expect(find.text('Ustoz AI'), findsOneWidget);
         expect(find.text('Bugungi vazifalar'), findsOneWidget);
         expect(find.text('O‘yinlar'), findsOneWidget);
         expect(tester.takeException(), isNull);

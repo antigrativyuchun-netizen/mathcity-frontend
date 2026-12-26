@@ -797,7 +797,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ? _totalTasksCount
                           : _quotaForPlan(student?.effectivePlan),
                       taskProgressText: _taskProgressText,
-                      onTapAiTutor: () => context.go(FamiliesPolicy.tab),
+                      onTapAiTutor: () =>
+                          context.push(FamiliesPolicy.homePracticeRoute),
                       onTapDailyTasks: () => context.push('/kids/daily-tasks'),
                     ),
                   ),
