@@ -242,6 +242,8 @@ class DailyRewardsNotifier extends StateNotifier<DailyRewardsState> {
   DailyRewardsNotifier(this._ref) : super(const DailyRewardsState());
 
   static const String _autoShownPrefix = 'mc_daily_reward_auto_shown_';
+  static const String lastPopupShownAtKey = 'mc_last_popup_shown_at_utc';
+  static const Duration minPopupCooldown = Duration(minutes: 5);
 
   Future<DailyRewardsStatus?> loadStatus({bool force = false}) async {
     if (state.isLoading && !force) return state.status;
@@ -436,18 +438,40 @@ class DailyRewardsNotifier extends StateNotifier<DailyRewardsState> {
     return t.toIso8601String().substring(0, 10);
   }
 
-  /// Checks whether today's daily reward popup should auto-open once for this user & calendar day.
-  /// Strictly enforces: max 1x per Asia/Tashkent calendar day (7 days = max 7 times).
-  Future<bool> shouldAutoShowToday(String userId, String serverDate) async {
-    if (userId.isEmpty) return false;
-    final dayKey = serverDate.isNotEmpty ? serverDate : tashkentDateKey();
+  /// Checks whether a global popup (announcement or daily reward auto-open)
+  /// may appear now. Persisted in SharedPreferences so restarts never bypass
+  /// the 5-minute cooldown.
+  static Future<bool> canAutoShowAnyPopup() async {
     final prefs = await SharedPreferences.getInstance();
-    final legacyKey = '$_autoShownPrefix${userId}_$dayKey';
+    final raw = prefs.getString(lastPopupShownAtKey);
+    if (raw == null || raw.isEmpty) return true;
+    final last = DateTime.tryParse(raw)?.toUtc();
+    if (last == null) return true;
+    return DateTime.now().toUtc().difference(last) >= minPopupCooldown;
+  }
+
+  static Future<void> markAnyPopupShownNow() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      lastPopupShownAtKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
+  }
+
+  /// Checks whether today's daily reward popup should auto-open once for this user & server day.
+  /// Strictly requires serverDate (never relies on device clock) and enforces the 5-min cooldown.
+  Future<bool> shouldAutoShowToday(String userId, String serverDate) async {
+    if (userId.isEmpty || serverDate.trim().isEmpty) return false;
+    final status = state.status;
+    if (status == null || !status.serverSupported || status.claimedToday) {
+      return false;
+    }
+    if (!await canAutoShowAnyPopup()) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final legacyKey = '$_autoShownPrefix${userId}_$serverDate';
     final seenDate = prefs.getString('reward_popup_seen_today_$userId');
-    final tashkentToday = tashkentDateKey();
     if (prefs.getBool(legacyKey) == true) return false;
-    if (seenDate == dayKey || seenDate == tashkentToday) return false;
-    if (state.status?.claimedToday == true) return false;
+    if (seenDate == serverDate) return false;
     return true;
   }
 
@@ -456,15 +480,15 @@ class DailyRewardsNotifier extends StateNotifier<DailyRewardsState> {
     String serverDate, {
     int? cycleDay,
   }) async {
-    if (userId.isEmpty) return;
-    final dayKey = serverDate.isNotEmpty ? serverDate : tashkentDateKey();
+    if (userId.isEmpty || serverDate.trim().isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('$_autoShownPrefix${userId}_$dayKey', true);
-    await prefs.setString('reward_popup_seen_today_$userId', dayKey);
+    await prefs.setBool('$_autoShownPrefix${userId}_$serverDate', true);
+    await prefs.setString('reward_popup_seen_today_$userId', serverDate);
     await prefs.setString(
       'last_reward_popup_seen_at_$userId',
       DateTime.now().toUtc().toIso8601String(),
     );
+    await markAnyPopupShownNow();
     if (cycleDay != null) {
       await prefs.setInt('reward_popup_cycle_day_$userId', cycleDay);
     }

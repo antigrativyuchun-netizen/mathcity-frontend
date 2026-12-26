@@ -580,8 +580,9 @@ class _DailyRewardsPanelContentState
                 ),
               ),
 
-            // Top row: streak fire badge + close button
+            // Top row: streak fire badge + close button anchored right
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
                   child: _StreakFireBadge(
@@ -590,8 +591,8 @@ class _DailyRewardsPanelContentState
                     pauseAnim: pauseAnim,
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (widget.showCloseButton)
+                if (widget.showCloseButton) ...[
+                  const SizedBox(width: 8),
                   Semantics(
                     button: true,
                     label: 'Yopish',
@@ -620,6 +621,7 @@ class _DailyRewardsPanelContentState
                       ),
                     ),
                   ),
+                ],
               ],
             ),
 

@@ -287,3 +287,47 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
 - Mustaqil so‘rovlar va kalitsiz eski mijozlar uchun suiiste’molga qarshi cheklovlarni alohida tasdiqlash.
 - Haqiqiy telefonda yuqoridagi tartibni tugatish. Emulyator kuzatuvlari barcha SDK trafigini qamramaydi.
 - E’lon qilinadigan o‘chirish sahifasi va uning haqiqiy serverga ulanishini, Google orqali kirish va ovozli xizmatlarni, Play orqali o‘rnatishni alohida tasdiqlash. Play versiya kodi, yuklash sertifikati va Data Safety javoblarini tekshirish. Staging fayllari sinov uchun ajratilgan.
+
+## RC20D · Staging tuzatishlar va yakuniy sinovlar (2026-12-26)
+
+- **Katalog pariteti — PASS:** [20261225000600_module_catalog_parity.sql](file:///Users/mirzobek/Desktop/MathCity-Backend-PR13-20261225/supabase/migrations/20261225000600_module_catalog_parity.sql) yaratildi (`module-g3-p1..module-g11-p1` 9 ta modul borligi tasdiqlandi). O‘zgarishdan oldingi `185` dars, `2` `lesson_progress` va `2` `test_attempts` `/Users/mirzobek/mathcity-backups/staging-catalog-before-parity-20261226.json` ga zaxiralandi. Avval `BEGIN ... ROLLBACK` dry-run (`active_modules: 15, g1_p1: 41, unassigned: 0, mismatched_qc: 0, total_l: 411, total_q: 6299, lp: 2, ta: 2`), keyin staging’ga qo‘llandi (`schema_migrations: 20261225000600`). Oflayn `assets/data/guest_curriculum_v1.json` ham shu ID’larga moslandi (`15` eski + `170` 3–11-sinf dars, `9` modul faollashtirildi). Ikkala tekshiruv skripti o‘zgartirilmasdan **PASS**:
+  - `python3 scripts/verify-staging-modules.py` → `Visible modules 15 lessons 411 different groups 0`
+  - `python3 scripts/verify-staging-curriculum.py` → `lessons 411 questions 6299 missing or changed 0 extra 0`
+- **Rate limit — PASS (staging jonli):** `account_deletion.ts` da `reserveIntakeSlot` xatolik (`!intake.ok` yoki parallel `409`) paytida band qilingan slotni `releaseIntakeSlot` orqali bo‘shatadigan qilindi. Staging’ga `mathcity-v1` **v19** va `mathcity-admin` **v5** deploy qilindi. Jonli sinov (`qa-rl-test-20261226@example.invalid`): 3 ta yangi murojaat (owner + parent, kalitli + kalitsiz) `202`, ayni `Idempotency-Key` takrori `202` (bir xil `receiptId`, slot yemaydi), 4- va 5-murojaatlar **`429 deletion_request_rate_limited`**, 429 dan keyingi kalitli takror `202`. Sinov yozuvlari tozalandi (`rl_left: 0, del_left: 0`). Deno CLI ushbu muhitda yo‘qligi sababli lokal Deno unit testlari **BLOCKED**.
+- **Admin → Realtime → ilova — PASS (staging API + WebSocket):** Vaqtinchalik staging test admin (`POST /mathcity-admin/login`, `GET /mathcity-admin/me` → `200`) va test student yaratildi. `POST /mathcity-admin/students/{id}/coins` (`+3` coin, `200`) chaqiruvidan:
+  - `realtime_signals` (`scope=profile`, `owner_id={student}`) WS xabari: **`4 292 ms`**
+  - Student `/auth/me` yangi balans (`0 → 3`): **`10 110 ms`**
+  - `realtime_signals` (`scope=admin`) WS xabari: **`2 289 ms`**
+  - Sinovdan keyin barcha test yozuvlar tozalandi (`auth_admins: 0, auth_qa: 0, pub_admins: 0, pub_qa: 0, rl_rows: 0`). Parollar log/git/hujjatga yozilmadi. Haqiqiy Android telefonda UI orqali o‘lchov — **BLOCKED** (telefon ulanmagan).
+- **Tezlik (`weekly_streak_card.dart`) — kod PASS / qurilma o‘lchovi BLOCKED:** Ikkala `BackdropFilter` (`sigmaX: 20` karta va `sigmaX: 24` modal sheet) `LiquidGlassMotion.effectiveBlurSigma` va `LiquidGlassMotion.limitedDevice` himoyasi bilan o‘raldi (quyi Android’da blur va `boxShadow` o‘chadi). `flutter analyze --no-pub` (`No issues found!`) va `flutter test --no-pub` (**`660/660`**) **PASS**. Haqiqiy telefon ulanmagani uchun oldin/keyin FPS/raster o‘lchovi **BLOCKED**.
+- **RC20D artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC20D-STAGING.apk` (`93 748 265` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `acc7e98472bdc8cb1aed62e58a24a17f5ff971ed2c279f569ab403d453666b99`
+  - `MathCity-AI-FAMILIES-RC20D-STAGING.aab` (`89 944 408` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `542220099e3d629e045818d6a0539fda771a4e2685ebb228eeb54217531ebf00`
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging URL, `0` prod URL.
+  - DEX: `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage`, `GeneratedPluginRegistrant` = `True`; `InAppPurchasePlugin`, `BillingClient`, `MlKit`, `DataTransport` = `False`.
+  - `apksigner`: v2 Verified (SHA-1: `433dd9c88ad690148bdf07f40d42eb703d0f10e1`, SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`); `zipalign -c -P 16 4`: `OK`; `jarsigner -verify`: `jar verified.` (o‘z-o‘zini imzolagan sertifikat ogohlantirishlari bilan).
+  - *Eslatma:* `GeneratedPluginRegistrant.java` birinchi urinishda `--no-pub` bilan o‘chib qolgani uchun R8 plaginlarni qisqartirgan edi; `flutter pub get --offline` bilan qayta yaratilib, faqat `dev_dependencies` ichidagi `InAppPurchasePlugin` bloki chiqarilib qayta yig‘ildi.
+
+## RC21 (`1.0.20+21`) · Ustoz paneli, sessiya, dizayn va push (2026-12-26)
+
+- **Backend:** **Staging (`szloqepqhpaydjfjaedw`)** — Production’ga tegilmadi.
+- **1. Sessiya saqlanishi:** `SplashScreen` da avvalgi `ApiClient().clearAuthToken()` olib tashlandi; mavjud saqlangan token bo‘lsa `initializeSession(fromStoredSession: true)` chaqiriladi. Internetsiz/503 ochilishda keshlangan haqiqiy profil (non-guest) ishlatiladi; faqat «Chiqish» yoki server `401/403/404` hisobdan chiqaradi.
+- **1. Profil overflow va seriya:** `profile_screen.dart` «Haftalik faollik» ustun balandligi `SizedBox(height: 130)` → `ConstrainedBox(minHeight: 146)` (`BOTTOM OVERFLOWED BY 2.0 PIXELS` tuzatildi). `?? 1` zaxira qiymatlari `?? 0` ga o‘zgartirildi. Home/Profil pastki qo‘shimcha bo‘shliq `extra: 28` → `extra: 12`.
+- **1. Support ovoz:** Staging’dagi 7 ta eski ovozli xabar `mathcity-ai-api.onrender.com` URL’iga ishora qilgan (`2/7` Storage’da `migrated/` ichida, `5/7` yo‘q). `_shared/http.ts` (`mathcity-v1` v20 staging’ga deploy qilindi) faqat xabar egasining mavjud `migrated/` obyektini imzolaydi, qolganiga `null` qaytaradi. UI aniq xabar ko‘rsatadi: *«Eski ovozli xabar serverda saqlanmagan»*.
+- **2. Kunlik mukofot:** `public.daily_rewards` seed’ida 3- va 4-kun ataylab `105` base XP (PRO 2x → `+210 XP`) — xato emas. `X` tugmasi o‘ng yuqorida (`spaceBetween`). `shouldAutoShowToday` faqat server tasdiqlagan `serverDate` va umumiy 5 daqiqalik tanaffus (`mc_last_popup_shown_at_utc`) bilan ishlaydi.
+- **3. E’lonlar/oynalar:** `announcement_popup.dart` da `mc_last_popup_shown_at_utc` orqali barcha oynalar orasida kamida **5 daqiqa (300 s)** tanaffus ilova yopilganda ham saqlanadi.
+- **4. Support composer:** `support_screen.dart` xabar yozish maydoni katta, yumshoq shisha kartaga aylantirildi (yuqorida 2–5 qatorli matn, pastda rasm/emoji/mikrofon/yuborish tugmalari).
+- **5. Oflayn «Ustoz» paneli:** `lib/features/ustoz/ustoz_panel_screen.dart` yaratildi (411 dars, 1–11-sinf, qidiruv, bosqichma-bosqich tushuntirish — **generativ AI/Gemini yo‘q, «AI» deb nomlanmagan**). Pastki menyu o‘rtasi `/kids/ustoz` (**Ustoz**), **Mashqlar** Asosiy ekrandan ochiladi.
+- **6. Tezlik:** Telefon ulanmagani uchun real Profile/FPS o‘lchovi **BLOCKED**.
+- **7. Admin Realtime matritsasi:**
+  - `overview`, `students`, `finance`, `house` → `realtime_signals` (`scope=eq.admin`, 250 ms birlashtirish, 5/30s zaxira); API+WS o‘lchangan (`scope=admin`: `2 289 ms`, `scope=profile`: `4 292 ms`, `/auth/me`: `10 110 ms`).
+  - `support` → `support_messages` & `support_threads` Postgres Changes (lokal socket PASS).
+  - `campaigns` / `plans` / `promotions` → `subscription_plans` & `promotions` Postgres Changes (lokal socket PASS; student release’da kampaniyalar yopiq).
+  - `reports`, `settings`, `security`, `contest`, `ai_knowledge`, `promo_codes` → alohida Realtime signali ulanmagan (so‘rov bo‘yicha yuklash / 5–30s polling).
+- **8. RC21 (`1.0.20+21`) artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC21-STAGING.apk` (`93 862 953` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `2525fa0aad40fc166a2a80b1d7f964f015b80b0186cbd2e545b4ecd99678d8c0`
+  - `MathCity-AI-FAMILIES-RC21-STAGING.aab` (`90 058 621` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `d35cb43feda59d2bb1b652380f2ab8eaf4c2265945219783e52ed985214ffa00`
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging URL, `0` prod URL.
+  - DEX: `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage`, `GeneratedPluginRegistrant` = `True`; `InAppPurchasePlugin`, `BillingClient`, `MlKit`, `DataTransport` = `False`.
+  - `apksigner` v2 Verified, `ZIPALIGN_16K_OK`, `jarsigner -verify` `jar verified.`
+- **Testlar:** `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub` (**`660/660`**), `admin` check/test (**PASS**), `web_account_deletion` (**`7/7`**).

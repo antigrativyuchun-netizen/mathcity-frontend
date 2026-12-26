@@ -121,27 +121,36 @@ Sinov faqat Android 15 FamiliesQA35 emulyatori va staging uchun. [Android dumpsy
 
 Reklama, marketing yoki dasturchi xabarlari maqsadini avtomatik tanlamang. Mahsulot tahlili uchun heartbeat ishlatilishi, SMS eslatma va tarif takliflarining amaldagi maqsadi xizmat egasi bilan tekshirilsin. O‘quv tahlili va progress ko‘rsatishni Play’dagi Analytics maqsadiga moslash uchun ichki ishlatish tasdig‘i kerak.
 
-## Closed Testing uchun matn
+## Closed Testing uchun matn (`1.0.20+21` · RC21)
+
+> **Muhim:** Ushbu yopiq sinov (RC21) **`szloqepqhpaydjfjaedw` Staging** backend’iga ulangan. Production bazasiga ulanmagan.
 
 ### Reliz izohi · uz-UZ
 
-> Darslar, mashqlar va mini-testlarni internetsiz ishlating. Mehmon rejimida natijalarni shu qurilmada saqlashni tanlashingiz mumkin. Hisob bilan ishlaganda uzilgan sinovlar internet qaytgach yuboriladi. Bosh sahifada Mashqlar bo‘limi va katta matn uchun qulayroq joylashuv qo‘shildi. Ushbu sinovda AI Ustoz va yangi pulli xaridlar o‘chiq.
+> Darslar, mashqlar va mini-testlarni internetsiz ishlating. Pastki menyu o‘rtasiga oflayn **Ustoz** bo‘limi qaytarildi (generativ AI yo‘q — faqat tayyor bosqichma-bosqich tushuntirishlar). Hisobga kirgandan keyin ilova yopilib qayta ochilganda (internetsiz ham) hisob saqlanib qoladi — faqat «Chiqish» bosilganda chiqadi. Profil «Haftalik faollik» kesilishi tuzatildi, seriya barcha ekranlarda birxillashtirildi, e’lon va kunlik mukofot oynalari uchun 5 daqiqalik umumiy tanaffus qo‘shildi, qo‘llab-quvvatlash yozuv maydoni yangilandi. Ushbu yig‘mada yangi pulli xaridlar va tashqi AI o‘chiq.
+
+### Google Play Families Policy · Billing qarori (egadan tasdiq kutilmoqda)
+
+Hozir `RC21` da `in_app_purchase_android` (`InAppPurchasePlugin`) `dev_dependencies` ichida saqlangan va Play release’dan chiqarilgan (`BillingClient` va `DataTransport` DEX’da yo‘q), lekin UI’da Pro/Max «Google Play orqali obuna» tugmalari ko‘rinadi (`PLAY_BILLING_ENABLED=false` sababli disabled). Families Policy bo‘yicha ikki yo‘l:
+1. **Tavsiya (yopiq sinov uchun):** Bolalar/Families closed-test yig‘masida ishlamaydigan xarid tugmalarini yashirish (barcha dars/mashq/Ustoz bepul ochiq). `BillingClient`/`DataTransport` SDK trafigi ham bo‘lmaydi.
+2. **Pulli obuna yoqish:** `in_app_purchase_android` ni `dependencies` ga qaytarish, `PLAY_BILLING_ENABLED=true`, Play Console mahsulotlari + merchant hisobi + Parental Gate + `BillingClient`/`DataTransport` Data Safety deklaratsiyasi va real telefon proxy trafigi auditini yakunlash.
 
 ### Testerga yo‘riqnoma
 
-1. Alohida test qurilmasi va sun’iy hisobdan foydalaning. O‘rnatish manbasi va versiyani yozing. Hozir faqat staging APK mavjud. [Telefon bo‘yicha to‘liq qadamlar](FAMILIES_STAGING.md#mac-orqali-sinash-tartibi).
-2. Aviarejimda mehmon saqlash belgisini yoqing. 1-sinf, 1-qism, birinchi darsni oching. Mashqlar, 20 savol, izohlar va keyingi darsni tekshiring. Ball, coin va urinish sonini yozing.
-3. Ilovani majburan yoping, qayta oching. Telefonni qayta yoqing. Har kirishda yana saqlashni tanlang. Internetni yoqing va modulni yana oching. Urinish ortib ketmasligi kerak.
-4. Alohida hisobda avval onlayn kiring. Internetni uzib testni tugating. Qayta ulaning, ilovani fon va old holatga o‘tkazing. Server tasdiqlagan balans bir marta o‘zgarishi kerak. Mehmon natijasi boshqa hisobga ko‘chmasin.
-5. Ekranni aylantiring, matnni 150% qiling. Bosh sahifa, dars, profil va yordamni ko‘ring. Mikrofonni rad qilib ko‘ring. AI tugmasi yoki xaridga faol yo‘l chiqsa, qayd eting.
-6. Xatoda qurilma, Android versiyasi, vaqt, qadam, kutilgan va haqiqiy natija, **PASS / FAIL / BLOCKED** yozing. Maxfiy ma’lumotli rasm, to‘liq log, parol, token yoki bolaga oid haqiqiy ma’lumot yubormang. Hisobni o‘chirishni faqat maxsus hisobda sinang.
+1. Alohida test qurilmasi va sun’iy hisobdan foydalaning. O‘rnatish manbasi va versiyani yozing (`1.0.20+21`, staging APK/AAB). [Telefon bo‘yicha to‘liq qadamlar](FAMILIES_STAGING.md#mac-orqali-sinash-tartibi).
+2. **Sessiya saqlanishi:** hisob bilan kiring, ilovani yopib qayta oching (onlayn va aviarejimda). Hisobdan chiqib ketmasligi kerak. Faqat **«Chiqish»** bosilganda chiqsin.
+3. **Ustoz paneli:** pastki menyu o‘rtasidagi **Ustoz** bo‘limini oching (internetsiz ham). Sinfni tanlang, mavzu qidiring, bosqichma-bosqich tushuntirishlarni ko‘ring. **Mashqlar** Asosiy ekrandan ochiladi.
+4. **Profil va seriya:** «Haftalik faollik» ustunlarida overflow yo‘qligini va seriya Home, Profil hamda Kunlik mukofotda bir xil ekanini tekshiring (150% shriftda ham).
+5. **Kunlik mukofot va e’lonlar:** X tugmasi o‘ng yuqorida ekanini, 5 daqiqa ichida ilova qayta ochilganda qayta chiqmasligini tekshiring.
+6. **Qo‘llab-quvvatlash:** yangi keng shisha yozuv maydonini (yuqorida matn, pastda rasm/emoji/mikrofon/yuborish) klaviatura ochilganda tekshiring. Yangi ovozli xabar yuborib tinglang.
+7. Xatoda qurilma, Android versiyasi, vaqt, qadam, kutilgan va haqiqiy natija, **PASS / FAIL / BLOCKED** yozing. Maxfiy ma’lumot, token yoki bolaga oid haqiqiy ma’lumot yubormang.
 
 ### Yuklashdan oldingi ro‘yxat
 
-- [x] RC20C APK/AAB lokal imzosi, SHA-256, ABI va 16 KB tekshirildi.
-- [x] Mehmon oflayn Android emulyatori, veb-shakl va serverdagi takroriy operatsiyalar sinovdan o‘tdi.
-- [ ] Haqiqiy Android 10 va kam quvvatli zamonaviy telefon. Kadr kechikishlari, tarmoq, qayta yuklash, ovoz, Google kirishi va har bir SDK trafigini tekshirish.
-- [ ] Ruxsatli ikkita seansda admin va ilova jonli yangilanishi, uzilish va eski seans tugashi. Ommaviy murojaatlar chastotasini cheklash.
-- [ ] Ommaviy privacy policy va o‘chirish havolasi, do‘kon matni, Target audience, Ads, Data safety, IARC va App access’ni egasi ko‘rib chiqishi. Reviewer uchun ishlaydigan alohida kirish yo‘lini Console ichida xavfsiz berish.
-- [ ] Paket va versionCode 20 bo‘shligi, upload sertifikati mosligi, testerlar ro‘yxati, mamlakatlar, feedback kanali va Play orqali o‘rnatish. [Yangi shaxsiy hisoblar uchun talablar](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) qo‘llansa, production access uchun kamida 12 tester 14 kun uzluksiz qatnashgani va fikrlar yig‘ilganini tasdiqlash.
+- [x] RC21 (`1.0.20+21`) `flutter analyze`, `660/660` test, `admin` check/test, `web_account_deletion` `7/7` PASS.
+- [x] Staging katalog pariteti (`15` modul, `411` dars, `6 299` savol, `0` farq) PASS.
+- [x] Staging rate-limit (`mathcity-v1` v19/v20, `mathcity-admin` v5) va Admin → Realtime → student WS sinovi PASS.
+- [ ] Haqiqiy Android 10 va kam quvvatli zamonaviy telefonda Profile/FPS o‘lchovi, Google kirishi, ovozli xabar yozib yuborish va per-SDK trafik auditi.
+- [ ] Billing bo‘yicha yuqoridagi 1- yoki 2-qarorni tanlash.
+- [ ] Ommaviy privacy policy va o‘chirish havolasi, do‘kon matni, Target audience, Ads, Data safety, IARC va App access’ni egasi ko‘rib chiqishi.
 - [ ] Alohida ruxsat olmaguncha Play’ga yuklamaslik. Staging AAB’ni production sifatida ishlatmaslik.

@@ -2,7 +2,7 @@
 
 2026-12-25 · **BLOCKER** · `com.mathcityai.mathcity_ai` · `1.0.19+20`
 
-Joriy Closed Testing Staging APK/AAB va checksum uchun [FINAL_OPTIMIZATION_REPORT.md](FINAL_OPTIMIZATION_REPORT.md) ni ko‘ring. Eski production artifact’lar pastdagi tarixiy jadvalda qolgan; yangi AAB Play Console’ga yuklanmagan.
+So‘nggi lokal APK, AAB va SHA-256 uchun [Families sinovlari](FAMILIES_STAGING.md)ni ko‘ring. Pastdagi jadval va `MathCity-AI-CLOSED-TESTING.*` fayllari eski yig‘ilmalarga tegishli. Yangi AAB Play Console’ga yuklanmagan.
 
 ## Lokal fayllar
 
@@ -31,7 +31,7 @@ Joriy Closed Testing Staging APK/AAB va checksum uchun [FINAL_OPTIMIZATION_REPOR
 2. **Target audience:** App content → Target audience and content’da haqiqiy auditoriya uchun 6–8, 9–12, 13–15, 16–17 va 18+ guruhlarini belgilang. 5 va undan kichik yoshni hozircha qo‘shmang. Bolalarga mo‘ljallangan app sifatida Families savollarini dalil bilan to‘ldiring.
 3. **App content:** Privacy policy va account deletion URL’lari mos ekanini tekshiring. Ads, App access va Data safety deklaratsiyalarini SDK/data-flow audit bilan solishtiring. Test reviewer login talab qilsa, shaxsiy ma’lumot ishlatmaydigan synthetic test hisobni Play Console’da ko‘rsating. Data Safety hozir yakuniy emas.
 4. **Testerlar:** Test and release → Testing → Closed testing’ga kiring. Boshlang‘ich closed track bo‘lsa undan foydalaning; yo‘q bo‘lsa Create track. Testers bo‘limida email list yarating va 15–18 tester qo‘shing; kamida 12 nafari uzluksiz opt-in qolishi kerak. Minor testerlar uchun ota-ona/vasiy roziligini oling. Countries/regions’da test qiluvchi Google Play account’lari mavjud hududlargina tanlansin.
-5. **AAB va release:** Create new release’ni oching, MathCity-AI-CLOSED-TESTING.aab’ni yuklang. Release name’ni “MathCity AI 1.0.19+20 — Staging Closed Test” deb qo‘ying. Release notes’da Staging backend, guest/offline, dars va mini-testni sinash ko‘rsatilsin; Production ma’lumoti yo‘qligini aniq ayting. Preview and confirm’da warning va artifact version’ni tekshiring. Upload/publish tugmasini faqat egasi bosing.
+5. **AAB va reliz.** Ochiq masalalar hal bo‘lgach, loyiha egasi tanlangan AAB versiyasi, SHA-256 qiymati va imzosini tekshiradi. Reliz izohida staging serveri, mehmon rejimi, oflayn dars va mini-testni sinash tartibini ko‘rsating. Yuklash va nashr qilishni loyiha egasi bajaradi.
 6. **Tester linki:** Track’da Copy link/Share link orqali opt-in URL’ni testerlar bilan ulashing. Tester Google account’i email list’da bo‘lsin va Play sahifasida opt-in tugmasini bosib ilovani Play’dan o‘rnatsin.
 7. **14 kunlik feedback:** Har kuni opt-in sonini tekshiring; kamida 12 tester 14 kun uzluksiz opt-in qolishi kerak. 15–18 tester zaxira reja bo‘lsin. Feedback’da app version, telefon modeli, Android versiyasi, takrorlash qadamlari va screenshot so‘rang; email, ism, bola rasmi/ovozini chatga yubormang. 1-kun install/login/guest, 2–4 dars va test/progress, 5–7 offline/slow network, 8–10 AI matn va ruxsatlar, 11–13 uzoq sessiya/memory, 14-kun yakuniy crash/feedback tekshiruvi.
 

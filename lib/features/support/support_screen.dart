@@ -2646,172 +2646,196 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                 ),
               ],
             )
-          : Row(
-              children: [
-                _TapScaleButton(
-                  onTap: _showImagePickerSheet,
-                  reduceMotion: _reduceMotion,
-                  minSize: 40,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF28234C)
-                          : const Color(0xFFF1EFFB),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: _primaryColor,
-                      size: 20,
+          : Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF231F44).withValues(alpha: 0.92)
+                    : Colors.white.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: _isInputFocused
+                      ? _primaryColor
+                      : _primaryColor.withValues(alpha: isDark ? 0.30 : 0.14),
+                  width: _isInputFocused ? 1.5 : 1.0,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _primaryColor.withValues(alpha: isDark ? 0.18 : 0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _textController,
+                    focusNode: _inputFocusNode,
+                    style: _nunito(14.5, weight: FontWeight.w600, color: textPrimary),
+                    minLines: 2,
+                    maxLines: 5,
+                    textInputAction: TextInputAction.newline,
+                    decoration: InputDecoration(
+                      hintText: _selectedImage != null
+                          ? 'Rasmga izoh yozing...'
+                          : 'Savolingiz yoki xabaringizni yozing...',
+                      hintStyle: _nunito(14,
+                          weight: FontWeight.w600,
+                          color: textSecondary.withValues(alpha: 0.85)),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: _reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF28234C)
-                          : const Color(0xFFF4F3FB),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: _isInputFocused
-                            ? _primaryColor
-                            : _primaryColor.withOpacity(isDark ? 0.22 : 0.10),
-                        width: _isInputFocused ? 1.5 : 1,
-                      ),
-                    ),
-                    padding: const EdgeInsets.only(left: 14, right: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _textController,
-                            focusNode: _inputFocusNode,
-                            style: _nunito(13.5, weight: FontWeight.w600, color: textPrimary),
-                            minLines: 1,
-                            maxLines: 4,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _sendMessage(),
-                            decoration: InputDecoration(
-                              hintText: _selectedImage != null
-                                  ? 'Rasmga izoh yozing...'
-                                  : 'Xabaringizni yozing...',
-                              hintStyle: _nunito(13,
-                                  weight: FontWeight.w600, color: textSecondary),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                            ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _TapScaleButton(
+                        onTap: _showImagePickerSheet,
+                        reduceMotion: _reduceMotion,
+                        minSize: 40,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF302A5A)
+                                : const Color(0xFFF1EFFB),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.add_photo_alternate_outlined,
+                            color: _primaryColor,
+                            size: 20,
                           ),
                         ),
-                        InkWell(
-                          onTap: () => setState(() => _showEmojiPicker = !_showEmojiPicker),
-                          borderRadius: BorderRadius.circular(999),
-                          child: Padding(
-                            padding: const EdgeInsets.all(5),
-                            child: Icon(
-                              Icons.emoji_emotions_outlined,
+                      ),
+                      const SizedBox(width: 8),
+                      _TapScaleButton(
+                        onTap: () =>
+                            setState(() => _showEmojiPicker = !_showEmojiPicker),
+                        reduceMotion: _reduceMotion,
+                        minSize: 40,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: _showEmojiPicker
+                                ? _primaryColor.withValues(alpha: 0.16)
+                                : (isDark
+                                    ? const Color(0xFF302A5A)
+                                    : const Color(0xFFF1EFFB)),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.emoji_emotions_outlined,
+                            size: 20,
+                            color: _showEmojiPicker
+                                ? _primaryColor
+                                : textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onLongPressStart: (details) {
+                          _holdStartGlobalX = details.globalPosition.dx;
+                          _startVoiceRecording();
+                        },
+                        onLongPressMoveUpdate: (details) {
+                          if (_isRecording &&
+                              _holdStartGlobalX - details.globalPosition.dx >
+                                  60) {
+                            _cancelVoiceRecording();
+                          }
+                        },
+                        onLongPressEnd: (_) {
+                          if (_isRecording && !_recCancelled) {
+                            _stopVoiceRecording();
+                          }
+                        },
+                        child: _TapScaleButton(
+                          onTap: _isSending ? null : _startVoiceRecording,
+                          reduceMotion: _reduceMotion,
+                          minSize: 40,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF302A5A)
+                                  : const Color(0xFFF1EFFB),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.mic_rounded,
+                              color: _primaryColor,
                               size: 20,
-                              color: _showEmojiPicker ? _primaryColor : textSecondary,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                GestureDetector(
-                  onLongPressStart: (details) {
-                    _holdStartGlobalX = details.globalPosition.dx;
-                    _startVoiceRecording();
-                  },
-                  onLongPressMoveUpdate: (details) {
-                    if (_isRecording && _holdStartGlobalX - details.globalPosition.dx > 60) {
-                      _cancelVoiceRecording();
-                    }
-                  },
-                  onLongPressEnd: (_) {
-                    if (_isRecording && !_recCancelled) {
-                      _stopVoiceRecording();
-                    }
-                  },
-                  child: _TapScaleButton(
-                    onTap: _isSending ? null : _startVoiceRecording,
-                    reduceMotion: _reduceMotion,
-                    minSize: 40,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF28234C)
-                            : const Color(0xFFF1EFFB),
-                        shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.mic_rounded,
-                        color: _primaryColor,
-                        size: 20,
+                      const Spacer(),
+                      _TapScaleButton(
+                        onTap: (_isSending || !hasSendable)
+                            ? null
+                            : () => _sendMessage(),
+                        reduceMotion: _reduceMotion,
+                        minSize: 42,
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            gradient: hasSendable
+                                ? const LinearGradient(
+                                    colors: [_primaryColor, _gradEnd],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )
+                                : null,
+                            color: hasSendable
+                                ? null
+                                : _primaryColor.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                            boxShadow: hasSendable
+                                ? [
+                                    BoxShadow(
+                                      color:
+                                          _primaryColor.withValues(alpha: 0.32),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Center(
+                            child: _isSending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.2,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.send_rounded,
+                                    color: hasSendable
+                                        ? Colors.white
+                                        : _primaryColor,
+                                    size: 19,
+                                  ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 6),
-                _TapScaleButton(
-                  onTap: (_isSending || !hasSendable) ? null : () => _sendMessage(),
-                  reduceMotion: _reduceMotion,
-                  minSize: 42,
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      gradient: hasSendable
-                          ? const LinearGradient(
-                              colors: [_primaryColor, _gradEnd],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: hasSendable
-                          ? null
-                          : _primaryColor.withOpacity(0.18),
-                      shape: BoxShape.circle,
-                      boxShadow: hasSendable
-                          ? [
-                              BoxShadow(
-                                color: _primaryColor.withOpacity(0.32),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Center(
-                      child: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.2,
-                              ),
-                            )
-                          : Icon(
-                              Icons.send_rounded,
-                              color: hasSendable ? Colors.white : _primaryColor,
-                              size: 19,
-                            ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
@@ -3086,7 +3110,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                       child: Text(
                         msg.text.isNotEmpty
                             ? msg.text
-                            : 'Ovozli xabar yuklanmadi',
+                            : 'Eski ovozli xabar serverda saqlanmagan',
                         style: _nunito(
                           13,
                           weight: FontWeight.w600,

@@ -177,16 +177,31 @@ void main() {
       expect(missedReset.streakCount, 0);
     });
 
-    test('Auto-show gate fires once per day and resets on next serverDate',
+    test('Auto-show gate enforces server status, 5-min cooldown, and daily reset',
         () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final notifier = container.read(dailyRewardsProvider.notifier);
 
-      expect(await notifier.shouldAutoShowToday('u-1', '2026-12-19'), isTrue);
-      await notifier.markAutoShownForDate('u-1', '2026-12-19');
+      // Without server-supported status, auto-show must stay suppressed.
       expect(await notifier.shouldAutoShowToday('u-1', '2026-12-19'), isFalse);
-      // Next day -> shows again
+
+      // Load server-supported status for day 1.
+      await notifier.loadStatus();
+      expect(await notifier.shouldAutoShowToday('u-1', '2026-12-19'), isTrue);
+
+      await notifier.markAutoShownForDate('u-1', '2026-12-19');
+      // Same serverDate -> blocked
+      expect(await notifier.shouldAutoShowToday('u-1', '2026-12-19'), isFalse);
+      // Next serverDate within 5 minutes -> still blocked by persistent 5-min cooldown
+      expect(await notifier.shouldAutoShowToday('u-1', '2026-12-20'), isFalse);
+
+      // After 5-minute cooldown expires, next serverDate -> allowed again
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        DailyRewardsNotifier.lastPopupShownAtKey,
+        DateTime.now().toUtc().subtract(const Duration(minutes: 6)).toIso8601String(),
+      );
       expect(await notifier.shouldAutoShowToday('u-1', '2026-12-20'), isTrue);
     });
 

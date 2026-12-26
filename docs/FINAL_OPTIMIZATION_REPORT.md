@@ -1,5 +1,7 @@
 # MathCity AI — yakuniy optimizatsiya va Closed Testing holati
 
+> **Yangilanish, 2026-12-25.** [Families sinovlari va yangi staging fayllari](FAMILIES_STAGING.md) so‘nggi lokal holatni ko‘rsatadi. Quyidagi C bo‘limidagi `CLOSED-TESTING` fayllari va ularning nazorat summalari avvalgi yig‘ilmaga tegishli.
+
 **Sana:** 2026-12-25 · **Branch:** `fix/remove-mlkit-and-staging-oauth-helper` · **Qaror:** lokal Staging artefakti tayyor; Play Console amallari egasida.
 
 ## A. Hosting va Netlify

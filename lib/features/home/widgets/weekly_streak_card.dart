@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/seasonal_theme.dart';
 import '../../../shared/models/weekly_activity_model.dart';
 import '../../../shared/providers/student_provider.dart';
 import '../../../shared/providers/weekly_activity_provider.dart';
@@ -113,22 +114,23 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
       statusColor = const Color(0xFF10B981);
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
+    final lightweight = LiquidGlassMotion.limitedDevice;
+    final cardSigma = LiquidGlassMotion.effectiveBlurSigma(
+      enableBlur: true,
+      preferredSigma: 20.0,
+    );
+    final cardSurface = Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isDark
                   ? [
-                      const Color(0x78101B3D),
-                      const Color(0x5E28195C),
+                      Color(cardSigma > 0 ? 0x78101B3D : 0xCC101B3D),
+                      Color(cardSigma > 0 ? 0x5E28195C : 0xBA28195C),
                     ]
                   : [
-                      Colors.white.withValues(alpha: 0.48),
-                      const Color(0x6EDDF3FF),
+                      Colors.white.withValues(alpha: cardSigma > 0 ? 0.48 : 0.86),
+                      Color(cardSigma > 0 ? 0x6EDDF3FF : 0xB8DDF3FF),
                     ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -142,20 +144,22 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                       : Colors.white.withValues(alpha: 0.90)),
               width: streak > 0 ? 1.4 : 1.25,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.30)
-                    : const Color(0xFF7047F9).withValues(alpha: 0.11),
-                blurRadius: 20,
-                offset: const Offset(0, 7),
-              ),
-              if (streak > 0)
-                BoxShadow(
-                  color: const Color(0xFFFFBE23).withValues(alpha: 0.14),
-                  blurRadius: 14,
-                ),
-            ],
+            boxShadow: lightweight
+                ? null
+                : [
+                    BoxShadow(
+                      color: isDark
+                          ? Colors.black.withValues(alpha: 0.30)
+                          : const Color(0xFF7047F9).withValues(alpha: 0.11),
+                      blurRadius: 20,
+                      offset: const Offset(0, 7),
+                    ),
+                    if (streak > 0)
+                      BoxShadow(
+                        color: const Color(0xFFFFBE23).withValues(alpha: 0.14),
+                        blurRadius: 14,
+                      ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,8 +297,20 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
               ),
             ],
           ),
+        );
+    final cardRadius = BorderRadius.circular(24);
+    if (cardSigma > 0) {
+      return ClipRRect(
+        borderRadius: cardRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: cardSigma, sigmaY: cardSigma),
+          child: cardSurface,
         ),
-      ),
+      );
+    }
+    return ClipRRect(
+      borderRadius: cardRadius,
+      child: cardSurface,
     );
   }
 
@@ -658,13 +674,12 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                         ? Icons.auto_awesome_rounded
                         : Icons.flag_rounded);
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
+        final sheetLightweight = LiquidGlassMotion.limitedDevice;
+        final sheetSigma = LiquidGlassMotion.effectiveBlurSigma(
+          enableBlur: true,
+          preferredSigma: 24.0,
+        );
+        final sheetSurface = Container(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -687,13 +702,15 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                     color: const Color(0xFFFFBE23).withValues(alpha: isDark ? 0.45 : 0.65),
                     width: 1.5,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF7047F9).withValues(alpha: 0.24),
-                      blurRadius: 28,
-                      offset: const Offset(0, -6),
-                    ),
-                  ],
+                  boxShadow: sheetLightweight
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: const Color(0xFF7047F9).withValues(alpha: 0.24),
+                            blurRadius: 28,
+                            offset: const Offset(0, -6),
+                          ),
+                        ],
                 ),
                 child: SafeArea(
                   top: false,
@@ -966,8 +983,21 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                     ],
                   ),
                 ),
-              ),
-            ),
+              );
+        final sheetRadius = BorderRadius.circular(30);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: ClipRRect(
+            borderRadius: sheetRadius,
+            child: sheetSigma > 0
+                ? BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: sheetSigma,
+                      sigmaY: sheetSigma,
+                    ),
+                    child: sheetSurface,
+                  )
+                : sheetSurface,
           ),
         );
       },

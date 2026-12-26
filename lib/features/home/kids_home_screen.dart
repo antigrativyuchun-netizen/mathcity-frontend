@@ -289,8 +289,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                 12,
                 16,
                 KidsNavShellScope.of(context)
-                    ? GlassBottomNav.scrollBottomPadding(context, extra: 28)
-                    : 100,
+                    ? GlassBottomNav.scrollBottomPadding(context, extra: 12)
+                    : 88,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

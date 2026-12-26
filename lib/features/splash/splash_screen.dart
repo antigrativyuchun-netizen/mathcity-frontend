@@ -2,8 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/network/api_client.dart';
+import '../../core/storage/storage_service.dart';
 import '../../core/theme/seasonal_theme.dart';
+import '../../shared/providers/student_provider.dart';
 
 /// Clean, Light/Dark adaptive MathCity AI splash screen matching the Android 12+
 /// native splash so there is zero jarring jump or double splash screen.
@@ -54,17 +55,39 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _goSafely(String route) {
     if (_navigated || !mounted) return;
     _navigated = true;
-    if (route == '/login') ApiClient().clearAuthToken();
     _hardTimeoutTimer?.cancel();
     context.go(route);
   }
 
   Future<void> _bootstrapAndEnterApp() async {
-    // A shared device may have changed hands. Ask the current person before
-    // reading any previous credentials or attempting session restoration.
     await Future<void>.delayed(Duration(
       milliseconds: LiquidGlassMotion.limitedDevice ? 160 : 520,
     ));
+    if (!mounted || _navigated) return;
+    // Restore an existing authenticated session automatically so users stay
+    // signed in across app restarts (including offline opening). Sign-out
+    // happens only when the user taps "Chiqish" or the server returns 401/403/404.
+    try {
+      final hasToken = await StorageService.hasAuthToken();
+      if (!mounted || _navigated) return;
+      if (hasToken) {
+        final result =
+            await ref.read(studentProvider.notifier).initializeSession(
+                  fromStoredSession: true,
+                );
+        if (!mounted || _navigated) return;
+        if (result.success && result.student != null) {
+          _goSafely(
+            result.student!.profileCompleted
+                ? '/kids/home'
+                : '/complete-profile',
+          );
+          return;
+        }
+      }
+    } catch (_) {
+      // Fall back to neutral entry screen on unexpected vault errors.
+    }
     _goSafely('/login');
   }
 

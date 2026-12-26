@@ -368,11 +368,13 @@ class StudentNotifier extends StateNotifier<StudentState>
     return {'success': false, 'error': error};
   }
 
-  /// Only publish a server-validated session. A slow response must never
-  /// replace a newer login, logout or explicitly selected guest session.
-  Future<AuthResult> initializeSession() async {
+  /// Only publish a server-validated session (or the device's own cached
+  /// snapshot during a transient offline/503 outage when a stored token exists).
+  /// A slow response must never replace a newer login, logout or guest session.
+  Future<AuthResult> initializeSession({bool fromStoredSession = false}) async {
     const failed = AuthResult(success: false);
-    if (!AccountAccess.eligible || GuestSessionManager.instance.isActive) return failed;
+    if (GuestSessionManager.instance.isActive) return failed;
+    if (!fromStoredSession && !AccountAccess.eligible) return failed;
     final revision = ApiClient().sessionRevision;
     final result = await AuthenticatedSessionManager.instance.restoreSession();
     if (!mounted || GuestSessionManager.instance.isActive ||
@@ -380,11 +382,37 @@ class StudentNotifier extends StateNotifier<StudentState>
       return failed;
     }
     if (result.success && result.student != null) {
-      await AuthenticatedSessionManager.instance.startAccountServices(profileCompleted: result.student!.profileCompleted);
+      await AuthenticatedSessionManager.instance.startAccountServices(
+        profileCompleted: result.student!.profileCompleted,
+      );
       if (!mounted || !AccountAccess.signedIn || revision != ApiClient().sessionRevision) return failed;
       state = StudentState(student: result.student);
       unawaited(_persistToCache(result.student!));
       if (!AccountAccess.profilePending) unawaited(syncPending());
+      return result;
+    }
+    // Keep signed-in users logged in when opening offline / during a server outage.
+    // Explicit 401/403/404 already cleared tokens inside AuthService.restoreSession().
+    if (result.isServerUnavailable) {
+      final hasToken = await StorageService.hasAuthToken();
+      final cached = hasToken
+          ? await AuthenticatedSessionManager.instance.loadValidCachedStudent()
+          : null;
+      if (cached != null &&
+          !cached.isGuest &&
+          mounted &&
+          !GuestSessionManager.instance.isActive &&
+          revision == ApiClient().sessionRevision) {
+        final token = await StorageService.getAuthToken();
+        if (token != null && token.isNotEmpty) {
+          ApiClient().setAuthToken(token);
+          AccountAccess.authenticated(
+            profileCompleted: cached.profileCompleted,
+          );
+          state = StudentState(student: cached);
+          return AuthResult(success: true, student: cached, token: token);
+        }
+      }
     }
     return result;
   }

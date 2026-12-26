@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Savolim bor'), findsOneWidget);
     expect(find.text('Muammo yuz berdi'), findsOneWidget);
     expect(find.text('Rahmat!'), findsOneWidget);
-    expect(find.text('Xabaringizni yozing...'), findsOneWidget);
+    expect(find.text('Savolingiz yoki xabaringizni yozing...'), findsOneWidget);
     expect(find.byIcon(Icons.add_photo_alternate_outlined), findsOneWidget);
     expect(find.byIcon(Icons.emoji_emotions_outlined), findsOneWidget);
     expect(find.byIcon(Icons.mic_rounded), findsOneWidget);

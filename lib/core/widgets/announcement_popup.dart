@@ -435,6 +435,8 @@ class AnnouncementManager {
   static RealtimeChannel? _realtimeChannel;
   static DateTime? _lastFailedCheckAt;
   static DateTime? _lastShownAt;
+  static const String _lastPopupShownAtKey = 'mc_last_popup_shown_at_utc';
+  static const int _minPopupCooldownSec = 300;
 
   static String? get currentlyOpenAdId => _currentlyOpenAdId;
   static int get activeForegroundSeconds => _activeForegroundSeconds;
@@ -448,8 +450,12 @@ class AnnouncementManager {
   static void registerOpenDialog(String adId, VoidCallback closeFn) {
     _currentlyOpenAdId = adId;
     _closeActiveDialog = closeFn;
-    _openStartedAt = DateTime.now();
-    _lastShownAt = DateTime.now();
+    final now = DateTime.now().toUtc();
+    _openStartedAt = now;
+    _lastShownAt = now;
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setString(_lastPopupShownAtKey, now.toIso8601String()),
+    ).catchError((_) => false);
   }
 
   static void unregisterOpenDialog(String adId) {
@@ -564,9 +570,18 @@ class AnnouncementManager {
     if (item.delaySeconds > 0 && activeForegroundSec < item.delaySeconds) {
       return false;
     }
-    if (_lastShownAt != null && item.sessionGapSec > 0) {
-      final elapsed = now.difference(_lastShownAt!).inSeconds;
-      if (elapsed < item.sessionGapSec) return false;
+    // Enforce minimum 5-minute cooldown across ALL popups, persisted across app restarts.
+    final persistedRaw = prefs.getString(_lastPopupShownAtKey);
+    final persistedLast = persistedRaw != null ? DateTime.tryParse(persistedRaw)?.toUtc() : null;
+    final effectiveLast = (_lastShownAt != null && persistedLast != null)
+        ? (_lastShownAt!.isAfter(persistedLast) ? _lastShownAt : persistedLast)
+        : (_lastShownAt ?? persistedLast);
+    final requiredGapSec = item.sessionGapSec > _minPopupCooldownSec
+        ? item.sessionGapSec
+        : _minPopupCooldownSec;
+    if (effectiveLast != null &&
+        now.toUtc().difference(effectiveLast).inSeconds < requiredGapSec) {
+      return false;
     }
     return true;
   }

@@ -700,7 +700,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     top: 12,
                     bottom: GlassBottomNav.scrollBottomPadding(
                       context,
-                      extra: 28,
+                      extra: 12,
                     ),
                   ),
                   child: Column(
@@ -1198,7 +1198,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                     icon: Icons.local_fire_department_rounded,
                                     iconBg: const Color(0xFFFFE9DB),
                                     iconColor: const Color(0xFFE5611B),
-                                    value: '${student?.currentStreak ?? 1} kun',
+                                    value: '${student?.currentStreak ?? 0} kun',
                                     label: 'Joriy seriya',
                                     colors: colors,
                                     isPulsing: true,
@@ -1210,7 +1210,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                     icon: Icons.emoji_events_rounded,
                                     iconBg: const Color(0xFFEDE8FF),
                                     iconColor: const Color(0xFF6C47FF),
-                                    value: '${student?.longestStreak ?? 1} kun',
+                                    value: '${student?.longestStreak ?? 0} kun',
                                     label: 'Eng uzun seriya',
                                     colors: colors,
                                   ),
@@ -1290,7 +1290,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
-                                              '${student?.currentStreak ?? 1} kunlik seriya',
+                                              '${student?.currentStreak ?? 0} kunlik seriya',
                                               style: const TextStyle(
                                                 color: Color(0xFFC2500F),
                                                 fontSize: 12,
@@ -1308,8 +1308,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               const SizedBox(height: 24),
 
                               // 7 Column Chart
-                              SizedBox(
-                                height: 130,
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 146),
                                 child: _isLoadingWeekly
                                     ? const Center(
                                         child: CircularProgressIndicator())
@@ -2105,7 +2105,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     icon: Icons.local_fire_department_rounded,
                     iconBg: const Color(0xFFFFE9DB),
                     iconColor: const Color(0xFFE5611B),
-                    value: '${student?.currentStreak ?? 1} kun',
+                    value: '${student?.currentStreak ?? 0} kun',
                     label: 'Joriy seriya',
                     colors: colors,
                     isPulsing: true,
@@ -2117,7 +2117,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     icon: Icons.emoji_events_rounded,
                     iconBg: const Color(0xFFEDE8FF),
                     iconColor: const Color(0xFF6C47FF),
-                    value: '${student?.longestStreak ?? 1} kun',
+                    value: '${student?.longestStreak ?? 0} kun',
                     label: 'Eng uzun seriya',
                     colors: colors,
                   ),
@@ -2192,7 +2192,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${student?.currentStreak ?? 1} kunlik seriya',
+                          '${student?.currentStreak ?? 0} kunlik seriya',
                           style: const TextStyle(
                             color: Color(0xFFC2500F),
                             fontSize: 12,

@@ -5,10 +5,10 @@ import 'package:flutter/material.dart' show Icons;
 /// Neither preview mode nor any server setting enables tutor traffic.
 abstract final class FamiliesPolicy {
   static const previewTutor = kDebugMode && bool.fromEnvironment('PREVIEW_TUTOR_LAYOUT');
-  static const tab = previewTutor ? '/kids/ai-tutor' : '/kids/practice';
+  static const tab = previewTutor ? '/kids/ai-tutor' : '/kids/ustoz';
   static const teenTab = previewTutor ? '/teen/ai-tutor' : '/kids/exercise';
-  static const label = previewTutor ? 'AI Ustoz' : 'Mashqlar';
-  static const icon = previewTutor ? Icons.smart_toy_rounded : Icons.calculate_rounded;
+  static const label = previewTutor ? 'AI Ustoz' : 'Ustoz';
+  static const icon = previewTutor ? Icons.smart_toy_rounded : Icons.school_rounded;
 
   static bool allowMission(dynamic item) {
     if (item is! Map) return false;

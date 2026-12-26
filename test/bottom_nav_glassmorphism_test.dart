@@ -54,7 +54,7 @@ void main() {
       expect(find.byType(BackdropFilter), findsOneWidget);
       expect(find.byType(RepaintBoundary), findsWidgets);
 
-      for (final label in ['Asosiy', 'Darslar', 'Mashqlar', 'Reyting', 'Profil']) {
+      for (final label in ['Asosiy', 'Darslar', 'Ustoz', 'Reyting', 'Profil']) {
         final tabFinder = find.text(label);
         expect(tabFinder, findsOneWidget);
         final tabSize = tester.getSize(find.ancestor(of: tabFinder, matching: find.byType(Expanded)).first);
@@ -64,7 +64,7 @@ void main() {
 
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
       expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.calculate_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.school_rounded), findsOneWidget);
       expect(find.byIcon(Icons.leaderboard_rounded), findsOneWidget);
       expect(find.byIcon(Icons.person_rounded), findsOneWidget);
     });
@@ -91,7 +91,7 @@ void main() {
                 builder: (context, state) => const Text('CONTENT_DARSLAR'),
               ),
               GoRoute(
-                path: '/kids/practice',
+                path: '/kids/ustoz',
                 builder: (context, state) => const Text('CONTENT_AI_USTOZ'),
               ),
               GoRoute(
@@ -123,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_DARSLAR'), findsOneWidget);
 
-      await tester.tap(find.text('Mashqlar'));
+      await tester.tap(find.text('Ustoz'));
       await tester.pumpAndSettle();
       expect(find.text('CONTENT_AI_USTOZ'), findsOneWidget);
 
@@ -219,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('LESSONS_TAB'), findsOneWidget);
 
-      await tester.tap(find.text('Mashqlar'));
+      await tester.tap(find.text('Ustoz'));
       await tester.pumpAndSettle();
       expect(find.text('AI_CHAT_MSG: 1'), findsOneWidget);
     });

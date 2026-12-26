@@ -1,6 +1,6 @@
 # MathCity AI — Data Safety va SDK auditi
 
-> Joriy Staging artifact, Vercel route va yakuniy holat [FINAL_OPTIMIZATION_REPORT.md](FINAL_OPTIMIZATION_REPORT.md) da. Data Safety formasi hali owner sign-off talab qiladi.
+> [Families sinovlari](FAMILIES_STAGING.md) yangi lokal staging versiyasini qamrab oladi. Quyidagi avvalgi kuzatuvlar va [hosting hisoboti](FINAL_OPTIMIZATION_REPORT.md) tarixiy dalil sifatida qoldirildi. Data Safety formasini loyiha egasi hali tasdiqlamagan.
 
 2026-12-25 · **BLOCKER**
 
