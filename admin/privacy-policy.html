@@ -605,7 +605,8 @@
           <li><strong>Supabase Storage:</strong> ommaviy ilova rasmlari va e’lonlar uchun
             <code>mathcity-public-media</code>, foydalanuvchi fayllari uchun esa cheklangan kirishli (private)
             <code>mathcity-avatars</code>, <code>mathcity-ai-images</code> va <code>mathcity-support-media</code>
-            saqlash bo‘limlari (bucket) ishlatiladi.</li>
+            saqlash bo‘limlari (bucket) ishlatiladi.
+          </li>
           <li><strong>Supabase Edge Functions va Realtime</strong> ilovaga obuna holati, yordam xabarlari va e’lonlarni
             yetkazadi. Ulanish vaqtida server IP manzil va so‘rov vaqti kabi texnik ma’lumotlarni olishi mumkin.</li>
           <li><strong>Row Level Security (RLS):</strong> foydalanuvchilar faqat o‘z ma’lumotlariga kirishi mumkin
@@ -635,8 +636,14 @@
         <ul>
           <li><strong>Oflayn rejim (standart, bolalar va mehmonlar uchun ochiq):</strong> to‘rt amal, amallar tartibi,
             kasrlar, foizlar, daraja va ildiz, chiziqli va kvadrat tenglamalar, perimetr va yuza hamda 411 ta mahalliy
-            dars bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong> hisoblanadi. Hech
-            qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga <strong>yuborilmaydi</strong>.</li>
+            dars va oflayn bilim bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong>
+            hisoblanadi. Hech qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga
+            <strong>yuborilmaydi</strong>.</li>
+          <li><strong>Qurilma ichidagi oflayn rasm o‘qish (OCR):</strong> foydalanuvchi Ustoz AI’da galereya yoki
+            tizim kamerasidan rasm tanlaganda matn ochiq kodli, telemetriyasiz <strong>Tesseract OCR</strong> (Apache
+            2.0; Google ML Kit yo‘q) yordamida faqat qurilma operativ xotirasida o‘qiladi, foydalanuvchi uni tekshirib
+            tahrirlaydi va faqat tasdiqlangan matn oflayn yechuvchiga beriladi. Rasm hech qachon serverga
+            yuborilmaydi va vaqtinchalik kamera fayli darhol o‘chiriladi.</li>
           <li><strong>Vaqtinchalik tarix:</strong> oflayn rejimdagi suhbat tarixi faqat joriy seans davomida qurilma
             xotirasida saqlanadi va ilova yopilganda bulutga yuklanmaydi.</li>
           <li><strong>Bulutli AI rejimi (flag bilan o‘chirilgan — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong>
@@ -663,7 +670,9 @@
           <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX tizim himoyasi
             uchun.</li>
           <li>Profil yoki Support uchun rasm tanlash Android tizim foto tanlagichi orqali amalga oshiriladi va
-            yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi.</li>
+            yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi. Ustoz AI uchun tizim kamerasi
+            <code>ACTION_IMAGE_CAPTURE</code> (faqat <code>&lt;queries&gt;</code> ko‘rinishi, <code>CAMERA</code>
+            ruxsatisiz) orqali ochiladi va surat faqat qurilmada o‘qiladi.</li>
         </ul>
         <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>,
           joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
@@ -721,7 +730,8 @@
           saqlanadi. Siz istalgan vaqtda hisobingizni o‘chirishingiz mumkin:</p>
         <ul>
           <li><em>Profil → Sozlamalar → Hisobni o‘chirish</em> bo‘limida foydalanuvchi nomingizni tasdiqlang va
-            <strong>O‘chirish</strong> tugmasini bosing. Xato yuz bersa, quyidagi shakl orqali yordam so‘rang.</li>
+            <strong>O‘chirish</strong> tugmasini bosing. Xato yuz bersa, quyidagi shakl orqali yordam so‘rang.
+          </li>
           <li>Veb-so‘rov uchun email yoki login, murojaat qiluvchi turi va ixtiyoriy izohni so‘rovni ko‘rib chiqish va
             egalikni tekshirish uchun saqlaymiz.</li>
           <li><strong>O‘chiriladigan ma’lumotlar:</strong> profil, sessiya tokenlari, AI suhbatlari va xabarlari, avatar
@@ -880,7 +890,8 @@
           <li><strong>Supabase Auth:</strong> manages authentication, JWT sessions, and securely hashed passwords.</li>
           <li><strong>Supabase Storage:</strong> uses <code>mathcity-public-media</code> for public app/announcement
             assets and private buckets (<code>mathcity-avatars</code>, <code>mathcity-ai-images</code>,
-            <code>mathcity-support-media</code>) for user-uploaded files.</li>
+            <code>mathcity-support-media</code>) for user-uploaded files.
+          </li>
           <li><strong>Supabase Edge Functions and Realtime</strong> deliver subscription status, support messages and
             announcements. Servers may receive technical details such as IP addresses and request times when you
             connect.</li>
@@ -894,7 +905,8 @@
           connect to Google services. The web version may load Google Sign-In software when you open the page.</p>
         <ul>
           <li>When signing in with Google, we receive only basic identity fields required to authenticate your account:
-            <strong>email address, display name, profile photo, Google account ID, and OAuth token</strong>.</li>
+            <strong>email address, display name, profile photo, Google account ID, and OAuth token</strong>.
+          </li>
           <li>We never see or store your Google password.</li>
           <li>We do not request access to Gmail, Google Drive, Contacts, or Calendar.</li>
         </ul>
@@ -907,9 +919,15 @@
         <ul>
           <li><strong>On-Device Processing (Default, Open to Children &amp; Guests):</strong> Arithmetic, order of
             operations, fractions, percentages, powers and square roots, linear/quadratic equations, perimeter/area
-            geometry, and topic explanations from the 411 bundled offline lessons run 100% locally on the device.
-            <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio are transmitted to any
-            external AI provider.</li>
+            geometry, and topic explanations from the 411 bundled offline lessons and unified offline knowledge base run
+            100% locally on the device. <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio
+            are transmitted to any external AI provider.
+          </li>
+          <li><strong>On-Device Telemetry-Free Photo OCR:</strong> When a user picks a photo from the gallery or system
+            camera inside Ustoz AI, text is recognized locally in device memory using open-source
+            <strong>Tesseract OCR</strong> (Apache 2.0, zero Google ML Kit / zero telemetry). The user reviews and
+            edits the recognized text before submitting it to the offline solver; the image is never uploaded to any
+            server and temporary camera captures are deleted immediately.</li>
           <li><strong>Session-Only History:</strong> Offline chat history is kept only in device memory for the active
             session and is never persisted to cloud servers for guest or child sessions.</li>
           <li><strong>Optional Cloud AI Mode (Disabled by Flag — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong>
@@ -936,7 +954,9 @@
           <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX dynamic
             receiver protection.</li>
           <li>Photo selection for Profile or Support uses the OS photo picker only when triggered by a signed-in user,
-            and re-encodes pixels to strip EXIF and GPS metadata before upload.</li>
+            and re-encodes pixels to strip EXIF and GPS metadata before upload. Ustoz AI photo OCR uses the OS photo
+            picker or system camera intent (<code>ACTION_IMAGE_CAPTURE</code> package visibility only, no
+            <code>CAMERA</code> permission) strictly on-device with zero upload.</li>
         </ul>
         <p><strong>Permissions NOT requested:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>,
           location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>
@@ -967,7 +987,8 @@
           <li>If you are too young for an account, you can choose Guest Mode. You can use offline lessons, exercises and
             a local math solver without creating an account. Guest questions stay out of the cloud tutor.</li>
           <li>The Android Play Families build excludes Google Play Billing (<code>BillingClient</code>),
-            <code>DataTransport</code>, and ML Kit text recognition libraries.</li>
+            <code>DataTransport</code>, and ML Kit text recognition libraries.
+          </li>
           <li>Older accounts may require age verification before access. Contact support for help with verification.
           </li>
           <li>Other users on the leaderboard see only your handle (<code>username</code>) and level — never your real
