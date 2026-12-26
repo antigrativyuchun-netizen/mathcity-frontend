@@ -479,3 +479,23 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC26-STAGING.aab` (SHA-256: `d8aa71d2b6d2f060ece0e616fa51884b76bd3cfe5f2e5b6e03e07c26642244bb`)
   - `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='26'`, `versionName='1.0.25'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `zipalign -c -P 16 4`: `PASS`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; `jarsigner -verify`: `PASS`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
 - **BLOCKED:** Real Android telefon (`adb devices` bo‘sh) va `deno` CLI o‘rnatilmagan.
+
+## RC27 (`1.0.26+27`) · Closed Testing yakuniy audit & huquqiy sinxronizatsiya (2026-12-26)
+
+- **Topilgan va tuzatilgan xatolar:**
+  - `lib/features/legal/privacy_policy_screen.dart`: eski `2026-12-25` sana va olib tashlangan STT/TTS («Nutqni matnga...») iborasi tuzatildi; oflayn **Ustoz AI — Aqlli matematik yordamchi** bo‘limi, `CAMERA` ruxsati yo‘qligi, EXIF/GPS olib tashlanishi va reytingda faqat taxallus (`avatarUrl: null`) ko‘rinishi aniq yozildi.
+  - `lib/features/legal/terms_of_service_screen.dart`: UZ/RU/EN bo‘limlari oflayn «aqlli matematik yordamchi» va `2026-12-26` sanasiga moslandi.
+  - `test/ustoz_ai_rc25_test.dart`: `PrivacyPolicyScreen` uchun regressiya widget testi qo‘shildi.
+  - `docs/FAMILIES_PLAY_RC20.md`: RC27 yakuniy Target audience, Data safety, UZ/EN Release notes va Closed Testing testerlar qo‘llanmasi qo‘shildi.
+- **Testlar:**
+  - `flutter analyze --no-pub`: **0 issues (PASS)**.
+  - 73 ta non-golden Flutter test fayli: **`779 / 779 PASS`** (jumladan `225/225` oflayn matematik yechuvchi testi).
+  - `cd admin && npm run check && npm test`: **PASS**; `node --test test/web_account_deletion.test.mjs`: **`7 / 7 PASS`**.
+- **Ochiq Privacy Policy URL auditi (`FAIL` — deploy kutilmoqda):**
+  - `https://mathcity-frontend-admin.vercel.app/privacy-policy` (HTTP 200) hozircha `2026-12-24 16:08 GMT` dagi eski nusxani ko‘rsatmoqda (ichida olib tashlangan `google_mlkit_text_recognition` va `onDevice STT` bor, RC26/RC27 oflayn Ustoz AI yo‘q). Vercel `main` branch’dan deploy qilgani uchun egasining ruxsati bilan `admin/privacy-policy.html` yangilanishi shart.
+  - `https://mathcity-frontend-admin.vercel.app/delete-account`: HTTP 200 (ochiq).
+- **RC27 artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC27-STAGING.apk` (`93 731 353` bayt) — SHA-256: `34644c2c7f53ec016ffdd087ed16c384dc19176ca34adfbf85dfe896f7c1ad6c`
+  - `MathCity-AI-FAMILIES-RC27-STAGING.aab` (`89 875 940` bayt) — SHA-256: `c27d865d8980838550a16a159d7814560794bfc16ba4c97af48b20f75f2e3529`
+  - `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging (`szloqepqhpaydjfjaedw`), `0` prod; `aapt`: `package='com.mathcityai.mathcity_ai'`, `versionCode='27'`, `versionName='1.0.26'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `zipalign -c -P 16 4`: `PASS`; `apksigner` (`mathcity-release.jks`, alias `mathcity`): SHA-1 `433dd9c88ad690148bdf07f40d42eb703d0f10e1`, SHA-256 `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; `jarsigner -verify`: `PASS`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
+- **BLOCKED:** Real Android telefon (`adb devices` bo‘sh), Play Console App integrity’dagi upload key bilan to‘g‘ridan-to‘g‘ri solishtirish (Play Console’ga kirish yo‘q), per-SDK tarmoq trafigi auditi, `deno` CLI.

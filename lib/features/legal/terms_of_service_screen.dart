@@ -19,11 +19,11 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       1 => (
           title: 'Условия использования MathCity AI',
           notice:
-              'Версия 2026-12-23. Условия применяются для пользователей 6+ (дети, подростки и взрослые).',
+              'Версия 2026-12-26. Условия применяются для пользователей 6+ (дети, подростки и взрослые).',
           sections: const [
             (
               '1. Сервис',
-              'MathCity AI предоставляет учебные материалы, упражнения, игры и функции AI-помощника. Это образовательный инструмент, а не замена учителю или профессиональной консультации. Ответы AI могут содержать ошибки.',
+              'MathCity AI предоставляет учебные материалы, упражнения, игры и офлайн-помощник по математике Ustoz AI (на основе правил и локальной базы уроков). Это образовательный инструмент, а не замена учителю.',
             ),
             (
               '2. Аккаунт и несовершеннолетние',
@@ -54,11 +54,11 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       2 => (
           title: 'MathCity AI Terms of Service',
           notice:
-              'Version 2026-12-23. These terms apply to MathCity AI users aged 6+ (children, teens, and adults).',
+              'Version 2026-12-26. These terms apply to MathCity AI users aged 6+ (children, teens, and adults).',
           sections: const [
             (
               '1. Service',
-              'MathCity AI provides educational materials, exercises, games, and AI-assisted learning features. It is an educational aid, not a substitute for a teacher or professional advice. AI responses can be inaccurate.',
+              'MathCity AI provides educational materials, exercises, games, and the offline rule-based Ustoz AI smart math helper. It is an educational aid, not a human teacher or professional advice.',
             ),
             (
               '2. Accounts and minors',
@@ -89,11 +89,11 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       _ => (
           title: 'MathCity AI foydalanish shartlari',
           notice:
-              'Versiya 2026-12-23. Ushbu shartlar 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun qo‘llanadi.',
+              'Versiya 2026-12-26. Ushbu shartlar 6 yoshdan boshlab bolalar, o‘smirlar va kattalar uchun qo‘llanadi.',
           sections: const [
             (
               '1. Xizmat',
-              'MathCity AI o‘quv materiallari, mashqlar, o‘yinlar va AI yordamidagi ta’lim funksiyalarini taqdim etadi. Xizmat o‘qituvchi yoki professional maslahat o‘rnini bosmaydi. AI javoblarida xato bo‘lishi mumkin.',
+              'MathCity AI o‘quv materiallari, mashqlar, o‘yinlar hamda qurilma ichida oflayn ishlaydigan Ustoz AI aqlli matematik yordamchisini taqdim etadi. Xizmat o‘qituvchi yoki professional maslahat o‘rnini bosmaydi.',
             ),
             (
               '2. Hisob va voyaga yetmaganlar',

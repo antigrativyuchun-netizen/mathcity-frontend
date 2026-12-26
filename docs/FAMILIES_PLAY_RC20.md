@@ -154,3 +154,59 @@ Hozir `RC21` da `in_app_purchase_android` (`InAppPurchasePlugin`) `dev_dependenc
 - [ ] Billing bo‘yicha yuqoridagi 1- yoki 2-qarorni tanlash.
 - [ ] Ommaviy privacy policy va o‘chirish havolasi, do‘kon matni, Target audience, Ads, Data safety, IARC va App access’ni egasi ko‘rib chiqishi.
 - [ ] Alohida ruxsat olmaguncha Play’ga yuklamaslik. Staging AAB’ni production sifatida ishlatmaslik.
+
+---
+
+## RC27 (`1.0.26+27`) · Closed Testing yakuniy to‘plami (2026-12-26)
+
+> **Muhim eslatma:** Ushbu RC27 yig‘masi **`szloqepqhpaydjfjaedw` Staging** backend’iga ulangan. Play Console formalarini agent tasdiqlamaydi; **BLOCKED** va **FAIL** (jumladan, ochiq Privacy Policy URL’ini deploy qilish) yopilgandan so‘ng egasi o‘zi tasdiqlaydi.
+
+### 1. Target audience & content — RC27 yakuniy javoblar loyihasi
+
+| Play Console savoli | RC27 javobi | Izoh / Holat |
+|---|---|---|
+| Target age groups | **6–8, 9–12, 13–15, 16–17** (+ 18+ agar kattalar auditoriyasini ham maqsad qilsangiz) | 5 yosh va kichik — **NO**. 1–11-sinf darslari, bolalar va o‘smirlar UI mavjud. |
+| Appeal to children? | **Yes** | `kids_home_screen.dart`, matematik o‘yinlar, rangli darslar. |
+| Contains ads? | **No** | Reklama SDK, `AD_ID` va release kampaniyalari (`PromotionPolicy.enabled == false`) yo‘q. |
+| In-app purchases? | **No (RC27 Families bepul build)** | `FamiliesPolicy.hidePurchases == true`, `PLAY_BILLING_ENABLED=false`, `InAppPurchasePlugin` va `BillingClient` DEX’da yo‘q. Barcha 411 dars, 6 299 savol va oflayn Ustoz AI bepul ochiq. |
+| Login required? | **No** | Mehmon rejimi (`Hisobsiz davom etish`) majburiy loginsiz barcha darslar, o‘yinlar va oflayn Ustoz AI’ni ochadi. |
+| Neutral age screen | **Yes** | Bulutli hisob yaratishdan oldin neytral tug‘ilgan sana va hudud tekshiruvi (`RegionalConsentPolicy`: kamida 16, UZ/KZ/OTHER uchun 18). |
+| Generative / third-party AI | **No (RC27 oflayn rejim)** | Standart Ustoz AI **100% qurilma ichida** ishlaydigan qoidaga asoslangan «aqlli matematik yordamchi» (`USTOZ_AI_CLAUDE_ENABLED=false`, `0` bayt tashqi AI trafigi). |
+
+### 2. Data safety — RC27 yangilangan holat
+
+- **Uchinchi tomon AI ulashilishi:** **Yo‘q** (RC27’da Anthropic Claude API flag bilan o‘chiq — `0` bayt yuboriladi).
+- **To‘lov / Billing SDK:** **Yo‘q** (`BillingClient`, `DataTransport` DEX’da yo‘q).
+- **ML Kit / Reklama ID:** **Yo‘q** (`MlKit`, `AD_ID`, `CAMERA`, GPS manifest va DEX’da yo‘q).
+- **Yig‘iladigan ma’lumotlar (faqat hisob ochgan 18+ UZ / 16+ foydalanuvchilar uchun, ixtiyoriy):**
+  - *Personal info:* Name (displayName/taxallus), Email address, User IDs, Other info (tug‘ilgan sana, hudud, sinf).
+  - *Messages / Photos / Audio:* In-app messages (faqat Support chat), Photos (ixtiyoriy profil/support rasmi — EXIF/GPS olib tashlanadi; reytingda boshqalarga `avatarUrl: null`), Voice recordings (ixtiyoriy Support ovozli xabar).
+  - *App activity:* App interactions, In-app search history, Other user-generated content (dars progressi, mini-testlar, 3D uy qurish, tanga/XP).
+- **Hali `BLOCKED` (egasi tasdiqlashi shart):**
+  - Real Android telefonda barcha SDK’lar (xususan Google Play Services / OAuth) bo‘yicha to‘liq tarmoq trafigi auditi.
+  - Ochiq Privacy Policy URL (`https://mathcity-frontend-admin.vercel.app/privacy-policy`) hozircha `2026-12-24` dagi eski nusxani ko‘rsatmoqda (Vercel `main` branch’dan ishlayapti) — Play’ga yuborishdan oldin yangilangan `admin/privacy-policy.html` ni deploy qilish shart (**FAIL**).
+
+### 3. Release Notes — O‘zbekcha (`uz-UZ`)
+
+> MathCity AI Families (1.0.26) — Yopiq sinov yangilanishi:
+> • Yangi oflayn **Ustoz AI** — internetsiz va API kalitsiz ishlaydigan aqlli matematik yordamchi (to‘rt amal, kasr, foiz, daraja va ildiz, chiziqli/kvadrat tenglama, perimetr/yuza hamda 411 ta darsdan mavzu tushuntirishlari).
+> • Barcha 1–11-sinf darslari (411 ta dars, 6 299 ta savol), mashqlar, mini-testlar va matematik o‘yinlar bepul ochiq.
+> • Mehmon rejimida ro‘yxatdan o‘tmasdan o‘qish va xohishga ko‘ra mini-test natijalarini qurilmada saqlash imkoniyati.
+> • Hisobga kirganda seans yopilib qayta ochilganda saqlanib qoladi, 24 soatlik kunlik mukofot va tezkor interfeys yaxshilandi.
+
+### 4. Release Notes — English (`en-US`)
+
+> MathCity AI Families (1.0.26) — Closed Testing Update:
+> • New offline **Ustoz AI** smart math helper working 100% on-device with no internet or API key (arithmetic, fractions, percentages, powers & roots, linear/quadratic equations, perimeter & area, plus topic explanations from 411 bundled lessons).
+> • All 411 lessons (Grades 1–11), 6,299 questions, practice exercises, mini-tests, and math games are open for free with no in-app purchases or ads.
+> • Guest Mode lets learners study immediately without an account, with optional on-device test progress saving.
+> • Improved session persistence, strict 24-hour daily rewards, updated in-app privacy documentation, and smoother UI performance.
+
+### 5. Closed Testing — Testerlar qo‘llanmasi
+
+1. **O‘rnatish:** Google Play Closed Testing havolasi (yoki staging APK) orqali `1.0.26+27` versiyasini o‘rnating. Haqiqiy bolaning shaxsiy hujjatlari yoki bank ma’lumotlarini kiritmang.
+2. **Mehmon rejimi (internetsiz ham):** *«Hisobsiz davom etish»* ni bosing → Asosiy ekran, Darslar (1–11-sinf), Mashqlar, mini-test va o‘yinlarni sinab ko‘ring.
+3. **Oflayn Ustoz AI:** Pastki menyu o‘rtasidagi **Ustoz AI** bo‘limini oching (aviarejimda ham). Quyidagilarni sinab ko‘ring: `2x + 6 = 16`, `x^2 - 5x + 6 = 0`, `3/4 + 2/5`, `250 ning 20% i`, `kvadrat tomoni 5 perimetri`, `Kasr nima?`, `10 / 0`, `Ob-havo qanday?`. Har birida aniq qadamlar, `Javob:` bloki va noma’lum savolda *«Bu savolni hali yecha olmayman»* chiqishini tekshiring.
+4. **Hisob (18+ UZ / 16+ boshqa hududlar):** Google yoki Email bilan kiring, ilovani yopib qayta oching (onlayn va oflayn) — hisobdan chiqib ketmasligini tekshiring.
+5. **Kunlik mukofot & Support:** 24 soatlik taymerni, Support chatda matn/rasm/ovozli xabarni va klaviatura ochilganda layout buzilmasligini tekshiring.
+6. **Xato haqida xabar:** Qurilma modeli, Android versiyasi, qadam va skrinshotni `antigrativyuchun@gmail.com` ga yuboring.

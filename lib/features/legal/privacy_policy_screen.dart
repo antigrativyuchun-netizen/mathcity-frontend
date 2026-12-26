@@ -15,7 +15,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.school_outlined,
       'O‘quv faoliyati',
-      'Hisobingiz bo‘lsa, dars, mashq, test va o‘yin natijalari, coin, XP, yutuqlar va obuna holati saqlanadi. Reytingda taxallusingiz va ballaringiz boshqalarga ko‘rinishi mumkin. Taxallusga haqiqiy ismingizni yozmang.',
+      'Hisobingiz bo‘lsa, dars, mashq, test va o‘yin natijalari, coin, XP, yutuqlar va obuna holati saqlanadi. Reytingda boshqalarga faqat taxallus (username) va daraja ko‘rinadi — boshqa o‘quvchilarning haqiqiy ismi, sinfi va profil surati ko‘rsatilmaydi. Taxallusga haqiqiy ismingizni yozmang.',
+    ),
+    (
+      Icons.auto_awesome_outlined,
+      'Ustoz AI — Aqlli matematik yordamchi (Oflayn)',
+      'Ustoz AI standart holatda qurilma ichida oflayn ishlaydigan, qoidaga asoslangan aqlli matematik yordamchidir (API kalitsiz va internetsiz, bolalar hamda mehmonlar uchun ham ochiq). Misol yechish va 411 ta mahalliy darsdan mavzu tushuntirish to‘liq qurilmada bajariladi; tashqi AI serverlariga hech qanday savol, rasm, fayl yoki shaxsiy ma’lumot yuborilmaydi. Suhbat tarixi faqat joriy seans xotirasida turadi.',
     ),
     (
       Icons.help_outline_rounded,
@@ -24,8 +29,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       Icons.mic_none_rounded,
-      'Kamera, galereya va mikrofon',
-      'Suratni yoki ovozli xabarni yuborishni tanlasangiz, fayl serverga uzatilishi mumkin. Qo‘llab-quvvatlash xabarlari va ularga biriktirilgan fayllarni vakolatli xodimlar ko‘ra oladi. Nutqni matnga yoki matnni ovozga aylantirishni tanlasangiz, qurilmangizdagi xizmat ovoz yoki matnni o‘z serverida ham qayta ishlashi mumkin.',
+      'Galereya va mikrofon',
+      'Android Play versiyasida CAMERA ruxsati e’lon qilinmagan. Faqat hisobli foydalanuvchi profil rasmi yoki yordamga rasm/ovozli xabar yuborishni o‘zi tanlaganda tizim tanlagichi yoki mikrofon ruxsati so‘raladi. Yuklanadigan rasmlardan EXIF va GPS metama’lumotlari olib tashlanadi. Yordam fayllarini faqat vakolatli xodimlar ko‘rishi mumkin.',
     ),
     (
       Icons.payment_outlined,
@@ -113,7 +118,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-25)',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-26)',
                   content:
                       'Ushbu sahifa MathCity AI (6+ bolalar, o‘smirlar va kattalar) ilovasi va Supabase backend’idagi amaldagi ma’lumot oqimlarini tushuntiradi. To‘liq veb-versiya: https://mathcity-frontend-admin.vercel.app/privacy-policy',
                 ),

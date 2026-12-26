@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
+import 'package:mathcity_ai/features/legal/privacy_policy_screen.dart';
 import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
 import 'package:mathcity_ai/features/ustoz_ai/ustoz_ai_screen.dart';
 import 'package:mathcity_ai/features/ustoz_ai/ustoz_ai_service.dart';
@@ -208,6 +209,24 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'In-app PrivacyPolicyScreen matches RC27 offline Ustoz AI & no-MLKit/no-STT',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: PrivacyPolicyScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2026-12-26'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ustoz AI — Aqlli matematik yordamchi (Oflayn)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Nutqni matnga'), findsNothing);
+      expect(find.textContaining('google_mlkit'), findsNothing);
     });
   });
 }
