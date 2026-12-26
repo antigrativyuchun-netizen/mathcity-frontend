@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Options;
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -96,14 +97,20 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     }
 
     try {
-      final res = await ApiClient().dio.get('/modules/${widget.moduleId}/lessons');
+      final res = await ApiClient().dio.get(
+        '/modules/${widget.moduleId}/lessons',
+        options: Options(extra: ApiClient.bundledRead),
+      );
       if (res.data != null && res.data['success'] == true) {
         final list = (res.data['data'] as List<dynamic>? ?? [])
             .map((item) => LessonModel.fromJson(item as Map<String, dynamic>))
             .toList();
 
         // Also fetch module meta
-        final modRes = await ApiClient().dio.get('/modules/${widget.moduleId}');
+        final modRes = await ApiClient().dio.get(
+          '/modules/${widget.moduleId}',
+          options: Options(extra: ApiClient.bundledRead),
+        );
         ModuleModel? mod;
         if (modRes.data != null && modRes.data['success'] == true) {
           mod = ModuleModel.fromJson(modRes.data['data']);

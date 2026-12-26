@@ -915,6 +915,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       final res = await ApiClient().dio.get(
             '/lessons/${widget.lessonId}',
             options: Options(
+              extra: ApiClient.bundledRead,
               validateStatus: (status) => true,
               sendTimeout: const Duration(seconds: 6),
               receiveTimeout: const Duration(seconds: 6),

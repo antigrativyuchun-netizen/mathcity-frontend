@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Options;
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -89,6 +90,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     try {
       final res = await ApiClient().dio.get(
         '/modules',
+        options: Options(extra: ApiClient.bundledRead),
         queryParameters: {'grade': _selectedGrade},
       );
       if (res.data != null && res.data['success'] == true) {

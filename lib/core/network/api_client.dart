@@ -18,6 +18,23 @@ enum ServerWarmUpStatus {
 }
 
 class ApiClient {
+  // Screens with a bundled catalog can render it immediately on transport
+  // failure. Do not hold the lesson behind the 2 + 4 + 8 second backoff.
+  static const bundledRead = {'bundledFallback': true};
+
+  @visibleForTesting
+  static bool shouldRetryRead(DioException error) {
+    final request = error.requestOptions;
+    if (request.method.toUpperCase() != 'GET' ||
+        request.path.contains('/auth/')) {
+      return false;
+    }
+    if (request.extra['bundledFallback'] == true && error.response == null) {
+      return false;
+    }
+    return isTransientColdStartError(error);
+  }
+
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
 
@@ -232,12 +249,8 @@ class ApiClient {
           // Cold Start Retry Logic (STRICTLY idempotent GET requests only):
           // Mutating requests (payments, coins, test submissions) are NEVER blindly retried here.
           // Auth POST requests use explicit runIdempotentAuthRequest() with warm-up & backoff.
-          final isIdempotentGet =
-              reqOptions.method.toUpperCase() == 'GET';
           final isAuthRoute = reqOptions.path.contains('/auth/');
-          final isColdStartError = isIdempotentGet &&
-              !isAuthRoute &&
-              isTransientColdStartError(error);
+          final isColdStartError = shouldRetryRead(error);
           final retryCount = (reqOptions.extra['retryCount'] as int?) ?? 0;
           const maxRetries = 3;
 
