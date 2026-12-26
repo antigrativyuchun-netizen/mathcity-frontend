@@ -110,7 +110,7 @@ void main() {
     expect(find.text('Misollar ishlash'), findsOneWidget);
     expect(find.text('Reyting'), findsAtLeastNWidgets(1));
     expect(find.text('Uy qurish'), findsOneWidget);
-    expect(find.text('Ustoz'), findsAtLeastNWidgets(1));
+    expect(find.text('Mashqlar'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
@@ -126,6 +126,6 @@ void main() {
 
     expect(find.text('Kvadrat tenglamalar va Diskriminant'), findsOneWidget);
     expect(find.text('Reyting'), findsAtLeastNWidgets(1));
-    expect(find.text('Ustoz'), findsAtLeastNWidgets(1));
+    expect(find.text('Mashqlar'), findsAtLeastNWidgets(1));
   });
 }

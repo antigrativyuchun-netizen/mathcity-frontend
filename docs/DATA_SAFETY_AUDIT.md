@@ -19,3 +19,15 @@ Guest 0/0 natijasi barcha SDK’lar jimligini yoki boshqa qurilma va vaqt oralig
 ## Chegara
 
 Bu texnik tekshiruv huquqiy xulosa yoki qonunlarga muvofiqlik kafolati emas. Ochiq natijalar [reliz hisobotida](RELEASE_REPORT.md).
+
+## RC24 (`1.0.23+24`) — Yopiq test (Families build) SDK va AI holati (2026-12-26)
+
+| Yo‘nalish | Holat | Izoh |
+|---|---|---|
+| **Oflayn Ustoz paneli** | Olib tashlandi | `ustoz_panel_screen.dart` o‘chirildi. Pastki menyu o‘rtasi va Asosiy karta **Mashqlar** (`/kids/exercise`) ga qaytdi. |
+| **AI Ustoz / Gemini / Claude** | **O‘CHIQ (`AI_USTOZ_ENABLED=false`)** | Bolalar build’ida hech qanday AI API so‘rovi yuborilmaydi (`FamiliesPolicy.blocksApi` `/ai/*` ni bloklaydi). |
+| **In-App Purchase / BillingClient** | **DEX’da YO‘Q (`False`)** | `InAppPurchasePlugin` va `BillingClient` chiqarib tashlangan; xarid tugmalari yashirilgan (`hidePurchases == true`). |
+| **ML Kit / DataTransport** | **DEX’da YO‘Q (`False`)** | `MlKit` va `DataTransport` RC24 artifactlarda mavjud emas. |
+| **Auth / Storage / Prefs** | **Mavjud (`True`)** | `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage` (faqat ro‘yxatdan o‘tgan foydalanuvchi uchun Supabase staging bilan sinxron). |
+| **Dars qulfi (`catalog_access_policy`)** | **Staging ajratildi** | Standart/fail-closed **`PAID`** (`40/41` qulflangan), staging’da **`FAMILIES_FREE`** (`0/41` qulflangan). |
+| **Play Console Data Safety tasdig‘i** | **PENDING USER ACTION** | Formani agent tasdiqlamaydi; real Android qurilmada URL/payload kuzatuvidan keyin egasi tasdiqlaydi. |

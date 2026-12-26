@@ -188,6 +188,7 @@ class NewYearBackground extends ConsumerStatefulWidget {
   final bool isDark;
   final bool? seasonalOverride;
   final bool lowPowerFallback;
+  final bool animateAurora;
   final Widget? child;
 
   const NewYearBackground({
@@ -195,6 +196,7 @@ class NewYearBackground extends ConsumerStatefulWidget {
     required this.isDark,
     this.seasonalOverride,
     this.lowPowerFallback = false,
+    this.animateAurora = false,
     this.child,
   });
 
@@ -242,7 +244,8 @@ class _NewYearBackgroundState extends ConsumerState<NewYearBackground>
   }
 
   void _syncTicker() {
-    final shouldPause = widget.lowPowerFallback ||
+    final shouldPause = !widget.animateAurora ||
+        widget.lowPowerFallback ||
         LiquidGlassMotion.shouldPauseAnimations(context, ref: ref);
     if (shouldPause) {
       if (_auroraController.isAnimating) _auroraController.stop();
@@ -264,7 +267,8 @@ class _NewYearBackgroundState extends ConsumerState<NewYearBackground>
       context,
       override: widget.seasonalOverride,
     );
-    final paused = LiquidGlassMotion.shouldPauseAnimations(context, ref: ref) ||
+    final paused = !widget.animateAurora ||
+        LiquidGlassMotion.shouldPauseAnimations(context, ref: ref) ||
         widget.lowPowerFallback;
 
     final layer = Stack(
@@ -289,8 +293,8 @@ class _NewYearBackgroundState extends ConsumerState<NewYearBackground>
         if (showSnow && !LiquidGlassMotion.limitedDevice)
           SnowfallOverlay(
             isDark: widget.isDark,
-            flakeCount: widget.isDark ? 30 : 24,
-            opacity: widget.isDark ? 0.65 : 0.72,
+            flakeCount: widget.isDark ? 18 : 14,
+            opacity: widget.isDark ? 0.55 : 0.62,
             lowPowerFallback: widget.lowPowerFallback,
           ),
         if (widget.child != null) widget.child!,

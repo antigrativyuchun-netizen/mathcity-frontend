@@ -77,14 +77,15 @@ abstract final class LiquidGlassMotion {
     return false;
   }
 
-  /// Returns an effective Gaussian blur sigma clamped between 15 and 22 when
-  /// blur is enabled, or 0 when disabled / low-power mode is active.
+  /// Returns a lightweight Gaussian blur sigma clamped between 8 and 12 when
+  /// blur is enabled (reducing Skia/Impeller raster cost on mobile), or 0 when
+  /// disabled / low-power mode is active.
   static double effectiveBlurSigma({
     required bool enableBlur,
     bool lowPowerFallback = false,
-    double preferredSigma = 18.0,
+    double preferredSigma = 12.0,
   }) {
     if (!enableBlur || lowPowerFallback || limitedDevice) return 0.0;
-    return preferredSigma.clamp(15.0, 22.0);
+    return preferredSigma.clamp(8.0, 12.0);
   }
 }

@@ -410,3 +410,21 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC23-STAGING.apk` (`93 354 233` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `64ee5d4acb65a1eae52f22430531aab03c1f1267f0e6ffd5dcaa53fd61cfd47e`
   - `MathCity-AI-FAMILIES-RC23-STAGING.aab` (`89 632 739` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `cc5a01511e1e9be4cab9f0dc82cb281228efebcf1542331ce34b89309973f905`
   - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='23'`, `versionName='1.0.22'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
+
+## RC24 (`1.0.23+24`) · Yopiq test tayyorligi (Part A) va AI Ustoz compliance auditi (Part B) (2026-12-26)
+
+### A) Bugungi closed test (staging `szloqepqhpaydjfjaedw`)
+- **Oflayn «Ustoz» paneli o‘chirildi:** `lib/features/ustoz/ustoz_panel_screen.dart` o‘chirildi; `FamiliesPolicy.tab = '/kids/exercise'`, `label = 'Mashqlar'`, `icon = Icons.calculate_rounded`. `lib/app/router.dart` da `ExerciseScreen` to‘g‘ridan-to‘g‘ri markaziy `StatefulShellBranch` ga ko‘chirildi (dublikat top-level route olib tashlandi). Asosiy ekrandagi karta ham **Mashqlar** ga qaytdi.
+- **Pastki ortiqcha bo‘sh joy olindi:** `KidsHomeScreen` trailing `SizedBox(height: 24)` va `ProfileScreen` trailing `SizedBox(height: 20)` olib tashlandi; `GlassBottomNav.scrollBottomPadding(extra: 12)` → **`extra: 8`** (pastki menyu kontentni yopmaydi).
+- **Qotishlarni kamaytirish:** `NewYearBackground` da `animateAurora` standarti **`false`** (har kadrda barcha `BackdropFilter` kartalar qayta blur bo‘lmaydi), qor parchalari `30/24` → **`18/14`**, `LiquidGlassMotion.effectiveBlurSigma` `15..22` → **`8..12`**.
+- **Server dars qulfi ajratildi (`20261226000300_catalog_access_policy_separation.sql`):**
+  - Backup: `~/mathcity-backups/staging-rc24-catalog-policy-before-20261226.json`.
+  - Fail-closed standart: `platform_configs` `catalog_access_policy` = **`{"mode":"PAID"}`**. Staging’da tekshirildi: `PAID` rejimida **`40/41` dars qulflangan**!
+  - Faqat staging’da **`{"mode":"FAMILIES_FREE"}`** yoqildi → **`0/41` dars qulflangan** (Production’ga tegilmadi; agar migratsiya Production’ga qo‘llansa, pulli darslar yopiq qoladi).
+- **Data Safety hujjati yangilandi:** [DATA_SAFETY_AUDIT.md](DATA_SAFETY_AUDIT.md).
+- **RC24 testlar va artefaktlar (`MathCity-Families-Staging/`):**
+  - `flutter analyze --no-pub`: **0 issues (PASS)**.
+  - `flutter test --no-pub`: **`635` PASS / `35` golden diff** (`0` ta mantiqiy/layout/billing xato; goldenlar `Mashqlar` qaytishi, yengillashtirilgan blur/qor va Yangi yil logosi tufayli farq qiladi — tasdiq kutilmoqda).
+  - `MathCity-AI-FAMILIES-RC24-STAGING.apk` (`93 239 545` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `5532ce9708d4f3e1e98d6175bb114728787db894a9a77ed05af864272cbf88f9`
+  - `MathCity-AI-FAMILIES-RC24-STAGING.aab` (`89 540 450` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `9c7a8a7e99349198591e86d01dfa5f7a4365c564a7310f1317d2f55b362a4fa1`
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='24'`, `versionName='1.0.23'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.

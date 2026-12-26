@@ -701,7 +701,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     top: 12,
                     bottom: GlassBottomNav.scrollBottomPadding(
                       context,
-                      extra: 12,
+                      extra: 8,
                     ),
                   ),
                   child: Column(
@@ -1594,8 +1594,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                           ),
                         ),
                       ),
-
-                      const SizedBox(height: 20),
                     ],
                   ),
                 ),

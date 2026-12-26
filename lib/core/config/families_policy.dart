@@ -6,10 +6,10 @@ import '../pricing/payment_policy.dart';
 /// Neither preview mode nor any server setting enables tutor traffic.
 abstract final class FamiliesPolicy {
   static const previewTutor = kDebugMode && bool.fromEnvironment('PREVIEW_TUTOR_LAYOUT');
-  static const tab = previewTutor ? '/kids/ai-tutor' : '/kids/ustoz';
+  static const tab = previewTutor ? '/kids/ai-tutor' : '/kids/exercise';
   static const teenTab = previewTutor ? '/teen/ai-tutor' : '/kids/exercise';
-  static const label = previewTutor ? 'AI Ustoz' : 'Ustoz';
-  static const icon = previewTutor ? Icons.smart_toy_rounded : Icons.school_rounded;
+  static const label = previewTutor ? 'AI Ustoz' : 'Mashqlar';
+  static const icon = previewTutor ? Icons.smart_toy_rounded : Icons.calculate_rounded;
 
   /// Test-only override so billing-enabled UI and lesson-lock tests stay active
   /// without changing default free Families behavior. Ignored in release builds.

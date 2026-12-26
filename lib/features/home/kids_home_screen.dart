@@ -289,8 +289,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                 12,
                 16,
                 KidsNavShellScope.of(context)
-                    ? GlassBottomNav.scrollBottomPadding(context, extra: 12)
-                    : 88,
+                    ? GlassBottomNav.scrollBottomPadding(context, extra: 8)
+                    : 80,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -819,8 +819,6 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     index: 6,
                     child: _buildExercisesHeroCard(disableAnim),
                   ),
-
-                  const SizedBox(height: 24),
                 ],
               ),
             ),

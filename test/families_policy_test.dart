@@ -10,8 +10,8 @@ void main() {
 
   test('Families has no tutor destination or mission', () {
     expect(FamiliesPolicy.previewTutor, isFalse);
-    expect(GlassBottomNav.defaultItems[2].route, '/kids/ustoz');
-    expect(GlassBottomNav.defaultItems[2].label, 'Ustoz');
+    expect(GlassBottomNav.defaultItems[2].route, '/kids/exercise');
+    expect(GlassBottomNav.defaultItems[2].label, 'Mashqlar');
     expect(FamiliesPolicy.teenTab, '/kids/exercise');
     expect(FamiliesPolicy.allowMission({'key': 'mission_ask_ai_1'}), isFalse);
     expect(FamiliesPolicy.allowMission({'route': '/kids/ai-tutor'}), isFalse);

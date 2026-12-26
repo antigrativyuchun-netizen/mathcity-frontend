@@ -268,7 +268,7 @@ void main() {
       expect(find.text('Premium darslar'), findsOneWidget);
       final aiCardTitle = find.descendant(
         of: find.byType(HomeAiAndTasksGrid),
-        matching: find.text('Ustoz'),
+        matching: find.text('Mashqlar'),
       );
       expect(aiCardTitle, findsOneWidget);
       expect(find.text('Bugungi vazifalar'), findsOneWidget);
