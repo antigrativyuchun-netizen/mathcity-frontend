@@ -566,3 +566,31 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC29-STAGING.apk` (`93.7 MB`) — SHA-256: `2cddb43639d28a629a4a7dbfdd49e5c4ca456ab59cc50789be5584c06d329922`
   - Tekshiruvlar (`PASS`): `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging (`szloqepqhpaydjfjaedw`), `0` prod; 64-bit ELF 16 KB `p_align >= 16384`: `8/8` (`bad_16k: 0`); `zipalign -c -P 16 4`: `PASS`; `aapt`: `package='com.mathcityai.mathcity_ai'`, `versionCode='29'`, `versionName='1.0.28'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `apksigner` & `keytool` (`mathcity-release.jks`, alias `mathcity`): SHA-1 `43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1`, SHA-256 `91:21:A3:AB:ED:20:60:93:4C:5A:03:BC:88:8D:D4:5D:3F:E1:1F:5C:5A:8F:2A:50:D6:E0:48:F6:E5:ED:E2:70`; DEX: `GoogleSignInPlugin=True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport=False`.
 - **BLOCKED:** Real Android telefonda jonli bosib sinash va Google OAuth real ekran sinovi (`adb devices -l` → `0` qurilma), Play Console App signing SHA-1 ni Google Cloud Console’da ko‘zdan kechirish (foydalanuvchi o‘z hisobida tekshirishi kerak).
+
+## RC30 (`1.0.29+30`) · Oflayn Tesseract rasm OCR, yagona bilim bazasi, 3D shar va Leaderboard qayta urinish (2026-12-26)
+
+- **1. Qurilma ichidagi oflayn rasm OCR (`LocalMathOcrEngine.kt`, `local_math_ocr_mobile.dart`, `ustoz_ai_screen.dart`):**
+  - Kutubxona: `cz.adaptech.tesseract4android:tesseract4android:4.9.0` (Apache 2.0, Tesseract 5.5.1 + `android/app/src/main/assets/tessdata/eng.traineddata` 3.9 MB, **16 KB ELF** mos, **0 ta ML Kit / DataTransport / telemetriya / tarmoq chaqiruvi**).
+  - Galereya (Android Photo Picker) + Kamera (tizim `ACTION_IMAGE_CAPTURE` intenti) — **0 ta yangi xavfli Android ruxsati** (`CAMERA`, `READ_MEDIA_IMAGES`, `AD_ID`, `BILLING` manifestda YO‘Q; faqat `<queries>` ichida `IMAGE_CAPTURE` ko‘rinishi qo‘shildi).
+  - O‘qilgan matn tahrirlanadigan oynada ko‘rsatiladi; o‘qilmasa (`confidence < 30` yoki bo‘sh) **hech narsa to‘qilmaydi**, rasm hech qachon serverga ketmaydi va vaqtinchalik kamera fayli darhol o‘chiriladi.
+- **2. Yagona oflayn bilim bazasi (`offline_knowledge_base.dart`, `assets/data/ai_knowledge_offline.json`, `local_math_solver.dart`):**
+  - 4 manba bitta oflayn qidiruvga birlashtirildi (Gemini / tashqi AI API yo‘q):
+    1. Admin `ai_knowledge` (`rag-1`, `rag-2`, `rag-3` staging `rag_knowledge_docs` dan tozalab qo‘shildi),
+    2. Eski Ustoz AI kodlaridagi foydali qoidalar va o‘zbekcha og‘zaki arifmetika (`GuestSessionManager`, `ZiyoTutorScreen`, `TeenZiyoTutorScreen`),
+    3. 411 ta oflayn dars (`guest_curriculum_v1.json`),
+    4. 2 000 ta bosqichma-bosqich matematika savol-javobi (`math_knowledge.json`, qat’iy son mosligi himoyasi bilan).
+  - Eski `ZiyoTutorScreen` / `TeenZiyoTutorScreen` hali `router.dart` va 7 ta testda ishlatilayotgani uchun o‘chirilmadi; `GuestSessionManager.buildLocalTutorReply` yagona `LocalMathSolver` ga ulandi.
+- **3. 3D kristall shar (`crystal_orb_widget.dart`):**
+  - 3D perspektiv egilish, parvoz soyasi, old/orqa orbital halqa (`π`, `√`, `∞`, `x²`) va ichki aurora lentalari qo‘shildi.
+  - Kuchsiz telefonlarda (`limitedDevice` / `lowPowerFallback` / `disableAnimations`) yengil statik ko‘rinish; ilova fonga o‘tganda (`WidgetsBindingObserver`), ekran/tab ko‘rinmaganda (`TickerMode` / `ModalRoute.isCurrent`) va klaviatura ochiqda (`MediaQuery` & `View.viewInsets.bottom > 0` / `paused`) darhol to‘xtaydi.
+- **4. Leaderboard tarmoq xatosi (`leaderboard_screen.dart`):**
+  - Internet uzilganda aniq «Internet aloqasi uzildi» kartasi + ishlaydigan «Qayta urinish» tugmasi (`320×568` @ `1.5x` da 0 overflow) qo‘shildi va tiklanish testi yozildi.
+- **5. Testlar, Web va RC30 imzolangan artefaktlar (`/Users/mirzobek/mathcity-releases/RC30-1.0.29+30/` va `MathCity-Families-Staging/`):**
+  - `flutter analyze --no-pub`: **0 muammo (PASS)**.
+  - Barcha 74 ta non-golden test fayli (`rc30_ocr_knowledge_orb_leaderboard_test.dart` `7/7` bilan): **`796 / 796 PASS`**.
+  - `cd admin && npm run check && npm test`: **PASS**.
+  - Staging Web build (`./scripts/run-staging.sh build-web`): **PASS** (`5` staging URL, `0` prod URL).
+  - `MathCity-AI-FAMILIES-RC30-STAGING.aab` (`101.5 MB`) — SHA-256: `356fbd4df19605497be06ef8f2763cb5a3315247b526ca5292738c2f8a85aa76`
+  - `MathCity-AI-FAMILIES-RC30-STAGING.apk` (`116.9 MB`) — SHA-256: `390b110f916a1b098928560bf976953fbece02ce1502f976717be402aaf9d344`
+  - Tekshiruvlar (`PASS`): `scan-families-artifacts.py`: `0` topilma (`562` APK / `584` AAB); `libapp.so`: `3/3` staging, `0` prod; 64-bit ELF 16 KB: `16/16` (`bad_16k: 0`, Tesseract `.so` lar ham 16 KB mos); `zipalign -c -P 16 4`: `PASS`; `aapt`: `versionCode='30'`, `versionName='1.0.29'`, `targetSdkVersion='36'`, ruxsatlar faqat `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (**0 ta yangi ruxsat**); `apksigner` & `keytool`: SHA-1 `43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1`; DEX: `GoogleSignInPlugin=True`, `ImagePickerPlugin=True`, `TessBaseAPI=True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport=False`.
+- **BLOCKED:** Real Android telefonda kamera/galereya orqali jonli Tesseract OCR aniqligi va FPS sinovi (`adb devices -l` → `0` qurilma); `admin/privacy-policy.html` ning jonli Vercel (`main`) deployi (alohida ruxsat kutiladi).

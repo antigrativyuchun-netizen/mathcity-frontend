@@ -636,8 +636,14 @@
         <ul>
           <li><strong>Oflayn rejim (standart, bolalar va mehmonlar uchun ochiq):</strong> to‘rt amal, amallar tartibi,
             kasrlar, foizlar, daraja va ildiz, chiziqli va kvadrat tenglamalar, perimetr va yuza hamda 411 ta mahalliy
-            dars bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong> hisoblanadi. Hech
-            qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga <strong>yuborilmaydi</strong>.</li>
+            dars va oflayn bilim bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong>
+            hisoblanadi. Hech qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga
+            <strong>yuborilmaydi</strong>.</li>
+          <li><strong>Qurilma ichidagi oflayn rasm o‘qish (OCR):</strong> foydalanuvchi Ustoz AI’da galereya yoki
+            tizim kamerasidan rasm tanlaganda matn ochiq kodli, telemetriyasiz <strong>Tesseract OCR</strong> (Apache
+            2.0; Google ML Kit yo‘q) yordamida faqat qurilma operativ xotirasida o‘qiladi, foydalanuvchi uni tekshirib
+            tahrirlaydi va faqat tasdiqlangan matn oflayn yechuvchiga beriladi. Rasm hech qachon serverga
+            yuborilmaydi va vaqtinchalik kamera fayli darhol o‘chiriladi.</li>
           <li><strong>Vaqtinchalik tarix:</strong> oflayn rejimdagi suhbat tarixi faqat joriy seans davomida qurilma
             xotirasida saqlanadi va ilova yopilganda bulutga yuklanmaydi.</li>
           <li><strong>Bulutli AI rejimi (flag bilan o‘chirilgan — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong>
@@ -664,7 +670,9 @@
           <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX tizim himoyasi
             uchun.</li>
           <li>Profil yoki Support uchun rasm tanlash Android tizim foto tanlagichi orqali amalga oshiriladi va
-            yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi.</li>
+            yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi. Ustoz AI uchun tizim kamerasi
+            <code>ACTION_IMAGE_CAPTURE</code> (faqat <code>&lt;queries&gt;</code> ko‘rinishi, <code>CAMERA</code>
+            ruxsatisiz) orqali ochiladi va surat faqat qurilmada o‘qiladi.</li>
         </ul>
         <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>,
           joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
@@ -911,10 +919,15 @@
         <ul>
           <li><strong>On-Device Processing (Default, Open to Children &amp; Guests):</strong> Arithmetic, order of
             operations, fractions, percentages, powers and square roots, linear/quadratic equations, perimeter/area
-            geometry, and topic explanations from the 411 bundled offline lessons run 100% locally on the device.
-            <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio are transmitted to any
-            external AI provider.
+            geometry, and topic explanations from the 411 bundled offline lessons and unified offline knowledge base run
+            100% locally on the device. <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio
+            are transmitted to any external AI provider.
           </li>
+          <li><strong>On-Device Telemetry-Free Photo OCR:</strong> When a user picks a photo from the gallery or system
+            camera inside Ustoz AI, text is recognized locally in device memory using open-source
+            <strong>Tesseract OCR</strong> (Apache 2.0, zero Google ML Kit / zero telemetry). The user reviews and
+            edits the recognized text before submitting it to the offline solver; the image is never uploaded to any
+            server and temporary camera captures are deleted immediately.</li>
           <li><strong>Session-Only History:</strong> Offline chat history is kept only in device memory for the active
             session and is never persisted to cloud servers for guest or child sessions.</li>
           <li><strong>Optional Cloud AI Mode (Disabled by Flag — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong>
@@ -941,7 +954,9 @@
           <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX dynamic
             receiver protection.</li>
           <li>Photo selection for Profile or Support uses the OS photo picker only when triggered by a signed-in user,
-            and re-encodes pixels to strip EXIF and GPS metadata before upload.</li>
+            and re-encodes pixels to strip EXIF and GPS metadata before upload. Ustoz AI photo OCR uses the OS photo
+            picker or system camera intent (<code>ACTION_IMAGE_CAPTURE</code> package visibility only, no
+            <code>CAMERA</code> permission) strictly on-device with zero upload.</li>
         </ul>
         <p><strong>Permissions NOT requested:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>,
           location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>

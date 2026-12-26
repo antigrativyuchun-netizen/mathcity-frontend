@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import '../lessons/guest_local_lessons.dart';
+import 'offline_knowledge_base.dart';
 
 /// Result returned by [LocalMathSolver].
 class LocalMathSolution {
@@ -178,7 +178,7 @@ class LocalMathSolver {
   }
 
   static Future<LocalMathSolution> solveAsync(String rawInput) async {
-    await GuestLocalLessons.ensureLoaded();
+    await OfflineKnowledgeBase.ensureLoaded();
     return solve(rawInput);
   }
 
@@ -276,6 +276,64 @@ class LocalMathSolver {
     s = s.replaceAllMapped(
       RegExp(r'(\d),(\d)'),
       (m) => '${m.group(1)}.${m.group(2)}',
+    );
+    // Support Uzbek spoken arithmetic extracted from legacy GuestSessionManager:
+    // e.g. "6 qo'shish 7", "19 ga 11 ni qo'shing", "50 dan 18 ni ayiring", "7 ni 8 ga ko'paytir", "72 ni 9 ga bo'l"
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s+(?:qo'shish|qoshish|pilus|plus)\s+(-?\d+(?:\.\d+)?)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} + ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s+(?:ayirish|minus)\s+(-?\d+(?:\.\d+)?)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} - ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s+(?:ko'paytirish|kopaytirish)\s+(-?\d+(?:\.\d+)?)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} * ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s+(?:bo'lish|bolish)\s+(-?\d+(?:\.\d+)?)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} / ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s*ga\s+(-?\d+(?:\.\d+)?)\s*ni\s+(?:qo'sh\w*|qosh\w*)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} + ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s*dan\s+(-?\d+(?:\.\d+)?)\s*ni\s+(?:ayir\w*)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} - ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s*ni\s+(-?\d+(?:\.\d+)?)\s*ga\s+(?:ko'paytir\w*|kopaytir\w*)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} * ${m.group(2)}',
+    );
+    s = s.replaceAllMapped(
+      RegExp(
+        r"(-?\d+(?:\.\d+)?)\s*ni\s+(-?\d+(?:\.\d+)?)\s*ga\s+(?:bo'l\w*|bol\w*)",
+        caseSensitive: false,
+      ),
+      (m) => '${m.group(1)} / ${m.group(2)}',
     );
     return s;
   }
@@ -964,46 +1022,18 @@ class LocalMathSolver {
   }
 
   // ---------------------------------------------------------------------------
-  // 6. 411-LESSON OFFLINE TOPIC LOOKUP
+  // 6. UNIFIED OFFLINE KNOWLEDGE LOOKUP
+  //    (Admin ai_knowledge + Legacy Ustoz rules + 411 lessons + 2,000 Q&A)
   // ---------------------------------------------------------------------------
   static LocalMathSolution? _trySolveTopic(String original, String lower) {
-    final matches = GuestLocalLessons.searchAllGrades(lower);
-    if (matches.isEmpty) return null;
-
-    final top = matches.first;
-    final title = (top['title'] ?? 'Matematika mavzusi').toString();
-    final grade = top['grade'] ?? 1;
-    final intro = (top['intro'] ?? top['description'] ?? '').toString().trim();
-    final miniExample = (top['miniExample'] ?? '').toString().trim();
-    final formula = (top['formulaLatex'] ?? '').toString().trim();
-    final rawKp = top['keyPoints'];
-    final keyPoints = <String>[];
-    if (rawKp is List) {
-      for (final item in rawKp.take(2)) {
-        final t = item.toString().trim();
-        if (t.isNotEmpty) keyPoints.add(t);
-      }
-    }
-
-    final buf = StringBuffer()
-      ..writeln('$grade-sinf dars bazasidan mos mavzu topildi: $title')
-      ..writeln('1-qadam Tushuntirish: ${intro.isNotEmpty ? intro : title}');
-    if (keyPoints.isNotEmpty) {
-      buf.writeln('2-qadam Asosiy qoida: ${keyPoints.join(' · ')}');
-    }
-    if (formula.isNotEmpty) {
-      buf.writeln('Formula: \$$formula\$');
-    }
-    if (miniExample.isNotEmpty) {
-      buf.writeln('Misol: $miniExample');
-    }
-    buf.write('Javob: $title ($grade-sinf darsi)');
+    final hit = OfflineKnowledgeBase.search(original, lower);
+    if (hit == null) return null;
 
     return LocalMathSolution(
       solved: true,
       category: 'topic',
-      shortAnswer: title,
-      reply: buf.toString(),
+      shortAnswer: hit.shortAnswer,
+      reply: hit.reply,
     );
   }
 

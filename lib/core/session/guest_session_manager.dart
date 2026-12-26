@@ -1,3 +1,4 @@
+import '../../features/ustoz_ai/local_math_solver.dart';
 import '../../shared/models/student_model.dart';
 import 'guest_progress_store.dart';
 
@@ -131,6 +132,12 @@ class GuestSessionManager {
     if (hasVoice && trimmed.isEmpty) {
       return 'Ovozli xabar qurilmadan tashqariga yuborilmadi va saqlanmadi. '
           'Savolingiz aniq eshitilmadi — iltimos, qaytadan ayting yoki matn shaklida yozing (masalan: `12 * 8` yoki `x + 5 = 12`).';
+    }
+
+    // Delegate to the unified offline solver (rules + 411 lessons + admin ai_knowledge + 2000 Q&A)
+    final unified = LocalMathSolver.solve(trimmed);
+    if (unified.solved && unified.category != 'greeting') {
+      return '${unified.reply}\n\n💡 *Mehmon rejimi: bu suhbat vaqtinchalik va saqlanmaydi.*';
     }
 
     final eval = _tryEvaluateSimpleMath(trimmed);

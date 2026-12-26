@@ -110,7 +110,16 @@ class LeaderboardUser {
 }
 
 class LeaderboardScreen extends ConsumerStatefulWidget {
-  const LeaderboardScreen({super.key});
+  /// Test-only fetcher override so network offline/retry flows can be
+  /// verified deterministically in widget tests. Ignored in release builds.
+  @visibleForTesting
+  final Future<Response<dynamic>> Function(String scope, int limit)?
+      testFetcher;
+
+  const LeaderboardScreen({
+    super.key,
+    this.testFetcher,
+  });
 
   @override
   ConsumerState<LeaderboardScreen> createState() => _LeaderboardScreenState();
@@ -121,7 +130,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   LeaderboardUser? _myRank;
   LeaderboardContestData? _contest;
   bool _isLoading = true;
+  String? _errorTitle;
   String? _errorMessage;
+  bool _isOfflineError = false;
   Timer? _pollingTimer;
   Timer? _contestTimer;
   Timer? _highlightClearTimer;
@@ -216,12 +227,15 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     if (!silent) {
       setState(() {
         _isLoading = true;
+        _errorTitle = null;
         _errorMessage = null;
+        _isOfflineError = false;
       });
     }
 
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTest) {
+    final hasTestFetcher = !kReleaseMode && widget.testFetcher != null;
+    if (isTest && !hasTestFetcher) {
       final student = ref.read(studentProvider).student;
       setState(() {
         _leaderboard = [
@@ -275,13 +289,15 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         limit = 100;
       }
 
-      final res = await ApiClient().dio.get(
-            '/leaderboard',
-            queryParameters: {'scope': _selectedScope, 'limit': limit},
-            options: Options(
-              validateStatus: (status) => true,
-            ),
-          );
+      final res = hasTestFetcher
+          ? await widget.testFetcher!(_selectedScope, limit)
+          : await ApiClient().dio.get(
+              '/leaderboard',
+              queryParameters: {'scope': _selectedScope, 'limit': limit},
+              options: Options(
+                validateStatus: (status) => true,
+              ),
+            );
       if (res.statusCode == 200 &&
           res.data is Map &&
           res.data['success'] == true) {
@@ -325,22 +341,24 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         }
 
         // Fetch detailed me stats
-        try {
-          final meRes = await ApiClient().dio.get(
-                '/students/leaderboard/me',
-                options: Options(
-                  validateStatus: (status) => true,
-                ),
-              );
-          if (meRes.statusCode == 200 &&
-              meRes.data != null &&
-              meRes.data['success'] == true &&
-              meRes.data['data'] != null) {
-            final meData = meRes.data['data'];
-            _coinsToTop100 = meData['coinsToTop100'] ?? 0;
-            _coinsToNextRank = meData['coinsToNextRank'] ?? 0;
-          }
-        } catch (_) {}
+        if (!hasTestFetcher) {
+          try {
+            final meRes = await ApiClient().dio.get(
+                  '/students/leaderboard/me',
+                  options: Options(
+                    validateStatus: (status) => true,
+                  ),
+                );
+            if (meRes.statusCode == 200 &&
+                meRes.data != null &&
+                meRes.data['success'] == true &&
+                meRes.data['data'] != null) {
+              final meData = meRes.data['data'];
+              _coinsToTop100 = meData['coinsToTop100'] ?? 0;
+              _coinsToNextRank = meData['coinsToNextRank'] ?? 0;
+            }
+          } catch (_) {}
+        }
 
         if (mounted) {
           setState(() {
@@ -361,24 +379,38 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               });
             }
             _isLoading = false;
+            _errorTitle = null;
             _errorMessage = null;
+            _isOfflineError = false;
           });
         }
         return;
       }
       if (mounted && !silent) {
+        final isAuth = res.statusCode == 401;
         setState(() {
           _isLoading = false;
-          _errorMessage = res.statusCode == 401
-              ? 'Reytingni ko‘rish uchun hisobingizga qayta kiring.'
-              : 'Reytingni yuklab bo‘lmadi. Qayta urinib ko‘ring.';
+          _isOfflineError = false;
+          _errorTitle = isAuth
+              ? 'Hisobga qayta kiring'
+              : 'Reytingni yuklab bo‘lmadi';
+          _errorMessage = isAuth
+              ? 'Sessiya muddati tugagan. Reytingni ko‘rish uchun hisobingizga qayta kiring.'
+              : 'Server vaqtincha javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.';
         });
       }
     } catch (e) {
+      final isNetwork = _looksLikeNetworkError(e);
       if (mounted && !silent) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Reytingni yuklab bo‘lmadi. Qayta urinib ko‘ring.';
+          _isOfflineError = isNetwork;
+          _errorTitle = isNetwork
+              ? 'Internet aloqasi uzildi'
+              : 'Reytingni yuklab bo‘lmadi';
+          _errorMessage = isNetwork
+              ? 'Reytingni yuklash uchun internetga ulaning va «Qayta urinish» tugmasini bosing. Darslar, o‘yinlar va oflayn Ustoz AI internetsiz ishlaydi.'
+              : 'Kutilmagan xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.';
         });
       }
     }
@@ -386,6 +418,22 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     if (mounted && !silent) {
       setState(() => _isLoading = false);
     }
+  }
+
+  bool _looksLikeNetworkError(Object error) {
+    if (error is DioException) {
+      return error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.unknown;
+    }
+    final msg = error.toString().toLowerCase();
+    return msg.contains('socketexception') ||
+        msg.contains('failed host lookup') ||
+        msg.contains('connection') ||
+        msg.contains('network') ||
+        msg.contains('timeout');
   }
 
   @override
@@ -1990,33 +2038,106 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }
 
   Widget _buildErrorState(AppThemeColors colors) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.wifi_off_rounded, size: 48, color: colors.muted),
-            const SizedBox(height: 12),
-            Text(
-              _errorMessage ?? 'Serverga ulanib bo‘lmadi',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w700, color: colors.ink),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.primary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inShell = KidsNavShellScope.of(context);
+    final bottomPad = inShell
+        ? GlassBottomNav.resolvedBarHeight(context, inExtendBodyShell: true) +
+            16.0
+        : MediaQuery.paddingOf(context).bottom + 24.0;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, bottomPad),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF1A1533).withValues(alpha: 0.92)
+                  : Colors.white.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : const Color(0xFFE9E2FF),
               ),
-              onPressed: () => _loadLeaderboard(),
-              child: const Text('Qayta urinish',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
             ),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: (_isOfflineError
+                            ? const Color(0xFFF59E0B)
+                            : const Color(0xFF7C3AED))
+                        .withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(
+                    _isOfflineError
+                        ? Icons.wifi_off_rounded
+                        : Icons.cloud_off_rounded,
+                    size: 32,
+                    color: _isOfflineError
+                        ? const Color(0xFFD97706)
+                        : const Color(0xFF7C3AED),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _errorTitle ?? 'Internet aloqasi uzildi',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: colors.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _errorMessage ??
+                      'Reytingni yuklab bo‘lmadi. Internetga ulanib qayta urinib ko‘ring.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13.5,
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('leaderboard_retry_button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6C55E0),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: _isLoading ? null : () => _loadLeaderboard(),
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    label: const Text(
+                      'Qayta urinish',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

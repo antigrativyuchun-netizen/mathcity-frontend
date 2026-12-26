@@ -210,3 +210,14 @@ Hozir `RC21` da `in_app_purchase_android` (`InAppPurchasePlugin`) `dev_dependenc
 4. **Hisob (18+ UZ / 16+ boshqa hududlar):** Google yoki Email bilan kiring, ilovani yopib qayta oching (onlayn va oflayn) — hisobdan chiqib ketmasligini tekshiring.
 5. **Kunlik mukofot & Support:** 24 soatlik taymerni, Support chatda matn/rasm/ovozli xabarni va klaviatura ochilganda layout buzilmasligini tekshiring.
 6. **Xato haqida xabar:** Qurilma modeli, Android versiyasi, qadam va skrinshotni `antigrativyuchun@gmail.com` ga yuboring.
+
+---
+
+## RC30 (`1.0.29+30`) · Oflayn rasm OCR, yagona bilim bazasi va Data Safety yangilanishi (2026-12-26)
+
+- **Yangi Android ruxsatlari:** **0 ta yangi xavfli ruxsat!** (`CAMERA`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`, `AD_ID`, `BILLING` manifestda YO‘Q.)
+  - Galereya: Android tizim Photo Picker (`image_picker_android`).
+  - Kamera: Android tizim kamerasi `MediaStore.ACTION_IMAGE_CAPTURE` (`<queries>` ichida faqat package visibility e’lon qilingan — runtime `CAMERA` ruxsati talab qilinmaydi).
+- **Oflayn OCR kutubxonasi:** `cz.adaptech.tesseract4android:tesseract4android:4.9.0` (Apache 2.0, Tesseract 5.5.1 + `tessdata_fast/eng.traineddata`, **16 KB ELF** mos, **0 ta ML Kit / DataTransport / telemetriya / tarmoq chaqiruvi**).
+- **Data safety ta’siri (`Photos`):** Ustoz AI rasm OCR’da surat **faqat qurilma RAM’ida** qayta ishlanadi va **hech qaysi serverga yuborilmaydi** (ephemeral on-device processing — Data safety’da *Collected = No* for Ustoz AI OCR; `Photos` faqat hisobli foydalanuvchining ixtiyoriy profil/support rasmi uchun yig‘iladi).
+- **Ochiq Privacy Policy eslatmasi:** `admin/privacy-policy.html` RC30 o‘zgarishlari bilan **`feat/families-rc21-staging`** branch’ida yangilandi; `main` / Vercel’ga chiqarish egasining alohida ruxsati bilan bajariladi.

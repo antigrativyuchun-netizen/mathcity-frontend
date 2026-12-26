@@ -1,0 +1,145 @@
+[
+  {
+    "id": "rag-1",
+    "source": "admin_ai_knowledge",
+    "category": "FORMULA",
+    "grade": 8,
+    "topic": "Algebra / Kvadrat tenglamalar",
+    "title": "Kvadrat tenglama ildizlari (Viyet va Diskriminant)",
+    "content": "ax² + bx + c = 0 tenglamada Diskriminant D = b² - 4ac. Agar D > 0 bo‘lsa, ikkita haqiqiy ildiz: x1,2 = (-b ± √D) / (2a). Agar D = 0 bo‘lsa, yagona ildiz: x = -b / (2a). Agar D < 0 bo‘lsa, haqiqiy ildizlar yo‘q. Viyet teoremasi: x1 + x2 = -b/a, x1 * x2 = c/a.",
+    "formulaLatex": "D = b^2 - 4ac,\\; x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}",
+    "tags": ["kvadrat tenglama", "diskriminant", "viyet", "vieta", "ildizlar"]
+  },
+  {
+    "id": "rag-2",
+    "source": "admin_ai_knowledge",
+    "category": "FORMULA",
+    "grade": 7,
+    "topic": "Geometriya / To‘g‘ri burchakli uchburchak",
+    "title": "Pifagor teoremasi",
+    "content": "To‘g‘ri burchakli uchburchakda gipotenuzaning kvadrati katetlarning kvadratlari yig‘indisiga teng: c² = a² + b². Gipotenuzani topish: c = √(a² + b²). Katetni topish: a = √(c² - b²).",
+    "formulaLatex": "a^2 + b^2 = c^2",
+    "tags": ["pifagor", "gipotenuza", "katet", "to'g'ri burchakli uchburchak"]
+  },
+  {
+    "id": "rag-3",
+    "source": "admin_ai_knowledge",
+    "category": "RULE",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "title": "Kasrlarni qo‘shish va ayirish qoidasi",
+    "content": "Maxrajlari har xil bo‘lgan kasrlarni qo‘shish yoki ayirish uchun avval ularni eng kichik umumiy maxrajga (EKUK) keltirish lozim, so‘ngra maxrajni o‘zgarishsiz qoldirib, suratlar qo‘shiladi yoki ayriladi: a/b + c/d = (a*d + b*c) / (b*d).",
+    "formulaLatex": "\\frac{a}{b} + \\frac{c}{d} = \\frac{ad + bc}{bd}",
+    "tags": ["kasr", "kasrlarni qo'shish", "kasrlarni ayirish", "umumiy maxraj", "ekuk"]
+  },
+  {
+    "id": "legacy-kasr",
+    "source": "legacy_ustoz_rules",
+    "category": "RULE",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "title": "Kasr tushunchasi (surat va maxraj)",
+    "content": "Kasr — butunning teng bo‘laklarini bildiradi. Yuqoridagi son surat (necha bo‘lak olingani), pastdagi son maxraj (jami necha teng bo‘lak) deyiladi. Masalan, 1/4 — 4 ta teng bo‘lakdan 1 tasi. Maxraj hech qachon 0 bo‘la olmaydi.",
+    "formulaLatex": "\\frac{\\text{surat}}{\\text{maxraj}}",
+    "tags": ["kasr nima", "surat", "maxraj", "oddiy kasr"]
+  },
+  {
+    "id": "legacy-foiz",
+    "source": "legacy_ustoz_rules",
+    "category": "RULE",
+    "grade": 6,
+    "topic": "Foizlar",
+    "title": "Foiz (%) qoidasi",
+    "content": "Foiz (%) — sonning yuzdan bir qismi (1% = 1/100 = 0.01). A sonining p% ini topish uchun A ni p ga ko‘paytirib 100 ga bo‘lamiz. Masalan, 200 ning 15% i: 200 * 15 / 100 = 30.",
+    "formulaLatex": "A \\cdot \\frac{p}{100}",
+    "tags": ["foiz", "foiz nima", "protsent", "%"]
+  },
+  {
+    "id": "legacy-chiziqli",
+    "source": "legacy_ustoz_rules",
+    "category": "RULE",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "title": "Chiziqli tenglama yechish qoidasi",
+    "content": "Chiziqli tenglamani (ax + b = c) yechishda noma’lum qatnashgan hadni bir tomonda, ozod sonlarni qarama-qarshi ishora bilan ikkinchi tomonga o‘tkazamiz, so‘ngra x ning koeffitsiyentiga bo‘lamiz. Masalan: 2x + 6 = 16 -> 2x = 10 -> x = 5.",
+    "formulaLatex": "ax + b = c \\Rightarrow x = \\frac{c - b}{a}",
+    "tags": ["chiziqli tenglama", "tenglama nima", "tenglama qoidasi", "noma'lum"]
+  },
+  {
+    "id": "legacy-qisqa-kopaytirish",
+    "source": "legacy_ustoz_rules",
+    "category": "FORMULA",
+    "grade": 7,
+    "topic": "Algebra / Qisqa ko‘paytirish formulalari",
+    "title": "Qisqa ko‘paytirish formulalari",
+    "content": "Yig‘indi kvadrati: (a + b)² = a² + 2ab + b². Ayirma kvadrati: (a - b)² = a² - 2ab + b². Kvadratlar ayirmasi: a² - b² = (a - b)(a + b). Kublar yig‘indisi va ayirmasi: a³ ± b³ = (a ± b)(a² ∓ ab + b²).",
+    "formulaLatex": "(a \\pm b)^2 = a^2 \\pm 2ab + b^2,\\; a^2 - b^2 = (a-b)(a+b)",
+    "tags": ["qisqa ko'paytirish", "yig'indi kvadrati", "kvadratlar ayirmasi", "algebra formulalari"]
+  },
+  {
+    "id": "legacy-ekub-ekuk",
+    "source": "legacy_ustoz_rules",
+    "category": "RULE",
+    "grade": 6,
+    "topic": "Bo‘linish / EKUB va EKUK",
+    "title": "EKUB va EKUK qoidasi",
+    "content": "EKUB (eng katta umumiy bo‘luvchi) — ikki sonni qoldiqsiz bo‘ladigan eng katta natural son. EKUK (eng kichik umumiy karrali) — ikkala songa ham qoldiqsiz bo‘linadigan eng kichik natural son. Bog‘lanish formulasi: EKUB(a, b) * EKUK(a, b) = a * b.",
+    "formulaLatex": "\\text{EKUB}(a,b) \\cdot \\text{EKUK}(a,b) = a \\cdot b",
+    "tags": ["ekub", "ekuk", "umumiy bo'luvchi", "umumiy karrali"]
+  },
+  {
+    "id": "legacy-proporsiya",
+    "source": "legacy_ustoz_rules",
+    "category": "RULE",
+    "grade": 6,
+    "topic": "Nisbat va proporsiya",
+    "title": "Proporsiya asosiy xossasi",
+    "content": "Ikki nisbatning tengligi proporsiya deyiladi: a : b = c : d. Asosiy xossasi: chetki hadlar ko‘paytmasi o‘rta hadlar ko‘paytmasiga teng (a * d = b * c).",
+    "formulaLatex": "\\frac{a}{b} = \\frac{c}{d} \\iff a \\cdot d = b \\cdot c",
+    "tags": ["proporsiya", "proportsiya", "nisbat", "chetki hadlar", "o'rta hadlar"]
+  },
+  {
+    "id": "legacy-daraja",
+    "source": "legacy_ustoz_rules",
+    "category": "FORMULA",
+    "grade": 7,
+    "topic": "Daraja va ildiz",
+    "title": "Daraja xossalari",
+    "content": "Bir xil asosli darajalarni ko‘paytirganda ko‘rsatkichlar qo‘shiladi: a^m * a^n = a^(m+n). Bo‘lganda ayriladi: a^m / a^n = a^(m-n). Darajaning darajasi: (a^m)^n = a^(m*n). Istalgan nol bo‘lmagan sonning 0-darajasi 1 ga teng: a^0 = 1.",
+    "formulaLatex": "a^m \\cdot a^n = a^{m+n},\\; \\frac{a^m}{a^n} = a^{m-n},\\; (a^m)^n = a^{mn}",
+    "tags": ["daraja", "daraja xossalari", "ko'rsatkich", "kvadrat ildiz"]
+  },
+  {
+    "id": "legacy-trigonometriya",
+    "source": "legacy_ustoz_rules",
+    "category": "FORMULA",
+    "grade": 9,
+    "topic": "Trigonometriya",
+    "title": "Asosiy trigonometrik ayniyatlar",
+    "content": "To‘g‘ri burchakli uchburchakda sin(α) = qarshi katet / gipotenuza, cos(α) = yopishgan katet / gipotenuza, tg(α) = sin(α) / cos(α). Asosiy ayniyat: sin²(α) + cos²(α) = 1.",
+    "formulaLatex": "\\sin^2\\alpha + \\cos^2\\alpha = 1,\\; \\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha}",
+    "tags": ["trigonometriya", "sinus", "kosinus", "tangens", "ayniyat"]
+  },
+  {
+    "id": "legacy-logarifm",
+    "source": "legacy_ustoz_rules",
+    "category": "FORMULA",
+    "grade": 10,
+    "topic": "Logarifmlar",
+    "title": "Logarifm ta’rifi va xossalari",
+    "content": "a > 0, a ≠ 1 va b > 0 bo‘lganda log_a(b) = c tenglik a^c = b ni bildiradi. Asosiy xossalar: log_a(xy) = log_a(x) + log_a(y), log_a(x/y) = log_a(x) - log_a(y), log_a(x^k) = k * log_a(x).",
+    "formulaLatex": "\\log_a(b) = c \\iff a^c = b",
+    "tags": ["logarifm", "logarifmlar", "log"]
+  },
+  {
+    "id": "legacy-hosila-integral",
+    "source": "legacy_ustoz_rules",
+    "category": "FORMULA",
+    "grade": 11,
+    "topic": "Matematik analiz (Hosila va Integral)",
+    "title": "Hosila va boshlang‘ich funksiya (Integral) asoslari",
+    "content": "Darajali funksiyaning hosilasi: (x^n)' = n * x^(n-1), o‘zgarmas son hosilasi 0. Boshlang‘ich funksiya (aniqmas integral): ∫ x^n dx = x^(n+1)/(n+1) + C (n ≠ -1). Masalan, ∫ x² dx = x³/3 + C.",
+    "formulaLatex": "(x^n)' = n x^{n-1},\\; \\int x^n dx = \\frac{x^{n+1}}{n+1} + C",
+    "tags": ["hosila", "integral", "boshlang'ich funksiya", "matematik analiz"]
+  }
+]

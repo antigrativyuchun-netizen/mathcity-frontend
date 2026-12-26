@@ -20,7 +20,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.auto_awesome_outlined,
       'Ustoz AI — Aqlli matematik yordamchi (Oflayn)',
-      'Ustoz AI standart holatda qurilma ichida oflayn ishlaydigan, qoidaga asoslangan aqlli matematik yordamchidir (API kalitsiz va internetsiz, bolalar hamda mehmonlar uchun ham ochiq). Misol yechish va 411 ta mahalliy darsdan mavzu tushuntirish to‘liq qurilmada bajariladi; tashqi AI serverlariga hech qanday savol, rasm, fayl yoki shaxsiy ma’lumot yuborilmaydi. Suhbat tarixi faqat joriy seans xotirasida turadi.',
+      'Ustoz AI standart holatda qurilma ichida oflayn ishlaydigan, qoidaga asoslangan aqlli matematik yordamchidir (API kalitsiz va internetsiz, bolalar hamda mehmonlar uchun ham ochiq). Misol yechish, 411 ta mahalliy dars va oflayn bilim bazasidan qidirish hamda galereya/kameradan rasmdagi matnni o‘qish (ochiq kodli Apache 2.0 Tesseract OCR) to‘liq qurilmada bajariladi; rasmlar va savollar hech qaysi serverga yuborilmaydi va saqlanmaydi. Suhbat tarixi faqat joriy seans xotirasida turadi.',
     ),
     (
       Icons.help_outline_rounded,
@@ -29,8 +29,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       Icons.mic_none_rounded,
-      'Galereya va mikrofon',
-      'Android Play versiyasida CAMERA ruxsati e’lon qilinmagan. Faqat hisobli foydalanuvchi profil rasmi yoki yordamga rasm/ovozli xabar yuborishni o‘zi tanlaganda tizim tanlagichi yoki mikrofon ruxsati so‘raladi. Yuklanadigan rasmlardan EXIF va GPS metama’lumotlari olib tashlanadi. Yordam fayllarini faqat vakolatli xodimlar ko‘rishi mumkin.',
+      'Galereya, kamera va mikrofon',
+      'Android Play versiyasida CAMERA hamda READ_MEDIA_IMAGES ruxsatlari e’lon qilinmagan. Ustoz AI uchun galereya (tizim foto tanlagichi) yoki tizim kamerasi orqali olingan rasm faqat qurilma xotirasida oflayn o‘qiladi va darhol o‘chiriladi — serverga yuborilmaydi. Profil rasmi yoki yordamga rasm/ovozli xabar faqat hisobli foydalanuvchi o‘zi tanlaganda yuboriladi; yuklanadigan rasmlardan EXIF va GPS metama’lumotlari olib tashlanadi.',
     ),
     (
       Icons.payment_outlined,

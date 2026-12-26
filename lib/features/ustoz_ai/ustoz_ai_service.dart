@@ -3,8 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
-import '../lessons/guest_local_lessons.dart';
 import 'local_math_solver.dart';
+import 'offline_knowledge_base.dart';
 
 /// Compile-time feature flag for Claude server mode.
 /// Default is `false` so Ustoz AI runs 100% on-device (offline, zero API key,
@@ -221,7 +221,7 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
         clearError: true,
       );
       try {
-        await GuestLocalLessons.ensureLoaded();
+        await OfflineKnowledgeBase.ensureLoaded();
       } catch (_) {}
       return;
     }

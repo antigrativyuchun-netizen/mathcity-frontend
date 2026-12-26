@@ -117,3 +117,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // 100% on-device Apache 2.0 Tesseract 5.5.1 OCR (16 KB ELF page-size compliant,
+    // zero telemetry, zero Google Play Services / ML Kit / DataTransport).
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+}

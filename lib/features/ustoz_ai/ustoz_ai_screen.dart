@@ -1,8 +1,12 @@
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../shared/providers/student_provider.dart';
@@ -11,12 +15,18 @@ import 'ustoz_ai_service.dart';
 import 'widgets/crystal_orb_widget.dart';
 
 /// Single-panel Ustoz AI screen built from the approved design screenshots.
-/// Strictly text-only for math topics (NO camera, NO gallery/file upload, NO voice).
-/// Runs 100% on-device (offline rule-based smart math helper, zero API key, zero internet)
-/// by default — open to kids, guests, and adults. Claude server mode remains intact
-/// behind `USTOZ_AI_CLAUDE_ENABLED=true` with adult allowlist + VPC gating.
+/// Runs 100% on-device (offline rule-based smart math helper + unified offline
+/// knowledge base + on-device telemetry-free Tesseract photo OCR).
+/// Images NEVER leave the device (zero ML Kit, zero cloud upload, zero voice).
 class UstozAiScreen extends ConsumerStatefulWidget {
-  const UstozAiScreen({super.key});
+  /// Test-only image picker override (ignored in release builds).
+  @visibleForTesting
+  final Future<Uint8List?> Function(ImageSource source)? imagePickerOverride;
+
+  const UstozAiScreen({
+    super.key,
+    this.imagePickerOverride,
+  });
 
   @override
   ConsumerState<UstozAiScreen> createState() => _UstozAiScreenState();
@@ -25,6 +35,8 @@ class UstozAiScreen extends ConsumerStatefulWidget {
 class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
   final TextEditingController _inputCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _isReadingImage = false;
 
   static const List<({String title, String prompt, IconData icon, Color tint})>
       _quickPrompts = [
@@ -69,6 +81,210 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPhotoSourceSheet() async {
+    if (_isReadingImage) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final colors = AppThemeColors.of(ctx);
+        return SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF17132B) : Colors.white,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Rasmdan misol o‘qish',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: colors.muted),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Rasm faqat qurilmangizda oflayn o‘qiladi — serverga yuborilmaydi va saqlanmaydi.',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('ustoz_pick_camera'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: const BorderSide(color: Color(0xFFDDD6FE)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        icon: const Icon(Icons.photo_camera_outlined,
+                            color: Color(0xFF7C3AED)),
+                        label: Text(
+                          'Kamera',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontWeight: FontWeight.w800,
+                            color: colors.ink,
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(ctx, ImageSource.camera),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('ustoz_pick_gallery'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: const BorderSide(color: Color(0xFFDDD6FE)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        icon: const Icon(Icons.photo_library_outlined,
+                            color: Color(0xFF7C3AED)),
+                        label: Text(
+                          'Galereya',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontWeight: FontWeight.w800,
+                            color: colors.ink,
+                          ),
+                        ),
+                        onPressed: () =>
+                            Navigator.pop(ctx, ImageSource.gallery),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (source == null || !mounted) return;
+    await _pickAndRecognizePhoto(source);
+  }
+
+  Future<void> _pickAndRecognizePhoto(ImageSource source) async {
+    if (_isReadingImage) return;
+    setState(() => _isReadingImage = true);
+    Uint8List? bytes;
+    String? tempPath;
+    try {
+      if (!kReleaseMode && widget.imagePickerOverride != null) {
+        bytes = await widget.imagePickerOverride!(source);
+      } else {
+        final picked = await _imagePicker.pickImage(
+          source: source,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 85,
+        );
+        if (picked != null) {
+          tempPath = picked.path;
+          bytes = await picked.readAsBytes();
+        }
+      }
+
+      if (bytes == null || bytes.isEmpty || !mounted) return;
+
+      final result = await LocalMathOcrService.recognizeDetailed(
+        bytes,
+        filePath: tempPath,
+      );
+      if (!mounted) return;
+      setState(() => _isReadingImage = false);
+      await _openOcrReviewSheet(bytes, result);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Rasmni ochib bo‘lmadi. Iltimos, qayta urinib ko‘ring.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      // Immediately clear temporary camera cache file if created locally
+      if (tempPath != null && source == ImageSource.camera && !kIsWeb) {
+        try {
+          final f = File(tempPath);
+          if (await f.exists()) {
+            await f.delete();
+          }
+        } catch (_) {}
+      }
+      if (mounted && _isReadingImage) {
+        setState(() => _isReadingImage = false);
+      }
+    }
+  }
+
+  Future<void> _openOcrReviewSheet(
+    Uint8List imageBytes,
+    LocalMathOcrResult ocrResult,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _OcrReviewSheetBody(
+        imageBytes: imageBytes,
+        ocrResult: ocrResult,
+      ),
+    );
+
+    if (!mounted || action == null) return;
+    if (action == '__repick__') {
+      await _openPhotoSourceSheet();
+      return;
+    }
+    if (action.trim().isNotEmpty) {
+      await _submit(action);
+    }
   }
 
   Future<void> _submit([String? preset]) async {
@@ -794,7 +1010,10 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const UstozCrystalOrb(size: 146),
+          UstozCrystalOrb(
+            size: 146,
+            paused: MediaQuery.viewInsetsOf(context).bottom > 0,
+          ),
           const SizedBox(height: 18),
           Text(
             title,
@@ -885,7 +1104,10 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          const UstozCrystalOrb(size: 148),
+          UstozCrystalOrb(
+            size: 148,
+            paused: MediaQuery.viewInsetsOf(context).bottom > 0,
+          ),
           const SizedBox(height: 12),
           Text(
             'Salom, $firstName!',
@@ -1321,14 +1543,14 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     );
   }
 
-  /// Strictly text-only composer (NO camera, NO image/gallery, NO file, NO voice).
+  /// Offline text + local-only photo OCR composer (NO cloud upload, NO voice).
   Widget _buildTextOnlyComposer(
     bool isDark,
     AppThemeColors colors,
     UstozAiState state,
   ) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1A1530) : Colors.white,
         borderRadius: BorderRadius.circular(28),
@@ -1347,6 +1569,39 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
       ),
       child: Row(
         children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('ustoz_photo_button'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: (_isReadingImage || state.isSending)
+                  ? null
+                  : _openPhotoSourceSheet,
+              child: Ink(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF7C3AED)
+                      .withValues(alpha: isDark ? 0.22 : 0.10),
+                ),
+                child: _isReadingImage
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF7C3AED),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        color: Color(0xFF7C3AED),
+                        size: 20,
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _inputCtrl,
@@ -1396,6 +1651,227 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _OcrReviewSheetBody extends StatefulWidget {
+  final Uint8List imageBytes;
+  final LocalMathOcrResult ocrResult;
+
+  const _OcrReviewSheetBody({
+    required this.imageBytes,
+    required this.ocrResult,
+  });
+
+  @override
+  State<_OcrReviewSheetBody> createState() => _OcrReviewSheetBodyState();
+}
+
+class _OcrReviewSheetBodyState extends State<_OcrReviewSheetBody> {
+  late final TextEditingController _editCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _editCtrl = TextEditingController(
+      text: widget.ocrResult.readable ? widget.ocrResult.text : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _editCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = AppThemeColors.of(context);
+    final ocrResult = widget.ocrResult;
+    final canSend = _editCtrl.text.trim().isNotEmpty;
+    final bannerBg = ocrResult.readable
+        ? const Color(0xFF10B981).withValues(alpha: isDark ? 0.22 : 0.12)
+        : const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.22 : 0.14);
+    final bannerFg = ocrResult.readable
+        ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857))
+        : (isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E));
+    final bannerMsg = ocrResult.readable
+        ? 'Matn qurilmada o‘qildi. Yuborishdan oldin tekshirib tahrirlang.'
+        : !ocrResult.platformSupported
+            ? 'Avtomatik matn o‘qish Android ilovasida ishlaydi. Rasm serverga ketmaydi — misolni quyida yozing.'
+            : 'Rasmdan matn aniq o‘qilmadi. Javob to‘qilmaydi — iltimos, misolni quyida qo‘lda yozing yoki aniqroq rasm oling.';
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF17132B) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Rasmdan o‘qilgan matn',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: colors.muted),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    height: 112,
+                    width: double.infinity,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : const Color(0xFFF3EEFF),
+                    child: Image.memory(
+                      widget.imageBytes,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: Icon(
+                          Icons.image_outlined,
+                          color: colors.muted,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: bannerBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    bannerMsg,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: bannerFg,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const Key('ustoz_ocr_edit_field'),
+                  controller: _editCtrl,
+                  maxLines: 3,
+                  minLines: 1,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Misolni kiriting (masalan: 2x + 6 = 16)',
+                    filled: true,
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : const Color(0xFFF7F5FF),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFDDD6FE)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Rasm serverga yuborilmaydi — faqat tasdiqlangan matn oflayn yechiladi.',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context, '__repick__'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Boshqa rasm',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('ustoz_ocr_send_button'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF7C3AED),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: canSend
+                            ? () => Navigator.pop(context, _editCtrl.text.trim())
+                            : null,
+                        child: const Text(
+                          'Yuborish',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
