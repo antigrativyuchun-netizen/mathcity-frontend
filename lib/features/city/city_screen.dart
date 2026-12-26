@@ -492,12 +492,16 @@ class _CityScreenState extends ConsumerState<CityScreen>
                                   children: [
                                     const CoinIcon(size: 16),
                                     const SizedBox(width: 5),
-                                    Text(
-                                      '${building.costInCoins} tanga',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFFD97706),
+                                    Flexible(
+                                      child: Text(
+                                        '${building.costInCoins} tanga',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFFD97706),
+                                        ),
                                       ),
                                     ),
                                   ],

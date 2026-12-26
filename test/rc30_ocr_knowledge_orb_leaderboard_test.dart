@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mathcity_ai/core/ai/local_math_ocr_service.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
+import 'package:mathcity_ai/core/widgets/xp_bar.dart';
 import 'package:mathcity_ai/features/leaderboard/leaderboard_screen.dart';
 import 'package:mathcity_ai/features/legal/privacy_policy_screen.dart';
 import 'package:mathcity_ai/features/ustoz_ai/local_math_solver.dart';
@@ -379,6 +380,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Tesseract OCR'), findsOneWidget);
       expect(find.textContaining('hech qaysi serverga yuborilmaydi'), findsOneWidget);
+    });
+
+    testWidgets('XPBar renders safely inside unbounded horizontal Row without infinite width crash',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  XPBar(currentXP: 0, level: 1),
+                  SizedBox(width: 12),
+                  XPBar(currentXP: 140, level: 2, isDark: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('1-daraja'), findsOneWidget);
+      expect(find.text('0 XP'), findsOneWidget);
     });
   });
 }
