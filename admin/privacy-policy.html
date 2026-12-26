@@ -409,14 +409,14 @@
       <div class="hero">
         <div class="badge-row">
           <span class="badge">Rasmiy hujjat</span>
-          <span class="badge ok">Google Play Console &amp; Families Policy</span>
+          <span class="badge">Oflayn darslar 6+ · Bulutli hisob 16+</span>
         </div>
         <h1>MathCity AI — Maxfiylik siyosati</h1>
         <p class="lead">
           Ushbu Maxfiylik siyosati <strong>MathCity AI</strong> mobil va veb ilovasi (Android paket nomi:
           <code>com.mathcityai.mathcity_ai</code>) <strong>6 yoshdan boshlab bolalar, o‘smirlar va kattalar</strong>
           ma’lumotlarini qanday yig‘ishi, ishlatishi, himoya qilishi va o‘chirishini
-          haqiqiy ishlab chiqarish kodi asosida ochiq tushuntiradi.
+          tushuntiradi.
         </p>
         <div class="meta-grid">
           <div class="meta-item">
@@ -429,7 +429,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">So‘nggi yangilanish</span>
-            <span class="meta-value">2026-yil 23-dekabr</span>
+            <span class="meta-value">2026-yil 26-dekabr</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Aloqa</span>
@@ -470,7 +470,7 @@
             <tbody>
               <tr>
                 <td><strong>Hisob va autentifikatsiya</strong></td>
-                <td>Email manzili, foydalanuvchi nomi (username), xeshlangan parol (ochiq matnda saqlanmaydi), Google/Apple identifikatori, ixtiyoriy telefon raqami</td>
+                <td>Email manzili, foydalanuvchi nomi (username), xeshlangan parol (ochiq matnda saqlanmaydi), Google identifikatori, ixtiyoriy telefon raqami</td>
                 <td>Ro‘yxatdan o‘tish, tizimga kirish, sessiya xavfsizligi va hisobni tiklash</td>
               </tr>
               <tr>
@@ -497,7 +497,7 @@
           </table>
         </div>
         <div class="callout ok">
-          <strong>Muhim:</strong> MathCity AI shaxsiy ma’lumotlaringizni uchinchi tomon reklama tarmoqlariga sotmaydi va ilovada Android Advertising ID (<code>AD_ID</code>) ishlatilmaydi.
+          Android ilovasi reklama identifikatoriga (<code>AD_ID</code>) ruxsat so‘ramaydi. Ilovadagi e’lonlarni ko‘rish, bosish, ko‘rish muddati yoki ularga bildirgan munosabatingiz qayd etilishi mumkin.
         </div>
       </section>
 
@@ -508,56 +508,54 @@
           <li><strong>Supabase PostgreSQL:</strong> foydalanuvchi profillari, darslar, savollar, o‘quv natijalari, coin/XP, obunalar va AI suhbat tarixini saqlash uchun.</li>
           <li><strong>Supabase Auth:</strong> xavfsiz autentifikatsiya, JWT sessiyalari va parollarni xesh ko‘rinishida boshqarish uchun.</li>
           <li><strong>Supabase Storage:</strong> ommaviy ilova rasmlari va e’lonlar uchun <code>mathcity-public-media</code>, foydalanuvchi fayllari uchun esa cheklangan kirishli (private) <code>mathcity-avatars</code>, <code>mathcity-ai-images</code> va <code>mathcity-support-media</code> saqlash bo‘limlari (bucket) ishlatiladi.</li>
-          <li><strong>Supabase Edge Functions &amp; Realtime:</strong> API so‘rovlari, to‘lovlarni serverda tekshirish, qo‘llab-quvvatlash chati va e’lonlarni real vaqt rejimida yangilash uchun.</li>
+          <li><strong>Supabase Edge Functions va Realtime</strong> ilovaga obuna holati, yordam xabarlari va e’lonlarni yetkazadi. Ulanish vaqtida server IP manzil va so‘rov vaqti kabi texnik ma’lumotlarni olishi mumkin.</li>
           <li><strong>Row Level Security (RLS):</strong> foydalanuvchilar faqat o‘z ma’lumotlariga kirishi mumkin bo‘lgan ma’lumotlar bazasi darajasidagi himoya siyosatlari.</li>
         </ul>
       </section>
 
       <section class="card" id="uz-google">
         <h2><span class="sec-num">3</span> Google Sign-In va boshqa kirish usullari</h2>
-        <p>Ilovada email/username va parol bilan kirishdan tashqari <strong>Google Sign-In</strong> (<code>google_sign_in</code>) hamda qo‘llab-quvvatlanadigan platformalarda <strong>Sign in with Apple</strong> orqali kirish mavjud.</p>
+        <p>Email yoki login va paroldan tashqari Google orqali kirishni tanlashingiz mumkin. Google xizmatlari bilan bog‘lanish uchun ularning dasturiy kutubxonalari ishlatiladi. Veb-versiyada Google kirish kutubxonasi sahifa ochilganda yuklanishi mumkin.</p>
         <ul>
           <li>Google orqali kirganingizda biz faqat kirish va profil yaratish uchun zarur bo‘lgan asosiy ma’lumotlarni olamiz: <strong>email manzili, ism, profil rasmi, Google akkaunt identifikatori va OAuth tokeni</strong>.</li>
-          <li>Biz sizning Google yoki Apple parolingizni ko‘rmaymiz, so‘ramaymiz va saqlamaymiz.</li>
+          <li>Biz sizning Google parolingizni ko‘rmaymiz, so‘ramaymiz va saqlamaymiz.</li>
           <li>Shuningdek, sizning Google Drive, Gmail, kontaktlar yoki kalendar ma’lumotlaringizga kirish talab qilinmaydi.</li>
         </ul>
       </section>
 
       <section class="card" id="uz-ai">
-        <h2><span class="sec-num">4</span> AI Ustoz va suhbatlar tarixi</h2>
-        <p>MathCity AI tarkibidagi <strong>AI Ustoz</strong> bo‘limi o‘quvchilarga matematik misollarni tushuntirish va yechishda yordam beradi:</p>
+        <h2><span class="sec-num">4</span> Ustoz AI — Aqlli matematik yordamchi</h2>
+        <p>MathCity AI tarkibidagi <strong>Ustoz AI</strong> standart holatda <strong>qurilma ichida oflayn ishlaydigan, qoidaga asoslangan aqlli matematik yordamchi</strong>dir (API kalitsiz va internetsiz ishlaydi):</p>
         <ul>
-          <li><strong>Qayta ishlash manbasi:</strong> Hozirgi production backend arxitekturasida AI Ustoz so‘rovlari MathCity AI’ning o‘z Supabase Edge Function serverida joylashgan matematik tahlil dvigateli va tasdiqlangan bilimlar bazasi orqali qayta ishlanadi.</li>
-          <li><strong>Tashqi AI API lari:</strong> O‘quvchilar yuborgan savollar hozirgi production sozlamalarida uchinchi tomon Gemini yoki ChatGPT (OpenAI) API lariga uzatilmaydi.</li>
-          <li><strong>Xavfsizlik filtrlari:</strong> Kirish matnlaridan email, telefon raqami, 16 xonali karta raqami, 14 xonali ID/PINFL va pasport formatidagi raqamlar avtomatik redaksiya qilinadi; o‘zbek, ingliz va rus tillaridagi nomaqbul mavzular hamda prompt-injection urinishlari bloklanadi.</li>
-          <li><strong>Tarix va kvota:</strong> Suhbatlar tarixini ko‘rsatish va kunlik limitlarni boshqarish uchun savol-javob matnlari (<code>ai_conversations</code>, <code>ai_messages</code>) va kunlik foydalanish soni (<code>ai_usage_daily</code>) serverda saqlanadi. Foydalanuvchi ilova ichida alohida suhbatlarni yoki barcha suhbatlarni o‘chirishi mumkin.</li>
-          <li><strong>Shikoyat:</strong> AI javobida xatolik yoki noo‘rin kontent aniqlansa, ilova ichidagi shikoyat (report) funksiyasi orqali xabar berishingiz mumkin.</li>
+          <li><strong>Oflayn rejim (standart, bolalar va mehmonlar uchun ochiq):</strong> to‘rt amal, amallar tartibi, kasrlar, foizlar, daraja va ildiz, chiziqli va kvadrat tenglamalar, perimetr va yuza hamda 411 ta mahalliy dars bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong> hisoblanadi. Hech qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga <strong>yuborilmaydi</strong>.</li>
+          <li><strong>Vaqtinchalik tarix:</strong> oflayn rejimdagi suhbat tarixi faqat joriy seans davomida qurilma xotirasida saqlanadi va ilova yopilganda bulutga yuklanmaydi.</li>
+          <li><strong>Bulutli AI rejimi (flag bilan o‘chirilgan — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong> Anthropic Claude API integratsiyasi ushbu Families versiyasida o‘chirilgan. U faqat kelajakda maxsus flag yoqilganda, server allowlist’idagi 18+ kattalar test hisoblari uchun ishlaydi (18 yoshdan kichiklar uchun tasdiqlanadigan ota-ona roziligi — VPC joriy etilmaguncha serverda bloklanadi).</li>
+          <li><strong>Halol tavsif:</strong> Ustoz AI «inson kabi sun’iy intellekt» emas, balki qoidaga asoslangan aqlli matematik yordamchi bo‘lib, bilmagan savolga javob to‘qimaydi.</li>
         </ul>
         <div class="callout warn">
-          <strong>Eslatma:</strong> AI Ustoz yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
+          <strong>Eslatma:</strong> Ustoz AI yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
         </div>
       </section>
 
       <section class="card" id="uz-permissions">
-        <h2><span class="sec-num">5</span> Kamera, galereya, mikrofon va Android ruxsatlari</h2>
-        <p>Android ilovasi (<code>AndroidManifest.xml</code>) faqat quyidagi texnik ruxsatlarni e’lon qiladi:</p>
+        <h2><span class="sec-num">5</span> Galereya, mikrofon va Android ruxsatlari</h2>
+        <p>Android Play Families versiyasi faqat quyidagi ruxsatlarni e’lon qiladi:</p>
         <ul>
           <li><code>INTERNET</code> va <code>ACCESS_NETWORK_STATE</code> — serverga ulanish va internet holatini tekshirish uchun.</li>
-          <li><code>CAMERA</code> — faqat foydalanuvchi misolni rasmga olish yoki profil suratini yaratish tugmasini bosganda.</li>
-          <li><code>RECORD_AUDIO</code> — faqat foydalanuvchi AI Ustozga ovozli savol berish yoki Support chatiga ovozli xabar yuborishni tanlaganda.</li>
-          <li><code>READ_EXTERNAL_STORAGE</code> (<code>maxSdkVersion="32"</code>) — eski Android versiyalarida rasm tanlash uchun.</li>
-          <li><code>com.android.vending.BILLING</code> — Google Play orqali obunalarni xavfsiz rasmiylashtirish uchun.</li>
+          <li><code>RECORD_AUDIO</code> (<code>microphone required="false"</code>) — faqat hisobli foydalanuvchi Support chatiga ovozli xabar yuborishni o‘zi tanlaganda.</li>
+          <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX tizim himoyasi uchun.</li>
+          <li>Profil yoki Support uchun rasm tanlash Android tizim foto tanlagichi orqali amalga oshiriladi va yuklashdan oldin EXIF/GPS metama’lumotlari olib tashlanadi.</li>
         </ul>
-        <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
+        <p><strong>Biz so‘ramaydigan ruxsatlar:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>, joylashuv (GPS), kontaktlar, SMS, qo‘ng‘iroqlar tarixi va reklama identifikatori (<code>AD_ID</code>).</p>
       </section>
 
       <section class="card" id="uz-billing">
         <h2><span class="sec-num">6</span> Obunalar va to‘lovlar</h2>
-        <p>Google Play Market’dagi MathCity AI ilovasida raqamli obunalar (<strong>MathCity PRO</strong> va <strong>MathCity MAX</strong>, oylik/yillik) faqat rasmiy <strong>Google Play Billing Library</strong> orqali amalga oshiriladi.</p>
+        <p>Bu versiyada yangi Google Play xaridlari o‘chirilgan. Mavjud Pro va Max obunalari bo‘yicha ma’lumotlar saqlanadi.</p>
         <ul>
-          <li>To‘lov tasdiqlanganda Google Play bizning serverga xarid tokenini (<code>purchaseToken</code>) va mahsulot ID sini yuboradi; server obunani tekshiradi va faollashtiradi.</li>
-          <li><strong>Bank karta ma’lumotlari:</strong> MathCity AI foydalanuvchilarning karta raqami, amal qilish muddati yoki CVV/CVC kodini <strong>ko‘rmaydi, yig‘maydi, saqlamaydi va Supabase’ga yubormaydi</strong>. Barcha karta ma’lumotlari bevosita Google Play rasmiy to‘lov oynasida kiritiladi.</li>
-          <li>Obunani bekor qilish, boshqarish va qaytarim (refund) qoidalari Google Play hisobingiz sozlamalari va Google Play siyosatiga muvofiq amalga oshiriladi.</li>
+          <li>Server hisobingizdagi tarif va amal qilish muddatini aniqlash uchun avvalgi xaridlar, mahsulot identifikatori va tasdiqlash holatidan foydalanishi mumkin.</li>
+          <li>Ilova bank kartangiz raqami, amal qilish muddati yoki CVV/CVC kodini so‘ramaydi.</li>
+          <li>Google Play orqali avval xarid qilgan bo‘lsangiz, obunani Google Play hisobingizda boshqaring. MathCity AI hisobini o‘chirish obunani avtomatik bekor qilmaydi.</li>
         </ul>
       </section>
 
@@ -565,26 +563,22 @@
         <h2><span class="sec-num">7</span> Bolalar, o‘smirlar va kattalar (6+) — Families Policy</h2>
         <p>MathCity AI <strong>6 yoshdan boshlab bolalar, o‘smirlar va kattalar</strong> uchun mo‘ljallangan bo‘lib, Kids (6–12), Teens (13–17) va kattalar (18+) auditoriyasini qo‘llab-quvvatlaydi:</p>
         <ul>
-          <li>Ilovada uchinchi tomon reklama SDK lari, xulq-atvor kuzatuvchilari va <code>AD_ID</code> ishlatilmaydi.</li>
-          <li>13 yoshgacha bo‘lgan bolalar (shuningdek GDPR Art. 8 bo‘yicha ayrim Yevropa davlatlarida 16 yoshgacha bo‘lgan voyaga yetmaganlar) uchun ro‘yxatdan o‘tishda neytral tug‘ilgan sana (oldindan to‘ldirilmagan) so‘raladi.</li>
-          <li><strong>Hisob ochishdan oldin ixcham neytral yosh va hudud tekshiruvi:</strong> Login sahifasida «Google orqali kirish» yoki «Ro‘yxatdan o‘tish» tugmasi bosilganda, hech qanday OAuth yoki email ma’lumotlari yig‘ilishidan <em>oldin</em> neytral tug‘ilgan sana va hudud tekshiruvi chiqadi (raqamli rozilik yoshi: AQSh/UK 13, ayrim YI davlatlarida 14–15, O‘zbekiston/YI/standart 16). Bu ma’lumot serverga yuborilmaydi.</li>
-          <li><strong>Guest Mode — «Hisobsiz davom etish» (RAM-only):</strong> Majburiy ro‘yxatdan o‘tish yo‘q. Supabase Auth’da yashirin guest account yaratilmaydi; natijalar, coinlar, darslar va AI suhbatlari disk yoki serverda saqlanmaydi (ilova yopilganda tozalanadi). Barcha <strong>411 ta dars, 26 ta modul va 6 299 ta savol</strong> lokal paket sifatida internetsiz ishlaydi. Android/iOS’da <code>google_mlkit_text_recognition</code> (<code>com.google.mlkit:text-recognition:16.0.1</code>) orqali qurilma ichida lokal OCR (rasm va matn serverga yuborilmaydi, vaqtinchalik fayl darhol o‘chiriladi), lokal matematik solver va <code>onDevice</code> STT ishlaydi.</li>
-          <li><strong>Google ML Kit telemetriyasi va SDK xavfsizligi:</strong> Rasmiy Google hujjatlariga muvofiq (<a href="https://developers.google.com/ml-kit/android-data-disclosure" target="_blank" rel="noopener">ml-kit/android-data-disclosure</a>), ML Kit SDK diagnostika va foydalanish tahlili uchun qurilma modeli/OS versiyasi, ilova paketi/versiyasi, ML apparat tezlatgichi va (thin feature bo‘lsa) o‘rnatish identifikatorini HTTPS orqali shifrlangan holda yig‘adi hamda uchinchi tomonlarga bermaydi. Ilovada <code>GoogleFonts.config.allowRuntimeFetching = false</code> yoqilgan va 3D o‘yin WebView ichidagi tashqi CDN skriptlari olib tashlangan.</li>
-          <li><strong>Hududiy rozilik yoshi (mijoz + server):</strong> AQSh/UK 13, ES/IT/AT 14, FR/CZ 15, UZ/KZ/DE/NL/PL va standart hududlar 16 yosh. Hudud ko‘rsatilmasa, server xavfsizlik uchun 16+ standartini qo‘llaydi. Voyaga yetmaganlar uchun Google Play xaridlarida Ota-onalar tekshiruvi (Parental Gate) ishlaydi.</li>
-          <li><strong>Mavjud bolalar hisoblari:</strong> Oldin yaratilgan <code>&lt;13</code> hisoblarda tasdiqlangan ota-ona roziligi bo‘lmagani sababli ular avtomatik <code>PENDING_VERIFICATION</code> holatida cheklanadi; haqiqiy foydalanuvchilar ma’lumotlari ruxsatsiz o‘chirilmaydi.</li>
-          <li>Kids rejimida (<code>&lt;13</code>) obuna/to‘lov oynasini ochishdan oldin ota-ona tekshiruvi (Parental Gate) ko‘rsatiladi; <code>urgent</code>, <code>special_offer</code> va <code>every_open</code> bosimli chegirma popuplari ilova va serverda cheklanadi; 3D o‘yin WebView tashqi saytlarga o‘tishni bloklaydi.</li>
-          <li>Reyting (Leaderboard) API boshqa foydalanuvchilar uchun haqiqiy ism (<code>displayName</code>), ichki <code>userId</code>, sinf (<code>grade</code>) va profil rasmini oshkor qilmaydi — faqat xavfsiz taxallus (<code>username</code>) va ballar ko‘rsatiladi.</li>
-          <li>Foydalanuvchi ma’lumotlari faqat ta’lim funksiyalari, progressni saqlash va xavfsiz qo‘llab-quvvatlash uchun ishlatiladi, uchinchi tomonlarga sotilmaydi.</li>
+          <li>Bulutli hisob ochish uchun kamida <strong>16 yosh</strong> talab qilinadi. Mahalliy qonun yuqoriroq yoshni talab qilsa, u amal qiladi.</li>
+          <li>Ro‘yxatdan o‘tish yoki Google orqali kirishdan oldin ilova tug‘ilgan sana va hududni so‘raydi. Ilova avval yoshni qurilmangizda tekshiradi. Davom etishga ruxsat berilganda sana va hudud serverga tekshirish uchun yuboriladi.</li>
+          <li>Yoshingiz yetmasa, mehmon rejimini o‘zingiz tanlang. U hisob ochmaydi. Oflayn darslar, mashqlar va mahalliy matematik yechuvchi mavjud. Mehmon savollari bulutli AI xizmatiga yuborilmaydi.</li>
+          <li>Android Families paketidan Google Play Billing (<code>BillingClient</code>), <code>DataTransport</code> va ML Kit matn tanish kutubxonalari chiqarib tashlangan.</li>
+          <li>Eski hisobga kirish uchun yoshni qayta tasdiqlash talab etilishi mumkin. Bu masalada yordam kerak bo‘lsa, biz bilan bog‘laning.</li>
+          <li>Reytingda boshqalarga faqat taxallus (<code>username</code>) va daraja ko‘rinadi — haqiqiy ism, sinf va profil surati ko‘rsatilmaydi. Taxallusga haqiqiy ismingizni yozmang.</li>
         </ul>
       </section>
 
       <section class="card" id="uz-security">
         <h2><span class="sec-num">8</span> Ma’lumotlar xavfsizligi</h2>
         <ul>
-          <li>Barcha tarmoq so‘rovlari shifrlangan <strong>HTTPS/TLS</strong> kanali orqali uzatiladi.</li>
+          <li>Ilova Supabase serveriga <strong>HTTPS/TLS</strong> orqali ulanadi.</li>
           <li>Parollar xeshlangan holda Supabase Auth’da saqlanadi.</li>
           <li>Android ilovasida <code>android:allowBackup="false"</code> o‘rnatilgan (mahalliy maxfiy sessiya ma’lumotlarining avtomatik zaxiralanishini cheklash uchun).</li>
-          <li>Foydalanuvchi rasmlari va ovozli xabarlari cheklangan kirishli (private) storage bucketlarda saqlanadi va Row Level Security (RLS) bilan himoyalanadi.</li>
+          <li>Yordam xizmatiga yuborilgan rasmlar va ovozli xabarlar cheklangan kirishli (private) storage bucketlarda saqlanadi va Row Level Security (RLS) bilan himoyalanadi.</li>
         </ul>
       </section>
 
@@ -592,10 +586,10 @@
         <h2><span class="sec-num">9</span> Ma’lumotlarni saqlash va hisobni o‘chirish</h2>
         <p>Hisobingiz faol bo‘lgan davrda o‘quv natijalari, profil va chat tarixi sizga uzluksiz xizmat ko‘rsatish uchun saqlanadi. Siz istalgan vaqtda hisobingizni o‘chirishingiz mumkin:</p>
         <ul>
-          <li><strong>Ilova ichida (Sozlamalar):</strong> <em>Sozlamalar → Hisobni o‘chirish</em> bo‘limiga kiring, foydalanuvchi nomingizni tasdiqlang va <strong>O‘chirish</strong> tugmasini bosing. Server bog‘langan profil, AI suhbatlari, support xabarlari, private storage media fayllari hamda Supabase Auth hisobini o‘chiradi va to‘lov yozuvlarini shaxsiy identifikatorlardan ajratadi (anonimizatsiya qiladi).</li>
-          <li><strong>Ilovaga kirmasdan (loginsiz veb-so‘rov):</strong> Ilova o‘chirilgan bo‘lsa yoki kira olmasangiz, quyidagi sahifa orqali so‘rov yuborishingiz mumkin.</li>
+          <li><em>Profil → Sozlamalar → Hisobni o‘chirish</em> bo‘limida foydalanuvchi nomingizni tasdiqlang va <strong>O‘chirish</strong> tugmasini bosing. Xato yuz bersa, quyidagi shakl orqali yordam so‘rang.</li>
+          <li>Veb-so‘rov uchun email yoki login, murojaat qiluvchi turi va ixtiyoriy izohni so‘rovni ko‘rib chiqish va egalikni tekshirish uchun saqlaymiz.</li>
           <li><strong>O‘chiriladigan ma’lumotlar:</strong> profil, sessiya tokenlari, AI suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.</li>
-          <li><strong>Qonuniy istisnolar:</strong> buxgalteriya va soliq talablariga ko‘ra moliyaviy tranzaksiya yozuvlari shaxsiy identifikatorlardan ajratilgan (anonim) shaklda saqlanishi mumkin.</li>
+          <li>Qonun talab qilsa, moliyaviy yozuvlar saqlanishi mumkin. Hisobni o‘chirish Google hisobingizni o‘chirmaydi.</li>
         </ul>
         <div class="cta-box">
           <div>
@@ -635,13 +629,13 @@
       <div class="hero">
         <div class="badge-row">
           <span class="badge">Official Document</span>
-          <span class="badge ok">Google Play Console &amp; Families Policy</span>
+          <span class="badge">Offline lessons 6+ · Cloud accounts 16+</span>
         </div>
         <h1>MathCity AI — Privacy Policy</h1>
         <p class="lead">
           This Privacy Policy explains how <strong>MathCity AI</strong> (Android package name:
           <code>com.mathcityai.mathcity_ai</code>) collects, uses, protects, and deletes personal information
-          for users aged <strong>6+ (children, teens, and adults)</strong>, accurately reflecting the production application and backend code.
+          for users aged <strong>6+ (children, teens, and adults)</strong>.
         </p>
         <div class="meta-grid">
           <div class="meta-item">
@@ -654,7 +648,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">Last Updated</span>
-            <span class="meta-value">December 23, 2026</span>
+            <span class="meta-value">December 24, 2026</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Contact</span>
@@ -695,7 +689,7 @@
             <tbody>
               <tr>
                 <td><strong>Account &amp; Authentication</strong></td>
-                <td>Email address, username, hashed password (never stored in plain text), Google/Apple account identifier, optional phone number</td>
+                <td>Email address, username, hashed password (never stored in plain text), Google account identifier, optional phone number</td>
                 <td>Registration, sign-in, session security, and account recovery</td>
               </tr>
               <tr>
@@ -722,7 +716,7 @@
           </table>
         </div>
         <div class="callout ok">
-          <strong>Important:</strong> MathCity AI does not sell personal data to third parties or ad networks, and the app does not declare or use the Android Advertising ID (<code>AD_ID</code>).
+          The Android app does not request the Advertising ID permission (<code>AD_ID</code>). We may record announcement views, clicks, time spent viewing announcements and likes.
         </div>
       </section>
 
@@ -733,56 +727,54 @@
           <li><strong>Supabase PostgreSQL:</strong> stores profiles, lessons, questions, progress, coins/XP, subscriptions, and AI conversation history.</li>
           <li><strong>Supabase Auth:</strong> manages authentication, JWT sessions, and securely hashed passwords.</li>
           <li><strong>Supabase Storage:</strong> uses <code>mathcity-public-media</code> for public app/announcement assets and private buckets (<code>mathcity-avatars</code>, <code>mathcity-ai-images</code>, <code>mathcity-support-media</code>) for user-uploaded files.</li>
-          <li><strong>Supabase Edge Functions &amp; Realtime:</strong> powers API endpoints, server-side billing verification, live support chat, and real-time announcements.</li>
+          <li><strong>Supabase Edge Functions and Realtime</strong> deliver subscription status, support messages and announcements. Servers may receive technical details such as IP addresses and request times when you connect.</li>
           <li><strong>Row Level Security (RLS):</strong> enforces per-user access rules at the database layer.</li>
         </ul>
       </section>
 
       <section class="card" id="en-google">
         <h2><span class="sec-num">3</span> Google Sign-In &amp; Third-Party Auth</h2>
-        <p>In addition to email/username login, MathCity AI supports <strong>Google Sign-In</strong> (<code>google_sign_in</code>) and <strong>Sign in with Apple</strong> on supported platforms.</p>
+        <p>You can choose Google Sign-In in addition to email or username and password. We use Google software to connect to Google services. The web version may load Google Sign-In software when you open the page.</p>
         <ul>
           <li>When signing in with Google, we receive only basic identity fields required to authenticate your account: <strong>email address, display name, profile photo, Google account ID, and OAuth token</strong>.</li>
-          <li>We never see or store your Google or Apple password.</li>
+          <li>We never see or store your Google password.</li>
           <li>We do not request access to Gmail, Google Drive, Contacts, or Calendar.</li>
         </ul>
       </section>
 
       <section class="card" id="en-ai">
-        <h2><span class="sec-num">4</span> AI Tutor &amp; Chat History</h2>
-        <p>The <strong>AI Ustoz (AI Tutor)</strong> feature helps students understand and solve math problems:</p>
+        <h2><span class="sec-num">4</span> Ustoz AI — Offline Smart Math Helper</h2>
+        <p>By default in the Families build, <strong>Ustoz AI</strong> operates as an <strong>on-device, offline, rule-based smart math helper</strong> (no API key, no internet required):</p>
         <ul>
-          <li><strong>Processing Engine:</strong> In the current production backend, AI Tutor requests are processed by MathCity AI’s own Supabase-hosted math solver and verified knowledge base.</li>
-          <li><strong>No External LLM APIs:</strong> Student prompts are not transmitted to external Gemini or ChatGPT (OpenAI) APIs in the current production configuration.</li>
-          <li><strong>Safety Filters:</strong> Emails, phone numbers, 16-digit card numbers, 14-digit ID/PINFL numbers, and passport-like patterns are redacted before processing; unsafe topics across Uzbek, English, and Russian and prompt-injection attempts are blocked.</li>
-          <li><strong>History &amp; Quotas:</strong> Messages (<code>ai_conversations</code>, <code>ai_messages</code>) and daily usage counters (<code>ai_usage_daily</code>) are stored so users can revisit past chats and enforce plan limits. Users can delete individual or all AI conversations inside the app.</li>
-          <li><strong>Content Reporting:</strong> Users can report inaccurate or inappropriate AI responses directly inside the app.</li>
+          <li><strong>On-Device Processing (Default, Open to Children &amp; Guests):</strong> Arithmetic, order of operations, fractions, percentages, powers and square roots, linear/quadratic equations, perimeter/area geometry, and topic explanations from the 411 bundled offline lessons run 100% locally on the device. <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio are transmitted to any external AI provider.</li>
+          <li><strong>Session-Only History:</strong> Offline chat history is kept only in device memory for the active session and is never persisted to cloud servers for guest or child sessions.</li>
+          <li><strong>Optional Cloud AI Mode (Disabled by Flag — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong> Server-side Anthropic Claude integration is disabled by compile-time flag in this build. If enabled in future builds, it remains strictly server-gated to allowlisted 18+ adult test accounts and blocked for minors until Verifiable Parental Consent (VPC) is implemented.</li>
+          <li><strong>Honest Scope:</strong> Ustoz AI is a deterministic smart math helper (not a human-like AI) and explicitly refuses unrecognized questions rather than inventing answers.</li>
         </ul>
         <div class="callout warn">
-          <strong>Safety Reminder:</strong> Never enter passwords, government IDs, payment card details, or sensitive personal documents into AI Tutor or Support chat.
+          <strong>Safety Reminder:</strong> Never enter passwords, government IDs, payment card details, or sensitive personal documents into Ustoz AI or Support chat.
         </div>
       </section>
 
       <section class="card" id="en-permissions">
-        <h2><span class="sec-num">5</span> Camera, Gallery, Microphone &amp; Permissions</h2>
-        <p>The Android manifest (<code>AndroidManifest.xml</code>) declares only the following permissions:</p>
+        <h2><span class="sec-num">5</span> Gallery, Microphone &amp; Android Permissions</h2>
+        <p>The Android Play Families build declares only the following permissions:</p>
         <ul>
           <li><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code> — backend communication and connectivity checks.</li>
-          <li><code>CAMERA</code> — used only when the user chooses to capture a math problem photo or profile picture.</li>
-          <li><code>RECORD_AUDIO</code> — used only when the user records a voice math question or a support voice message.</li>
-          <li><code>READ_EXTERNAL_STORAGE</code> (<code>maxSdkVersion="32"</code>) — photo selection on older Android versions.</li>
-          <li><code>com.android.vending.BILLING</code> — official Google Play subscription billing.</li>
+          <li><code>RECORD_AUDIO</code> (<code>microphone required="false"</code>) — used only when a signed-in user explicitly records a support voice message.</li>
+          <li><code>com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code> — AndroidX dynamic receiver protection.</li>
+          <li>Photo selection for Profile or Support uses the OS photo picker only when triggered by a signed-in user, and re-encodes pixels to strip EXIF and GPS metadata before upload.</li>
         </ul>
-        <p><strong>Permissions NOT requested:</strong> location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>
+        <p><strong>Permissions NOT requested:</strong> <code>CAMERA</code>, <code>com.android.vending.BILLING</code>, location (GPS), contacts, SMS, call logs, or Advertising ID (<code>AD_ID</code>).</p>
       </section>
 
       <section class="card" id="en-billing">
         <h2><span class="sec-num">6</span> Subscriptions &amp; Payments</h2>
-        <p>On Google Play, digital subscriptions (<strong>MathCity PRO</strong> and <strong>MathCity MAX</strong>, monthly/yearly) are billed exclusively through the official <strong>Google Play Billing Library</strong>.</p>
+        <p>This version disables new Google Play purchases. We retain existing Pro and Max subscription information.</p>
         <ul>
-          <li>After checkout, Google Play provides a <code>purchaseToken</code> and product ID, which our server verifies before activating the subscription entitlement.</li>
-          <li><strong>No Card or CVV Storage:</strong> MathCity AI <strong>never sees, collects, stores, or transmits bank card numbers, expiry dates, or CVV/CVC codes</strong>. All payment details are entered solely inside Google Play’s official checkout dialog.</li>
-          <li>Subscription cancellation, management, and refunds are governed by Google Play’s policies and managed from your Google Play account settings.</li>
+          <li>We may use past purchase records, product IDs and verification status to determine your plan and expiry date.</li>
+          <li>The app does not ask for your bank card number, expiry date or CVV/CVC.</li>
+          <li>If you previously purchased a subscription through Google Play, manage it in Google Play. Deleting your MathCity AI account does not automatically cancel the subscription.</li>
         </ul>
       </section>
 
@@ -790,26 +782,22 @@
         <h2><span class="sec-num">7</span> Children, Teens &amp; Adults (6+) — Families Policy</h2>
         <p>MathCity AI serves learners aged <strong>6+ (children, teens, and adults)</strong>, including dedicated Kids (6–12) and Teens (13–17) modes as well as adult learners (18+).</p>
         <ul>
-          <li>We do not integrate third-party behavioral ad SDKs, tracking analytics SDKs, or the Android Advertising ID (<code>AD_ID</code>).</li>
-          <li>All sign-up flows use a neutral date-of-birth selector (no pre-filled age) supporting learners aged 6–120.</li>
-          <li><strong>Compact Pre-Account Neutral Age &amp; Region Check:</strong> On the Login screen, when a user chooses “Google orqali kirish” or “Ro‘yxatdan o‘tish”, a compact neutral birth-date and region check appears <em>before</em> OAuth or email collection (regional consent thresholds: 13 in US/UK, 14–15 in select EU states, conservative default 16 elsewhere/EU). This check is processed locally and is not sent to our servers.</li>
-          <li><strong>Guest Mode — “Hisobsiz davom etish” (RAM-only):</strong> No forced registration and no hidden Supabase guest account. Guest results, coins, progress, and AI chat history are kept strictly in RAM and cleared when the app closes — never written to disk or backend servers. All <strong>411 lessons, 26 modules, and 6,299 verified questions</strong> are bundled offline. On Android/iOS, bundled on-device ML Kit text recognition (<code>google_mlkit_text_recognition</code> / <code>com.google.mlkit:text-recognition:16.0.1</code>) scans math images strictly locally (no image upload; temp files deleted immediately), paired with a deterministic math solver and on-device speech-to-text (where supported by OS).</li>
-          <li><strong>Google ML Kit Telemetry &amp; SDK Hardening:</strong> Per official Google documentation (<a href="https://developers.google.com/ml-kit/android-data-disclosure" target="_blank" rel="noopener">ml-kit/android-data-disclosure</a>), the ML Kit SDK automatically collects diagnostic/usage telemetry (device manufacturer/model/OS, package name/version, ML hardware accelerators, and a per-installation identifier for thin features) encrypted in transit over HTTPS and not shared with third parties. Runtime external font fetching is disabled (<code>GoogleFonts.config.allowRuntimeFetching = false</code>) and external CDN scripts were removed from the offline 3D house WebView.</li>
-          <li><strong>Regional Digital Age of Consent (Client + Server):</strong> US/GB: 13, ES/IT/AT: 14, FR/CZ: 15, UZ/KZ/DE/NL/PL &amp; default: 16. Omitting a country defaults conservatively to 16 on the backend. A Parental Gate guards Google Play checkout attempts by minors and guests.</li>
-          <li><strong>Existing Child Accounts:</strong> Existing under-13 accounts without verified parental consent automatically remain restricted under <code>PENDING_VERIFICATION</code> (fail-closed) without deleting real user data.</li>
-          <li>For child accounts (<code>&lt;13</code>), a Parental Gate precedes subscription checkout; <code>urgent</code>, <code>special_offer</code>, and <code>every_open</code> promotional popups are suppressed on both client and server; the 3D game WebView blocks navigation to external websites.</li>
-          <li>The Leaderboard API strips real names (<code>displayName</code>), internal <code>userId</code>, school <code>grade</code>, and profile photos for all other users — returning only safe handles (<code>username</code>) and scores.</li>
-          <li>We do not sell personal information of children or adults to any third party.</li>
+          <li>Cloud accounts require a minimum age of <strong>16 years</strong>. A higher local legal minimum takes precedence.</li>
+          <li>Before registration or Google Sign-In, the app asks for your date of birth and region. It checks your age on your device first. If you qualify and continue, it sends your date of birth and region to the server for verification.</li>
+          <li>If you are too young for an account, you can choose Guest Mode. You can use offline lessons, exercises and a local math solver without creating an account. Guest questions stay out of the cloud tutor.</li>
+          <li>The Android Play Families build excludes Google Play Billing (<code>BillingClient</code>), <code>DataTransport</code>, and ML Kit text recognition libraries.</li>
+          <li>Older accounts may require age verification before access. Contact support for help with verification.</li>
+          <li>Other users on the leaderboard see only your handle (<code>username</code>) and level — never your real name, grade, or profile photo. Avoid including your real name in your handle.</li>
         </ul>
       </section>
 
       <section class="card" id="en-security">
         <h2><span class="sec-num">8</span> Data Security</h2>
         <ul>
-          <li>All network communications use encrypted <strong>HTTPS/TLS</strong>.</li>
+          <li>The app connects to Supabase over <strong>HTTPS/TLS</strong>.</li>
           <li>Passwords are stored strictly as cryptographic hashes via Supabase Auth.</li>
           <li><code>android:allowBackup="false"</code> is enabled on Android to prevent automatic OS backups of local session data.</li>
-          <li>User-uploaded media resides in private storage buckets protected by Supabase Row Level Security (RLS).</li>
+          <li>Media sent to support resides in private storage buckets protected by Supabase Row Level Security (RLS).</li>
         </ul>
       </section>
 
@@ -817,10 +805,10 @@
         <h2><span class="sec-num">9</span> Data Retention &amp; Account Deletion</h2>
         <p>We retain account data while your account remains active so your learning progress and history stay available. You can delete your account at any time:</p>
         <ul>
-          <li><strong>In-App (Settings):</strong> Go to <em>Settings → Delete Account</em>, confirm your username, and tap <strong>Delete</strong>. The server deletes your profile, AI chats, support threads, private storage media objects, and Supabase Auth identity, and anonymizes payment ledger references.</li>
-          <li><strong>Without Logging In (Web Form):</strong> If you have uninstalled the app or lost access, submit a deletion request using our public web page below.</li>
+          <li>Go to <em>Profile → Settings → Delete Account</em>, confirm your username and tap <strong>Delete</strong>. If you get an error, use the form below to request assistance.</li>
+          <li>For web requests, we store your email or username, requester role and optional comments to review your request and verify ownership.</li>
           <li><strong>What Is Deleted:</strong> profile data, session tokens, AI conversations/messages, avatars, and uploaded media attachments.</li>
-          <li><strong>Legal Retention Exceptions:</strong> financial transaction ledger records may be retained in anonymized form (stripped of personal identifiers) where required by accounting or tax laws.</li>
+          <li>We may retain financial records when required by law. Deleting your account does not delete your Google account.</li>
         </ul>
         <div class="cta-box">
           <div>
