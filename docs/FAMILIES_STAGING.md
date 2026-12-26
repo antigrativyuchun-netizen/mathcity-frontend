@@ -514,10 +514,16 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
 - **O‘chirishni kim, qanday va qancha vaqtda bajaradi (SOP):**
   1. **Hisob egasi (ilova ichidan — darhol, `< 1 daqiqa`):** *Profil → Sozlamalar → Hisobni o‘chirish* orqali username tasdiqlanganda `DELETE /auth/account` darhol Auth, profil, progress, media va mos `PENDING` veb-so‘rovni (`COMPLETED` + `[removed]`) tozalaydi.
   2. **Loginsiz veb-so‘rov (Egasi yoki Ota-ona/Vasiy — `7–30 kun` ichida, odatda `1–3 ish kuni`):**
+     - **Muhim aniqlik:** Ochiq Admin panel (`https://mathcity-frontend-admin.vercel.app/`) **Production (`jorlwvnjbbzxtvhqcggo`)** bazasiga ulangan, shuningdek `mathcity-admin` Edge Function’da hozircha `account_deletion_requests` oynasi yo‘q (`DELETE /mathcity-admin/students/:id` faqat `isActive=false` qiladi — to‘liq o‘chirish emas!). Shu sababli **Staging (`szloqepqhpaydjfjaedw`)** dagi loginsiz veb-so‘rovlar quyidagi rasmiy tartibda bajariladi:
      - **Kim bajaradi:** MathCity AI loyiha egasi / vakolatli `SUPER_ADMIN` (`antigrativyuchun@gmail.com`).
-     - **Qanday bajaradi:**
-       1. Supabase Dashboard / Admin orqali `public.account_deletion_requests` jadvalidagi `status = 'PENDING'` so‘rovlarni tekshiradi (haftasiga kamida 2 marta).
-       2. Begona hisobni o‘chirib yubormaslik uchun murojaat qiluvchining egaligini (yoki ota-ona/vasiy ekanini) email orqali tasdiqlaydi.
-       3. Tasdiqlangach, foydalanuvchi `public.users` yozuvi (triggerni ishga tushirib barcha bog‘langan jadvallar va `account_deletion_requests` satrini `COMPLETED` + `[removed]` qiladi), Storage fayllari (`mathcity-avatars`, `mathcity-ai-images`, `mathcity-support-media`) va `auth.users` yozuvi o‘chiriladi.
-       4. Murojaat qiluvchiga bajarilgani haqida `receiptId` bilan tasdiq xati yuboriladi.
+     - **Qayerda ko‘radi:** **Supabase Dashboard → Staging loyiha (`szloqepqhpaydjfjaedw`) → Table Editor → `public.account_deletion_requests`** (`status = 'PENDING'` filtri).
+     - **Qanday bajaradi (parolsiz, to‘liq o‘chirish):**
+       1. `public.account_deletion_requests` jadvalidan `status = 'PENDING'` yozuvini (`id`, `identifier`, `reason`) o‘qiydi (haftasiga kamida 2 marta).
+       2. Begona hisobni o‘chirib yubormaslik uchun murojaat qiluvchining egaligini (yoki ota-ona/vasiy ekanini) `antigrativyuchun@gmail.com` orqali tasdiqlaydi.
+       3. `public.users` jadvalidan `identifier` (email yoki username) bo‘yicha `user.id` ni va `Authentication → Users` dan `auth_uid` ni topadi.
+       4. `Storage` (`mathcity-avatars`, `mathcity-ai-images`, `mathcity-support-media`) dan `<user.id>/` prefiksidagi fayllarni o‘chiradi.
+       5. `public.users` dan foydalanuvchi satrini o‘chiradi (`DELETE FROM public.users WHERE id = '<user.id>'`) — bu `mathcity_erase_student_references` triggerini ishga tushirib barcha bog‘langan jadvallarni tozalaydi hamda `public.account_deletion_requests` satrini avtomatik **`status = 'COMPLETED'`, `identifier = '[removed]'`, PII = `NULL`** ga o‘tkazadi.
+       6. `Authentication → Users` (yoki Admin API `DELETE /auth/v1/admin/users/<auth_uid>`) orqali Auth hisobini o‘chiradi.
+       7. Murojaat qiluvchiga `receiptId` bilan bajarilgani haqida tasdiq xati yuboradi.
+     - **Jonli Admin-side E2E dalili (`2026-12-26`, `PASS`, foydalanuvchi parolisiz):** test hisobi `rc27_adm_1798301977` (`a5d10d79-5b2e-48ee-87b8-96335e212d92`) → `/delete-account-staging` orqali `del-8db836acc6a452b92e717dfdef24cc586983eb0b6fd26a854abca03f8719b55f` (`202 PENDING`, production’da `0` satr) → admin yuqoridagi 3–6-qadamlarni bajardi (`DELETE public.users` → `204`, `DELETE auth.users` → `200`) → natija: `status='COMPLETED'`, `identifier='[removed]'`, `processed_at='2026-12-26T16:21:18.327'`, `users=0`, `student_profiles=0`, `auth=404`.
      - **Muddat (SLA):** Google Play talabiga muvofiq maksimal **30 kun** ichida (maqsadli muddat: **7 kun**).
