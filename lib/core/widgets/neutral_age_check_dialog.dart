@@ -18,7 +18,7 @@ class RegionalConsentPolicy {
   static const int maxAppAge = 120;
 
   static const String underAgeMessage =
-      'Hozir hisobdan foydalana olmaysiz. Darslar va o‘yinlar mehmon rejimida ochiq.';
+      'Bulutli hisob 16+ (O‘zbekistonda 18+) foydalanuvchilar uchun ochiq. Barcha 411 dars, mashq, o‘yin va oflayn Ustoz AI mehmon rejimida bepul ishlaydi!';
 
   static const List<({String code, String label, int consentAge})> regions = [
     (code: 'UZ', label: 'O‘zbekiston (UZ)', consentAge: 18),
@@ -725,7 +725,7 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
                           outcome: AgeCheckOutcome.useGuestMode),
                     ),
                     label: const Text(
-                      'Mehmon sifatida davom etish',
+                      'Mehmon sifatida boshlash',
                       style: TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 13.5,

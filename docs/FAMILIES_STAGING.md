@@ -538,3 +538,31 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC28-STAGING.apk` (`93 731 353` bayt) — SHA-256: `ba16ff7660ec6cfd3620465b6b2a44214f8e8ebe512b195b8b3bbaec95de72e9`
   - Tekshiruvlar (`PASS`): `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging (`szloqepqhpaydjfjaedw`), `0` prod; 64-bit ELF 16 KB `p_align >= 16384`: `8/8` (`bad_16k: 0`); `zipalign -c -P 16 4`: `PASS`; `aapt`: `versionCode='28'`, `versionName='1.0.27'`, `targetSdkVersion='36'`; `apksigner` + `jarsigner -verify`: `PASS`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
 - **BLOCKED:** Real Android telefon (`adb devices -l` → `0` qurilma) — real qurilmada Google login, chiqib qayta kirish, oflayn coin, 24s mukofot, Ustoz AI, support chat, FPS va jonli SDK trafigi sinovdan o‘tmadi.
+
+## RC29 (`1.0.28+29`) · Real telefon skrinshotlari bo‘yicha UI/UX tuzatishlar va xavfsiz AAB (2026-12-26)
+
+- **1. Kirish ekrani (`lib/features/auth/account_entry_screen.dart`):**
+  - Qisqa va aniq ikki tugma: **«Mehmon sifatida boshlash»** (asosiy) va **«Hisobga kirish»** (ikkinchi).
+  - Baland 5 qatorli checkbox bloki ixcham yumaloq kartaga aylantirildi (**«Natijalarni qurilmada saqlash»**).
+  - «Hisobga kirish» yonida neytral yosh tekshiruvini buzmasdan sodda tushuntirish qo‘shildi (*«Bulutli hisob 16+ (O‘zbekistonda 18+) foydalanuvchilar uchun. Kirishdan oldin yosh tekshiriladi.»*).
+- **2. Yosh oynasi va spinner xatosi (`lib/core/widgets/neutral_age_check_dialog.dart`, `account_entry_screen.dart`):**
+  - Qat’iy `16+` / O‘zbekistonda `18+` neytral yosh tekshiruvi saqlandi.
+  - Bloklangan holat matni tushunarli qilindi; modal ochilganda `_dialogOpen` flagi ishlatiladi — **«Hisobga kirish» tugmasidagi aylanish modal ochiq turganda chiqmaydi va «Yopish» / `X` bosilgach to‘liq to‘xtaydi**.
+  - Staging 18+ hisob (vaqtinchalik `rc29_lb_1798303430`, sinovdan so‘ng `DELETE /auth/account` bilan o‘chirildi): `POST /auth/register` `201`, `POST /auth/login` `200`, `GET /leaderboard?scope=top100` `200` (`20` qator, PIIsiz), `GET /students/leaderboard/me` `200`.
+- **3. Ustoz AI (`lib/features/ustoz_ai/ustoz_ai_screen.dart`, `local_math_solver.dart`):**
+  - Xabar maydoni ostidagi katta oq bo‘shliq sababi (`GlassBottomNav.scrollBottomPadding` `Scaffold(extendBody: true)` ichida `MediaQuery.padding.bottom` ni 2 marta qo‘shgani) bartaraf etildi (`GlassBottomNav.resolvedBarHeight(inExtendBodyShell: true) + 6.0` va klaviatura ochiqda `8.0`).
+  - Header yangilandi (38×38 sparkle badge, «Oflayn · Faol» pill, yumshoq ikonka tugmalar); kichik ekran + `1.5x` shriftda (`320×568`) overflow chiqmasligi uchun ixcham chrome va moslashuvchan grid qo‘shildi.
+  - `LocalMathSolver`: «salom», «assalomu alaykum», «rahmat», «tushundim», «xayr», «nima qila olasan?» kabi iboralarga qisqa do‘stona o‘zbekcha javob qo‘shildi; noma’lum nomatematik savollarga halol rad javobi saqlandi.
+- **4. Reyting (`lib/features/leaderboard/leaderboard_screen.dart`):**
+  - Mehmon rejimida Wi-Fi xato ekrani o‘rniga **«Reyting hisob bilan ishlaydi»** kartasi va **«Hisobga kirish»** tugmasi chiqadi (bloklangan tarmoq so‘rovi yuborilmaydi).
+  - Hisobdagi foydalanuvchi uchun privacy-minimized staging javobi (`id`/`userId`/`avatarUrl` yo‘q bo‘lganda) xavfsiz o‘qiladi, non-200 xatolar aniq ushlanadi va autentifikatsiya o‘zgarganda avtomatik yangilanadi.
+- **5. Testlar va tahlil:**
+  - `flutter analyze --no-pub`: **0 muammo (PASS)**.
+  - `test/rc29_ux_polish_test.dart` (`320×568` @ `1.5x` shrift, klaviatura yopiq/ochiq, yosh dialogi spinneri, salomlashishlar, mehmon reytingi, staging JSON): **`7 / 7 PASS`** (ham standart, ham `--dart-define=SUPABASE_URL=https://szloqepqhpaydjfjaedw.supabase.co` bilan).
+  - Barcha non-golden testlar (`74` fayl + matrix layout tekshiruvlari): **`862 / 862 PASS`** (`35` ta golden PNG diff egasining tasdig‘ini kutmoqda — yangilanmadi).
+  - `cd admin && npm run check && npm test`: **PASS**.
+- **RC29 imzolangan staging artefaktlar (`/Users/mirzobek/mathcity-releases/RC29-1.0.28+29/` va `MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC29-STAGING.aab` (`89.9 MB`) — SHA-256: `c30b41873a58cd86b93bf1fba355a8528d87b18dcfff9787b16e2bec8ac77ffa`
+  - `MathCity-AI-FAMILIES-RC29-STAGING.apk` (`93.7 MB`) — SHA-256: `2cddb43639d28a629a4a7dbfdd49e5c4ca456ab59cc50789be5584c06d329922`
+  - Tekshiruvlar (`PASS`): `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging (`szloqepqhpaydjfjaedw`), `0` prod; 64-bit ELF 16 KB `p_align >= 16384`: `8/8` (`bad_16k: 0`); `zipalign -c -P 16 4`: `PASS`; `aapt`: `package='com.mathcityai.mathcity_ai'`, `versionCode='29'`, `versionName='1.0.28'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `apksigner` & `keytool` (`mathcity-release.jks`, alias `mathcity`): SHA-1 `43:3D:D9:C8:8A:D6:90:14:8B:DF:07:F4:0D:42:EB:70:3D:0F:10:E1`, SHA-256 `91:21:A3:AB:ED:20:60:93:4C:5A:03:BC:88:8D:D4:5D:3F:E1:1F:5C:5A:8F:2A:50:D6:E0:48:F6:E5:ED:E2:70`; DEX: `GoogleSignInPlugin=True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport=False`.
+- **BLOCKED:** Real Android telefonda jonli bosib sinash va Google OAuth real ekran sinovi (`adb devices -l` → `0` qurilma), Play Console App signing SHA-1 ni Google Cloud Console’da ko‘zdan kechirish (foydalanuvchi o‘z hisobida tekshirishi kerak).

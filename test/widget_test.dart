@@ -49,9 +49,10 @@ void main() {
     expect(find.textContaining('Google'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.byKey(const Key('account_entry')), findsOneWidget);
-    expect(find.text('Mehmon sifatida davom etish'), findsOneWidget);
+    expect(find.text('Mehmon sifatida boshlash'), findsOneWidget);
+    expect(find.text('Hisobga kirish'), findsOneWidget);
 
-    // Tap "Mehmon sifatida davom etish" -> enters RAM-only Guest Mode immediately
+    // Tap "Mehmon sifatida boshlash" -> enters RAM-only Guest Mode immediately
     final guestBtn = find.byKey(const Key('login_guest_mode_button'));
     await tester.ensureVisible(guestBtn);
     await tester.tap(guestBtn);

@@ -83,18 +83,25 @@ class LeaderboardUser {
   });
 
   factory LeaderboardUser.fromJson(Map<String, dynamic> json) {
-    final uid = (json['userId'] ?? json['id'] ?? '').toString();
+    final rankVal = (json['rank'] as num?)?.toInt() ?? 1;
+    final uname = (json['username'] ?? 'foydalanuvchi').toString();
+    final rawUid = (json['userId'] ?? json['id'] ?? '').toString().trim();
+    final uid = rawUid.isNotEmpty ? rawUid : '${uname}_$rankVal';
     final rawName =
         (json['displayName'] ?? json['username'] ?? 'O‘quvchi').toString();
+    final rawAvatar = json['avatarUrl'] ?? json['avatar'];
     return LeaderboardUser(
-      rank: (json['rank'] as num?)?.toInt() ?? 1,
+      rank: rankVal,
       id: uid,
-      userId: uid,
-      username: (json['username'] as String?) ?? 'foydalanuvchi',
+      userId: rawUid.isNotEmpty ? rawUid : uid,
+      username: uname,
       displayName: rawName,
-      avatarUrl: (json['avatarUrl'] ?? json['avatar']) as String?,
-      totalXP: (json['totalXP'] ?? json['xp'] as num?)?.toInt() ?? 0,
-      coinBalance: (json['coinBalance'] ?? json['coins'] as num?)?.toInt() ?? 0,
+      avatarUrl: rawAvatar is String && rawAvatar.trim().isNotEmpty
+          ? rawAvatar
+          : null,
+      totalXP: ((json['totalXP'] ?? json['xp']) as num?)?.toInt() ?? 0,
+      coinBalance:
+          ((json['coinBalance'] ?? json['coins']) as num?)?.toInt() ?? 0,
       level: (json['level'] as num?)?.toInt() ?? 1,
       plan: (json['plan'] ?? 'FREE').toString().toUpperCase(),
       isMe: json['isMe'] == true,
@@ -149,11 +156,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       if (mounted) setState(() {});
     });
 
-    // Instant update reflection when user earns coins/XP in lessons or practice
+    // Instant update reflection when user earns coins/XP or signs in from guest mode
     _studentSub = ref.listenManual(studentProvider, (previous, next) {
-      if (previous?.student?.coinBalance != next.student?.coinBalance ||
+      if (previous?.isGuest != next.isGuest ||
+          previous?.isAuthenticated != next.isAuthenticated ||
+          previous?.student?.coinBalance != next.student?.coinBalance ||
           previous?.student?.totalXP != next.student?.totalXP) {
-        _loadLeaderboard(silent: true);
+        _loadLeaderboard(silent: previous?.isGuest == next.isGuest);
       }
     });
   }
@@ -188,7 +197,22 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     }
   }
 
+  bool get _isGuestMode =>
+      ApiClient.isGuestModeActive || ref.read(studentProvider).isGuest;
+
   Future<void> _loadLeaderboard({bool silent = false}) async {
+    if (_isGuestMode) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = null;
+          _leaderboard = [];
+          _myRank = null;
+        });
+      }
+      return;
+    }
+
     if (!silent) {
       setState(() {
         _isLoading = true;
@@ -259,32 +283,36 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             ),
           );
       if (res.statusCode == 200 &&
-          res.data != null &&
+          res.data is Map &&
           res.data['success'] == true) {
-        final rawData = res.data['data'];
+        final resMap = Map<String, dynamic>.from(res.data as Map);
+        final rawData = resMap['data'];
         final List<dynamic> listData;
         if (rawData is List) {
           listData = rawData;
         } else if (rawData is Map && rawData['leaderboard'] is List) {
           listData = rawData['leaderboard'] as List<dynamic>;
-        } else if (res.data['leaderboard'] is List) {
-          listData = res.data['leaderboard'] as List<dynamic>;
+        } else if (resMap['leaderboard'] is List) {
+          listData = resMap['leaderboard'] as List<dynamic>;
         } else {
           listData = [];
         }
 
         final list = listData
+            .whereType<Map>()
             .map((item) =>
-                LeaderboardUser.fromJson(item as Map<String, dynamic>))
+                LeaderboardUser.fromJson(Map<String, dynamic>.from(item)))
             .toList();
 
-        final myRankJson = res.data['me'] ??
+        final myRankJson = resMap['me'] ??
             (rawData is Map ? (rawData['me'] ?? rawData['myRank']) : null);
         final contestJson =
-            res.data['contest'] ?? (rawData is Map ? rawData['contest'] : null);
+            resMap['contest'] ?? (rawData is Map ? rawData['contest'] : null);
 
-        if (contestJson is Map<String, dynamic>) {
-          _contest = LeaderboardContestData.fromJson(contestJson);
+        if (contestJson is Map) {
+          _contest = LeaderboardContestData.fromJson(
+            Map<String, dynamic>.from(contestJson),
+          );
         }
 
         final climbingUsers = <String>{};
@@ -317,9 +345,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         if (mounted) {
           setState(() {
             _leaderboard = list;
-            if (myRankJson != null) {
-              _myRank =
-                  LeaderboardUser.fromJson(myRankJson as Map<String, dynamic>);
+            if (myRankJson is Map) {
+              _myRank = LeaderboardUser.fromJson(
+                Map<String, dynamic>.from(myRankJson),
+              );
             }
             if (climbingUsers.isNotEmpty) {
               _highlightedUserIds = climbingUsers;
@@ -336,6 +365,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           });
         }
         return;
+      }
+      if (mounted && !silent) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = res.statusCode == 401
+              ? 'Reytingni ko‘rish uchun hisobingizga qayta kiring.'
+              : 'Reytingni yuklab bo‘lmadi. Qayta urinib ko‘ring.';
+        });
       }
     } catch (e) {
       if (mounted && !silent) {
@@ -498,8 +535,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             ),
 
             // Scope Selector Tabs: [Top 100], [Top 50], [Top 10], [Top 5]
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            if (!(ApiClient.isGuestModeActive ||
+                ref.watch(studentProvider.select((s) => s.isGuest))))
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -549,7 +589,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
             // Main Content
             Expanded(
-              child: _isLoading
+              child: (ApiClient.isGuestModeActive ||
+                      ref.watch(studentProvider.select((s) => s.isGuest)))
+                  ? _buildGuestState(colors, isDark)
+                  : _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _errorMessage != null
                       ? _buildErrorState(colors)
@@ -1823,6 +1866,125 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildGuestState(AppThemeColors colors, bool isDark) {
+    final inShell = KidsNavShellScope.of(context);
+    final bottomPad = inShell
+        ? GlassBottomNav.resolvedBarHeight(context, inExtendBodyShell: true) +
+            16.0
+        : MediaQuery.paddingOf(context).bottom + 24.0;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, bottomPad),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF1A1533).withValues(alpha: 0.92)
+                  : Colors.white.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF7C3AED).withValues(alpha: 0.30)
+                    : const Color(0xFFE9E2FF),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF7C3AED)
+                      .withValues(alpha: isDark ? 0.18 : 0.08),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFF59E0B), Color(0xFFF97316)],
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.32),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 38,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Reyting hisob bilan ishlaydi',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: colors.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Umumiy reytingda qatnashish va ballaringizni saqlash uchun hisobga kiring. Mehmon rejimida esa barcha darslar, mashqlar, o‘yinlar va oflayn Ustoz AI bepul ochiq!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13.5,
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('leaderboard_guest_login_button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6C55E0),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () => context.go('/login'),
+                    icon: const Icon(Icons.person_outline_rounded, size: 20),
+                    label: const Text(
+                      'Hisobga kirish',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

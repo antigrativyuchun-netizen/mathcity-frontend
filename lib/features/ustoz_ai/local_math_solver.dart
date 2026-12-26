@@ -196,6 +196,10 @@ class LocalMathSolver {
     final lower = normalized.toLowerCase();
 
     try {
+      // 0. Friendly short responses for greetings, thanks, farewells & capability questions
+      final smallTalk = _trySmallTalk(lower);
+      if (smallTalk != null) return smallTalk;
+
       // 1. Check explicit topic question BEFORE equations/geometry if phrased as "X nima?" / "haqida" / "tushuntir"
       // unless it also contains numbers to calculate!
       final hasDigits = RegExp(r'\d').hasMatch(lower);
@@ -274,6 +278,68 @@ class LocalMathSolver {
       (m) => '${m.group(1)}.${m.group(2)}',
     );
     return s;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 0. FRIENDLY SMALL TALK (Greetings, thanks, farewells, help)
+  // ---------------------------------------------------------------------------
+  static LocalMathSolution? _trySmallTalk(String lower) {
+    final clean = lower
+        .replaceAll(RegExp(r"[!?.,:;]+"), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (clean.isEmpty) return null;
+
+    if (RegExp(
+      r"^(salom|assalomu alaykum|assalom|alaykum|salom ustoz|salom ai|hi|hello|hey|xayrli tong|xayrli kun|xayrli kech|qaleysan|qalaysiz|yaxshimisan|yaxshimisiz|ishlar qalay)$",
+    ).hasMatch(clean)) {
+      return const LocalMathSolution(
+        solved: true,
+        category: 'greeting',
+        shortAnswer: 'Salom!',
+        reply: 'Assalomu alaykum! Men Ustoz AI — aqlli matematik yordamchingizman.\n'
+            'Bugun qaysi misol yoki mavzuni birga yechamiz?\n'
+            'Masalan: `2x + 6 = 16`, `3/4 + 2/5`, `250 ning 20% i` yoki `Kasr nima?`',
+      );
+    }
+
+    if (RegExp(
+      r"^(rahmat|katta rahmat|raxmat|tashakkur|thanks|thank you|spasibo|tushundim|zor|zo'r|ajoyib|barakalla|super|ok|yaxshi|xo'p|xop)$",
+    ).hasMatch(clean)) {
+      return const LocalMathSolution(
+        solved: true,
+        category: 'greeting',
+        shortAnswer: 'Arzimaydi!',
+        reply: 'Arzimaydi! Yana biror matematik misol yoki mavzu bo‘lsa, bemalol yozing — darhol yordam beraman.',
+      );
+    }
+
+    if (RegExp(
+      r"^(xayr|hayr|ko'rishguncha|korishguncha|bye|goodbye|poka)$",
+    ).hasMatch(clean)) {
+      return const LocalMathSolution(
+        solved: true,
+        category: 'greeting',
+        shortAnswer: 'Xayr!',
+        reply: 'Xayr! Matematika o‘rganishda omad tilayman — qachon kerak bo‘lsa, shu yerdaman.',
+      );
+    }
+
+    if (RegExp(
+      r"^(nima qila olasan|nimalarni bilasan|yordam|help|kim san|kimsan|sen kimsan)$",
+    ).hasMatch(clean)) {
+      return const LocalMathSolution(
+        solved: true,
+        category: 'greeting',
+        shortAnswer: 'Matematik yordamchi',
+        reply: 'Men oflayn ishlaydigan aqlli matematik yordamchiman. Quyidagilarni qadamma-qadam yecha olaman:\n'
+            '• To‘rt amal va amallar tartibi: `(12 + 8) * 3 - 10`\n'
+            '• Kasrlar va foizlar: `3/4 + 2/5`, `250 ning 20% i`\n'
+            '• Daraja, ildiz, chiziqli va kvadrat tenglamalar: `2x + 6 = 16`, `x^2 - 5x + 6 = 0`\n'
+            '• Perimetr, yuza va 411 ta darsdan mavzu tushuntirish: `Kasr nima?`',
+      );
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------------------

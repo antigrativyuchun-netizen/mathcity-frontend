@@ -326,9 +326,22 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
         ? student!.displayName.trim().split(' ').first
         : 'O‘quvchi';
     final inShell = KidsNavShellScope.of(context);
-    final bottomPad = inShell
-        ? GlassBottomNav.scrollBottomPadding(context, extra: 4)
-        : MediaQuery.paddingOf(context).bottom + 8;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final availableHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final compactKeyboard = keyboardOpen && availableHeight < 460;
+    final compactChrome =
+        compactKeyboard || (availableHeight < 620 && textScale > 1.2);
+    final bottomPad = keyboardOpen
+        ? 8.0
+        : inShell
+            ? GlassBottomNav.resolvedBarHeight(
+                  context,
+                  inExtendBodyShell: true,
+                ) +
+                6.0
+            : MediaQuery.paddingOf(context).bottom + 8.0;
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0E0B1E) : const Color(0xFFFAF7FF),
@@ -347,8 +360,10 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
           child: Column(
             children: [
               _buildHeader(context, colors, isDark, state, inShell),
-              _buildDisclosureStrip(isDark, state),
-              if (state.isAllowed) _buildHistoryStrip(isDark, state),
+              if (!compactKeyboard)
+                _buildDisclosureStrip(isDark, state, compact: compactChrome),
+              if (!compactChrome && state.isAllowed)
+                _buildHistoryStrip(context, isDark, state),
               Expanded(
                 child: state.isLoadingAccess &&
                         state.accessReason == UstozAiAccessReason.loading
@@ -405,96 +420,174 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     UstozAiState state,
     bool inShell,
   ) {
+    final statusColor =
+        state.isAllowed ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+    final statusLabel = state.isAllowed
+        ? (state.isOfflineMode
+            ? 'Oflayn · Faol'
+            : 'Faol · ${state.remainingToday}/${state.dailyLimit}')
+        : 'Tez orada';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    const Color(0xFF231942).withValues(alpha: 0.92),
+                    const Color(0xFF171230).withValues(alpha: 0.92),
+                  ]
+                : [
+                    Colors.white,
+                    const Color(0xFFF8F5FF),
+                  ],
+          ),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : const Color(0xFFEDE9FE),
+                ? const Color(0xFF7C3AED).withValues(alpha: 0.28)
+                : const Color(0xFFE9E2FF),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C3AED)
+                  .withValues(alpha: isDark ? 0.16 : 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
             if (!inShell && Navigator.of(context).canPop())
               IconButton(
+                visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
                 onPressed: () => Navigator.of(context).pop(),
               )
             else
-              const SizedBox(width: 8),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF7C3AED), Color(0xFFA855F7)],
+                  ),
+                  borderRadius: BorderRadius.circular(13),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7C3AED).withValues(alpha: 0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Ustoz AI',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFF7C3AED), size: 17),
-                    ],
+                  Text(
+                    'Ustoz AI',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
+                      color: colors.ink,
+                    ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: state.isAllowed
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFF59E0B),
-                          shape: BoxShape.circle,
+                  const SizedBox(height: 2),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        state.isAllowed
-                            ? (state.isOfflineMode
-                                ? 'Oflayn · Faol'
-                                : 'Faol · ${state.remainingToday}/${state.dailyLimit}')
-                            : 'Tez orada',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: colors.muted,
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? statusColor.withValues(alpha: 0.95)
+                                  : const Color(0xFF047857),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            if (state.isAllowed)
-              IconButton(
-                tooltip: 'Tarix',
-                icon: Icon(Icons.history_rounded, color: colors.ink, size: 22),
-                onPressed: () => _openHistorySheet(state),
+            if (state.isAllowed) ...[
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.07)
+                      : const Color(0xFFF3EEFF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Tarix',
+                  icon: Icon(Icons.history_rounded, color: colors.ink, size: 20),
+                  onPressed: () => _openHistorySheet(state),
+                ),
               ),
-            IconButton(
-              tooltip: 'Yangi suhbat',
-              icon: Icon(Icons.add_comment_outlined,
-                  color: const Color(0xFF7C3AED), size: 21),
-              onPressed: state.isAllowed
-                  ? () => ref.read(ustozAiProvider.notifier).startNewChat()
-                  : null,
+              const SizedBox(width: 6),
+            ],
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF7C3AED)
+                    .withValues(alpha: isDark ? 0.24 : 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Yangi suhbat',
+                icon: const Icon(
+                  Icons.add_comment_outlined,
+                  color: Color(0xFF7C3AED),
+                  size: 19,
+                ),
+                onPressed: state.isAllowed
+                    ? () => ref.read(ustozAiProvider.notifier).startNewChat()
+                    : null,
+              ),
             ),
           ],
         ),
@@ -502,12 +595,19 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     );
   }
 
-  Widget _buildDisclosureStrip(bool isDark, UstozAiState state) {
+  Widget _buildDisclosureStrip(
+    bool isDark,
+    UstozAiState state, {
+    bool compact = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: compact ? 4 : 6,
+        ),
         decoration: BoxDecoration(
           color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.18 : 0.08),
           borderRadius: BorderRadius.circular(12),
@@ -522,6 +622,8 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                 state.isOfflineMode
                     ? 'Aqlli matematik yordamchi · Internetsiz va API kalitsiz ishlaydi'
                     : 'Aqlli matematik yordamchi · Bu AI, inson emas · Faqat matematika',
+                maxLines: compact ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 11.5,
@@ -536,34 +638,46 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     );
   }
 
-  Widget _buildHistoryStrip(bool isDark, UstozAiState state) {
+  Widget _buildHistoryStrip(
+      BuildContext context, bool isDark, UstozAiState state) {
+    final chipHeight =
+        (MediaQuery.textScalerOf(context).scale(12) * 2.5 + 14).clamp(36.0, 56.0);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.schedule_rounded,
-                      size: 15, color: Color(0xFF6B21A8)),
-                  const SizedBox(width: 5),
-                  Text(
-                    'Tarix',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : const Color(0xFF1F1638),
+              Expanded(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule_rounded,
+                        size: 15, color: Color(0xFF6B21A8)),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        'Tarix',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF1F1638),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => _openHistorySheet(state),
                 child: const Text(
                   'Barchasi >',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 12.5,
@@ -576,7 +690,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 36,
+            height: chipHeight,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -662,14 +776,18 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                 Icon(Icons.auto_awesome_rounded,
                     size: 14, color: Color(0xFF7C3AED)),
                 SizedBox(width: 6),
-                Text(
-                  'AQLLI MATEMATIK YORDAMCHI',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.6,
-                    color: Color(0xFF5B21B6),
+                Flexible(
+                  child: Text(
+                    'AQLLI MATEMATIK YORDAMCHI',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                      color: Color(0xFF5B21B6),
+                    ),
                   ),
                 ),
               ],
@@ -749,14 +867,18 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                 Icon(Icons.auto_awesome_rounded,
                     size: 14, color: Color(0xFF7C3AED)),
                 SizedBox(width: 6),
-                Text(
-                  'AQLLI MATEMATIK YORDAMCHI',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.6,
-                    color: Color(0xFF5B21B6),
+                Flexible(
+                  child: Text(
+                    'AQLLI MATEMATIK YORDAMCHI',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                      color: Color(0xFF5B21B6),
+                    ),
                   ),
                 ),
               ],
@@ -792,94 +914,106 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
               const Icon(Icons.auto_awesome_rounded,
                   size: 16, color: Color(0xFF7C3AED)),
               const SizedBox(width: 6),
-              Text(
-                'Tezkor savollar',
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w900,
-                  color: colors.ink,
+              Expanded(
+                child: Text(
+                  'Tezkor savollar',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: colors.ink,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 2.05,
-            ),
-            itemCount: _quickPrompts.length,
-            itemBuilder: (_, idx) {
-              final item = _quickPrompts[idx];
-              return InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => _submit(item.prompt),
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.10)
-                          : const Color(0xFFEDE9FE),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF7C3AED).withValues(alpha: 0.25)
-                              : item.tint,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: Icon(item.icon,
-                            size: 18, color: const Color(0xFF5B21B6)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                color: colors.ink,
-                              ),
-                            ),
-                            Text(
-                              item.prompt,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: colors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final singleCol = constraints.maxWidth < 310 && textScale > 1.25;
+              final tileExtent = (68.0 * textScale).clamp(68.0, 108.0);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: singleCol ? 1 : 2,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  mainAxisExtent: tileExtent,
                 ),
+                itemCount: _quickPrompts.length,
+                itemBuilder: (_, idx) {
+                  final item = _quickPrompts[idx];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => _submit(item.prompt),
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.10)
+                              : const Color(0xFFEDE9FE),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF7C3AED)
+                                      .withValues(alpha: 0.25)
+                                  : item.tint,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Icon(item.icon,
+                                size: 18, color: const Color(0xFF5B21B6)),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                Text(
+                                  item.prompt,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               );
             },
           ),
@@ -906,13 +1040,15 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                 const UstozCrystalOrb(
                     size: 28, showMathOrbits: false, lowPowerFallback: true),
                 const SizedBox(width: 10),
-                Text(
-                  'Ustoz AI yechim tayyorlamoqda...',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colors.muted,
+                Expanded(
+                  child: Text(
+                    'Ustoz AI yechim tayyorlamoqda...',
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: colors.muted,
+                    ),
                   ),
                 ),
               ],
