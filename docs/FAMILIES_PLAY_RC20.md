@@ -1,6 +1,6 @@
 # MathCity AI Families · Play Console uchun javob loyihasi
 
-2026-12-25 · Android Play · 1.0.19+20 · RC20 · faqat staging. Formaga hech narsa yuborilmadi. **BLOCKED** bo‘lgan javobni Console’da tasdiqlamang. Quyidagi yo‘llar Flutter loyihasi ildiziga nisbatan berilgan. Server manbalari qo‘shni `MathCity-Backend-PR13-20261225/supabase/functions/` ichida.
+2026-12-26 · Android Play · 1.0.19+20 · RC20C · faqat staging. Formaga hech narsa yuborilmadi. **BLOCKED** bo‘lgan javobni Console’da tasdiqlamang. Quyidagi yo‘llar Flutter loyihasi ildiziga nisbatan berilgan. Server manbalari qo‘shni `MathCity-Backend-PR13-20261225/supabase/functions/` ichida.
 
 ## Target audience and content
 
@@ -16,7 +16,7 @@
 | Bolalarning shaxsiy yoki maxfiy ma’lumoti olinadimi? | Mehmon natijalari qurilmada. `ApiClient` mehmon so‘rovlarini bekor qiladi. 16–17 yoshga ruxsat berilgan joylarda hisob ma’lumoti olinishi mumkin. SDK, IP, hududiy qonun va oilaviy foydalanish tekshirilmaguncha umumiy “yo‘q” javobi **BLOCKED**. |
 | Foydalanuvchilar aloqa qiladimi, kontent yuboradimi? | Xodimlarga yopiq yordam xabarlari, foto va ovoz bor. Reytingda ism/taxallus va ball chiqishi mumkin. Ochiq foydalanuvchilararo chat tasdiqlanmadi. `features/support/support_screen.dart`, `features/leaderboard/` va `mathcity-v1/auth.ts`. Taxallus, avatar, moderatsiya va ijtimoiy imkoniyatlar bo‘yicha yakuniy tekshiruv **BLOCKED**. |
 | Internet, tashqi havola, brauzer | Oflayn o‘qish mumkin. Hisob, sinxronlash va yordam internet talab qiladi. Uy o‘yini lokal WebView. Obunani boshqarish Play sahifasiga o‘tishi mumkin. `house_game_view_stub.dart`, `MainActivity.kt`. |
-| Reklama bormi, qaysi SDK, moslashtirish bormi? | RC20 da uchinchi tomon reklamasi yo‘q, shaxsiylashtirilgan reklama yo‘q. “Contains ads” uchun dastlabki javob **No**. Kampaniyalar release’da o‘chiq. Ichki Pro/Max targ‘iboti va do‘kon tasvirlarini alohida ko‘ring. Reklama SDK sertifikati savoli ushbu yig‘maga tatbiq etilmaydi. |
+| Reklama bormi, qaysi SDK, moslashtirish bormi? | RC20C da uchinchi tomon reklamasi yo‘q, shaxsiylashtirilgan reklama yo‘q. “Contains ads” uchun dastlabki javob **No**. Kampaniyalar release’da o‘chiq. Ichki Pro/Max targ‘iboti va do‘kon tasvirlarini alohida ko‘ring. Reklama SDK sertifikati savoli ushbu yig‘maga tatbiq etilmaydi. |
 | Xarid, obuna, tasodifiy sovrin | Yangi pulli xarid o‘chiq. Oldingi Pro/Max huquqlari o‘qiladi. O‘yin tangalari bor. Real pulga tasodifiy sovrin sotish yo‘li topilmadi. Console’dagi mavjud mahsulotlar **BLOCKED**. |
 | Teacher Approved va Store presence | Dasturga qabul yoki sertifikat e’lon qilinmaydi. Ishtirok tanlovi egaga qoladi. “AI Ustoz”, pulli taklif yoki bolalar uchun bulutli hisob va’dalarini rasmlar va matndan chiqarish kerak. |
 
@@ -24,11 +24,11 @@
 
 [Versiyalar ro‘yxati](evidence/families-1.0.19-20/sdk-inventory.txt) Gradle `playReleaseRuntimeClasspath` va `pubspec.lock` dan olingan. 113 Android modul koordinatasi, 14 plagin loyihasi va barcha platforma hamda ishlab chiqish bog‘liqliklarini o‘z ichiga olgan 183 Dart paketi bor. Bir modulning bir necha dependency yo‘li bo‘lishi mumkin. Jadval vazifa bo‘yicha guruhlangan. Har bir versiyaning bolalar xizmatiga mosligi yozma tasdiqlangan deb hisoblanmaydi.
 
-| Guruh | RC20 dagi dalil va qaror |
+| Guruh | RC20C dagi dalil va qaror |
 |---|---|
 | Flutter, AndroidX, Kotlin, JNI, Material, Lifecycle, Relinker, Okio, Gson, Tink va yordamchi kutubxonalar | Gradle ro‘yxati. Rendering, saqlash, kodlash va platforma ko‘prigi. `flutter_riverpod`, `go_router`, `flutter_math_fork`, `fl_chart`, `intl`, `equatable`, `crypto`, `uuid`, `cupertino_icons` uchun alohida reklama chaqiruvi aniqlanmadi. `lib/main.dart` Google Fonts tarmoq yuklashini o‘chiradi. SDK tranzitivi va qurilma trafigi uchun yakuniy baho **BLOCKED**. |
 | Dio, Supabase Flutter, auth, Edge, Storage, WebSocket | `lib/core/network/api_client.dart`, `core/session/authenticated_session_manager.dart`, `core/supabase/supabase_client_service.dart` va `shared/providers/`. Profil, dars, mukofot, media, yordam va tarif. Serverga HTTPS va Realtime. [Supabase xavfsizlik qo‘llanmasi](https://supabase.com/docs/guides/platform/going-into-prod) va [maxfiylik](https://supabase.com/privacy). Ishlov beruvchi shartnomasi, saqlash muddatlari, zaxiralar va loglar **BLOCKED**. |
-| Google Sign-In 6.3.0, auth 21.0.0, auth-base, auth-api-phone, FIDO, base, basement, tasks | `core/auth/auth_service.dart`, `features/auth/login_screen.dart` va `AccountAccess`. Google hisob yo‘li yosh tekshiruvidan keyin. [OAuth siyosati](https://developers.google.com/identity/protocols/oauth2/policies) va [Play services ma’lumot yo‘riqnomasi](https://developers.google.com/android/guides/play-data-disclosure). Barcha kutubxonalar ushbu jadvalda qamralmagan. [Eski Google Sign-In’dan o‘tish](https://developers.google.com/identity/sign-in/android/quick-migration-guide) va haqiqiy Google kirishi alohida ish. Mehmon paytidagi avtomatik trafik va identifikatorlar **BLOCKED**. |
+| Google Sign-In 6.3.0, auth 21.0.0, auth-base, auth-api-phone, FIDO, base, basement, tasks | `core/auth/auth_service.dart`, `features/auth/login_screen.dart` va `AccountAccess`. Google hisob yo‘li yosh tekshiruvidan keyin. [OAuth siyosati](https://developers.google.com/identity/protocols/oauth2/policies) va [Play services ma’lumot yo‘riqnomasi](https://developers.google.com/android/guides/play-data-disclosure). Barcha kutubxonalar ushbu jadvalda qamralmagan. [Eski Google Sign-In’dan o‘tish](https://developers.google.com/identity/sign-in/android/quick-migration-guide) va haqiqiy Google kirishi alohida ish. Mehmon o‘lchovi quyida. Play services UID va identifikatorlari **BLOCKED**. |
 | Apple Sign-In, app_links, url_launcher, mathcity_google_web, flutter_web_plugins | Android plagin ro‘yxati va `pubspec.yaml`. Apple uchun xizmat kodi bor, Android kirish ekranida tugma topilmadi. Web yordamchilari alohida platforma. Linklar, Play obunasi va Android intent kirishlari real qurilmada tekshirilsin. |
 | SharedPreferences, Secure Storage | `core/storage/storage_service.dart`, `session_credentials.dart`, `guest_progress_store.dart`. Mahalliy progress, parametrlar va egaga bog‘langan navbat. Seans saqlash alohida. Qurilma zaxira nusxasi va eski qurilmadagi tozalashni sinash kerak. |
 | Image picker, file picker, record, audioplayers | `core/widgets/media_disclosure.dart`, `features/support/support_screen.dart`, profil. Tanlovdan keyin surat pikseli qayta kodlanadi. Yordamga audio ixtiyoriy. Umumiy fayl tanlash tutor kodida, release’da yo‘l yopiq. Android [foto tanlash](https://developer.android.com/training/data-storage/shared/photopicker) va [User Data](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) bo‘yicha rad qilish, metadata va SDK trafigi real telefonda **BLOCKED**. |
@@ -46,13 +46,26 @@
 | com.mathcityai.mathcity_ai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | AndroidX dinamik receiver uchun ilova darajasidagi himoya |
 | Topilmagan | AD_ID, BILLING, CAMERA, aniq va taxminiy joylashuv, SMS, kontaktlar, keng xotira ruxsatlari. Tizim foto tanlagichi baribir tanlangan faylni bera oladi |
 
+## Android tarmoq o‘lchovi
+
+Sinov faqat Android 15 FamiliesQA35 emulyatori va staging uchun. [Android dumpsys](https://developer.android.com/tools/dumpsys) orqali `netstats --poll` dan keyin UID bo‘yicha Rx va Tx yig‘ildi. `ss -nte` bilan shu UID’ning 443-portdagi faol ulanishlari staging hostining DNS natijalari bilan taqqoslandi. Qiymatlar bir o‘lchov davridagi jami baytlar. Qayta yuklashdan keyingi davr alohida.
+
+| Holat | Qabul / yuborish | Qaror |
+|---|---:|---|
+| RC20B o‘rnatilgach, internet faol, mehmon Home → modul | 0 / 0 bayt | **PASS** shu kuzatuvda paket UID’iga yozilgan trafik va ochiq socket yo‘q. |
+| RC20B login va parol bilan Home | 29 958 / 20 566 bayt | Tarmoq ishlashi tasdiqlandi. 7 ta UID socketidan bittasining IP manzili staging DNS javobiga mos. Boshqa socketlar qaysi SDKga tegishli ekani noma’lum. |
+| RC20B Realtime va oflayn mini-testdan so‘ng | 188 031 / 106 320 bayt | Oxirgi namunada 5/5 faol socket staging manzili va 443-portga mos. IP umumiy bo‘lishi mumkin. SQL’da test va hamyon yozuvlari tasdiqlandi. |
+| RC20C qayta yuklangan emulyatorda mehmon, aviarejim → internet → dars | oldin 0 / 0, keyin 0 / 0 | **PASS** shu vaqt oralig‘ida UID bo‘yicha trafik topilmadi. |
+
+**BLOCKED** — SDKlar kesimida to‘liq kuzatuv. Google tanlash oynasi ochildi va kirishsiz yopildi. Play services o‘z UID’ida ishlashi mumkin. Google OAuth, media va ovozli yordam, haqiqiy qurilma, Play orqali o‘rnatish va uzoq fon faoliyati bo‘yicha alohida trafik tasdiqlanmadi. TLS mazmuni va maxfiy qiymatlar olinmadi. Nolinchi hisoblagich barcha SDKlar ma’lumot yubormasligini isbotlamaydi. [Google Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) uchinchi tomon kutubxonalarini ham qamraydi. [Families talablari](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) bo‘yicha yakuniy muvofiqlik tasdiqlanmadi.
+
 ## Data safety
 
 [Play’ning ta’riflari va savol shakli](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) bo‘yicha dastlabki javoblar. Har bir hudud va tarqatilayotgan boshqa versiyalardagi oqimlar ham hisobga olinadi. Boshqa buildlar yoki production tekshirilmadi.
 
 | Savol | Javob loyihasi |
 |---|---|
-| Ma’lumot yig‘iladimi yoki ulashiladimi? | Ha. Hisob, sinxronlash va yordam ma’lumotlari qurilmadan chiqadi. |
+| Ma’lumot yig‘iladimi yoki ulashiladimi? | Ha. Hisob, test javoblari va progress uzatilishi tekshirildi. Yordam oqimi kodda bor. Ulashish qarori xizmat shartnomasi va SDK tekshiruviga bog‘liq. |
 | Barcha ma’lumot tranzitda shifrlanganmi? | Staging API va media uchun HTTPS, Realtime uchun WSS. Barcha SDK trafikini tekshirmasdan “hammasi” degan javob **BLOCKED**. |
 | Hisob yaratish usullari | Foydalanuvchi nomi yoki email + parol va Google OAuth. `auth/register_screen.dart`, `core/auth/auth_service.dart` va `mathcity-v1/auth.ts`. Qo‘shimcha autentifikatsiya bilan login, parolsiz telefon yoki boshqa usul Android ekranida tasdiqlanmadi. Mehmon hisob yaratmaydi. |
 | Hisobni va bog‘langan ma’lumotni o‘chirish | Ha, ilovada Sozlamalar → hisobni o‘chirish. Server `DELETE /auth/account`. [Google talabi](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) bo‘yicha tashqi havola ham zarur. Koddagi nomzod [o‘chirish sahifasi](https://mathcity-frontend-admin.vercel.app/delete-account). Jonli sahifa va uning tegishli serveri **BLOCKED**, lokal veb-shakl E2E dalili alohida. |
@@ -71,7 +84,7 @@
 | Aniq joylashuv | Yo‘q | Yo‘q | — | Manifestda GPS yo‘q, `imagePixels` qayta kodlaydi |
 | Ism | Ha | BLOCKED | Ixtiyoriy, saqlanadi, profil va reyting | `student_model.dart` displayName va reyting |
 | Email manzili | Ha | BLOCKED | Ixtiyoriy, saqlanadi, kirish va tiklash | `auth_service.dart` va Google OAuth |
-| Foydalanuvchi ID | Ha | BLOCKED | Ixtiyoriy, saqlanadi, hisob, xizmat va xavfsizlik | Auth UID, login, student ID, reyting |
+| Foydalanuvchi ID | Ha | BLOCKED | Ixtiyoriy, saqlanadi, hisob, xizmat va xavfsizlik | Auth UID, login, student ID, reyting, egaga bog‘langan Realtime marker |
 | Uy yoki pochta manzili | Yo‘q | Yo‘q | — | `register_screen.dart`, `student_model.dart` |
 | Telefon | BLOCKED | BLOCKED | Ixtiyoriy eslatma faollashsa saqlanadi, aloqa | `settings_screen.dart` shartli maydon, server `settings.ts` hozir false, eski profillar mavjud bo‘lishi mumkin |
 | Irq yoki etnik kelib chiqish | Yo‘q | Yo‘q | — | Ro‘yxat va profil modeli |
@@ -99,12 +112,12 @@
 | Ilova ichida qidirish | Ha | Yo‘q* | Ixtiyoriy, funksionallik. Vaqtinchalik ishlov **BLOCKED**, URL loglari tekshirilsin | `lessons_screen.dart` 325–350. Mehmon lokal, hisobli so‘rovda search maydoni bor |
 | O‘rnatilgan ilovalar | Yo‘q | Yo‘q | — | `MainActivity.kt` faqat o‘z o‘rnatuvchisini o‘qiydi, to‘liq ro‘yxat so‘ralmaydi |
 | Foydalanuvchi yaratgan boshqa kontent | Ha | Yo‘q* | Ixtiyoriy, saqlanadi, funksionallik | Uy qurish o‘yini holati, test javoblari, `learning.ts` |
-| Boshqa amallar | Ha | Yo‘q* | Ixtiyoriy, saqlanadi, mukofot va takrorni cheklash | Urinishlar, streak, coin va XP, `practice_operations` |
+| Boshqa amallar | Ha | Yo‘q* | Ixtiyoriy, saqlanadi, mukofot va takrorni cheklash | RC20B staging’da urinish, progress, coin tranzaksiyasi va Realtime markeri. Oddiy mashq uchun `practice_operations` |
 | Veb ko‘rish tarixi | Yo‘q | Yo‘q | — | O‘yin lokal WebView, tashqi navigatsiya cheklangan |
 | Crash loglari | BLOCKED | BLOCKED | Ilovada Crashlytics yo‘q. Mustaqil SDK uzatishi tekshirilsin | `lib/main.dart`, Gradle inventari, lokal adb logcat |
 | Diagnostika | BLOCKED | BLOCKED | SDK xatti-harakati va server loglari bo‘yicha dalil yetishmaydi | Google Play services, Supabase, Profile vaqt o‘lchovi lokal |
 | Boshqa ishlash ma’lumoti | BLOCKED | BLOCKED | SDK va server kuzatuvi tekshirilsin | Profil rejimida lokal frame va PSS hisoblari |
-| Qurilma yoki boshqa ID | BLOCKED | BLOCKED | AD_ID yo‘q. SDK o‘rnatish/session ID, IP va qurilma identifikatorlari bo‘yicha trafik zarur | Manifest, Google auth, Supabase, `MainActivity.kt` |
+| Qurilma yoki boshqa ID | BLOCKED | BLOCKED | AD_ID yo‘q. UID hisoblagichi SDK o‘rnatish ID’si, seans ID’si yoki IP ishlatilishini ajratmaydi | Manifest, Google auth, Supabase, `MainActivity.kt` |
 
 Reklama, marketing yoki dasturchi xabarlari maqsadini avtomatik tanlamang. Mahsulot tahlili uchun heartbeat ishlatilishi, SMS eslatma va tarif takliflarining amaldagi maqsadi xizmat egasi bilan tekshirilsin. O‘quv tahlili va progress ko‘rsatishni Play’dagi Analytics maqsadiga moslash uchun ichki ishlatish tasdig‘i kerak.
 
@@ -125,7 +138,7 @@ Reklama, marketing yoki dasturchi xabarlari maqsadini avtomatik tanlamang. Mahsu
 
 ### Yuklashdan oldingi ro‘yxat
 
-- [x] RC20 APK/AAB lokal imzosi, SHA-256, ABI va 16 KB tekshirildi.
+- [x] RC20C APK/AAB lokal imzosi, SHA-256, ABI va 16 KB tekshirildi.
 - [x] Mehmon oflayn Android emulyatori, veb-shakl va serverdagi takroriy operatsiyalar sinovdan o‘tdi.
 - [ ] Haqiqiy Android 10 va kam quvvatli zamonaviy telefon. Kadr kechikishlari, tarmoq, qayta yuklash, ovoz, Google kirishi va har bir SDK trafigini tekshirish.
 - [ ] Ruxsatli ikkita seansda admin va ilova jonli yangilanishi, uzilish va eski seans tugashi. Ommaviy murojaatlar chastotasini cheklash.

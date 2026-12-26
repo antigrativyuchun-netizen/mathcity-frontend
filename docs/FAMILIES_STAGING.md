@@ -1,49 +1,116 @@
 # MathCity AI — Families uchun lokal sinov
 
-2026-12-25 · Android Play · `com.mathcityai.mathcity_ai` · `1.0.19+20`
+2026-12-26 · Android Play · `com.mathcityai.mathcity_ai` · `1.0.19+20`
 
-**RC20 · Hisob o‘chirish PASS. Katalog mosligi PASS. Profil kadr vaqti FAIL. Haqiqiy telefon va Play tasdig‘i BLOCKED.** Faqat `szloqepqhpaydjfjaedw` staging loyihasi ishlatildi. Push, merge, production deploy va Play’ga yuklash bajarilmadi.
+**RC20C · Oflayn mini-test va tanga sinxroni emulyatorda PASS. Realtime balans PASS. Kadr vaqti va onlayn modul tarkibi FAIL. Haqiqiy telefon, admin panelidan to‘liq sinov va SDKlar auditi BLOCKED.** Faqat `szloqepqhpaydjfjaedw` staging loyihasi ishlatildi. Push, merge, production deploy va Play’ga yuklash bajarilmadi.
 
 [Play Console javoblari, SDK ro‘yxati, reliz izohi, testerga yo‘riqnoma va checklist](FAMILIES_PLAY_RC20.md) · [Haqiqiy telefon uchun qadamlar](#mac-orqali-sinash-tartibi)
 
 ## Fayllar
 
-So‘nggi sinov uchun `MathCity-Families-Staging/` papkasidagi **`MathCity-AI-FAMILIES-RC20-STAGING.*`** fayllarini tanlang. Shu papkadagi boshqa fayllar, jumladan `E2E-STAGING`, `LESSONS-STAGING`, `FAMILIES-STAGING` va loyiha ildizidagi `CLOSED-TESTING` avvalgi nusxalar. Versiya raqami bir xil bo‘lgani uchun fayl nomi va SHA-256 qiymatini tekshiring.
+So‘nggi sinov uchun `MathCity-Families-Staging/` papkasidagi **`MathCity-AI-FAMILIES-RC20C-STAGING.*`** fayllarini tanlang. Shu papkadagi boshqa fayllar, jumladan `E2E-STAGING`, `LESSONS-STAGING`, `FAMILIES-STAGING` va loyiha ildizidagi `CLOSED-TESTING` avvalgi nusxalar. Versiya raqami bir xil bo‘lgani uchun fayl nomi va SHA-256 qiymatini tekshiring.
 
 Staging va production uchun Android paket nomi bir xil. Sinovni alohida emulyatorda o‘tkazdik. Staging ilovasi seans ma’lumotlariga va sozlamalarga alohida prefiks qo‘llaydi.
 
 | Fayl | Bayt | SHA-256 |
 |---|---:|---|
-| `MathCity-AI-FAMILIES-RC20-STAGING.apk` | 93 649 225 | `76bdb51620b502461ab8b2705e15d4b991afe5045db8d7493ef67a259a60fb63` |
-| `MathCity-AI-FAMILIES-RC20-STAGING.aab` | 89 879 371 | `97fd78f1b0a6587137011b1f2bc1e1ae62669409db676a01f73e9803df8478ce` |
+| `MathCity-AI-FAMILIES-RC20C-STAGING.apk` | 93 747 529 | `623f612dfc764f46b0d87f6bbc916af9a3b84e56fff3532d975367452962ecf1` |
+| `MathCity-AI-FAMILIES-RC20C-STAGING.aab` | 89 938 628 | `406af119be9a3f966ec12d09de4bfbd5fe78de32c26a7a58e1b282d9aeeaac57` |
 
 Fayllarni tekshirish uchun loyiha papkasidan quyidagi buyruqlarni bajaring.
 
 ```sh
-(cd MathCity-Families-Staging && shasum -a 256 -c MathCity-AI-FAMILIES-RC20-STAGING.sha256)
+(cd MathCity-Families-Staging && shasum -a 256 -c MathCity-AI-FAMILIES-RC20C-STAGING.sha256)
+python3 scripts/scan-families-artifacts.py MathCity-Families-Staging/MathCity-AI-FAMILIES-RC20C-STAGING.{apk,aab}
 ```
 
 Mahalliy qayta yig‘ish uchun Flutter paketlari o‘rnatilgan va Android release imzosi sozlangan bo‘lishi kerak. Staging loyihasining ochiq mijoz kalitini `STAGING_SUPABASE_ANON_KEY` muhit o‘zgaruvchisiga bering. Loyiha ildizidan `./scripts/run-staging.sh closed-testing` buyrug‘i bilan APK va AAB yig‘iladi. Natijalar `build/app/outputs/` ichida paydo bo‘ladi.
 
 ## Lokal tekshiruvlar
 
-- **PASS** — `flutter analyze --no-pub` muammo topmadi. `flutter test --no-pub` 657 ta testdan o‘tdi. Staging sozlamasida qo‘shimcha 37 test o‘tdi. Ular asosiy to‘plam bilan kesishadi. `dart analyze lib test`, `cd admin && npm run check && npm test`, 7 ta veb-shakl va 53 ta Deno sinovi muvaffaqiyatli. Alohida tutor komponentlarining lokal sinovida `TUTOR_DISABLED` kutilgan rad javobidir.
+- **PASS** — `flutter analyze --no-pub` muammo topmadi. `flutter test --no-pub` 660 ta testdan o‘tdi. Staging sozlamasida qo‘shimcha 41 test o‘tdi. Ular asosiy to‘plam bilan kesishadi. `dart analyze lib test`, `cd admin && npm run check && npm test`, 7 ta veb-shakl va 57 ta Deno sinovi muvaffaqiyatli. Alohida tutor komponentlarining lokal sinovida `TUTOR_DISABLED` kutilgan rad javobidir.
 - APK va AAB ichidagi uchala arxitekturaning `libapp.so` fayllarida staging serveri topildi. Production Supabase manzili topilmadi. DEX tekshiruvida BillingClient, DataTransport, ML Kit va eski ovoz plaginlari belgilari chiqmadi.
 - **PASS** — APK v2 imzosi, AAB uchun `jarsigner -verify` va ikkala SHA-256 tekshirildi. Ikkala sertifikat oldingi lokal staging APK sertifikatiga mos. `jarsigner` o‘z-o‘zini imzolagan sertifikat zanjiri tasdiqlanmagani, vaqt tamg‘asi yo‘qligi, POSIX atributlari va JAR yozuvlarini oqim orqali o‘qishdagi farqlar haqida ogohlantirdi. Play yuklash sertifikatiga moslik tekshirilmadi.
 - APK uchun `zipalign -c -P 16 4`, AAB uchun `PAGE_ALIGNMENT_16K` va har bir fayldagi 12 ta kutubxonaning 39 ta ELF LOAD segmenti tekshirildi. Minimal SDK 24, maqsadli SDK 36. Gradle, Android Gradle Plugin va Kotlin versiyalari bo‘yicha Flutter kelgusi moslik ogohlantirishlarini berdi.
+
+## RC20C · 26-dekabr tekshiruvlari
+
+Sinov faqat `szloqepqhpaydjfjaedw` loyihasida o‘tdi. Play versiyasi 1.0.19+20 bo‘lib qoldi. RC20B da Realtime va yengil grafik rejimi bor. RC20C da lokal nusxasi bor dars va modulga GET so‘rovi tarmoqdan javob olmasa, 2 + 4 + 8 soniyalik takroriy kutish olib tashlandi. Server 503 javobi, login va mukofot POST so‘rovlari uchun avvalgi tartib saqlandi. Bu o‘zgarishning alohida vaqt yutug‘i o‘lchanmadi.
+
+### Real vaqt va 30 soniyalik yangilanishlar
+
+| Ma’lumot | RC20C dagi holat |
+|---|---|
+| Profil, tarif, coin, XP, streak, yutuqlar, tugallangan darslar | `account_signals.dart` egasiga mos `profile` va `progress` kelganda `StudentNotifier` avtorizatsiyali profilni qayta o‘qiydi. 120 ms ichidagi xabarlar birlashtiriladi. Qayta ulanganda ham o‘qiydi. |
+| Oflayn javoblar, mini-test, profil navbati | Har 30 soniya va ilovaga qaytganda yuborish davom etadi. O‘qish uchun xabar kelishi shart emas. Dars natijasi dastlab lokal, hamyonga faqat server tasdiqlagach yoziladi. |
+| Darslar, modul, savollar, uy do‘koni | `progress` modul va dars ro‘yxatini, `catalog` ro‘yxatlar va uy katalogini yangilaydi. Yechilayotgan savol almashtirilmaydi. Qidiruv natijasi faol so‘rovga bog‘liq. |
+| 30 soniyalik zaxira | Profil va modul ro‘yxati ulanish ishlamayotganda 30 soniyada, faol bo‘lganda har o‘ninchi siklda tekshiriladi. Obuna muddatini qayta hisoblash va musobaqa sanoq soati lokal. Reyting ochiq turganda 12 soniya va coin yoki XP o‘zgarganda yangilanadi. |
+| Admin paneli | `scope=eq.admin` signali dashboard, o‘quvchilar, avtomatik yangilanuvchi moliya va uy katalogi uchun qayta o‘qishni boshlaydi. 250 ms ichidagi hodisalar birlashtiriladi. Overview, finance, house uchun 30 soniyalik, o‘quvchilar va onlayn holat uchun 5 soniyalik zaxira mavjud. Yordam xabarlari, tariflar va aksiyalar avvalgi kanallarda. |
+
+**PASS** — ruxsat etilgan `20261225000500_realtime_signals.sql` avval ROLLBACK bilan sinaldi, keyin qo‘llandi. Har ikki safar 16 ta manba jadvalining satr soni va tarkib nazorat summalari teng chiqdi. Dastlab marker jadvali bo‘sh edi. [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) orqali faqat marker jadvali qo‘shildi. Unda mavzu, egasi, tartib va vaqt bor. Javob, balans, to‘lov tafsiloti yo‘q. Haqiqiy qiymatlar ruxsat tekshiruvchi API orqali olinadi.
+
+**PASS** — maxsus A va B hisoblari bilan jonli Dart mijozi sinovi. A ga admin ishlatadigan `mathcity_rpc_award_coins` orqali bir tanga qo‘shildi. B hamyonida o‘zgarish yo‘q, A va admin uchun B olgan xabarlar soni 0. B REST orqali ham begona marker ko‘rmadi. Bir xil operatsiyani qaytarish balansni ikkinchi marta oshirmadi.
+
+| Sinov | RPC boshlanishidan Dart xabarigacha | Profil API yangi qiymat qaytarguncha |
+|---|---:|---:|
+| Birinchi ulanish | 3 225 ms | 5 770 ms |
+| Socket uzilib avtomatik tiklangach | 830 ms | 3 608 ms |
+
+**PASS** — imzolangan RC20B, Android 15 emulyatori. Home’da 3 → 25 coin o‘zgarishi RPC chaqiruvidan 5 037 ms o‘tib ekranda qayd etildi. Aviarejimda serverga yana bir tanga qo‘shilganda ekranda 25 qoldi. Internetni yoqish boshlanganidan 9 670 ms o‘tib 26 ko‘rindi. Ekran davriy suratga olinib raqam o‘qildi. Raqamlar bitta kuzatuvning yuqori chegarasi, o‘rtacha kechikish emas.
+
+**BLOCKED** — staging Auth ichida ADMIN va SUPER_ADMIN hisobi 0 ta. Admin panel tugmasidan ilova ekranigacha, haqiqiy admin RLS’i, katalogni tahrirlashning jonli kechikishi va barcha sahifalarning bir vaqtda yangilanishi o‘lchanmadi. Admin maqomi berilmadi. Paneldagi ulanish, uzilish, qayta ulanish va logout lokal socket testida tekshirildi.
+
+### Imzolangan APK va oflayn navbat
+
+**PASS** — RC20B dagi A hisobida aviarejimda mashqlar, 20/20 mini-test, 100%, keyingi “O‘xshashlik va farq” darsi va ortga qaytganda 1/41 progress ko‘rindi. Oflayn balans 26 bo‘lib qoldi. Aloqa qaytgach serverda 1 ta test urinishi, 1 ta progress, 1 ta progress markeri, 1 ta LESSON_COMPLETE tranzaksiyasi, 10 tanga va 100% qayd etildi. Ilovada 36 tanga ko‘rindi. Ikkinchi SQL tekshiruvida natija bir xil. Real telefon va hisobli rejimda aviarejimdagi qayta yuklash alohida tekshirilishi kerak.
+
+### Xavfsizlik
+
+| Tekshiruv | Baho va dalil |
+|---|---|
+| RLS va grantlar | **PASS**. `public` ichida 83/83 jadvalda RLS faol. `anon` SELECT faqat promotions va subscription_plans uchun. `authenticated` uchun qo‘shimcha support_messages, support_threads va realtime_signals. Ikkala rolga bevosita INSERT, UPDATE, DELETE, TRUNCATE huquqi bor jadvallar soni 0. Uchta shaxsiy media bucket yopiq. Faqat mathcity-public-media ochiq. Har bir policy va barcha RPC bo‘yicha mustaqil audit **BLOCKED**. |
+| Admin huquqi | **PASS**. Haqiqiy o‘quvchi bilan staging `GET /mathcity-admin/me` 403. Lokal testda tokensiz 401, student 403, foydalanuvchi o‘zgartira oladigan metadata admin huquqini bermaydi. Tasdiqlangan app_metadata dagi ikki admin roli 200. |
+| Coin soxtalashtirish va takror | **PASS** tekshirilgan holatlarda. `award_coins`, `practice_operation`, `verified_reward` va 3 ta admin funksiyasining hech biri anon yoki authenticated uchun to‘g‘ridan-to‘g‘ri ochiq emas. `release_test.ts` mijoz yozgan miqdor mukofotni belgilamasligini va noto‘g‘ri ID rad etilishini tekshiradi. Staging’da bir xil operatsiyani takrorlash va oflayn dars bo‘yicha yuqoridagi natijalar olindi. |
+| Admin kirish chastotasi | **PASS** lokal. 15 daqiqalik oynada 5 ta xato qayd etilgan holatda keyingi so‘rov 429, limit ombori ishlamasa yangi lokal kod 503 qaytaradi. Haqiqiy admin, ko‘p serverli parallel urinishlar va proksi IP ishonchliligi **BLOCKED**. |
+| O‘chirishga arizalar | **FAIL** staging’dagi joriy Edge turli kalitlarni umumiy cheklamaydi. **PASS** lokal sinovda egasi va vasiyga umumiy limit ishladi. Tanlangan qiymat bir identifikator uchun 15 daqiqalik qat’iy oynada 3 ta, kalitsiz so‘rovlar ham sanaladi. Oldingi ayni so‘rov kvotani qayta ishlatmaydi. Oynaga bog‘langan HMAC va mavjud `rate_limit_entries` ishlatiladi. Ko‘p identifikator bo‘yicha umumiy trafik himoyasi tekshirilmadi. Edge deploy qilinmadi. |
+| APK va AAB maxfiy kalit belgilari | **PASS**. RC20C APK dagi 548 va AAB dagi 570 arxiv yozuvida Supabase secret, maxfiy JWT, Google API kaliti, OAuth secret, private key, DB parolli URI, provayder tokeni va keystore/env fayli shablonlari bo‘yicha 0 topilma. Ochiq mijoz kaliti ishlatiladi. Tekshiruv yashirilgan har qanday maxfiy ma’lumotni istisno qilmaydi. |
+| SDK trafigi | Android UID o‘lchovi va [Data safety javoblari](FAMILIES_PLAY_RC20.md) yangilandi. SDKlar kesimida barcha uzatishlar **BLOCKED**. |
+
+### Profil o‘lchovlari
+
+`FamiliesQA35`, API 35, 1080×1920, 2 vCPU, 3 GB, SwiftShader, aviarejim. Bir xil kirish → mehmon → Home → darslar → modul va aylantirish ssenariysi. Ochilish — `am start -W` TotalTime, xotira — `dumpsys meminfo` PSS. [Flutter kadrlar tahlili](https://docs.flutter.dev/tools/devtools/performance) bo‘yicha build yoki raster 16 667 µs dan oshgan kadrlar sanaldi. Dart VM Timeline oxirgi qismidan `GPURasterizer::Draw` davomiyliklari olindi.
+
+| Ko‘rsatkich | Avval | Yengil rejimdan keyin |
+|---|---:|---:|
+| 3 ta sovuq ochilish, ms | 1 220 / 1 496 / 950 | 1 207 / 978 / 1 059 |
+| Mediana, ms | 1 220 | 1 059 |
+| PSS, KiB | 180 005 | 179 470 |
+| Sekin kadr | 238/257 (92,6%) | 291/312 (93,3%) |
+| Raster P50 / P95, ms | 31,20 / 46,44 (49 ta) | 30,29 / 64,63 (47 ta) |
+| GLES WrapOnScreenFBO P50, ms | 19,05 | 20,68 |
+
+**FAIL** — dasturiy GPU’da raster vaqtining o‘zi kadr byudjetidan katta. To‘rttagacha yadroli Androidda navigatsiya foni xiralashtirilmaydi, kartalar soyasi va bayram fonidagi qimmat effektlar cheklanadi. Ochilish medianasi qisqardi, P95 va sekin kadrlar ulushi yomonlashdi. Sabab aynan shu effektlar ekanini o‘lchov isbotlamaydi. Grafik o‘zgarish alohida profile buildda sinaldi. Haqiqiy telefonda DevTools va yakuniy APK ko‘rsatkichlari **BLOCKED**.
+
+### RC20C mehmon sinovi va katalog nazorati
+
+**PASS** — API 35 emulyatoriga o‘rnatilgan `base.apk` nazorat summasi RC20C ga mos. Aviarejimda saqlashni yoqib uchta tayyorlov mashqi, [20/20 mini-test](evidence/families-1.0.19-20/rc20c/score.png) va [keyingi dars](evidence/families-1.0.19-20/rc20c/next.png) tekshirildi. [Jarayon qayta ochilgach](evidence/families-1.0.19-20/rc20c/after.png), [emulyator qayta yoqilgach](evidence/families-1.0.19-20/rc20c/reboot.png) va [internet qaytgach](evidence/families-1.0.19-20/rc20c/reopen.png) 1/41, 2%, birinchi dars 100% va 1 urinish saqlandi. Har kirishda saqlash tanlandi. Sinov ballari qurilmada tozalangach 0/41 qaytdi. Tekshirilgan logcat bo‘laklarida crash, ANR, RenderFlex va overflow belgisi 0. Release logi barcha vizual xatolarni aniqlamaydi.
+
+**FAIL** — `python3 scripts/verify-staging-modules.py` ochiq o‘qish funksiyalarini ilova katalogi bilan taqqosladi. Onlayn 6 ta faol modul, 241 ta dars. Oflayn 15 ta guruh, 411 ta dars. 1-sinf birinchi qismida onlayn 56, oflayn 41. Kurs va dars ID’siga ko‘ra 15 eski mavzu 3–8-sinflarga tegishli. 3–11-sinf bo‘yicha modulga biriktirilmagan darslar faol ro‘yxatda chiqmaydi. Alohida `verify-staging-curriculum.py` testi 6 299 savol matni, variantlari va javoblari bo‘yicha 0 farq ko‘rsatdi. Qo‘shimcha modul migratsiyasi ruxsat kutmoqda. Jadvallarga ommaviy yozuv bajarilmadi.
+
+**PASS** — bu bosqichning ikkita vaqtinchalik QA hisobi o‘z seanslari bilan o‘chirildi. Har ikkisi uchun Auth, foydalanuvchi, progress, urinish, hamyon va egali Realtime belgilarida 0 qoldiq. RC20 dagi avvalgi nazorat hisobiga tegilmadi.
 
 ## Oflayn darslar
 
 - 411 darsdagi 669 ta tayyorlov mashqi va 5 630 ta mini-test savoli alohida tekshirildi. Har bir savolning identifikatori takrorlanmaydi va javob kaliti variantlardan bittasiga mos keladi. Bu tekshiruv barcha savollarning mazmuniy ekspertizasini qamramaydi.
 - Avvalgi Android 15 emulyatori sinovida noto‘g‘ri javobdan keyin to‘g‘ri javob va izoh ko‘rindi.
-- **FAIL** — avvalgi `LESSONS-STAGING` nusxasida yangi mehmon seansi 1/41 o‘rniga 0/41 dan boshlangan. Oddiy vaqtinchalik rejimda natijalar hozir ham ilova yopilguncha saqlanadi.
+- Tarixiy `LESSONS-STAGING` nusxasida yangi mehmon seansi 1/41 o‘rniga 0/41 dan boshlangan. RC20C da lokal saqlash tanlansa **PASS**. Oddiy vaqtinchalik rejimda natijalar hozir ham ilova yopilguncha saqlanadi.
 - Staging Android ilovasida “Mini-test natijalarini shu qurilmada saqlash” tanlovi qo‘shildi. Qayta kirishda ham uni belgilang. Shu qurilmada ushbu tanlovni yoqqan barcha mehmonlar bitta umumiy natijani ko‘radi. Saqlangan natijalarni kirish ekranida shu belgini tanlab, “Saqlangan mehmon natijalarini o‘chirish” orqali tozalash mumkin.
 - **PASS** — Flutter testida yangi seansda darsning eng yaxshi va oxirgi foizi, urinishlar soni hamda modul foizi tiklandi. Takror saqlash urinish qo‘shmadi. Faqat katalogdagi dars identifikatori va uchta son saqlanadi. Tugallanmagan mashqlar, tanlangan javoblar, suhbatlar, profil, XP va tanganing o‘zi bu yozuvga kirmaydi. Mehmon natijalari serverga yuborish navbatiga qo‘yilmaydi. Ilovaning maxfiylik matnida ham saqlash va tozalash tushuntirildi.
-- Flutter ekran testida beshta savoldan ikkitasiga to‘g‘ri javob berilganda qayta urinish taklif qilindi. Ikkinchi urinishda uchta to‘g‘ri javob bilan 60% olindi va keyingi darsga o‘tish mumkin bo‘ldi. Mehmonga XP va tanga qo‘shilmadi.
+- Avvalgi Flutter ekran testida beshta savoldan ikkitasiga to‘g‘ri javob berilganda qayta urinish taklif qilindi. Ikkinchi urinishda uchta to‘g‘ri javob bilan 60% olindi va keyingi darsga o‘tish mumkin bo‘ldi. Mehmonga XP va tanga qo‘shilmadi.
 
-### RC20 APK · Android 15 emulyatori
+### Avvalgi RC20 APK · Android 15 emulyatori
 
-**PASS** — `FamiliesQA35` (API 35, 1080 × 1920) emulyatoridagi o‘rnatilgan `base.apk` SHA-256 qiymati yuqoridagi APK bilan mos. Aviarejimda faol tarmoq yo‘q edi. Har qayta kirishda mahalliy saqlash belgilandi. Quyidagi skrinshotlar birinchi sinfning birinchi moduli bo‘yicha olingan.
+**PASS** — `FamiliesQA35` (API 35, 1080 × 1920) emulyatoridagi o‘rnatilgan `base.apk` SHA-256 qiymati o‘sha RC20 APK bilan mos. Aviarejimda faol tarmoq yo‘q edi. Har qayta kirishda mahalliy saqlash belgilandi. Quyidagi skrinshotlar birinchi sinfning birinchi moduli bo‘yicha olingan.
 
 | Bosqich | Baho | Kuzatuv va skrinshot |
 |---|---|---|
@@ -127,7 +194,7 @@ Avvalgi sinovda staging serveri `lesson-g1-01` uchun 0 savol bilan urinish raqam
 | Javob va 20/20 bonusi | **PASS**. `20261225000400_practice_operations.sql` SHA-256 `799b784eeae2df0c841f083b4889491493f4bd16b509619a73c798f334842534`. Rollback va qo‘llashda 8 jadval o‘zgarmadi. Yangi yozuvning kaliti hisob va operatsiya ID’si. Javobning nazorat summasi saqlanadi. Takroriy javob 1+0, boshqa savolda shu ID 409, ID’siz bonus 400, parallel bonus 5+0 coin. C balans 10 → 35, jami 22 tranzaksiya va 21 yangi operatsiya. C o‘chirilgach Auth, profil va yangi operatsiya yozuvlari 0. B nazorat sifatida qoldi. |
 | Mehmon | **PASS**. Har bir muvaffaqiyatli yakunlangan alohida dars uchun 1 lokal tanga tanlandi. Tanga yakunlangan darslardan hisoblanadi. Saqlash ixtiyoriy. Server hamyoniga o‘tkazilmaydi. |
 | Hisobli oflayn navbat | **PASS** lokal testlarda. `offline_lessons.dart` va `student_provider.dart` egasi va seansni tekshiradi. Tarmoq qaytgach old planga chiqishda yoki 30 soniyalik tekshiruvda qayta yuboradi. Javob tasdiqlanmaguncha navbat saqlanadi. Server tasdiqlagan balans olinadi. Eski navbatdagi egasiz yozuv jo‘natilmaydi. |
-| Imzolangan APK bilan hisobli aviarejim → server | **BLOCKED**. Mehmon qurilmada, hisobli navbat testda, server mukofotlari staging API bilan tekshirildi. Barcha qismlar bir fizik telefonda hali sinalmagan. |
+| Imzolangan APK bilan hisobli aviarejim → server | **PASS** RC20B emulyatorida. Hisobli foydalanuvchida 20/20, 1 tranzaksiya va 10 tanga. Haqiqiy telefonda shu ssenariy **BLOCKED**. |
 
 ## Moslashuv, tezlik va dizayn
 
@@ -152,21 +219,15 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
 | Panel | [AI Ustoz](evidence/families-1.0.19-20/before-panel.png) | [Mashqlar](evidence/families-1.0.19-20/after-panel.png) |
 | Darslar | [Ko‘rish](evidence/families-1.0.19-20/before-lessons.png) | [Ko‘rish](evidence/families-1.0.19-20/after-lessons.png) |
 
-## Xavfsizlik va real vaqt
-
-- **PASS** — staging’da `public` sxemasidagi 82/82 jadvalda RLS faol. `anon` SELECT faqat `promotions` va `subscription_plans` jadvallarida. `authenticated` qo‘shimcha ravishda `support_messages`, `support_threads` uchun egasi yoki admin siyosati bilan o‘qiydi. Jadval darajasida UPDATE 0. Yopiq Storage siyosatida egasi yoki admin tekshiruvi bor. Barcha RPC va har bir policy bo‘yicha mustaqil xavfsizlik auditi **BLOCKED**.
-- **PASS** kod tekshiruvi — `mathcity-admin/handler.ts` tasdiqlangan Auth metama’lumotidagi ADMIN yoki SUPER_ADMIN rolini tekshiradi. Admin kirishida urinishlar cheklovi bor. Xizmat kalitlari ilova konfiguratsiyasiga qo‘yilmaydi. Ikkala artefaktning DEX va uchala `libapp.so` faylida tekshirilgan maxfiy kalit shakllari, tutor API manzillari va “AI Ustoz” belgisi topilmadi. Bu barcha sirlarni topish kafolati emas.
-- **PASS** — server identifikator, format, uzunlik, egasi va operatsiya ID’sini tekshiradi. `/ai/quota` staging’da 404 `feature_unavailable`, health 200. Mahalliy handler sinovida tutor chaqiruvlari tashqi xizmatga chiqmagan. **BLOCKED** — turli kalitli yoki kalitsiz murojaatlar uchun umumiy rate limit va real admin sessiyasi tekshiruvi. Takrorni birlashtirish chastotani cheklashdan alohida.
-- **PASS** — ochiq tariflar uchun staging WebSocket va Postgres kanaliga ikki marta muvaffaqiyatli ulanildi. Adminning lokal sun’iy soket sinovida hodisalar jamlandi, 1,5 va 2,4 soniyadan keyin qayta ulanish, logout va taymerlar to‘xtashi tekshirildi. Ilovada Realtime faol tokenni oladi, support va pricing kanal tasdig‘ini kutadi, qayta ulanishda yangilaydi.
-- **FAIL** — barcha server ma’lumotlari darhol kelmaydi. `supabase_realtime` faqat ad_likes, announcements, promotions, subscription_plans, support_messages va support_threads jadvallarini e’lon qiladi. Profil va balans uchun 30 soniyalik qayta o‘qish mavjud. Adminning ayrim sahifalari 5–30 soniyada yangilanadi. Xususiy jadvallar ruxsati kengaytirilmadi. **BLOCKED** — haqiqiy admin o‘zgarishini ikki jonli seansda kuzatish. Admin panel lokal, deploy qilinmadi.
-
 ## Kod tozalash va lokal tarix
 
-`python3 scripts/check-families-sources.py` 232 Dart faylini tekshirdi. 200 tasi `main.dart` dan shartli importlarni ham hisobga olganda bog‘langan. 32 tasi alohida ko‘rib chiqish uchun qoldi. Bu fayllar ishlatilmayotganini isbotlamaydi.
+`python3 scripts/check-families-sources.py` 233 Dart faylini tekshirdi. 201 tasi `main.dart` dan shartli importlarni ham hisobga olganda bog‘langan. 32 tasi alohida ko‘rib chiqish uchun qoldi. Bu fayllar ishlatilmayotganini isbotlamaydi.
 
 - O‘chirildi — `lib/core/config/api_endpoints.dart`. Git bo‘yicha klass va fayl nomiga o‘zidan tashqari murojaat yo‘q. Faol router va klient undan foydalanmaydi. Eski `dart:typed_data` importi ham ortiqcha ekanini analizator tasdiqladi.
 - Ko‘chirildi — `LocalTutorSpeech.kt` standalone manbalariga ajratildi. Play uni kompilyatsiya qilmaydi. Standalone alohida yig‘ilmadi. Yetti komponentda nisbiy importlar paket importlariga tuzatildi.
 - Flutter bosqichlari — `229abe5e`, `6948289b`, `07f2e23e`, `2b220b1d`, `5deadb6a`, `e7c10ed6`, `56dfc858`, `0c25404d`, `f81f9ea6`. Backend — `37aecb1`, `c712c07`, `01bbb7f`, `26089be`. Avvaldan ishchi papkada turgan Families o‘zgarishlari ham tegishli mahalliy commitlarga kiritildi.
+
+- 26-dekabrda yangi lokal commitlar. Flutter va admin panel — `8e0d8e64`, `72977651`, `0001ebf2`. Backend — `5d60764`, `670edd2`. Ushbu bosqichda ishlatilmagan fayllar o‘chirilmadi. Eski dalillar qaysi yig‘madan olingani bo‘limlarda ko‘rsatilgan.
 
 ## Haqiqiy Android telefon — BLOCKED
 
@@ -188,8 +249,8 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
 3. Faqat shu sinov uchun bo‘sh qurilmada ikkala fayl xeshini tekshirib, APK’ni o‘rnating.
 
    ```sh
-   (cd MathCity-Families-Staging && shasum -a 256 -c MathCity-AI-FAMILIES-RC20-STAGING.sha256) &&
-     adb -d install MathCity-Families-Staging/MathCity-AI-FAMILIES-RC20-STAGING.apk
+   (cd MathCity-Families-Staging && shasum -a 256 -c MathCity-AI-FAMILIES-RC20C-STAGING.sha256) &&
+     adb -d install MathCity-Families-Staging/MathCity-AI-FAMILIES-RC20C-STAGING.apk
    ```
 
 4. Aviarejimni yoqing. Wi-Fi va mobil internet o‘chiqligini tekshiring. Ilovani oching. **Mini-test natijalarini shu qurilmada saqlash** ni belgilang va **Mehmon sifatida davom etish** ni bosing. **Darslar → 1-sinf → Matematika 1-qism → Narsalarning xossalari** ni oching.
@@ -211,11 +272,18 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
 8. Sinov telefonini qayta yoqing, qulfini oching, aviarejimni tekshiring. 7-qadamdagi kirish va solishtirishni takrorlang. Wi-Fi yoki mobil internetni yoqing. Moduldan chiqib qayta kiring. Yangi urinish, takroriy dars, yo‘qolgan progress yoki xato chiqmasligi kerak. Loglarni qayta tekshiring. Ekranda matn va tugmalar sig‘ishini ham ko‘ring.
 9. Telefon modeli, Android versiyasi, APK xeshi va har bir bosqich uchun **PASS / FAIL / BLOCKED** ni qayd eting. Sinovdan keyin USB debugging’ni o‘chiring.
 
+### Telefon uchun qo‘shimcha tekshiruvlar
+
+10. Hisobli sinovda faqat alohida staging test foydalanuvchisidan foydalaning. Dastlab balansni yozib oling. Aviarejimda dars va 20 savolni tugating. Tanga server tasdiqlaguncha kutiladi. Aloqani qaytargach profil, urinish, progress va LESSON_COMPLETE yozuvi bir marta o‘zgarganini tekshiring. Shu oynani yana oching va takroriy mukofot yo‘qligini tekshiring.
+11. Profile nusxasi release bilan turli kalitda imzolanishi mumkin. Alohida bo‘sh test telefonda staging ochiq mijoz kaliti muhitda sozlangach, `./scripts/run-staging.sh run --flavor play --profile -d TELEFON_ID` ishlating. `TELEFON_ID` o‘rniga ADB ko‘rsatgan test qurilmasini yozing. Profil uchun Play flavor, staging serveri va Families sozlamalari release bilan bir xil bo‘lsin. Standart konfiguratsiyada ishga tushirmang. [DevTools Performance](https://docs.flutter.dev/tools/devtools/performance) da Home → modul → aylantirishni ikki variantda bir xil bajaring. Qurilma chastotasi, build va raster P50/P95, sekin kadrlar soni, uch sovuq ochilish medianasi va `adb -d shell dumpsys meminfo com.mathcityai.mathcity_ai` dan PSS qiymatini qayd eting. VM service manzili yoki seans kalitlarini ulashmang.
+
 ## Play’ga yuklashdan oldin
+
+- Onlayn modul tarkibini oflayn katalogga moslab, barcha 411 ta darsning sinf va modulini yana solishtirish.
+- Hozirgi staging Edge uchun aniqlangan ariza limiti kamchiligini yopish va boshqa hisoblar bilan izolyatsiya tekshiruvini takrorlash. Hozir faqat lokal tuzatish mavjud.
 
 - [Console javoblari va yopiq sinov ro‘yxatidagi](FAMILIES_PLAY_RC20.md) ochiq bandlarni tekshirish.
 - Haqiqiy grafik protsessorda Profile o‘lchash va sekin kadrlarni kamaytirish. Admin va ilova o‘rtasidagi jonli yangilanishni tasdiqlash.
-
 - Mustaqil so‘rovlar va kalitsiz eski mijozlar uchun suiiste’molga qarshi cheklovlarni alohida tasdiqlash.
 - Haqiqiy telefonda yuqoridagi tartibni tugatish. Emulyator kuzatuvlari barcha SDK trafigini qamramaydi.
 - E’lon qilinadigan o‘chirish sahifasi va uning haqiqiy serverga ulanishini, Google orqali kirish va ovozli xizmatlarni, Play orqali o‘rnatishni alohida tasdiqlash. Play versiya kodi, yuklash sertifikati va Data Safety javoblarini tekshirish. Staging fayllari sinov uchun ajratilgan.
