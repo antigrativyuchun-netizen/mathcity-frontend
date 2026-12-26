@@ -12,8 +12,9 @@ import 'widgets/crystal_orb_widget.dart';
 
 /// Single-panel Ustoz AI screen built from the approved design screenshots.
 /// Strictly text-only for math topics (NO camera, NO gallery/file upload, NO voice).
-/// Server-gated: only allowlisted adult (18+) accounts can chat; others see "Tez orada"
-/// or parental consent notice. Every assistant message has an in-app "Shikoyat qilish" button.
+/// Runs 100% on-device (offline rule-based smart math helper, zero API key, zero internet)
+/// by default — open to kids, guests, and adults. Claude server mode remains intact
+/// behind `USTOZ_AI_CLAUDE_ENABLED=true` with adult allowlist + VPC gating.
 class UstozAiScreen extends ConsumerStatefulWidget {
   const UstozAiScreen({super.key});
 
@@ -34,22 +35,22 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
       tint: Color(0xFFEDE9FE),
     ),
     (
-      title: 'Formulani tushuntir',
-      prompt: 'Pifagor teoremasini tushuntir: a² + b² = c²',
-      icon: Icons.change_history_rounded,
-      tint: Color(0xFFE0F2FE),
-    ),
-    (
       title: 'Kasr qo‘shish',
-      prompt: '3/4 + 2/5 hisobla',
+      prompt: '3/4 + 2/5',
       icon: Icons.calculate_rounded,
       tint: Color(0xFFDCFCE7),
     ),
     (
       title: 'Foiz masalasi',
-      prompt: '250 ning 20% i nechaga teng?',
+      prompt: '250 ning 20% i',
       icon: Icons.percent_rounded,
       tint: Color(0xFFFEF3C7),
+    ),
+    (
+      title: 'Mavzu so‘rash',
+      prompt: 'Kasr nima?',
+      icon: Icons.menu_book_rounded,
+      tint: Color(0xFFE0F2FE),
     ),
   ];
 
@@ -465,7 +466,9 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                       const SizedBox(width: 5),
                       Text(
                         state.isAllowed
-                            ? 'Faol · ${state.remainingToday}/${state.dailyLimit}'
+                            ? (state.isOfflineMode
+                                ? 'Oflayn · Faol'
+                                : 'Faol · ${state.remainingToday}/${state.dailyLimit}')
                             : 'Tez orada',
                         style: TextStyle(
                           fontFamily: 'Nunito',
@@ -516,7 +519,9 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Bu AI, inson emas · Faqat matematika va o‘quv mavzulari',
+                state.isOfflineMode
+                    ? 'Aqlli matematik yordamchi · Internetsiz va API kalitsiz ishlaydi'
+                    : 'Aqlli matematik yordamchi · Bu AI, inson emas · Faqat matematika',
                 style: TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 11.5,
@@ -658,7 +663,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                     size: 14, color: Color(0xFF7C3AED)),
                 SizedBox(width: 6),
                 Text(
-                  'MATEMATIKA YORDAMCHISI',
+                  'AQLLI MATEMATIK YORDAMCHI',
                   style: TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 11,
@@ -745,7 +750,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                     size: 14, color: Color(0xFF7C3AED)),
                 SizedBox(width: 6),
                 Text(
-                  'MATEMATIKA YORDAMCHISI',
+                  'AQLLI MATEMATIK YORDAMCHI',
                   style: TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 11,
@@ -917,7 +922,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
         final msg = state.messages[idx];
         return msg.isUser
             ? _buildUserBubble(msg)
-            : _buildAssistantCard(isDark, colors, msg);
+            : _buildAssistantCard(isDark, colors, msg, state);
       },
     );
   }
@@ -957,6 +962,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     bool isDark,
     AppThemeColors colors,
     UstozAiMessage msg,
+    UstozAiState state,
   ) {
     final lines = msg.content.split('\n');
     return Padding(
@@ -1021,30 +1027,54 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                         );
                       },
                     ),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: msg.reported
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFDC2626),
-                      ),
-                      icon: Icon(
-                        msg.reported
-                            ? Icons.check_circle_outline_rounded
-                            : Icons.flag_outlined,
-                        size: 16,
-                      ),
-                      label: Text(
-                        msg.reported ? 'Shikoyat yuborildi' : 'Shikoyat qilish',
-                        style: const TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                    if (state.isOfflineMode)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7C3AED)
+                              .withValues(alpha: isDark ? 0.22 : 0.10),
+                          borderRadius: BorderRadius.circular(999),
                         ),
+                        child: Text(
+                          'Aqlli yordamchi · Oflayn',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? const Color(0xFFDDD6FE)
+                                : const Color(0xFF5B21B6),
+                          ),
+                        ),
+                      )
+                    else
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: msg.reported
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFDC2626),
+                        ),
+                        icon: Icon(
+                          msg.reported
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.flag_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          msg.reported
+                              ? 'Shikoyat yuborildi'
+                              : 'Shikoyat qilish',
+                          style: const TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        onPressed:
+                            msg.reported ? null : () => _openReportDialog(msg),
                       ),
-                      onPressed:
-                          msg.reported ? null : () => _openReportDialog(msg),
-                    ),
                   ],
                 ),
               ],
@@ -1058,28 +1088,31 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
   Widget _buildMathLine(String line, bool isDark, AppThemeColors colors) {
     final isAnswer = line.startsWith('Javob:') || line.startsWith('✓ Javob:');
     final cleanLine = line.replaceFirst(RegExp(r'^✓\s*'), '');
-    final formulaMatch = RegExp(r'\$([^$]+)\$').firstMatch(cleanLine);
+    final matches = RegExp(r'\$([^$]+)\$').allMatches(cleanLine).toList();
 
     Widget content;
-    if (formulaMatch != null) {
-      final before = cleanLine.substring(0, formulaMatch.start).trim();
-      final tex = formulaMatch.group(1)!.trim();
-      final after = cleanLine.substring(formulaMatch.end).trim();
-      content = Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 4,
-        children: [
-          if (before.isNotEmpty)
-            Text(
-              before,
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 14,
-                fontWeight: isAnswer ? FontWeight.w900 : FontWeight.w700,
-                color: isAnswer ? const Color(0xFF065F46) : colors.ink,
+    if (matches.isNotEmpty) {
+      final children = <Widget>[];
+      int cursor = 0;
+      for (final m in matches) {
+        if (m.start > cursor) {
+          final seg = cleanLine.substring(cursor, m.start).trim();
+          if (seg.isNotEmpty) {
+            children.add(
+              Text(
+                seg,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 14,
+                  fontWeight: isAnswer ? FontWeight.w900 : FontWeight.w700,
+                  color: isAnswer ? const Color(0xFF065F46) : colors.ink,
+                ),
               ),
-            ),
+            );
+          }
+        }
+        final tex = m.group(1)!.trim();
+        children.add(
           Math.tex(
             tex,
             textStyle: TextStyle(
@@ -1088,17 +1121,30 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             ),
             onErrorFallback: (_) => Text(tex),
           ),
-          if (after.isNotEmpty)
+        );
+        cursor = m.end;
+      }
+      if (cursor < cleanLine.length) {
+        final tail = cleanLine.substring(cursor).trim();
+        if (tail.isNotEmpty) {
+          children.add(
             Text(
-              after,
+              tail,
               style: TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: colors.ink,
+                fontWeight: isAnswer ? FontWeight.w900 : FontWeight.w600,
+                color: isAnswer ? const Color(0xFF065F46) : colors.ink,
               ),
             ),
-        ],
+          );
+        }
+      }
+      content = Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 5,
+        runSpacing: 4,
+        children: children,
       );
     } else {
       content = Text(

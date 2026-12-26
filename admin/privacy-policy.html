@@ -524,15 +524,13 @@
       </section>
 
       <section class="card" id="uz-ai">
-        <h2><span class="sec-num">4</span> Ustoz AI va suhbatlar tarixi</h2>
-        <p>MathCity AI tarkibidagi <strong>Ustoz AI</strong> bo‘limi faqat ruxsat etilgan (server allowlist’dagi 18+ kattalar) foydalanuvchilarga matematik masalalarni tushuntirishda yordam beradi. 18 yoshdan kichik foydalanuvchilarga tasdiqlanadigan ota-ona roziligi (VPC) joriy etilmaguncha Ustoz AI ochilmaydi:</p>
+        <h2><span class="sec-num">4</span> Ustoz AI — Aqlli matematik yordamchi</h2>
+        <p>MathCity AI tarkibidagi <strong>Ustoz AI</strong> standart holatda <strong>qurilma ichida oflayn ishlaydigan, qoidaga asoslangan aqlli matematik yordamchi</strong>dir (API kalitsiz va internetsiz ishlaydi):</p>
         <ul>
-          <li><strong>AI provayderga uzatiladigan ma’lumotlar (Anthropic Claude API):</strong> faqat foydalanuvchi yuborgan <em>matnli matematika savoli</em> va shu suhbatning oxirgi 8 ta xabari (kontekst) xavfsizlik filtridan o‘tgach, Supabase Edge Function orqali <strong>Anthropic Messages API</strong> ga yuboriladi. Email, ism, telefon raqami, foydalanuvchi ID, rasm, kamera, fayl yoki ovoz AI provayderga <strong>yuborilmaydi</strong>.</li>
-          <li><strong>Bolalar va mehmonlar himoyasi:</strong> mehmon rejimi hamda 18 yoshdan kichik foydalanuvchilar server darajasida bloklanadi va ularning hech qanday ma’lumoti Anthropic API’ga yuborilmaydi.</li>
-          <li><strong>Kirish–chiqish filtri va kunlik limit:</strong> savollar va javoblar zararli, noo‘rin, o‘quvdan tashqari kontent hamda shaxsiy ma’lumotlar (PII) bo‘yicha tekshiriladi; kuniga cheklangan miqdorda so‘rov ruxsat etiladi.</li>
-          <li><strong>Suhbat tarixi va o‘chirish:</strong> suhbatlar foydalanuvchi hisobida (Supabase PostgreSQL) saqlanadi; foydalanuvchi istalgan suhbatni tarixdan o‘chirishi mumkin.</li>
-          <li><strong>Shikoyat («Shikoyat qilish»):</strong> har bir AI javobi ostida ilova ichidagi «Shikoyat qilish» tugmasi mavjud. Shikoyatlar administrator panelida ko‘rib chiqiladi.</li>
-          <li><strong>AI ekanini bildirish:</strong> Ustoz AI sun’iy intellekt tizimi bo‘lib, inson o‘qituvchi emas.</li>
+          <li><strong>Oflayn rejim (standart, bolalar va mehmonlar uchun ochiq):</strong> to‘rt amal, amallar tartibi, kasrlar, foizlar, daraja va ildiz, chiziqli va kvadrat tenglamalar, perimetr va yuza hamda 411 ta mahalliy dars bazasidan mavzu tushuntirishlari to‘liq <strong>foydalanuvchi qurilmasida</strong> hisoblanadi. Hech qanday savol, ism, email, rasm, fayl yoki ovoz tashqi AI serverlariga <strong>yuborilmaydi</strong>.</li>
+          <li><strong>Vaqtinchalik tarix:</strong> oflayn rejimdagi suhbat tarixi faqat joriy seans davomida qurilma xotirasida saqlanadi va ilova yopilganda bulutga yuklanmaydi.</li>
+          <li><strong>Bulutli AI rejimi (flag bilan o‘chirilgan — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong> Anthropic Claude API integratsiyasi ushbu Families versiyasida o‘chirilgan. U faqat kelajakda maxsus flag yoqilganda, server allowlist’idagi 18+ kattalar test hisoblari uchun ishlaydi (18 yoshdan kichiklar uchun tasdiqlanadigan ota-ona roziligi — VPC joriy etilmaguncha serverda bloklanadi).</li>
+          <li><strong>Halol tavsif:</strong> Ustoz AI «inson kabi sun’iy intellekt» emas, balki qoidaga asoslangan aqlli matematik yordamchi bo‘lib, bilmagan savolga javob to‘qimaydi.</li>
         </ul>
         <div class="callout warn">
           <strong>Eslatma:</strong> Ustoz AI yoki Support chatiga parol, pasport/guvohnoma raqami, bank karta ma’lumotlari yoki boshqa maxfiy shaxsiy hujjatlarni yubormang.
@@ -746,19 +744,16 @@
       </section>
 
       <section class="card" id="en-ai">
-        <h2><span class="sec-num">4</span> AI Tutor &amp; Chat History</h2>
-        <p>The <strong>AI Ustoz (AI Tutor)</strong> feature helps students understand and solve math problems:</p>
+        <h2><span class="sec-num">4</span> Ustoz AI — Offline Smart Math Helper</h2>
+        <p>By default in the Families build, <strong>Ustoz AI</strong> operates as an <strong>on-device, offline, rule-based smart math helper</strong> (no API key, no internet required):</p>
         <ul>
-          <li>For account holders, our math solver and knowledge base on Supabase process questions sent to AI Tutor.</li>
-          <li>If you send a photo or voice message to support, we receive the attachment and message. Authorized staff can view them to help with your request. If you choose speech recognition or read-aloud, your device’s speech provider may also process audio or text on its own servers.</li>
-          <li>Filters cannot detect all personal information. We may store your question as entered.</li>
-          <li>We store questions, answers and usage counts to show conversation history and apply daily limits. You can remove conversations from your history inside the app.</li>
-          <li><strong>AI Provider Transmission (Anthropic Claude API):</strong> For server-allowlisted adult (18+) test accounts only, the user’s <em>text math prompt</em> and up to the last 8 conversation turns are sent via a Supabase Edge Function to the Anthropic Messages API after passing input safety filters. Email addresses, names, phone numbers, user IDs, photos, camera captures, files, and voice audio are <strong>not</strong> sent to Anthropic.</li>
-          <li><strong>Minors &amp; Guests Blocked:</strong> Guest sessions and users under 18 are blocked server-side until Verifiable Parental Consent (VPC) is implemented; zero minor prompts are transmitted to Anthropic.</li>
-          <li><strong>Content Reporting &amp; Disclosure:</strong> Every AI reply clearly states that Ustoz AI is an AI assistant (not a human) and provides an in-app <em>Report ("Shikoyat qilish")</em> button reviewed in the Admin moderation queue.</li>
+          <li><strong>On-Device Processing (Default, Open to Children &amp; Guests):</strong> Arithmetic, order of operations, fractions, percentages, powers and square roots, linear/quadratic equations, perimeter/area geometry, and topic explanations from the 411 bundled offline lessons run 100% locally on the device. <strong>Zero</strong> prompts, names, emails, user IDs, photos, files, or audio are transmitted to any external AI provider.</li>
+          <li><strong>Session-Only History:</strong> Offline chat history is kept only in device memory for the active session and is never persisted to cloud servers for guest or child sessions.</li>
+          <li><strong>Optional Cloud AI Mode (Disabled by Flag — <code>USTOZ_AI_CLAUDE_ENABLED=false</code>):</strong> Server-side Anthropic Claude integration is disabled by compile-time flag in this build. If enabled in future builds, it remains strictly server-gated to allowlisted 18+ adult test accounts and blocked for minors until Verifiable Parental Consent (VPC) is implemented.</li>
+          <li><strong>Honest Scope:</strong> Ustoz AI is a deterministic smart math helper (not a human-like AI) and explicitly refuses unrecognized questions rather than inventing answers.</li>
         </ul>
         <div class="callout warn">
-          <strong>Safety Reminder:</strong> Never enter passwords, government IDs, payment card details, or sensitive personal documents into AI Tutor or Support chat.
+          <strong>Safety Reminder:</strong> Never enter passwords, government IDs, payment card details, or sensitive personal documents into Ustoz AI or Support chat.
         </div>
       </section>
 

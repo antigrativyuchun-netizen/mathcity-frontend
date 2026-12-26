@@ -3,6 +3,27 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
+import '../lessons/guest_local_lessons.dart';
+import 'local_math_solver.dart';
+
+/// Compile-time feature flag for Claude server mode.
+/// Default is `false` so Ustoz AI runs 100% on-device (offline, zero API key,
+/// zero network traffic, open to kids and guests).
+/// Claude code remains intact and activates only when explicitly built with
+/// `--dart-define=USTOZ_AI_CLAUDE_ENABLED=true`.
+const bool kUstozAiClaudeEnabled = bool.fromEnvironment(
+  'USTOZ_AI_CLAUDE_ENABLED',
+  defaultValue: false,
+);
+
+/// Test-only override for toggling Claude mode in unit/widget tests.
+/// Ignored in release builds (`kReleaseMode`).
+@visibleForTesting
+bool? ustozAiClaudeEnabledOverride;
+
+bool get isUstozAiClaudeEnabled => kReleaseMode
+    ? kUstozAiClaudeEnabled
+    : (ustozAiClaudeEnabledOverride ?? kUstozAiClaudeEnabled);
 
 enum UstozAiAccessReason {
   loading,
@@ -80,10 +101,14 @@ class UstozAiMessage {
 }
 
 class UstozAiState {
-  static const String defaultDisclosure =
-      'Bu AI, inson emas — faqat matematika va o‘quv mavzularida yordam beradi.';
+  static const String offlineDisclosure =
+      'Aqlli matematik yordamchi · Internetsiz va API kalitsiz ishlaydi.';
+  static const String claudeDisclosure =
+      'Aqlli matematik yordamchi · Bu AI, inson emas — faqat matematika va o‘quv mavzulari.';
+  static const String defaultDisclosure = offlineDisclosure;
 
   final UstozAiAccessReason accessReason;
+  final bool isOfflineMode;
   final bool isLoadingAccess;
   final bool isSending;
   final bool keyConfigured;
@@ -97,6 +122,7 @@ class UstozAiState {
 
   const UstozAiState({
     this.accessReason = UstozAiAccessReason.loading,
+    this.isOfflineMode = true,
     this.isLoadingAccess = false,
     this.isSending = false,
     this.keyConfigured = false,
@@ -113,6 +139,7 @@ class UstozAiState {
 
   UstozAiState copyWith({
     UstozAiAccessReason? accessReason,
+    bool? isOfflineMode,
     bool? isLoadingAccess,
     bool? isSending,
     bool? keyConfigured,
@@ -128,6 +155,7 @@ class UstozAiState {
   }) {
     return UstozAiState(
       accessReason: accessReason ?? this.accessReason,
+      isOfflineMode: isOfflineMode ?? this.isOfflineMode,
       isLoadingAccess: isLoadingAccess ?? this.isLoadingAccess,
       isSending: isSending ?? this.isSending,
       keyConfigured: keyConfigured ?? this.keyConfigured,
@@ -146,7 +174,23 @@ class UstozAiState {
 
 class UstozAiNotifier extends StateNotifier<UstozAiState> {
   UstozAiNotifier({UstozAiState? initialState})
-      : super(initialState ?? const UstozAiState());
+      : super(
+          initialState ??
+              UstozAiState(
+                accessReason: isUstozAiClaudeEnabled
+                    ? UstozAiAccessReason.loading
+                    : UstozAiAccessReason.allowed,
+                isOfflineMode: !isUstozAiClaudeEnabled,
+                aiDisclosure: isUstozAiClaudeEnabled
+                    ? UstozAiState.claudeDisclosure
+                    : UstozAiState.offlineDisclosure,
+              ),
+        );
+
+  /// In-memory session-only conversation store for offline mode.
+  /// Never persisted to disk or cloud so guests & kids leave zero trace.
+  final Map<String, List<UstozAiMessage>> _localThreads = {};
+  int _localSeq = 0;
 
   static bool get _isFlutterTest =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -166,17 +210,41 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
   }
 
   Future<void> checkAccessAndLoad() async {
+    // Offline rule-based solver mode: open to everyone (kids, guests, adults)
+    // with ZERO network requests and ZERO API keys.
+    if (!isUstozAiClaudeEnabled) {
+      state = state.copyWith(
+        accessReason: UstozAiAccessReason.allowed,
+        isOfflineMode: true,
+        isLoadingAccess: false,
+        aiDisclosure: UstozAiState.offlineDisclosure,
+        clearError: true,
+      );
+      try {
+        await GuestLocalLessons.ensureLoaded();
+      } catch (_) {}
+      return;
+    }
+
+    // Claude server mode (flag-enabled): strict server-side adult allowlist & VPC gate.
     if (ApiClient.isGuestModeActive) {
       state = state.copyWith(
         accessReason: UstozAiAccessReason.guestBlocked,
+        isOfflineMode: false,
         isLoadingAccess: false,
+        aiDisclosure: UstozAiState.claudeDisclosure,
       );
       return;
     }
     if (_isFlutterTest && state.accessReason != UstozAiAccessReason.loading) {
       return;
     }
-    state = state.copyWith(isLoadingAccess: true, clearError: true);
+    state = state.copyWith(
+      isOfflineMode: false,
+      isLoadingAccess: true,
+      aiDisclosure: UstozAiState.claudeDisclosure,
+      clearError: true,
+    );
     try {
       final res = await ApiClient().dio.get(
             '/ustoz-ai/access',
@@ -195,12 +263,13 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
         final reason = _parseReason(d['reason']?.toString(), allowed);
         state = state.copyWith(
           accessReason: reason,
+          isOfflineMode: false,
           isLoadingAccess: false,
           keyConfigured: d['keyConfigured'] == true,
           remainingToday: (d['remainingToday'] as num?)?.toInt() ?? 20,
           dailyLimit: (d['dailyLimit'] as num?)?.toInt() ?? 20,
           aiDisclosure: d['aiDisclosure']?.toString() ??
-              UstozAiState.defaultDisclosure,
+              UstozAiState.claudeDisclosure,
         );
         if (allowed) {
           await loadConversations();
@@ -211,6 +280,7 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
         final errCode = res.data['error']?['code']?.toString();
         state = state.copyWith(
           accessReason: _parseReason(errCode, false),
+          isOfflineMode: false,
           isLoadingAccess: false,
         );
         return;
@@ -218,11 +288,13 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
     } catch (_) {}
     state = state.copyWith(
       accessReason: UstozAiAccessReason.comingSoon,
+      isOfflineMode: false,
       isLoadingAccess: false,
     );
   }
 
   Future<void> loadConversations() async {
+    if (state.isOfflineMode || !isUstozAiClaudeEnabled) return;
     try {
       final res = await ApiClient().dio.get(
             '/ustoz-ai/conversations',
@@ -242,6 +314,16 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
   }
 
   Future<void> openConversation(String convId) async {
+    if (state.isOfflineMode || !isUstozAiClaudeEnabled) {
+      final msgs = _localThreads[convId] ?? const <UstozAiMessage>[];
+      state = state.copyWith(
+        activeConversationId: convId,
+        messages: List<UstozAiMessage>.from(msgs),
+        clearError: true,
+      );
+      return;
+    }
+
     state = state.copyWith(
       activeConversationId: convId,
       messages: const [],
@@ -265,6 +347,18 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
   }
 
   Future<void> deleteConversation(String convId) async {
+    if (state.isOfflineMode || !isUstozAiClaudeEnabled) {
+      _localThreads.remove(convId);
+      final next = state.conversations.where((c) => c.id != convId).toList();
+      state = state.copyWith(
+        conversations: next,
+        clearConversation: state.activeConversationId == convId,
+        messages:
+            state.activeConversationId == convId ? const [] : state.messages,
+      );
+      return;
+    }
+
     try {
       await ApiClient().dio.delete(
             '/ustoz-ai/conversations/$convId',
@@ -291,12 +385,60 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
     final text = rawText.trim();
     if (text.isEmpty || state.isSending || !state.isAllowed) return;
 
+    final now = DateTime.now();
     final optimistic = UstozAiMessage(
-      id: 'local_u_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'local_u_${now.microsecondsSinceEpoch}_${++_localSeq}',
       role: 'user',
       content: text,
-      createdAt: DateTime.now(),
+      createdAt: now,
     );
+
+    // ── OFFLINE ON-DEVICE SOLVER PATH (default) ──────────────────────────
+    if (state.isOfflineMode || !isUstozAiClaudeEnabled) {
+      final convId = state.activeConversationId ??
+          'local_conv_${now.microsecondsSinceEpoch}_${++_localSeq}';
+      state = state.copyWith(
+        isSending: true,
+        clearError: true,
+        activeConversationId: convId,
+        messages: [...state.messages, optimistic],
+      );
+
+      final result = await LocalMathSolver.solveAsync(text);
+      final assistantMsg = UstozAiMessage(
+        id: 'local_a_${DateTime.now().microsecondsSinceEpoch}_${++_localSeq}',
+        role: 'assistant',
+        content: result.reply,
+        createdAt: DateTime.now(),
+      );
+
+      final updatedMessages = [...state.messages, assistantMsg];
+      _localThreads[convId] = List<UstozAiMessage>.from(updatedMessages);
+
+      final existingIdx =
+          state.conversations.indexWhere((c) => c.id == convId);
+      final title = text.length > 32 ? '${text.substring(0, 32)}…' : text;
+      final updatedConv = UstozAiConversation(
+        id: convId,
+        title: existingIdx >= 0 ? state.conversations[existingIdx].title : title,
+        topic: result.category,
+        updatedAt: DateTime.now(),
+      );
+      final nextConvs = [
+        updatedConv,
+        ...state.conversations.where((c) => c.id != convId),
+      ];
+
+      state = state.copyWith(
+        isSending: false,
+        activeConversationId: convId,
+        conversations: nextConvs,
+        messages: updatedMessages,
+      );
+      return;
+    }
+
+    // ── CLAUDE SERVER PATH (only when USTOZ_AI_CLAUDE_ENABLED=true) ──────
     state = state.copyWith(
       isSending: true,
       clearError: true,
@@ -367,6 +509,14 @@ class UstozAiNotifier extends StateNotifier<UstozAiState> {
     required String reason,
     String? details,
   }) async {
+    if (state.isOfflineMode || !isUstozAiClaudeEnabled) {
+      state = state.copyWith(
+        messages: state.messages
+            .map((m) => m.id == message.id ? m.copyWith(reported: true) : m)
+            .toList(),
+      );
+      return true;
+    }
     try {
       final res = await ApiClient().dio.post(
             '/ustoz-ai/reports',

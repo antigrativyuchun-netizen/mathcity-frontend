@@ -452,3 +452,30 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC25-STAGING.apk` (`93 469 265` bayt, SHA-256: `120f2772b333e5cc6d6196e6d0206d420af0e5ca7b077d21af2c67e9ac96afd8`)
   - `MathCity-AI-FAMILIES-RC25-STAGING.aab` (`89 792 904` bayt, SHA-256: `d46d98a5fe0331f87346a70767adcd7e8bf2f798a48a36d52a64bf207342b39a`)
   - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='25'`, `versionName='1.0.24'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
+
+## RC26 (`1.0.25+26`) · Oflayn Ustoz AI («Aqlli matematik yordamchi») — API kalitsiz va internetsiz (2026-12-26)
+
+- **Flag va arxitektura:**
+  - `lib/features/ustoz_ai/ustoz_ai_service.dart`: `kUstozAiClaudeEnabled = bool.fromEnvironment('USTOZ_AI_CLAUDE_ENABLED', defaultValue: false)`. Claude server kodi (`ustoz_ai.ts`, `ustoz_safety.ts`, `ustoz_ai_admin.ts` va Flutter Claude yo‘li) **saqlab qolindi**, lekin standart holatda flag bilan o‘chiq.
+  - Standart oflayn rejim **bolalar, mehmonlar va kattalar uchun ham darhol ochiq** — `0` bayt tarmoq so‘rovi, API kalitsiz, internetsiz ishlaydi; suhbat tarixi faqat seans xotirasida (`_localThreads`).
+  - Hozirgi Ustoz AI dizayni (kristall shar, suhbat, tarix, tezkor savollar, `flutter_math_fork` LaTeX formulalar, matnli kiritish) to‘liq saqlandi; matnlar halol ravishda **«Aqlli matematik yordamchi»** deb yozildi (*«inson kabi sun’iy intellekt»* va’dasi yo‘q).
+- **Qurilma ichidagi qoidaga asoslangan yechuvchi (`lib/features/ustoz_ai/local_math_solver.dart`):**
+  - To‘rt amal va amallar tartibi, qavslar, o‘nli sonlar, manfiy sonlar.
+  - Kasrlar (exact `_Frac`: `+`, `-`, `*`, `/`, `:`, qisqartirish).
+  - Foizlar (`ning %`, `% of`, `ga % qo‘sh`, `dan % ayir`, `necha foizi`).
+  - Daraja va kvadrat ildiz (`^`, `²`, `³`, `√`, `sqrt(...)`, `ildiz`).
+  - Chiziqli va kvadrat tenglamalar (rekursiv `_PolyParser`, diskriminant, `D>0 / D=0 / D<0`, cheksiz yechim, yechimi yo‘q).
+  - Perimetr va yuza (kvadrat, to‘rtburchak, uchburchak + Geron + asos/balandlik, doira/aylana, Pifagor).
+  - 411 ta mahalliy dars bazasidan mavzu qidiruvi (`GuestLocalLessons.searchAllGrades` — masalan, *«Kasr nima?»*, *«Pifagor teoremasi»*, *«Proportsiya nima?»*).
+  - Tushunmagan savolga javob to‘qimaydi: *«Bu savolni hali yecha olmayman.»* va namuna savollar chiqaradi.
+  - Nolga bo‘lish, manfiy sondan ildiz, uchburchak tengsizligi, noto‘g‘ri sintaksis holatlari xavfsiz tutiladi.
+- **Testlar (`PASS`):**
+  - `test/local_math_solver_200_test.dart`: **`225 / 225 PASS`** (40 arifmetika, 30 kasr, 25 foiz, 25 daraja/ildiz, 25 chiziqli tenglama, 20 kvadrat tenglama, 20 geometriya, 15 ta 411-dars mavzu qidiruvi, 25 nolga bo‘lish/noto‘g‘ri sintaksis/noma’lum savol).
+  - `test/ustoz_ai_rc25_test.dart` + `families_policy`, `bottom_nav_glassmorphism`, `families_layout`, `rc22_families_billing_rewards`: **`274 / 274 PASS`**.
+  - `flutter analyze --no-pub`: **0 issues (PASS)**; `cd admin && npm run check && npm test`: **PASS**; `node --test test/web_account_deletion.test.mjs`: **`7 / 7 PASS`**.
+- **Hujjatlar:** `admin/privacy-policy.html`, `web/privacy.html`, `docs/DATA_SAFETY_AUDIT.md` oflayn «Aqlli matematik yordamchi» rejimiga moslandi.
+- **RC26 artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC26-STAGING.apk` (SHA-256: `5617b4be95565f25ebd0dbf1e38020ba53a881a3bcee37bf4dbcdbf054887681`)
+  - `MathCity-AI-FAMILIES-RC26-STAGING.aab` (SHA-256: `d8aa71d2b6d2f060ece0e616fa51884b76bd3cfe5f2e5b6e03e07c26642244bb`)
+  - `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='26'`, `versionName='1.0.25'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `zipalign -c -P 16 4`: `PASS`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; `jarsigner -verify`: `PASS`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
+- **BLOCKED:** Real Android telefon (`adb devices` bo‘sh) va `deno` CLI o‘rnatilmagan.

@@ -97,6 +97,74 @@ class GuestLocalLessons {
     }).map((lesson) => Map<String, dynamic>.from(lesson)).toList();
   }
 
+  /// Searches across all 411 bundled offline lessons (grades 1–11) by keyword overlap.
+  static List<Map<String, dynamic>> searchAllGrades(String query) {
+    final normalized = query
+        .toLowerCase()
+        .replaceAll(RegExp(r"[‘’`ʻʼ']"), "'")
+        .replaceAll('proportsiy', 'proporsiy')
+        .replaceAll('o\'nli', 'onli')
+        .replaceAll('o‘nli', 'onli')
+        .replaceAll(RegExp(r'[^a-z0-9\s\u0400-\u04ff]'), ' ')
+        .trim();
+    if (normalized.isEmpty) return const [];
+    const stopWords = {
+      'nima', 'bu', 'haqida', 'tushuntir', 'tushuntiring', 'qanday', 'yoz',
+      'yozib', 'ayt', 'ber', 'menga', 'degani', 'boladi', 'bo', 'va', 'yoki',
+      'uchun', 'ning', 'ni', 'da', 'dan', 'ga', 'nimalar', 'misol', 'bilan',
+      'qoidasi', 'qoida', 'mavzu', 'mavzusi', 'dars', 'darsi', 'bugun', 'gapirib',
+    };
+    final tokens = normalized
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length >= 3 && !stopWords.contains(w))
+        .toList();
+    if (tokens.isEmpty) return const [];
+
+    final scored = <({int score, Map<String, dynamic> lesson})>[];
+    for (final lesson in _lessonsById.values) {
+      final title = (lesson['title'] ?? '')
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r"[‘’`ʻʼ']"), '');
+      final chapter = (lesson['chapterTitle'] ?? '')
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r"[‘’`ʻʼ']"), '');
+      final desc = (lesson['description'] ?? '')
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r"[‘’`ʻʼ']"), '');
+      final intro = (lesson['intro'] ?? '')
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r"[‘’`ʻʼ']"), '');
+      int score = 0;
+      int titleOrChapterHits = 0;
+      for (final tok in tokens) {
+        final stem = tok.length >= 5 && tok.endsWith('lar')
+            ? tok.substring(0, tok.length - 3)
+            : tok;
+        if (title.contains(tok) || title.contains(stem)) {
+          score += 6;
+          titleOrChapterHits++;
+        }
+        if (chapter.contains(tok) || chapter.contains(stem)) {
+          score += 4;
+          titleOrChapterHits++;
+        }
+        if (desc.contains(tok)) score += 2;
+        if (intro.contains(tok)) score += 1;
+      }
+      // Require at least one match in title or chapterTitle so non-math queries
+      // ("Bugun ob-havo qanday?", "She'r yozib ber") never falsely match an intro word.
+      if (titleOrChapterHits > 0) {
+        scored.add((score: score, lesson: Map<String, dynamic>.from(lesson)));
+      }
+    }
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored.take(5).map((e) => e.lesson).toList();
+  }
+
   static Map<String, Map<String, String>> get answerKeysByQuestionId => {
         ..._seedAnswerKeys,
         ..._bundleAnswerKeys,

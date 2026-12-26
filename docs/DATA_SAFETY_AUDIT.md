@@ -42,3 +42,13 @@ Bu texnik tekshiruv huquqiy xulosa yoki qonunlarga muvofiqlik kafolati emas. Och
 | **Saqlash va shikoyatlar** | **Supabase PostgreSQL (RLS)** | Suhbatlar (`ustoz_ai_conversations`, `ustoz_ai_messages`), kunlik limit (`ustoz_ai_usage_daily`) va ilova ichidagi shikoyatlar (`ustoz_ai_reports` → Admin panelda ko‘rinadi). |
 | **AI ekanini bildirish va Shikoyat** | **Majburiy UI** | Har suhbat ekranida *«Bu AI, inson emas»* yozuvi va har bir AI javobi ostida ilova ichida *«Shikoyat qilish»* tugmasi mavjud. |
 | **Data Safety formasi (Play Console)** | **PENDING USER ACTION** | Ustoz AI production’da yoqilishidan oldin Play Console Data Safety’da «Messages / User-generated prompts → App functionality / Safety (shared with Anthropic as AI processor)» qismi egasi tomonidan tasdiqlanishi kerak. |
+
+## RC26 (`1.0.25+26`) — Oflayn Ustoz AI («Aqlli matematik yordamchi») ma’lumot oqimi deklaratsiyasi (2026-12-26)
+
+| Yo‘nalish | Holat | Haqiqiy ma’lumot oqimi (RC26) |
+|---|---|---|
+| **Standart Ustoz AI rejimi** | **100% qurilma ichida (Oflayn)** | `USTOZ_AI_CLAUDE_ENABLED=false` (default). `LocalMathSolver` + 411 ta mahalliy dars bazasi (`GuestLocalLessons`) to‘liq qurilmada ishlaydi: **0 bayt** tarmoq trafigi, **0 ta API kalit**, internetsiz ishlaydi. |
+| **Bolalar va Mehmonlar** | **Ochiq (xavfsiz oflayn)** | Hech qanday shaxsiy ma’lumot, savol yoki tarix serverga yoki tashqi AI provayderga yuborilmaydi. Suhbat tarixi faqat seans davomida RAM’da saqlanadi. |
+| **Claude server kodi** | **Saqlangan, flag bilan o‘chiq** | Serverdagi `ustoz_ai.ts` va Flutter Claude kodi o‘chirilmadi, lekin flag (`USTOZ_AI_CLAUDE_ENABLED=false`) orqali o‘chiq. Faqat kelajakda flag yoqilsa 18+ allowlist va VPC talab qilinadi. |
+| **Do‘kon va UI matni** | **Halol tavsif** | «Inson kabi sun’iy intellekt» va’dasi yo‘q; **«Aqlli matematik yordamchi»** sifatida ko‘rsatiladi va bilmagan savolga *«Bu savolni hali yecha olmayman»* javobi chiqadi. |
+| **Data Safety ta’siri (RC26)** | **Anthropic ulashilishi YO‘Q** | Standart RC26 build’da Anthropic API’ga ma’lumot uzatilmaydi, shuning uchun Data Safety’da uchinchi tomon AI provayderi bilan bo‘lishish talab qilinmaydi (Play Console tasdig‘i egasida qoladi). |
