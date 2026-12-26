@@ -59,6 +59,38 @@ fixture.document.activeElement={matches:()=>true}
 await sockets[0].onmessage(signal('admin'))
 fire(250)
 assert.equal(refreshes,2)
+fixture.document.activeElement={matches:()=>false}
+const sectionCounts = {reports:0, ai:0, settings:0, security:0, contest:0, promos:0}
+fixture.loadReports=()=>sectionCounts.reports++
+fixture.loadRagKnowledge=()=>sectionCounts.ai++
+fixture.loadAiAnalytics=()=>sectionCounts.ai++
+fixture.loadSettings=()=>sectionCounts.settings++
+fixture.loadSecurityEvents=()=>sectionCounts.security++
+fixture.loadContestSettings=()=>sectionCounts.contest++
+fixture.loadPromoCodes=()=>sectionCounts.promos++
+fixture.loadPromoAuditLogs=()=>sectionCounts.promos++
+for (const view of ['reports','ai','settings','promos']) {
+  fixture.currentView = view
+  await sockets[0].onmessage(signal('admin'))
+  fire(250)
+}
+assert.equal(sectionCounts.reports, 1)
+assert.equal(sectionCounts.ai, 2)
+assert.equal(sectionCounts.settings, 1)
+assert.equal(sectionCounts.security, 1)
+assert.equal(sectionCounts.contest, 1)
+assert.equal(sectionCounts.promos, 2)
+// Active input editing blocks overwriting drafts in ai/settings/promos
+fixture.document.activeElement={matches:()=>true}
+for (const view of ['ai','settings','promos']) {
+  fixture.currentView = view
+  await sockets[0].onmessage(signal('admin'))
+  fire(250)
+}
+assert.equal(sectionCounts.ai, 2)
+assert.equal(sectionCounts.settings, 1)
+assert.equal(sectionCounts.promos, 2)
+fixture.document.activeElement={matches:()=>false}
 sockets[0].close()
 fire(1500)
 sockets[1].onopen()

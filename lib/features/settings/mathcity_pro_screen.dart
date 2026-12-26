@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/branding/app_branding.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/billing/play_billing_service.dart';
 import '../../core/pricing/payment_policy.dart';
 import '../../core/pricing/pricing_provider.dart';
@@ -1262,6 +1263,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     final student = ref.watch(studentProvider).student;
     final isMax = student?.isMax == true;
     final isPro = student?.isPro == true;
+    if (FamiliesPolicy.hidePurchases) {
+      return _buildFamiliesFreeScreen(context, isPro: isPro, isMax: isMax);
+    }
     final disableAnim = MediaQuery.of(context).disableAnimations;
     final pricing = ref.watch(pricingProvider).data;
     final hasActiveDiscount = !isMax && pricing.hasActiveDiscount;
@@ -1837,6 +1841,85 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildFamiliesFreeScreen(
+    BuildContext context, {
+    required bool isPro,
+    required bool isMax,
+  }) {
+    final statusTitle = isMax
+        ? 'MathCity Max faol'
+        : (isPro ? 'MathCity Pro faol' : 'Barcha darslar bepul ochiq');
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MathCity AI'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go('/kids');
+            }
+          },
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.verified_rounded,
+                      size: 48,
+                      color: Color(0xFF10B981),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      statusTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'MathCity AI Families talqinida barcha matematika, SAT va Mental arifmetika darslari bepul ochiq. Ilova ichida to‘lovlar o‘chirilgan.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, height: 1.45),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.menu_book_rounded),
+                        label: const Text('Darslarga qaytish'),
+                        onPressed: () => context.go('/kids/lessons'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

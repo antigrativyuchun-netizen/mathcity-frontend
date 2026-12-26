@@ -128,13 +128,13 @@ class _HomePressableCardState extends State<HomePressableCard> {
 class HomeProHeaderBadge extends StatefulWidget {
   final bool isPro;
   final String plan; // 'FREE' | 'PRO' | 'MAX'
-  final VoidCallback onTapGetPro;
+  final VoidCallback? onTapGetPro;
 
   const HomeProHeaderBadge({
     super.key,
     required this.isPro,
     this.plan = '',
-    required this.onTapGetPro,
+    this.onTapGetPro,
   });
 
   @override
@@ -180,9 +180,7 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
     final isPro = resolvedPlan == 'PRO';
 
     if (isMax || isPro) {
-      return HomePressableCard(
-        onTap: widget.onTapGetPro,
-        child: ClipRRect(
+      final badge = ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: Stack(
             children: [
@@ -281,12 +279,19 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
                 ),
             ],
           ),
-        ),
-      );
+        );
+      if (FamiliesPolicy.hidePurchases || widget.onTapGetPro == null) {
+        return badge;
+      }
+      return HomePressableCard(onTap: widget.onTapGetPro!, child: badge);
+    }
+
+    if (FamiliesPolicy.hidePurchases || widget.onTapGetPro == null) {
+      return const SizedBox.shrink();
     }
 
     return HomePressableCard(
-      onTap: widget.onTapGetPro,
+      onTap: widget.onTapGetPro!,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: Stack(

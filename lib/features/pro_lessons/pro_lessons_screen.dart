@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
@@ -37,7 +38,8 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     // In test environment, bypass network gracefully
     if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
       final student = ref.read(studentProvider).student;
-      final hasAccess = student?.hasPremiumLessonsAccess == true;
+      final hasAccess = FamiliesPolicy.hidePurchases ||
+          student?.hasPremiumLessonsAccess == true;
       setState(() {
         _hasPremiumAccess = hasAccess;
         _isGrandfatheredPro = student?.subscription.isGrandfatheredPro == true;
@@ -53,7 +55,8 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
         if (mounted) {
           final data = res.data['data'] as Map<String, dynamic>?;
           final student = ref.read(studentProvider).student;
-          final hasAccess = data?['hasPremiumAccess'] == true ||
+          final hasAccess = FamiliesPolicy.hidePurchases ||
+              data?['hasPremiumAccess'] == true ||
               (data?['hasPremiumAccess'] == null &&
                   (data?['isMax'] == true ||
                       student?.hasPremiumLessonsAccess == true));
@@ -72,7 +75,8 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
 
     if (mounted) {
       final student = ref.read(studentProvider).student;
-      final hasAccess = student?.hasPremiumLessonsAccess == true;
+      final hasAccess = FamiliesPolicy.hidePurchases ||
+          student?.hasPremiumLessonsAccess == true;
       setState(() {
         _hasPremiumAccess = hasAccess;
         _isGrandfatheredPro = student?.subscription.isGrandfatheredPro == true;
@@ -327,8 +331,9 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     HapticFeedback.lightImpact();
 
     final student = ref.read(studentProvider).student;
-    final hasAccess =
-        (student?.hasPremiumLessonsAccess == true) || _hasPremiumAccess;
+    final hasAccess = FamiliesPolicy.hidePurchases ||
+        (student?.hasPremiumLessonsAccess == true) ||
+        _hasPremiumAccess;
 
     if (!hasAccess) {
       if (student?.isPro == true && student?.isMax != true) {
@@ -626,9 +631,9 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
     final studentState = ref.watch(studentProvider);
-    final hasPremiumAccess =
+    final hasPremiumAccess = FamiliesPolicy.hidePurchases ||
         (studentState.student?.hasPremiumLessonsAccess == true) ||
-            _hasPremiumAccess;
+        _hasPremiumAccess;
     final isMax = studentState.student?.isMax == true;
     final badgeLabel =
         isMax ? 'MAX' : (_isGrandfatheredPro ? 'PRO' : 'MAX');
@@ -1206,7 +1211,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
           final modMap = Map<String, dynamic>.from(m as Map);
           return ModuleCard(
             module: modMap,
-            isLocked: !isProOrMax,
+            isLocked: FamiliesPolicy.hidePurchases ? false : !isProOrMax,
             onLessonTap: _onLessonTap,
           );
         }),

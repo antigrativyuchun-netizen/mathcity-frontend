@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/offline_lessons.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
@@ -1107,8 +1108,9 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     LessonModel lesson,
     bool isPro,
   ) {
-    // Determine lock state: if isPro, never locked.
-    final effectiveLocked = isPro ? false : lesson.isLocked;
+    // Determine lock state: if isPro or free Families build, never locked.
+    final effectiveLocked =
+        (isPro || FamiliesPolicy.hidePurchases) ? false : lesson.isLocked;
 
     // Status action details & ring colors
     String actionText = '▶ Boshlash';

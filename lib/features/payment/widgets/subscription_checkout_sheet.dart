@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/billing/play_billing_service.dart';
+import '../../../core/config/families_policy.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/pricing/payment_policy.dart';
 import '../../../core/pricing/pricing_model.dart';
@@ -678,6 +679,56 @@ class _SubscriptionCheckoutSheetState
     const primaryPurple = Color(0xFF6C47FF);
     const accentGold = Color(0xFFFFC93C);
     const emerald = Color(0xFF10B981);
+
+    if (FamiliesPolicy.hidePurchases) {
+      return Center(
+        heightFactor: 1.0,
+        child: Container(
+          constraints: BoxConstraints(maxWidth: isWide ? 480 : double.infinity),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF19123B) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.verified_rounded,
+                  size: 42,
+                  color: Color(0xFF10B981),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Barcha darslar bepul ochiq',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? Colors.white : const Color(0xFF141033),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'MathCity AI Families talqinida ilova ichida xaridlar o‘chirilgan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: isDark ? Colors.white70 : const Color(0xFF5B5E7E),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Yopish'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     final ctaText = !playBillingEnabled && isPlayBuild
         ? 'To‘lovlar tez kunda faollashtiriladi'

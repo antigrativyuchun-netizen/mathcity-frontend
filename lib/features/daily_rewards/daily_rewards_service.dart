@@ -67,7 +67,24 @@ class DailyRewardsStatus {
     return baseXpSchedule[idx];
   }
 
+  /// Monotonic clock immune to device wall-clock changes.
+  static final Stopwatch _monotonicClock = Stopwatch()..start();
+
+  static String formatSeconds(int totalSeconds) {
+    final s = totalSeconds < 0 ? 0 : totalSeconds;
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final sec = s % 60;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(h)}:${two(m)}:${two(sec)}';
+  }
+
   final String serverDate;
+  final String? serverTime;
+  final String? lastClaimAt;
+  final String? nextClaimAt;
+  final int remainingSeconds;
+  final int _fetchedAtMonotonicMs;
   final bool claimedToday;
   final bool canClaimToday;
   final int currentDay;
@@ -81,8 +98,13 @@ class DailyRewardsStatus {
   final List<DailyRewardDay> days;
   final bool serverSupported;
 
-  const DailyRewardsStatus({
+  DailyRewardsStatus({
     required this.serverDate,
+    this.serverTime,
+    this.lastClaimAt,
+    this.nextClaimAt,
+    this.remainingSeconds = 0,
+    int? fetchedAtMonotonicMs,
     required this.claimedToday,
     required this.canClaimToday,
     required this.currentDay,
@@ -95,7 +117,19 @@ class DailyRewardsStatus {
     required this.todayClaimedXp,
     required this.days,
     this.serverSupported = true,
-  });
+  }) : _fetchedAtMonotonicMs =
+            fetchedAtMonotonicMs ?? _monotonicClock.elapsedMilliseconds;
+
+  /// Remaining seconds computed monotonically from server-returned duration.
+  int get liveRemainingSeconds {
+    if (remainingSeconds <= 0) return 0;
+    final elapsedSec =
+        (_monotonicClock.elapsedMilliseconds - _fetchedAtMonotonicMs) ~/ 1000;
+    final left = remainingSeconds - (elapsedSec > 0 ? elapsedSec : 0);
+    return left > 0 ? left : 0;
+  }
+
+  String get formattedRemainingTime => formatSeconds(liveRemainingSeconds);
 
   factory DailyRewardsStatus.fallback({
     StudentModel? student,
@@ -173,8 +207,28 @@ class DailyRewardsStatus {
             );
           });
 
+    final serverTimeStr = json['serverTime']?.toString();
+    final lastClaimAtStr = json['lastClaimAt']?.toString();
+    final nextClaimAtStr = json['nextClaimAt']?.toString();
+    int remainingSec = (json['remainingSeconds'] as num?)?.toInt() ?? 0;
+    if (remainingSec <= 0 &&
+        claimedToday &&
+        serverTimeStr != null &&
+        nextClaimAtStr != null) {
+      final st = DateTime.tryParse(serverTimeStr)?.toUtc();
+      final nt = DateTime.tryParse(nextClaimAtStr)?.toUtc();
+      if (st != null && nt != null) {
+        final diff = nt.difference(st).inSeconds;
+        if (diff > 0) remainingSec = diff;
+      }
+    }
+
     return DailyRewardsStatus(
       serverDate: (json['serverDate'] ?? '').toString(),
+      serverTime: serverTimeStr,
+      lastClaimAt: lastClaimAtStr,
+      nextClaimAt: nextClaimAtStr,
+      remainingSeconds: remainingSec < 0 ? 0 : remainingSec,
       claimedToday: claimedToday,
       canClaimToday: json['canClaimToday'] ?? !claimedToday,
       currentDay: currentDay,

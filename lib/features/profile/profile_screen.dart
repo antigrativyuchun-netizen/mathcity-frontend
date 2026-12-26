@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/responsive.dart';
 import '../../core/responsive/screen_size.dart';
@@ -1492,11 +1493,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 tileColor: const Color(0xFFFFF1D6),
                                 iconColor: const Color(0xFFF59E0B),
                                 title: 'Yutuqlarim',
-                                subtitle: isPro
+                                subtitle: (isPro || FamiliesPolicy.hidePurchases)
                                     ? '${student?.achievementsCount ?? 0} ta yutuq ochilgan'
                                     : 'Pro tarifda ochiladi',
-                                isLocked: !isPro,
-                                trailingBadge: isPro ? null : 'PRO',
+                                isLocked:
+                                    FamiliesPolicy.hidePurchases ? false : !isPro,
+                                trailingBadge:
+                                    (isPro || FamiliesPolicy.hidePurchases)
+                                        ? null
+                                        : 'PRO',
                                 colors: colors,
                                 onTap: () => context.push('/kids/achievements'),
                               ),
@@ -2324,11 +2329,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             tileColor: const Color(0xFFFFF1D6),
             iconColor: const Color(0xFFF59E0B),
             title: 'Yutuqlarim',
-            subtitle: isPro
+            subtitle: (isPro || FamiliesPolicy.hidePurchases)
                 ? '${student?.achievementsCount ?? 0} ta yutuq ochilgan'
                 : 'Pro tarifda ochiladi',
-            isLocked: !isPro,
-            trailingBadge: isPro ? null : 'PRO',
+            isLocked: FamiliesPolicy.hidePurchases ? false : !isPro,
+            trailingBadge: (isPro || FamiliesPolicy.hidePurchases) ? null : 'PRO',
             colors: colors,
             onTap: () => context.push('/kids/achievements'),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
@@ -439,6 +440,8 @@ class _DailyRewardsPanelContentState
   late final AnimationController _ambientCtrl;
   String? _successMessage;
   int? _claimedXpBanner;
+  Timer? _countdownTimer;
+  bool _refetchedOnZero = false;
 
   @override
   void initState() {
@@ -455,6 +458,23 @@ class _DailyRewardsPanelContentState
       vsync: this,
       duration: const Duration(milliseconds: 2800),
     );
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final st = ref.read(dailyRewardsProvider).status;
+      if (st == null || st.canClaimToday) {
+        _refetchedOnZero = false;
+        return;
+      }
+      final left = st.liveRemainingSeconds;
+      if (left <= 0 && !_refetchedOnZero && st.serverSupported) {
+        _refetchedOnZero = true;
+        unawaited(
+          ref.read(dailyRewardsProvider.notifier).loadStatus(force: true),
+        );
+      } else {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -469,6 +489,7 @@ class _DailyRewardsPanelContentState
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _celebrateCtrl.dispose();
     _confettiCtrl.dispose();
     _ambientCtrl.dispose();
@@ -678,19 +699,20 @@ class _DailyRewardsPanelContentState
 
             const SizedBox(height: 14),
 
-            // MathCity PRO / MAX Christmas Banner
-            _ChristmasTierBanner(
-              isMaxActive: isMaxActive,
-              isProActive: isProActive,
-              onTap: isMaxActive
-                  ? null
-                  : () => _openPlans(
-                        context,
-                        plan: isProActive ? 'MAX' : 'PRO',
-                      ),
-            ),
-
-            const SizedBox(height: 14),
+            // MathCity PRO / MAX Christmas Banner (hidden in free Families build)
+            if (!FamiliesPolicy.hidePurchases) ...[
+              _ChristmasTierBanner(
+                isMaxActive: isMaxActive,
+                isProActive: isProActive,
+                onTap: isMaxActive
+                    ? null
+                    : () => _openPlans(
+                          context,
+                          plan: isProActive ? 'MAX' : 'PRO',
+                        ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // Celebration success toast + XP count-up
             if (_successMessage != null) ...[
@@ -735,16 +757,38 @@ class _DailyRewardsPanelContentState
 
             if (!status.canClaimToday) ...[
               const SizedBox(height: 8),
-              Text(
-                'Ertaga yana keling — yangi Yangi yil sovg‘asi ochiladi!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: bodyMutedColor,
+              if (status.liveRemainingSeconds > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: (isDark ? Colors.white : _ChristmasPalette.redPrimary)
+                        .withValues(alpha: 0.10),
+                  ),
+                  child: Text(
+                    'Keyingi mukofotgacha: ${status.formattedRemainingTime}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : _ChristmasPalette.redDark,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'Keyingi mukofot 24 soatdan keyin ochiladi!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: bodyMutedColor,
+                  ),
                 ),
-              ),
             ],
           ],
         ),

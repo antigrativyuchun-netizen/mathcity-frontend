@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/session/guest_session_manager.dart';
 import '../../core/theme/app_theme.dart';
@@ -388,26 +389,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     TextStyle(fontSize: 14, color: colors.muted, height: 1.4),
               ),
               const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6C47FF),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+              if (!FamiliesPolicy.hidePurchases)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF6C47FF),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                    ),
+                    icon: const Icon(Icons.bolt_rounded),
+                    label: const Text('Pro\'ga o‘tish',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 15)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      context.push('/kids/pro');
+                    },
                   ),
-                  icon: const Icon(Icons.bolt_rounded),
-                  label: const Text('Pro\'ga o‘tish',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    context.push('/kids/pro');
-                  },
                 ),
-              ),
               const SizedBox(height: 8),
             ],
           ),
@@ -1650,25 +1652,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF581C87),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                if (!FamiliesPolicy.hidePurchases)
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF581C87),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                    ),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/kids/pro');
+                    },
+                    child: const Text(
+                      'Boshqarish',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13),
+                    ),
                   ),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/kids/pro');
-                  },
-                  child: const Text(
-                    'Boshqarish',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -1751,32 +1754,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: const Color(0xFF1E1B4B),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                if (!FamiliesPolicy.hidePurchases)
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD700),
+                      foregroundColor: const Color(0xFF1E1B4B),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                    ),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/kids/pro');
+                    },
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.arrow_upward_rounded, size: 14),
+                        SizedBox(width: 4),
+                        Text(
+                          'Max ga o‘tish',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800, fontSize: 13),
+                        ),
+                      ],
+                    ),
                   ),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/kids/pro');
-                  },
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.arrow_upward_rounded, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'Max ga o‘tish',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -1841,42 +1845,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
-                      'MathCity Pro',
-                      style: TextStyle(
+                      FamiliesPolicy.hidePurchases
+                          ? 'MathCity AI Families'
+                          : 'MathCity Pro',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
                     ),
                     Text(
-                      'Oyiga 41 600 so‘mdan boshlab',
-                      style:
-                          TextStyle(fontSize: 12, color: Colors.white70),
+                      FamiliesPolicy.hidePurchases
+                          ? 'Barcha darslar bepul ochiq'
+                          : 'Oyiga 41 600 so‘mdan boshlab',
+                      style: const TextStyle(
+                          fontSize: 12, color: Colors.white70),
                     ),
                   ],
                 ),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF6C47FF),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+              if (!FamiliesPolicy.hidePurchases)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF6C47FF),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    context.push('/tariflar');
+                  },
+                  child: const Text(
+                    'Pro olish',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
                 ),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/tariflar');
-                },
-                child: const Text(
-                  'Pro olish',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 13),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 14),

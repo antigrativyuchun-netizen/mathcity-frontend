@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/billing/play_billing_service.dart';
+import '../../../core/config/families_policy.dart';
 import '../../../core/pricing/payment_policy.dart';
 import '../../../core/subscription/subscription_service.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass.dart';
@@ -384,9 +385,10 @@ class _ProfileSubscriptionCardState
               ),
 
               // Store price label for Free / Expired / Pro upgrade
-              if (!isMax ||
-                  visualState ==
-                      ProfileSubscriptionVisualState.expiredOrOnHold) ...[
+              if (!FamiliesPolicy.hidePurchases &&
+                  (!isMax ||
+                      visualState ==
+                          ProfileSubscriptionVisualState.expiredOrOnHold)) ...[
                 const SizedBox(height: 12),
                 Text(
                   isPlay
@@ -514,8 +516,36 @@ class _ProfileSubscriptionCardState
 
               const SizedBox(height: 16),
 
-              // Action Buttons (strictly Play Billing / CheckoutSheet)
-              ..._buildActionButtons(
+              // Action Buttons (hidden in free Families build)
+              if (FamiliesPolicy.hidePurchases) ...[
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.verified_rounded,
+                          color: Color(0xFF6EE7B7), size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Barcha darslar bepul ochiq',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else
+                ..._buildActionButtons(
                 visualState: visualState,
                 isMax: isMax,
                 isPro: isPro,

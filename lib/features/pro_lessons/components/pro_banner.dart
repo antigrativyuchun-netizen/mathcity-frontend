@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
 
 /// Sticky Top Banner for Free Users in Pro Lessons Screen
@@ -39,6 +40,9 @@ class _ProBannerState extends State<ProBanner>
 
   @override
   Widget build(BuildContext context) {
+    if (FamiliesPolicy.hidePurchases) {
+      return const SizedBox.shrink();
+    }
     final effectivePrice = widget.discountPrice ?? 'Google Play Max';
 
     return Padding(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/families_policy.dart';
 import '../../../core/theme/seasonal_theme.dart';
 import '../../../core/widgets/liquid_glass/santa_illustration.dart';
 import '../../../core/widgets/new_year_decor.dart';
@@ -252,7 +253,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                                 ),
                               ),
                             ),
-                            if (!widget.isPro) ...[
+                            if (!widget.isPro && !FamiliesPolicy.hidePurchases) ...[
                               const SizedBox(width: 8),
                               Flexible(
                                 child: FittedBox(
@@ -312,19 +313,24 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                         const SizedBox(height: 14),
 
                         // Bottom Row: Free vs Pro CTA and Progress
-                        if (widget.isPro) ...[
+                        if (widget.isPro || FamiliesPolicy.hidePurchases) ...[
                           // Progress bar for Pro users
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Umumiy o‘zlashtirish',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white.withValues(alpha: 0.8),
+                              Expanded(
+                                child: Text(
+                                  'Umumiy o‘zlashtirish',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Text(
                                 '${(widget.progress * 100).toInt()}%',
                                 style: const TextStyle(
@@ -351,12 +357,16 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              Text(
-                                'Davom ettirish',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.95),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
+                              Flexible(
+                                child: Text(
+                                  'Davom ettirish',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.95),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 4),

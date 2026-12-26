@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/file_saver.dart';
 import '../../core/widgets/animated_math_background.dart';
@@ -257,23 +258,25 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
             ),
           ),
           const SizedBox(height: 22),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6C47FF),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+          if (!FamiliesPolicy.hidePurchases)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF6C47FF),
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 4,
               ),
-              elevation: 4,
+              icon: const Icon(Icons.bolt_rounded),
+              label: const Text(
+                'Pro obunani ochish',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              onPressed: () => context.push('/kids/pro'),
             ),
-            icon: const Icon(Icons.bolt_rounded),
-            label: const Text(
-              'Pro obunani ochish',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-            ),
-            onPressed: () => context.push('/kids/pro'),
-          ),
         ],
       ),
     );

@@ -14913,20 +14913,37 @@
       clearTimeout(adminRefreshTimer);
       adminRefreshTimer = setTimeout(() => {
         if (!currentToken || document.hidden) return;
+        const isEditingInput = Boolean(
+          document.activeElement?.matches('input,textarea,select,[contenteditable]')
+        );
         if (currentView === 'overview') loadDashboardData(true);
         if (currentView === 'students') loadStudents(true);
         if (currentView === 'finance' && finAutoRefreshEnabled) loadFinance(true);
-        if (currentView === 'house' &&
-            !document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
+        if (currentView === 'reports' && typeof loadReports === 'function') {
+          loadReports();
+        }
+        if (currentView === 'house' && !isEditingInput) {
           loadHouseCatalog(true);
         }
         if (currentView === 'support') {
           loadSupportThreads(true);
           if (supportActiveUserId) refreshActiveSupportMessagesSilently();
         }
-        if (currentView === 'campaigns' &&
-            !document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
+        if (currentView === 'campaigns' && !isEditingInput) {
           loadCampaignsView();
+        }
+        if (currentView === 'ai' && !isEditingInput) {
+          if (typeof loadRagKnowledge === 'function') loadRagKnowledge();
+          if (typeof loadAiAnalytics === 'function') loadAiAnalytics();
+        }
+        if (currentView === 'settings' && !isEditingInput) {
+          if (typeof loadSettings === 'function') loadSettings();
+          if (typeof loadSecurityEvents === 'function') loadSecurityEvents();
+          if (typeof loadContestSettings === 'function') loadContestSettings();
+        }
+        if (currentView === 'promos' && !isEditingInput) {
+          if (typeof loadPromoCodes === 'function') loadPromoCodes();
+          if (typeof loadPromoAuditLogs === 'function') loadPromoAuditLogs();
         }
       }, 250);
     }

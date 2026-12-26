@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Icons;
+import '../pricing/payment_policy.dart';
 
 /// Preview the old layout only in an explicitly opted-in local debug build.
 /// Neither preview mode nor any server setting enables tutor traffic.
@@ -9,6 +10,10 @@ abstract final class FamiliesPolicy {
   static const teenTab = previewTutor ? '/teen/ai-tutor' : '/kids/exercise';
   static const label = previewTutor ? 'AI Ustoz' : 'Ustoz';
   static const icon = previewTutor ? Icons.smart_toy_rounded : Icons.school_rounded;
+
+  /// Option 1 (Free Families build): hide all purchase CTAs, upgrade banners,
+  /// and Google Play billing strings, and unlock all lessons freely.
+  static bool get hidePurchases => !PaymentPolicy.isPlayBillingEnabled();
 
   static bool allowMission(dynamic item) {
     if (item is! Map) return false;

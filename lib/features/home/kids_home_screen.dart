@@ -444,8 +444,9 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                   HomeProHeaderBadge(
                                     isPro: student?.isProOrMax == true,
                                     plan: student?.effectivePlan ?? 'FREE',
-                                    onTapGetPro: () =>
-                                        context.push('/kids/pro'),
+                                    onTapGetPro: FamiliesPolicy.hidePurchases
+                                        ? null
+                                        : () => context.push('/kids/pro'),
                                   ),
                                 ],
                               ),

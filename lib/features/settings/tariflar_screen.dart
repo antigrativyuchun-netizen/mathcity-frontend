@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/billing/play_billing_service.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/payment_policy.dart';
@@ -182,6 +183,82 @@ class _TariflarScreenState extends ConsumerState<TariflarScreen> {
 
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
+
+    if (FamiliesPolicy.hidePurchases) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: isDark
+              ? const Color(0xFF1A1436).withValues(alpha: 0.92)
+              : Colors.white.withValues(alpha: 0.88),
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.ink),
+            onPressed: () => context.pop(),
+          ),
+          title: Text(
+            'Obuna holati',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              color: colors.ink,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 48,
+                        color: Color(0xFF10B981),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isMax
+                            ? 'MathCity Max faol'
+                            : (isPro
+                                ? 'MathCity Pro faol'
+                                : 'Barcha darslar bepul ochiq'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'MathCity AI Families talqinida ilova ichida xaridlar o‘chirilgan. Barcha darslardan bepul foydalanishingiz mumkin.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.muted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,

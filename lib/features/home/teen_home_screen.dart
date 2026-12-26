@@ -104,7 +104,9 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                                   PlanBadge(
                                     plan: student?.effectivePlan ?? 'FREE',
                                     compact: true,
-                                    onTap: () => context.push('/kids/pro'),
+                                    onTap: FamiliesPolicy.hidePurchases
+                                        ? null
+                                        : () => context.push('/kids/pro'),
                                   ),
                                 ],
                               ),

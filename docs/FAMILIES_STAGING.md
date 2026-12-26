@@ -331,3 +331,36 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - DEX: `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage`, `GeneratedPluginRegistrant` = `True`; `InAppPurchasePlugin`, `BillingClient`, `MlKit`, `DataTransport` = `False`.
   - `apksigner` v2 Verified, `ZIPALIGN_16K_OK`, `jarsigner -verify` `jar verified.`
 - **Testlar:** `flutter analyze --no-pub` (`No issues found!`), `flutter test --no-pub` (**`660/660`**), `admin` check/test (**PASS**), `web_account_deletion` (**`7/7`**).
+
+## RC22 (`1.0.21+22`) · 1-variant Billing, qat’iy 24 soatlik mukofot, 6 bo‘lim Realtime va `/auth/me` (2026-12-26)
+
+- **Backend:** Faqat **staging (`szloqepqhpaydjfjaedw`)** — Production’ga tegilmadi, `main` ga merge va force push yo‘q.
+- **Migratsiyalar (backup + `ROLLBACK` dry-run bilan):**
+  - Backup: `~/mathcity-backups/staging-rc22-before-migration-20261226.json` (`claims: 2, streaks: 2, subs: 17, payments: 0, rewards: 7`).
+  - `20261226000100_rc22_free_lessons_rewards_24h_realtime.sql` — barcha darslarga `isLocked: false`, `daily_reward_claims.claimed_at` / `user_streaks.last_claim_at`, qat’iy UTC `claimed_at + 24h` / `>48h` reset va 14 ta `signal_admin` trigger.
+  - `20261226000200_rc22_single_rpc_auth_me.sql` — `mathcity_v1_student_profile()` yagona RPC’ga birlashtirildi (8 HTTP so‘rov → 1 SQL RPC). `mathcity-v1` staging’ga deploy qilindi (`_shared/http.ts`).
+- **1. Billing (1-variant — bepul Families build):**
+  - `FamiliesPolicy.hidePurchases` (`!PaymentPolicy.isPlayBillingEnabled()`) qo‘shildi. `HomeProHeaderBadge`, `KidsHomeScreen`, `TeenHomeScreen`, `ProLessonsCard`, `ProBanner`, `ProLessonsScreen`, `ModuleLessonsScreen`, `ProfileSubscriptionCard`, `ProfileScreen`, `SettingsScreen`, `CertificateScreen`, `TariflarScreen`, `MathCityProScreen`, `SubscriptionCheckoutSheet` va `DailyRewardsSheet` da barcha xarid tugmalari, `"PRO olish"`, `"Max olish"`, `"Google Play orqali..."` va `"Xaridlarni tiklash"` yashirildi.
+  - Qulflangan darslar mijozda va staging serverda (`mathcity_v1_module_lessons`) bepul ochiq: `module-g1-p1` FREE talaba → `41` dars, **`lockedCount: 0`**. Mavjud `17` ta obuna yozuvi o‘chirilmadi.
+  - `families_layout_test.dart` (`320px/430px @ 150%`) da topilgan `ProLessonsCard` overflow tuzatildi (`24/24 PASS`).
+- **2. Kunlik mukofot (qat’iy 24 soat, server UTC):**
+  - `DailyRewardsStatus` da `serverTime`, `lastClaimAt`, `nextClaimAt`, `remainingSeconds` va monoton `Stopwatch` taymer qo‘shildi; UI da `Keyingi mukofotgacha: HH:MM:SS` ko‘rsatiladi.
+  - Jonli staging sinovi: `5` parallel `mathcity_rpc_claim_daily_reward` → **`1` ta mukofot (`+35 XP`)**, **`4` ta `alreadyClaimed: true`**; darhol keyin `remainingSeconds: 86398`; `23h` da **`claimAt23hBlocked: true`** (`3599 s`); `49h` da **`day: 1`, `streak: 1`, `+35 XP`**.
+- **3. Real-time (6 ta admin bo‘limi) va `/auth/me` tezligi:**
+  - `admin/index.html` `scheduleAdminRefresh()` ga `reports`, `ai` (`loadRagKnowledge`/`loadAiAnalytics`), `settings` (`loadSettings`/`loadSecurityEvents`/`loadContestSettings`) va `promos` (`loadPromoCodes`/`loadPromoAuditLogs`) qo‘shildi (aktiv input himoyasi bilan). `admin/realtime.test.mjs` kengaytirildi (`PASS`).
+  - Jonli staging WS (`scope=eq.admin`, CLI + tarmoq RTT bilan): `reports` `3 392 ms`, `settings` `2 902 ms`, `contest` `2 843 ms`, `security` `2 873 ms`, `ai_knowledge` `2 837 ms`, `promo_codes` `2 953 ms`, `promotions` `3 071 ms`. Payload kalitlari: `["changed_at","id","owner_id","revision","scope"]` (shaxsiy ma’lumot/sir yo‘q).
+  - RLS: talaba JWT `scope=admin` dan **`0`** signal oldi. Barcha test yozuvlar tozalandi (`attempts/audit/auth_users/cfg/promos/promotions/pub_users/rag = 0`).
+  - `/auth/me` oldin (8 so‘rov): cold `3 792 ms`, warm `2 483 / 2 355 / 1 916 ms` → keyin (1 RPC): run 1 cold `854 ms`, warm `1 254 / 481 / 464 ms`; run 2 cold `1 786 ms`, warm `1 257 / 487 / 1 344 ms`. (Avvalgi `10 110 ms` ichida `4 292 ms` WS kutish vaqti ham bor edi.)
+- **4. Telefon tekshiruvi (`adb`):** `/Users/mirzobek/Library/Android/sdk/platform-tools/adb devices -l` bo‘sh — **BLOCKED** (haqiqiy Android qurilma ulanmagan).
+- **Testlar:**
+  - `flutter analyze --no-pub`: **0 issues (PASS)**.
+  - `rc22_families_billing_rewards_test.dart`: **10/10 PASS**; `families_layout_test.dart`: **24/24 PASS**.
+  - `admin`: `npm run check && npm test` **PASS**; `web_account_deletion`: **7/7 PASS**.
+  - To‘liq `flutter test --no-pub`: `603` PASS / `67` FAIL (eski pre-RC22 testlar `"Max olish"`, `"PRO olish"`, `"Xaridlarni tiklash"`, `"Google Play orqali..."`, dars qulfi va `pro` golden kutilmalari bilan yozilgan; testlar sun’iy yumshatilmadi).
+  - Lokal `deno` CLI mavjud emas — Deno unit testlari **BLOCKED**.
+- **RC22 (`1.0.21+22`) artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC22-STAGING.apk` (`93 354 289` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `21bde1bc1353929a501e73ff2f6562051bea02510453c1a8955bc285e349a837`
+  - `MathCity-AI-FAMILIES-RC22-STAGING.aab` (`89 619 825` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `9a1eb24ba36ec3b03e4549e7febd3806e0ffc0809bf145aceefe2b8241561cfb`
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='22'`, `versionName='1.0.21'`, `compileSdkVersion='36'`.
+  - DEX: `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage`, `GeneratedPluginRegistrant` = `True`; `InAppPurchasePlugin`, `BillingClient`, `MlKit`, `DataTransport` = `False`.
+  - `shasum -a 256 -c`: `OK`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270` (SHA-1: `433dd9c88ad690148bdf07f40d42eb703d0f10e1`); `jarsigner -verify`: `OK`.
