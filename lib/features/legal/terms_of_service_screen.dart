@@ -23,7 +23,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
           sections: const [
             (
               '1. Сервис',
-              'MathCity AI предоставляет учебные материалы, упражнения, игры и офлайн-помощник по математике Ustoz AI (на основе правил и локальной базы уроков). Это образовательный инструмент, а не замена учителю.',
+              'MathCity AI предоставляет учебные материалы, упражнения, игры и офлайн-помощник по математике Ustoz AI (на основе правил и локальной базы уроков). Это образовательный инструмент, а не замена учителю. Ответы AI могут содержать ошибки.',
             ),
             (
               '2. Аккаунт и несовершеннолетние',
@@ -58,7 +58,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
           sections: const [
             (
               '1. Service',
-              'MathCity AI provides educational materials, exercises, games, and the offline rule-based Ustoz AI smart math helper. It is an educational aid, not a human teacher or professional advice.',
+              'MathCity AI provides educational materials, exercises, games, and the offline rule-based Ustoz AI smart math helper. It is an educational aid, not a human teacher or professional advice. AI responses can be inaccurate.',
             ),
             (
               '2. Accounts and minors',
@@ -93,7 +93,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
           sections: const [
             (
               '1. Xizmat',
-              'MathCity AI o‘quv materiallari, mashqlar, o‘yinlar hamda qurilma ichida oflayn ishlaydigan Ustoz AI aqlli matematik yordamchisini taqdim etadi. Xizmat o‘qituvchi yoki professional maslahat o‘rnini bosmaydi.',
+              'MathCity AI o‘quv materiallari, mashqlar, o‘yinlar hamda qurilma ichida oflayn ishlaydigan Ustoz AI aqlli matematik yordamchisini taqdim etadi. Xizmat o‘qituvchi yoki professional maslahat o‘rnini bosmaydi. Javoblarda xato bo‘lishi mumkin.',
             ),
             (
               '2. Hisob va voyaga yetmaganlar',
