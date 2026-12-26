@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
@@ -228,10 +229,19 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
 
     _loadGameData();
     _checkOnboarding();
+    if (!ApiClient.isGuestModeActive) {
+      _changes = ref.read(studentProvider.notifier).catalogChanges.listen((_) {
+        if (mounted) _loadGameData();
+      });
+    }
   }
+
+  StreamSubscription<void>? _changes;
+  int _loadVersion = 0;
 
   @override
   void dispose() {
+    _changes?.cancel();
     _confettiAnimController.dispose();
     super.dispose();
   }
@@ -292,6 +302,10 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
   }
 
   Future<void> _loadGameData() async {
+    final version = ++_loadVersion;
+    final session = ApiClient().sessionRevision;
+    bool current() => mounted && version == _loadVersion &&
+        session == ApiClient().sessionRevision;
     if (ApiClient.isGuestModeActive) {
       setState(() {
         _currentStage = GuestSessionManager.instance.houseStage;
@@ -308,7 +322,7 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
 
     final prefs = await SharedPreferences.getInstance();
     final cachedStage = prefs.getInt('mc_house_building_stage') ?? 0;
-    if (mounted) {
+    if (current()) {
       setState(() {
         _currentStage = cachedStage;
       });
@@ -375,7 +389,7 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
                 ))
             .toList();
 
-        if (mounted) {
+        if (current()) {
           setState(() {
             _currentStage = stage;
             _ownedItemIds
@@ -399,7 +413,7 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
       // Fallback gracefully
     }
 
-    if (mounted) {
+    if (current()) {
       setState(() {
         _isLoading = false;
       });

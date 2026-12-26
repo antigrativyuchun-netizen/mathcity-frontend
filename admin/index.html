@@ -14916,6 +14916,10 @@
         if (currentView === 'overview') loadDashboardData(true);
         if (currentView === 'students') loadStudents(true);
         if (currentView === 'finance' && finAutoRefreshEnabled) loadFinance(true);
+        if (currentView === 'house' &&
+            !document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
+          loadHouseCatalog(true);
+        }
         if (currentView === 'support') {
           loadSupportThreads(true);
           if (supportActiveUserId) refreshActiveSupportMessagesSilently();
@@ -15057,8 +15061,9 @@
                 event: 'phx_join',
                 payload: {
                   config: {
-                    postgres_changes: ['support_messages', 'support_threads', 'subscription_plans', 'promotions']
+                    postgres_changes: [...['support_messages', 'support_threads', 'subscription_plans', 'promotions']
                       .map(table => ({event: '*', schema: 'public', table})),
+                      {event: '*', schema: 'public', table: 'realtime_signals', filter: 'scope=eq.admin'}],
                   },
                   access_token: currentToken,
                 },
@@ -15098,6 +15103,7 @@
               return;
             }
             const pgPayload = data?.event === 'postgres_changes' ? data?.payload?.data : null;
+            if (pgPayload?.table === 'realtime_signals' && pgPayload.record?.scope !== 'admin') return;
             if (pgPayload && pgPayload.table !== 'support_messages') {
               scheduleAdminRefresh();
               return;

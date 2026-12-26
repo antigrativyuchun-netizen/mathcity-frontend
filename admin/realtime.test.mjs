@@ -38,13 +38,27 @@ function fire(ms) {
 fixture.initAdminSupportWebSocket()
 sockets[0].onopen()
 assert.deepEqual(sockets[0].sent.payload.config.postgres_changes.map(row=>row.table),
-  ['support_messages','support_threads','subscription_plans','promotions'])
+  ['support_messages','support_threads','subscription_plans','promotions','realtime_signals'])
+assert.equal(sockets[0].sent.payload.config.postgres_changes.at(-1).filter,'scope=eq.admin')
 const change = {data:JSON.stringify({event:'postgres_changes',payload:{data:{table:'subscription_plans'}}})}
 await sockets[0].onmessage(change)
 await sockets[0].onmessage(change)
 assert.equal(timers.size,1)
 fire(250)
 assert.equal(refreshes,1)
+const signal = scope => ({data:JSON.stringify({event:'postgres_changes',
+  payload:{data:{table:'realtime_signals', record:{scope}}}})})
+await sockets[0].onmessage(signal('profile'))
+assert.equal(timers.size,0)
+fixture.currentView='house'
+fixture.loadHouseCatalog=()=>refreshes++
+await sockets[0].onmessage(signal('admin'))
+fire(250)
+assert.equal(refreshes,2)
+fixture.document.activeElement={matches:()=>true}
+await sockets[0].onmessage(signal('admin'))
+fire(250)
+assert.equal(refreshes,2)
 sockets[0].close()
 fire(1500)
 sockets[1].onopen()

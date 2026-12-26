@@ -25,11 +25,17 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
     Future.microtask(() {
       if (!mounted) return;
       final student = ref.read(studentProvider);
-      _syncAccountServices(student.isAuthenticated ? student.student?.id : null);
+      _syncAccountServices(_accountId(student));
     });
   }
 
+  String? _accountId(StudentState value) =>
+      value.isAuthenticated && value.student!.profileCompleted
+          ? value.student!.id
+          : null;
+
   void _syncAccountServices(String? uid) {
+    ref.read(studentProvider.notifier).bindAccountSignals(uid);
     ref.read(supportUnreadProvider.notifier).syncUser(uid);
     if (uid != null &&
         PaymentPolicy.isPlayBillingEnabled() &&
@@ -42,7 +48,7 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     ref.listen<String?>(
-      studentProvider.select((s) => s.isAuthenticated ? s.student?.id : null),
+      studentProvider.select(_accountId),
       (_, nextId) => _syncAccountServices(nextId),
     );
 

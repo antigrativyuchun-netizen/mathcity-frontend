@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/pricing/payment_policy.dart';
 import 'package:flutter/widgets.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/supabase/account_signals.dart';
+import '../../core/supabase/supabase_client_service.dart';
 import '../../core/network/api_client.dart';
 import '../../core/session/authenticated_session_manager.dart';
 import '../../core/session/guest_progress_store.dart';
@@ -78,6 +80,33 @@ class StudentNotifier extends StateNotifier<StudentState>
   final Ref? _ref;
   final AuthService _authService = AuthService();
   Timer? _planPollTimer;
+  final _lessonChanges = StreamController<void>.broadcast();
+  final _catalogChanges = StreamController<void>.broadcast();
+  Stream<void> get lessonChanges => _lessonChanges.stream;
+  Stream<void> get catalogChanges => _catalogChanges.stream;
+  late final _signals = AccountSignals(_handleChanges);
+  bool get signalsConnected => _signals.connected;
+
+  void bindAccountSignals(String? uid) {
+    if (uid == null || !_canSync(uid, ApiClient().sessionRevision)) {
+      _signals.clear();
+      return;
+    }
+    _signals.bind(SupabaseClientService.clientOrNull?.realtime, uid);
+  }
+
+  void _handleChanges(Set<AccountChange> changes) {
+    if (!mounted || !_canSync(state.student?.id ?? '', ApiClient().sessionRevision)) {
+      return;
+    }
+    final progress = changes.contains(AccountChange.progress);
+    final catalog = changes.contains(AccountChange.catalog);
+    if (catalog) _catalogChanges.add(null);
+    if (progress || catalog) _lessonChanges.add(null);
+    if (progress || changes.contains(AccountChange.profile)) {
+      unawaited(refreshProfile());
+    }
+  }
   late final WidgetsBinding _widgetsBinding;
   String? _lastPracticeErrorMessage;
 
@@ -148,14 +177,21 @@ class StudentNotifier extends StateNotifier<StudentState>
         !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTestEnv) return;
     _planPollTimer?.cancel();
-    _planPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+    _planPollTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
       final token = ApiClient().authToken;
       if (mounted &&
           token != null &&
           token.isNotEmpty &&
           state.student != null &&
           !state.student!.isGuest) {
-        unawaited(syncPending().then((_) => refreshProfile()));
+        bindAccountSignals(state.student!.id);
+        // Keep the offline queue moving independently of notifications. A
+        // slower reconciliation also covers time-based expiry and ranking.
+        unawaited(syncPending().then((_) async {
+          if (mounted && (!signalsConnected || timer.tick % 10 == 0)) {
+            await refreshProfile();
+          }
+        }));
       }
     });
   }
@@ -227,6 +263,9 @@ class StudentNotifier extends StateNotifier<StudentState>
     _widgetsBinding.removeObserver(this);
     _heartbeatTimer?.cancel();
     _planPollTimer?.cancel();
+    _signals.clear();
+    unawaited(_lessonChanges.close());
+    unawaited(_catalogChanges.close());
     super.dispose();
   }
 
@@ -403,6 +442,8 @@ class StudentNotifier extends StateNotifier<StudentState>
     _heartbeatTimer = null;
   }
 
+  int _profileRequest = 0;
+
   /// Reload student profile from backend and update subscription/coins/xp/streak
   Future<void> refreshProfile() async {
     final owner = state.student?.id;
@@ -411,10 +452,11 @@ class StudentNotifier extends StateNotifier<StudentState>
         state.student?.profileCompleted == false) {
       return;
     }
+    final request = ++_profileRequest;
     try {
       final res = await ApiClient().dio.get('/profile/summary',
           options: Options(extra: {'sessionRevision': revision}));
-      if (!_canSync(owner, revision)) return;
+      if (request != _profileRequest || !_canSync(owner, revision)) return;
       if (res.data['success'] == true && res.data['data'] != null) {
         final d = res.data['data'];
         if (mounted && state.student != null) {
@@ -488,10 +530,10 @@ class StudentNotifier extends StateNotifier<StudentState>
     } catch (_) {}
 
     try {
-      if (!_canSync(owner, revision)) return;
+      if (request != _profileRequest || !_canSync(owner, revision)) return;
       final res = await ApiClient().dio.get('/students/profile',
           options: Options(extra: {'sessionRevision': revision}));
-      if (!_canSync(owner, revision)) return;
+      if (request != _profileRequest || !_canSync(owner, revision)) return;
       if (res.data['success'] == true) {
         final prevPlan = state.student?.effectivePlan;
         final userData = res.data['data'];

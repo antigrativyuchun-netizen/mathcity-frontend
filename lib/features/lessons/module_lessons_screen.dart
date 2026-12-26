@@ -35,6 +35,15 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
   bool _wasCurrent = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (ApiClient.isGuestModeActive) return;
+    _changes = ref.read(studentProvider.notifier).lessonChanges.listen((_) {
+      if (mounted && _wasCurrent) _fetchModuleData(silent: true);
+    });
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Next lesson replaces the reader route. The original push future cannot
@@ -46,16 +55,24 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     _wasCurrent = current;
   }
 
+  StreamSubscription<void>? _changes;
+  int _loadVersion = 0;
+
   @override
   void dispose() {
+    _changes?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _fetchModuleData({bool silent = false}) async {
+    final version = ++_loadVersion;
+    final session = ApiClient().sessionRevision;
+    bool current() => mounted && version == _loadVersion &&
+        session == ApiClient().sessionRevision;
     if (ApiClient.isGuestModeActive) {
       await GuestLocalLessons.ensureLoaded();
-      if (!mounted || !ApiClient.isGuestModeActive) return;
+      if (!current() || !ApiClient.isGuestModeActive) return;
       final lessons = GuestLocalLessons.lessonsForModule(widget.moduleId);
       setState(() {
         _lessons = lessons;
@@ -92,7 +109,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
           mod = ModuleModel.fromJson(modRes.data['data']);
         }
 
-        if (mounted) {
+        if (current()) {
           setState(() {
             _lessons = list;
             _module = mod ?? _createFallbackModule();
@@ -103,11 +120,11 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
       }
     } catch (_) {}
 
-    if (!mounted) return;
+    if (!current()) return;
     final owner = ref.read(studentProvider).student?.id;
     await GuestLocalLessons.ensureLoaded();
     final scores = owner == null ? <String,dynamic>{} : await OfflineLessons.scores(owner);
-    if (!mounted || owner != ref.read(studentProvider).student?.id) return;
+    if (!current() || owner != ref.read(studentProvider).student?.id) return;
     final local = GuestLocalLessons.lessonsForModule(widget.moduleId, scores: scores);
     if (local.isEmpty) {
       _loadFallbackData();

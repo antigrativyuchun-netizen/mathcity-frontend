@@ -41,22 +41,35 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     _fetchModules();
     if (ApiClient.isGuestModeActive) return;
 
-    _autoSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+    final notifier = ref.read(studentProvider.notifier);
+    _changes = notifier.lessonChanges.listen((_) {
+      if (mounted) _fetchModules(silent: true);
+    });
+    _autoSyncTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+      if (notifier.signalsConnected && timer.tick % 10 != 0) return;
       if (mounted && _searchQuery.isEmpty) _fetchModules(silent: true);
     });
   }
 
+  StreamSubscription<void>? _changes;
+  int _loadVersion = 0;
+
   @override
   void dispose() {
+    _changes?.cancel();
     _autoSyncTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _fetchModules({bool silent = false}) async {
+    final version = ++_loadVersion;
+    final session = ApiClient().sessionRevision;
+    bool current() => mounted && version == _loadVersion &&
+        session == ApiClient().sessionRevision;
     if (ApiClient.isGuestModeActive) {
       await GuestLocalLessons.ensureLoaded();
-      if (!mounted || !ApiClient.isGuestModeActive) return;
+      if (!current() || !ApiClient.isGuestModeActive) return;
       setState(() {
         _modules = GuestLocalLessons.modulesForGrade(_selectedGrade);
         _isLoading = false;
@@ -83,7 +96,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
             .map((item) => ModuleModel.fromJson(item as Map<String, dynamic>))
             .toList();
 
-        if (mounted) {
+        if (current()) {
           setState(() {
             _modules = list;
             _isLoading = false;
@@ -93,11 +106,11 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
       }
     } catch (_) {}
 
-    if (!mounted) return;
+    if (!current()) return;
     final owner = ref.read(studentProvider).student?.id;
     await GuestLocalLessons.ensureLoaded();
     final scores = owner == null ? <String,dynamic>{} : await OfflineLessons.scores(owner);
-    if (!mounted || owner != ref.read(studentProvider).student?.id) return;
+    if (!current() || owner != ref.read(studentProvider).student?.id) return;
     final local = GuestLocalLessons.modulesForGrade(_selectedGrade, scores: scores);
     if (local.isEmpty) {
       _loadFallbackModules();
