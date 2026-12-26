@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mathcity_ai/core/widgets/new_user_discount_dialog.dart';
@@ -7,6 +8,9 @@ import 'package:mathcity_ai/features/games/house_building_screen.dart';
 import 'package:mathcity_ai/features/settings/mathcity_pro_screen.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('NewUserDiscountDialog Apple Style & Plan Selection Tests', () {

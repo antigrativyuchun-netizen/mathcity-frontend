@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/billing/play_billing_service.dart';
@@ -8,6 +9,9 @@ import 'package:mathcity_ai/shared/models/student_model.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   test('PaymentPolicy.isPlayBillingEnabled defaults to false (merchant pending)',
       () {
     expect(PaymentPolicy.isPlayBillingEnabled(), isFalse);

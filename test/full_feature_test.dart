@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mathcity_ai/features/auth/login_screen.dart';
@@ -10,6 +11,9 @@ import 'package:mathcity_ai/core/widgets/mathcity_logo.dart';
 import 'package:mathcity_ai/core/widgets/coin_badge.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   testWidgets('LoginScreen renders MathCityLogo and Google Sign-In button',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 1920);

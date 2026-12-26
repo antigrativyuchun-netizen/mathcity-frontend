@@ -1,4 +1,5 @@
 import 'package:mathcity_ai/features/lessons/guest_local_lessons.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,9 @@ import 'package:mathcity_ai/features/lessons/module_lessons_screen.dart';
 import 'package:mathcity_ai/features/lessons/lesson_reader_screen.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(GuestLocalLessons.ensureLoaded);
 

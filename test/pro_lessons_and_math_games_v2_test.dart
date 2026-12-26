@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/features/games/components/game_card.dart';
@@ -14,6 +15,9 @@ import 'package:mathcity_ai/features/pro_lessons/components/pro_lessons_card.dar
 import 'package:mathcity_ai/features/pro_lessons/pro_lessons_screen.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   group('MathCity AI — Pro Lessons & Math Games V2 UI Tests', () {
     testWidgets('1. ProLessonsCard renders title, badge and Free/Pro states cleanly', (tester) async {
       await tester.pumpWidget(

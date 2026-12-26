@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/features/practice/exercise_screen.dart';
@@ -66,6 +67,9 @@ StudentModel _buildStudent({
 }
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   group('1. Premium Darslar Entitlement & Max-Only UI Gates', () {
     test('StudentModel.hasPremiumLessonsAccess covers Free/Pro/Max/Grandfather/States', () {
       final future = DateTime.now().add(const Duration(days: 15)).toIso8601String();

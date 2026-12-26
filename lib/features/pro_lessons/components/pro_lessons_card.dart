@@ -313,7 +313,7 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                         const SizedBox(height: 14),
 
                         // Bottom Row: Free vs Pro CTA and Progress
-                        if (widget.isPro || FamiliesPolicy.hidePurchases) ...[
+                        if (widget.isPro) ...[
                           // Progress bar for Pro users
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -372,6 +372,49 @@ class _ProLessonsCardState extends State<ProLessonsCard>
                               const SizedBox(width: 4),
                               const Icon(Icons.arrow_forward_rounded,
                                   color: Colors.white, size: 16),
+                            ],
+                          ),
+                        ] else if (FamiliesPolicy.hidePurchases) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Xalqaro SAT va super tezkor hisoblash sirlari',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Davom ettirish',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.95),
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.arrow_forward_rounded,
+                                        color: Colors.white, size: 16),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ] else ...[

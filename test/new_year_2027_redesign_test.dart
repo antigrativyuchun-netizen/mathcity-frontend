@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,9 @@ class _StubStudentNotifier extends StudentNotifier {
 }
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('New Year 2027 — Tiered Daily Tasks (FREE=3, PRO=5, MAX=9)', () {

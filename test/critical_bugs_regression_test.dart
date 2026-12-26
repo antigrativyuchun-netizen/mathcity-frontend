@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'helpers/parental_gate_helper.dart';
@@ -12,6 +13,9 @@ import 'package:mathcity_ai/features/payment/add_payment_screen.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   group('1. Google Sign-In Resiliency (Error A Recovery)', () {
     test('AuthService initializes safely without throwing uncaught assertions',
         () {

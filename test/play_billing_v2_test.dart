@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 
 import 'package:dio/dio.dart';
 import 'helpers/parental_gate_helper.dart';
@@ -317,6 +318,9 @@ StudentModel _buildStudent({String plan = 'FREE'}) {
 }
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {

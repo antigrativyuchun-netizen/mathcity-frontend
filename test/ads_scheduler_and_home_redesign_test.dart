@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
@@ -25,6 +26,9 @@ class _TestWeeklyNotifier extends WeeklyActivityNotifier {
 }
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     clearInMemorySessionStorage();

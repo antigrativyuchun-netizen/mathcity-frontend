@@ -364,3 +364,49 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='22'`, `versionName='1.0.21'`, `compileSdkVersion='36'`.
   - DEX: `GoogleSignInPlugin`, `SharedPreferencesPlugin`, `fluttersecurestorage`, `GeneratedPluginRegistrant` = `True`; `InAppPurchasePlugin`, `BillingClient`, `MlKit`, `DataTransport` = `False`.
   - `shasum -a 256 -c`: `OK`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270` (SHA-1: `433dd9c88ad690148bdf07f40d42eb703d0f10e1`); `jarsigner -verify`: `OK`.
+
+## RC23 (`1.0.22+23`) · Testlar tahlili, billing testlarini saqlash va dars qulfi auditi (2026-12-26)
+
+### 1. Avvalgi 67 ta yiqilgan test bo‘yicha to‘liq tahlil
+- **`2` ta haqiqiy layout xatosi (tuzatildi):** `families_layout_test.dart` (`320x568` va `430x932 @ 150%`) — `ProLessonsCard` dagi `Row` overflow tuzatildi (`24/24 PASS`). Shuningdek bepul Families rejimida `ProLessonsCard` endi soxta default `20%` progress barni ko‘rsatmaydi.
+- **`42` ta billing/xarid/dars qulfi testi (o‘chirilmadi, skip qilinmadi, `PASS`):** `FamiliesPolicy.hidePurchasesOverride` (`@visibleForTesting`, `kReleaseMode` da **butunlay e’tiborsiz qoldiriladi**) qo‘shildi. Quyidagi **18 ta** test faylida `setUp/tearDown` orqali billing yoqilgan rejim sinovdan o‘tkaziladi:
+  - `ads_scheduler_and_home_redesign_test.dart` (`PRO olish`)
+  - `ai_tutor_and_tariff_flow_test.dart` (`Premium'ga o'tish`, `Payme & Click`)
+  - `critical_bugs_regression_test.dart` (`Max ga ulanish`)
+  - `full_feature_test.dart` (`Tariflar va Obuna`)
+  - `grade2_part2_and_test_lock_test.dart` (`Qulflangan`)
+  - `nav_dashboard_and_payment_unification_test.dart` (checkout sheet, `To‘lov usulini tanlang`, `Narx hozir mavjud emas`)
+  - `new_year_2027_redesign_test.dart` (`2x mukofotlar — MathCity PRO`, `Tariflar va Obuna`)
+  - `new_year_decor_test.dart` (`Max talab qilinadi`, `Max olish`, + **2 ta golden rasm**)
+  - `new_year_discount_and_achievements_test.dart` (`YANGI YIL MEGA CHEGIRMASI`)
+  - `play_billing_v2_test.dart` (7 ta checkout/matrix testi)
+  - `play_standalone_flavor_test.dart` (5 ta Google Play / standalone testi)
+  - `premium_lessons_and_coins_test.dart` (`Qulflangan`, `Narx hozir mavjud emas`)
+  - `privacy_v1_0_16_test.dart` (`To‘lovlar tez kunda faollashtiriladi`)
+  - `pro_lessons_and_math_games_v2_test.dart` (`Max olish`, `Premium darslarni oching`)
+  - `pro_lessons_flow_test.dart` (`ProBanner`, `Max ga ulanish`, `Max talab qilinadi`)
+  - `promo_discount_pro_v8_test.dart` (`Pro: Max: Cheksiz`)
+  - `subscription_ssot_and_upgrade_test.dart` (`ClipOval` logo, `Max'ga o'tish`, `5x mukofotlar — MathCity MAX`)
+  - `theme_and_certificate_test.dart` (`Pro obunani ochish`)
+- **`17` ta golden rasm farqi (blind update qilinmadi — tasdiq kutilmoqda):**
+  - `responsive_phone_golden_test.dart` (`10`): `home` 360/390/430 (~50%, `PRO olish` yo‘q, `Davom ettirish` kartasi va `Ustoz` menyusi), `module_lessons` 360/390/430 (0.21–5.47%, 2-dars qulfsiz), `pro` 360/390/430 (~97%, `"Barcha darslar bepul ochiq"` ekrani), `login` 360 (3.25%, faqat Yangi yil logosi o‘zgargan).
+  - `responsive_tablet_desktop_matrix_test.dart` (`7`): `module_lessons` 768/1280, `profile` 768/1280, `pro` 768/1280 (yuqoridagi Families o‘zgarishlari), `login` 768 (1.74%, faqat Yangi yil logosi).
+  - *Bepul Families tekshiruvlari (`rc22_families_billing_rewards_test.dart` `10/10`, `families_policy_test.dart` `2/2`, `families_layout_test.dart` `24/24`) standart `hidePurchases == true` holatida qoldirildi.*
+
+### 2. MUHIM OGOHLANTIRISH — Serverdagi `mathcity_v1_module_lessons` dars qulfi
+- **Staging holati (jonli tekshirildi):** `public.mathcity_v1_module_lessons(p_module_id text)` ichida **`'isLocked', false`** qat’iy yozilgan (`always_unlocked: true`). Staging’da jami **`411`** ta dars bor, shundan **`397`** tasi `orderIndex > 1`.
+- **Xavf:** Agar `20261226000100_rc22_free_lessons_rewards_24h_realtime.sql` migratsiyasi **Production’ga** shu holatda qo‘llansa, **barcha pulli darslar hamma foydalanuvchilar uchun bepul ochilib ketadi!**
+- **Hozirgi holat:** Migratsiya faqat staging’da. Production’ga tegilmadi va **ruxsatsiz** server kodi o‘zgartirilmadi.
+- **Taklif qilingan yechim (Families va pulli rejimni ajratish — qo‘llashdan oldin ruxsat so‘raladi):**
+  1. `public.platform_configs` ga server-side `catalog_access_policy` kaliti qo‘shish: `{ "mode": "PAID" | "FAMILIES_FREE" }` (standart/fail-closed qiymat: **`"PAID"`**; faqat staging’da `"FAMILIES_FREE"`).
+  2. `mathcity_v1_module_lessons(p_module_id text)` ichida `v_free_mode := coalesce((SELECT value->>'mode' FROM public.platform_configs WHERE key = 'catalog_access_policy'), 'PAID') = 'FAMILIES_FREE';` tekshirish.
+  3. Agar `v_free_mode` = `true` bo‘lsa → `'isLocked', false`. Aks holda (`'PAID'` — Production standarti) → avvalgi qat’iy obuna/oldingi-dars qulfi logikasini qaytarish (`mathcity_rpc_get_entitlement` + `orderIndex` / `lesson_progress` bo‘yicha).
+  4. Qo‘shimcha himoya: agar kelajakda bitta loyihada ikkala build birga ishlashi kerak bo‘lsa, alohida `app_variant` / `distribution` tekshiruvi yoki alohida Supabase loyiha (tavsiya: Production’da Families va pulli build uchun bitta umumiy `isLocked = false` **hech qachon** qoldirmaslik).
+
+### 3. RC23 (`1.0.22+23`) test natijalari va artefaktlar
+- `flutter analyze --no-pub`: **0 issues (PASS)**.
+- `flutter test --no-pub` (to‘liq): **`653` PASS / `17` FAIL** (`0` ta nobel/billing/layout/logic xatosi; qolgan `17` tasi yuqoridagi tasdiqlanmagan golden rasmlar farqi). `18` ta billing/lock test + `3` ta Families test: **`174/174 PASS`**.
+- **Artefaktlar (`MathCity-Families-Staging/`):**
+  - `MathCity-AI-FAMILIES-RC23-STAGING.apk` (`93 354 233` bayt, `548` yozuv, `dex: 2 047 420` bayt) — SHA-256: `64ee5d4acb65a1eae52f22430531aab03c1f1267f0e6ffd5dcaa53fd61cfd47e`
+  - `MathCity-AI-FAMILIES-RC23-STAGING.aab` (`89 632 739` bayt, `570` yozuv, `dex: 2 047 420` bayt) — SHA-256: `cc5a01511e1e9be4cab9f0dc82cb281228efebcf1542331ce34b89309973f905`
+  - `scan-families-artifacts.py`: `0` topilma; `libapp.so`: `3/3` staging, `0` prod; `aapt`: `versionCode='23'`, `versionName='1.0.22'`, `compileSdkVersion='36'`; `ZIPALIGN_16K_OK`; `apksigner` SHA-256: `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.

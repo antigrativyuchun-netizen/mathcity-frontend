@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mathcity_ai/core/config/families_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/parental_gate_helper.dart';
@@ -9,6 +10,9 @@ import 'package:mathcity_ai/features/settings/mathcity_pro_screen.dart';
 import 'package:mathcity_ai/features/settings/tariflar_screen.dart';
 
 void main() {
+  setUp(() => FamiliesPolicy.hidePurchasesOverride = false);
+  tearDown(() => FamiliesPolicy.hidePurchasesOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
