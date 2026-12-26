@@ -499,3 +499,25 @@ Home va katalogda 8/12/16/24 oralig‘i ishlatildi. Dinamik “Onlayn” belgisi
   - `MathCity-AI-FAMILIES-RC27-STAGING.aab` (`89 875 940` bayt) — SHA-256: `c27d865d8980838550a16a159d7814560794bfc16ba4c97af48b20f75f2e3529`
   - `scan-families-artifacts.py`: `0` topilma (`548` APK / `570` AAB); `libapp.so`: `3/3` staging (`szloqepqhpaydjfjaedw`), `0` prod; `aapt`: `package='com.mathcityai.mathcity_ai'`, `versionCode='27'`, `versionName='1.0.26'`, `sdkVersion='24'`, `targetSdkVersion='36'`; `zipalign -c -P 16 4`: `PASS`; `apksigner` (`mathcity-release.jks`, alias `mathcity`): SHA-1 `433dd9c88ad690148bdf07f40d42eb703d0f10e1`, SHA-256 `9121a3abed2060934c5a03bc888dd45d3fe11f5c5a8f2a50d6e048f6e5ede270`; `jarsigner -verify`: `PASS`; DEX: `GoogleSignInPlugin`/`SharedPreferencesPlugin`/`fluttersecurestorage`/`GeneratedPluginRegistrant` = `True`, `InAppPurchasePlugin`/`BillingClient`/`MlKit`/`DataTransport` = `False`.
 - **BLOCKED:** Real Android telefon (`adb devices` bo‘sh), Play Console App integrity’dagi upload key bilan to‘g‘ridan-to‘g‘ri solishtirish (Play Console’ga kirish yo‘q), per-SDK tarmoq trafigi auditi, `deno` CLI.
+
+### Staging hisobini o‘chirish veb-sahifasi va bajarish tartibi (SOP)
+
+- **Yakuniy ochiq URL (Closed Testing / Staging):** `https://mathcity-frontend-admin.vercel.app/delete-account-staging`
+- **Production sahifa (o‘zgartirilmadi):** `https://mathcity-frontend-admin.vercel.app/delete-account` (`backend-config.js` → `jorlwvnjbbzxtvhqcggo`)
+- **Alohida staging config:** `https://mathcity-frontend-admin.vercel.app/backend-config-staging.js` (`window.__MATHCITY_STAGING_CONFIG__` → faqat `szloqepqhpaydjfjaedw`, faqat `sb_publishable_...`).
+- **Jonli E2E sinov dalili (`2026-12-26`, `PASS`):**
+  - Vaqtinchalik 18+ staging test hisobi (`rc27_del_1798301475`, `legacy_uid=337f367f-d8b8-4a91-9716-a2b7f081d3cb`): `POST /auth/register` → `201`.
+  - Jonli `/backend-config-staging.js` va `Origin: https://mathcity-frontend-admin.vercel.app` orqali `POST /settings/account-deletion-request` (`Idempotency-Key` bilan): `202 PENDING`, `receiptId=del-22829b4c68cef69c8b1813138e4210e0ed38573f266608ae4e9ea3d791aaee6b`, takroriy so‘rovda ayni `receiptId` (`retry_same=True`), `ACAO=https://mathcity-frontend-admin.vercel.app`.
+  - Bazalar izolyatsiyasi: staging `account_deletion_requests` da `1` satr (`PENDING`), production (`jorlwvnjbbzxtvhqcggo`) da **`0` satr**.
+  - To‘liq o‘chirish: `DELETE /auth/account` → `200 deleted=true, storageWarnings=0`.
+  - O‘chirishdan keyin (`mathcity_erase_student_references` trigger): `account_deletion_requests` satri **`COMPLETED`** (`processed_at=2026-12-26T16:12:55.016`, `identifier='[removed]'`, `email/username/user_id/requested_ip/reason=NULL`), `public.users=0`, `student_profiles=0`, `auth.users=404`, qayta login `401`, eski token `/auth/me` `404`.
+- **O‘chirishni kim, qanday va qancha vaqtda bajaradi (SOP):**
+  1. **Hisob egasi (ilova ichidan — darhol, `< 1 daqiqa`):** *Profil → Sozlamalar → Hisobni o‘chirish* orqali username tasdiqlanganda `DELETE /auth/account` darhol Auth, profil, progress, media va mos `PENDING` veb-so‘rovni (`COMPLETED` + `[removed]`) tozalaydi.
+  2. **Loginsiz veb-so‘rov (Egasi yoki Ota-ona/Vasiy — `7–30 kun` ichida, odatda `1–3 ish kuni`):**
+     - **Kim bajaradi:** MathCity AI loyiha egasi / vakolatli `SUPER_ADMIN` (`antigrativyuchun@gmail.com`).
+     - **Qanday bajaradi:**
+       1. Supabase Dashboard / Admin orqali `public.account_deletion_requests` jadvalidagi `status = 'PENDING'` so‘rovlarni tekshiradi (haftasiga kamida 2 marta).
+       2. Begona hisobni o‘chirib yubormaslik uchun murojaat qiluvchining egaligini (yoki ota-ona/vasiy ekanini) email orqali tasdiqlaydi.
+       3. Tasdiqlangach, foydalanuvchi `public.users` yozuvi (triggerni ishga tushirib barcha bog‘langan jadvallar va `account_deletion_requests` satrini `COMPLETED` + `[removed]` qiladi), Storage fayllari (`mathcity-avatars`, `mathcity-ai-images`, `mathcity-support-media`) va `auth.users` yozuvi o‘chiriladi.
+       4. Murojaat qiluvchiga bajarilgani haqida `receiptId` bilan tasdiq xati yuboriladi.
+     - **Muddat (SLA):** Google Play talabiga muvofiq maksimal **30 kun** ichida (maqsadli muddat: **7 kun**).

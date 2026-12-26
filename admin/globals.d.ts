@@ -5,6 +5,11 @@ interface Window {
     SUPABASE_URL?: string
     SUPABASE_ANON_KEY?: string
   }>
+  __MATHCITY_STAGING_CONFIG__?: Readonly<{
+    BACKEND: 'supabase'
+    SUPABASE_URL: string
+    SUPABASE_ANON_KEY: string
+  }>
 }
 
 type CanvasLayer = {

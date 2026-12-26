@@ -21,6 +21,14 @@
       "destination": "/delete-account/index.html"
     },
     {
+      "source": "/delete-account-staging",
+      "destination": "/delete-account-staging/index.html"
+    },
+    {
+      "source": "/delete-account-staging/",
+      "destination": "/delete-account-staging/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -62,6 +70,15 @@
     },
     {
       "source": "/backend-config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/backend-config-staging.js",
       "headers": [
         {
           "key": "Cache-Control",

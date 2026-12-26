@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="uz">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description"
+    content="MathCity AI Closed Testing (Staging) hisobini o‘chirish so‘rovi / Closed Testing account deletion request.">
+  <meta property="og:title" content="MathCity AI — Yopiq sinov (Staging) hisobini o‘chirish">
+  <meta property="og:description" content="MathCity AI yopiq sinov (staging) hisobini o‘chirish so‘rovini yuboring.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="/assets/branding/favicon-newyear-v2.png?rev=2">
+  <title>Yopiq sinov (Staging) — Hisobni o‘chirish / Delete Account — MathCity AI</title>
+  <script src="/backend-config-staging.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f3f9;
+      --ink: #141226;
+      --muted: #5a6275;
+      --brand: #5b3df5;
+      --brand-2: #7c5cff;
+      --brand-soft: rgba(91, 61, 245, 0.09);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.09);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --emerald: #0f9f6e;
+      --emerald-soft: rgba(15, 159, 110, 0.11);
+      --line: #e4e7f0;
+      --shadow: 0 12px 32px rgba(20, 18, 38, 0.06);
+      --radius: 20px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b0e1a;
+      --surface: #13182b;
+      --surface-soft: #1a2138;
+      --ink: #f1f5ff;
+      --muted: #9aa5be;
+      --brand: #9a88ff;
+      --brand-2: #b4a5ff;
+      --brand-soft: rgba(154, 136, 255, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --line: #252e4a;
+      --shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(217, 119, 6, 0.08), transparent 34%),
+        radial-gradient(circle at 90% 8%, rgba(91, 61, 245, 0.09), transparent 34%),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .hero,
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge.staging {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3.6vw, 2.15rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.18rem;
+      line-height: 1.3;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .env-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .steps {
+      margin: 10px 0 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .steps li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--surface-soft);
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 14.5px;
+    }
+
+    .step-num {
+      flex: 0 0 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.16s, background 0.16s;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--brand);
+      background: var(--surface);
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      margin: 14px 0 18px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--danger);
+      flex: 0 0 auto;
+    }
+
+    .checkbox-row span {
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    button.submit-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 20px;
+      background: var(--danger);
+      color: #fff;
+      font: inherit;
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.16s, transform 0.1s;
+    }
+
+    button.submit-btn:hover:not(:disabled) {
+      opacity: 0.93;
+    }
+
+    button.submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    button.submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      margin-top: 16px;
+      padding: 15px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      display: none;
+      border: 1px solid transparent;
+    }
+
+    .status-box.show {
+      display: block;
+    }
+
+    .status-box.ok {
+      background: var(--emerald-soft);
+      border-color: color-mix(in srgb, var(--emerald) 35%, transparent);
+    }
+
+    .status-box.err {
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+    }
+
+    .req-id-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .req-id-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-soft);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .notice {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .mailto-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    a {
+      color: var(--brand);
+    }
+
+    footer {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 640px) {
+
+      .hero,
+      section.card {
+        padding: 20px 16px;
+      }
+
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/privacy-policy">
+        <img src="/assets/branding/mathcity_logo_newyear.png?rev=2" alt="MathCity AI"
+          onerror="this.style.display='none'">
+        <span>MathCity AI</span>
+      </a>
+      <div class="controls">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" id="btn-uz" aria-pressed="true">O‘zbekcha</button>
+          <button type="button" class="lang-btn" id="btn-en" aria-pressed="false">English</button>
+        </div>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle theme">Tungi / Dark</button>
+        <a class="nav-pill" href="/privacy-policy" id="navPrivacyLink">Maxfiylik siyosati</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="badge-row">
+        <span class="badge staging" id="stagingBadge">Yopiq sinov · Staging muhiti</span>
+        <span class="badge" id="heroBadge">Hisob va ma’lumotlarni o‘chirish</span>
+      </div>
+      <h1 id="heroTitle">MathCity AI — Yopiq sinov hisobini o‘chirish</h1>
+      <p class="lead" id="heroLead">
+        Ushbu sahifa faqat Google Play Closed Testing (Staging) sinov versiyasida ochilgan hisoblarni o‘chirish so‘rovi
+        uchun mo‘ljallangan.
+      </p>
+      <div class="env-banner" id="envBanner">
+        Diqqat: Bu shakl faqat MathCity AI sinov (staging) bazasiga ulanadi. Asosiy (production) hisobingiz uchun <a
+          href="/delete-account">/delete-account</a> sahifasidan foydalaning.
+      </div>
+    </div>
+
+    <section class="card">
+      <h2 id="formTitle">Veb orqali o‘chirish so‘rovini yuborish (loginsiz · Staging)</h2>
+      <p class="notice" style="margin-top:0;margin-bottom:16px;" id="formSubtitle">
+        So‘rov to‘g‘ridan-to‘g‘ri MathCity AI staging serveriga yuboriladi. Egalik tasdiqlanganidan so‘ng (odatda 7–30
+        kun ichida) sinov hisobi va tegishli ma’lumotlar o‘chiriladi.
+      </p>
+
+      <form id="deletionForm" method="post" novalidate>
+        <div class="field">
+          <label for="identifier" id="lblIdentifier">Email manzil yoki Username *</label>
+          <input id="identifier" name="identifier" type="text" autocomplete="username" maxlength="200" required
+            placeholder="masalan: tester@mail.uz yoki math_test_user">
+        </div>
+
+        <div class="field">
+          <label for="requesterRole" id="lblRole">So‘rov yuboruvchi</label>
+          <select id="requesterRole" name="requesterRole">
+            <option value="USER" id="optUser">Hisob egasi (O‘quvchi / Foydalanuvchi)</option>
+            <option value="PARENT_GUARDIAN" id="optParent">Ota-ona / Qonuniy vasiy</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reason" id="lblReason">Sabab yoki qo‘shimcha izoh (ixtiyoriy)</label>
+          <textarea id="reason" name="reason" rows="3" maxlength="500"
+            placeholder="Izoh yozishingiz mumkin (parol yoki karta raqamini kiritmang)"></textarea>
+          <div class="char-count"><span id="charCount">0</span> / 500</div>
+        </div>
+
+        <label class="checkbox-row" for="confirmCheck">
+          <input type="checkbox" id="confirmCheck" required>
+          <span id="lblConfirm">Men ushbu sinov hisobi egasi yoki voyaga yetmagan foydalanuvchining ota-onasi / qonuniy
+            vasiysi ekanimni hamda o‘chirish doimiy jarayon ekanini tasdiqlayman.</span>
+        </label>
+
+        <button type="submit" class="submit-btn" id="submitBtn" disabled>O‘chirish so‘rovini yuborish</button>
+      </form>
+
+      <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+
+      <p class="notice" id="securityNotice">
+        Xavfsizlik uchun bu shaklga hech qachon parol, SMS kod yoki bank karta ma’lumotlarini kiritmang.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 id="inAppTitle">Ilova ichidan darhol o‘chirish</h2>
+      <p class="notice" style="margin-top:0;" id="inAppLead">Sinov hisobingizga kira olsangiz, quyidagi amallarni
+        bajaring:</p>
+      <ol class="steps">
+        <li><span class="step-num">1</span><span id="step1"><strong>MathCity AI</strong> ilovasini oching va sinov
+            hisobingizga kiring.</span></li>
+        <li><span class="step-num">2</span><span id="step2"><strong>Profil → Sozlamalar → Hisobni o‘chirish</strong>
+            bo‘limiga o‘ting.</span></li>
+        <li><span class="step-num">3</span><span id="step3">Tasdiqlash oynasida foydalanuvchi nomingizni (username)
+            kiriting.</span></li>
+        <li><span class="step-num">4</span><span id="step4"><strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa,
+            yuqoridagi shakl orqali yordam so‘rang.</span></li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2 id="dataTitle">Qaysi ma’lumotlar o‘chiriladi va qaysilari saqlanadi?</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="thCategory">Toifa</th>
+              <th id="thDetails">Tafsilotlar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong id="tdDelLabel">O‘chiriladigan ma’lumotlar</strong></td>
+              <td id="tdDelVal">Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, suhbat
+                tarixi, avatar hamda yuklangan media fayllari.</td>
+            </tr>
+            <tr>
+              <td><strong id="tdKeepLabel">Saqlanishi mumkin</strong></td>
+              <td id="tdKeepVal">Qonun talab qilgan yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur
+                anonimlashtirilgan holat yozuvi.</td>
+            </tr>
+            <tr>
+              <td><strong id="tdTimeLabel">Ko‘rib chiqish muddati</strong></td>
+              <td id="tdTimeVal">Ilova ichidagi o‘chirish darhol boshlanadi. Veb-so‘rovlar egalik tasdiqlangach, odatda
+                7–30 kun ichida bajariladi.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="emailTitle">Email orqali murojaat</h2>
+      <p style="margin:0 0 6px;" id="emailDesc">Agar veb shakl bilan muammo yuz bersa, qo‘llab-quvvatlash pochtasiga
+        yozishingiz mumkin:</p>
+      <a class="mailto-link" id="mailtoLink"
+        href="mailto:antigrativyuchun@gmail.com?subject=MathCity%20AI%20Staging%20hisobini%20o%27chirish">antigrativyuchun@gmail.com
+        →</a>
+    </section>
+  </main>
+
+  <footer>
+    <span id="footerCopy">© 2026 MathCity AI · Yopiq sinov (Staging).</span>
+    · <a href="/privacy-policy" id="footerPrivacy">Maxfiylik siyosati</a>
+    · <a href="/delete-account" id="footerProdDelete">Asosiy (Production) o‘chirish</a>
+  </footer>
+
+  <script>
+    (function () {
+      const STAGING_SUPA_URL = 'https://szloqepqhpaydjfjaedw.supabase.co';
+      const cfg = window.__MATHCITY_STAGING_CONFIG__;
+      const supaUrl = String(cfg?.SUPABASE_URL || '').replace(/\/+$/, '');
+      const anonKey = String(cfg?.SUPABASE_ANON_KEY || '').trim();
+      const apiBase = `${supaUrl}/functions/v1/mathcity-v1`;
+      const configured = supaUrl === STAGING_SUPA_URL && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(anonKey);
+
+      const copy = {
+        uz: {
+          navPrivacy: 'Maxfiylik siyosati',
+          stagingBadge: 'Yopiq sinov · Staging muhiti',
+          heroBadge: 'Hisob va ma’lumotlarni o‘chirish',
+          heroTitle: 'MathCity AI — Yopiq sinov hisobini o‘chirish',
+          heroLead: 'Ushbu sahifa faqat Google Play Closed Testing (Staging) sinov versiyasida ochilgan hisoblarni o‘chirish so‘rovi uchun mo‘ljallangan.',
+          envBannerHtml: 'Diqqat: Bu shakl faqat MathCity AI sinov (staging) bazasiga ulanadi. Asosiy (production) hisobingiz uchun <a href="/delete-account">/delete-account</a> sahifasidan foydalaning.',
+          formTitle: 'Veb orqali o‘chirish so‘rovini yuborish (loginsiz · Staging)',
+          formSubtitle: 'So‘rov to‘g‘ridan-to‘g‘ri MathCity AI staging serveriga yuboriladi. Egalik tasdiqlanganidan so‘ng (odatda 7–30 kun ichida) sinov hisobi va tegishli ma’lumotlar o‘chiriladi.',
+          lblIdentifier: 'Email manzil yoki Username *',
+          phIdentifier: 'masalan: tester@mail.uz yoki math_test_user',
+          lblRole: 'So‘rov yuboruvchi',
+          optUser: 'Hisob egasi (O‘quvchi / Foydalanuvchi)',
+          optParent: 'Ota-ona / Qonuniy vasiy',
+          lblReason: 'Sabab yoki qo‘shimcha izoh (ixtiyoriy)',
+          phReason: 'Izoh yozishingiz mumkin (parol yoki karta raqamini kiritmang)',
+          lblConfirm: 'Men ushbu sinov hisobi egasi yoki voyaga yetmagan foydalanuvchining ota-onasi / qonuniy vasiysi ekanimni hamda o‘chirish doimiy jarayon ekanini tasdiqlayman.',
+          submitBtn: 'O‘chirish so‘rovini yuborish',
+          submitting: 'Yuborilmoqda...',
+          securityNotice: 'Xavfsizlik uchun bu shaklga hech qachon parol, SMS kod yoki bank karta ma’lumotlarini kiritmang.',
+          inAppTitle: 'Ilova ichidan darhol o‘chirish',
+          inAppLead: 'Sinov hisobingizga kira olsangiz, quyidagi amallarni bajaring:',
+          step1: '<strong>MathCity AI</strong> ilovasini oching va sinov hisobingizga kiring.',
+          step2: '<strong>Profil → Sozlamalar → Hisobni o‘chirish</strong> bo‘limiga o‘ting.',
+          step3: 'Tasdiqlash oynasida foydalanuvchi nomingizni (username) kiriting.',
+          step4: '<strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa, yuqoridagi shakl orqali yordam so‘rang.',
+          dataTitle: 'Qaysi ma’lumotlar o‘chiriladi va qaysilari saqlanadi?',
+          thCategory: 'Toifa',
+          thDetails: 'Tafsilotlar',
+          tdDelLabel: 'O‘chiriladigan ma’lumotlar',
+          tdDelVal: 'Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, suhbat tarixi, avatar hamda yuklangan media fayllari.',
+          tdKeepLabel: 'Saqlanishi mumkin',
+          tdKeepVal: 'Qonun talab qilgan yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur anonimlashtirilgan holat yozuvi.',
+          tdTimeLabel: 'Ko‘rib chiqish muddati',
+          tdTimeVal: 'Ilova ichidagi o‘chirish darhol boshlanadi. Veb-so‘rovlar egalik tasdiqlangach, odatda 7–30 kun ichida bajariladi.',
+          emailTitle: 'Email orqali murojaat',
+          emailDesc: 'Agar veb shakl bilan muammo yuz bersa, qo‘llab-quvvatlash pochtasiga yozishingiz mumkin:',
+          footerCopy: '© 2026 MathCity AI · Yopiq sinov (Staging).',
+          footerPrivacy: 'Maxfiylik siyosati',
+          footerProdDelete: 'Asosiy (Production) o‘chirish',
+          errMissing: 'Iltimos, email manzil yoki username kiriting.',
+          errConfirm: 'Davom etish uchun tasdiqlash katagiga belgi qo‘ying.',
+          errRateLimit: 'Juda ko‘p so‘rov yuborildi. Iltimos, 15 daqiqadan keyin qayta urinib ko‘ring.',
+          okTitle: 'Sinov hisobini o‘chirish so‘rovingiz qabul qilindi!',
+          okBody: 'So‘rovingiz MathCity AI staging bazasida ro‘yxatga olindi. Kuzatuv raqami (Receipt ID):',
+          copyBtn: 'Nusxalash',
+          copiedBtn: 'Nusxalandi ✓',
+          errGeneric: 'So‘rovni yuborishda xatolik yuz berdi. Iltimos, keyinroq qayta urinib ko‘ring yoki antigrativyuchun@gmail.com manziliga yozing.',
+          errNetwork: 'Staging serveri bilan bog‘lanib bo‘lmadi. Internet aloqasini tekshiring yoki antigrativyuchun@gmail.com manziliga email yuboring.'
+        },
+        en: {
+          navPrivacy: 'Privacy Policy',
+          stagingBadge: 'Closed Testing · Staging Environment',
+          heroBadge: 'Account & Data Deletion',
+          heroTitle: 'MathCity AI — Delete Closed Testing Account',
+          heroLead: 'This page is dedicated exclusively to account deletion requests created in the Google Play Closed Testing (Staging) build.',
+          envBannerHtml: 'Note: This form connects only to the MathCity AI staging database. For production accounts, please use <a href="/delete-account?lang=en">/delete-account</a>.',
+          formTitle: 'Submit a Web Deletion Request (No Login · Staging)',
+          formSubtitle: 'Requests are submitted directly to the MathCity AI staging backend. After ownership verification (typically within 7–30 days), the test account and its data are deleted.',
+          lblIdentifier: 'Email Address or Username *',
+          phIdentifier: 'e.g. tester@example.com or math_test_user',
+          lblRole: 'Requester',
+          optUser: 'Account Owner (Student / User)',
+          optParent: 'Parent / Legal Guardian',
+          lblReason: 'Reason or additional note (optional)',
+          phReason: 'Optional note (do not enter passwords or card details)',
+          lblConfirm: 'I confirm that I am the test account owner or the parent/legal guardian of a minor user, and I understand that account deletion is permanent.',
+          submitBtn: 'Submit Deletion Request',
+          submitting: 'Submitting...',
+          securityNotice: 'For your safety, never enter passwords, SMS codes, or payment card numbers in this form.',
+          inAppTitle: 'Delete immediately inside the app',
+          inAppLead: 'If you can sign in to your test account, follow these steps:',
+          step1: 'Open the <strong>MathCity AI</strong> app and sign in to your test account.',
+          step2: 'Navigate to <strong>Profile → Settings → Delete Account</strong>.',
+          step3: 'Enter your username in the confirmation dialog.',
+          step4: 'Tap <strong>Delete</strong>. If you encounter an error, use the form above.',
+          dataTitle: 'What Data Is Deleted vs. Retained?',
+          thCategory: 'Category',
+          thDetails: 'Details',
+          tdDelLabel: 'Data covered by deletion',
+          tdDelVal: 'Profile details, login credentials and session tokens, learning progress, coins/XP, chat history, avatar, and uploaded media attachments.',
+          tdKeepLabel: 'Data we may retain',
+          tdKeepVal: 'Records required by law and an anonymized completion receipt for verification.',
+          tdTimeLabel: 'Processing Timeframe',
+          tdTimeVal: 'In-app deletion starts immediately upon confirmation. Web requests are typically processed within 7–30 days after verification.',
+          emailTitle: 'Contact by Email',
+          emailDesc: 'If you encounter an issue with the web form, you may email our support team directly:',
+          footerCopy: '© 2026 MathCity AI · Closed Testing (Staging).',
+          footerPrivacy: 'Privacy Policy',
+          footerProdDelete: 'Production Account Deletion',
+          errMissing: 'Please enter your email address or username.',
+          errConfirm: 'Please check the confirmation box before submitting.',
+          errRateLimit: 'Too many requests. Please wait 15 minutes and try again.',
+          okTitle: 'Staging Deletion Request Received!',
+          okBody: 'Your account deletion request has been recorded in the MathCity AI staging database. Tracking ID (Receipt ID):',
+          copyBtn: 'Copy ID',
+          copiedBtn: 'Copied ✓',
+          errGeneric: 'Could not submit your request. Please try again later or email antigrativyuchun@gmail.com.',
+          errNetwork: 'Could not reach the staging server. Please check your connection or email antigrativyuchun@gmail.com.'
+        }
+      };
+
+      let curLang = 'uz';
+      let pendingPayloadKey = '';
+      let pendingIdempotencyKey = '';
+
+      const btnUz = document.getElementById('btn-uz');
+      const btnEn = document.getElementById('btn-en');
+      const themeToggle = document.getElementById('themeToggle');
+      const form = document.getElementById('deletionForm');
+      const identifierInput = document.getElementById('identifier');
+      const roleSelect = document.getElementById('requesterRole');
+      const reasonInput = document.getElementById('reason');
+      const charCount = document.getElementById('charCount');
+      const confirmCheck = document.getElementById('confirmCheck');
+      const submitBtn = document.getElementById('submitBtn');
+      const statusBox = document.getElementById('statusBox');
+      const mailtoLink = document.getElementById('mailtoLink');
+
+      function randomUuid() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      }
+
+      function updateMailto(extraIdentifier) {
+        const subject = curLang === 'en'
+          ? 'MathCity AI Staging Account Deletion Request'
+          : "MathCity AI Staging hisobini o'chirish so'rovi";
+        const body = curLang === 'en'
+          ? `Environment: Closed Testing (Staging)\nAccount email/username: ${extraIdentifier || ''}\nRequester role: ${roleSelect.value}\n`
+          : `Muhit: Yopiq sinov (Staging)\nEmail yoki username: ${extraIdentifier || ''}\nSo'rov yuboruvchi: ${roleSelect.value}\n`;
+        mailtoLink.href = `mailto:antigrativyuchun@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+
+      function applyLang(lang) {
+        curLang = lang === 'en' ? 'en' : 'uz';
+        const t = copy[curLang];
+        document.documentElement.lang = curLang;
+        btnUz.setAttribute('aria-pressed', String(curLang === 'uz'));
+        btnEn.setAttribute('aria-pressed', String(curLang === 'en'));
+
+        document.getElementById('navPrivacyLink').textContent = t.navPrivacy;
+        document.getElementById('navPrivacyLink').href = curLang === 'en' ? '/privacy-policy?lang=en' : '/privacy-policy';
+        document.getElementById('stagingBadge').textContent = t.stagingBadge;
+        document.getElementById('heroBadge').textContent = t.heroBadge;
+        document.getElementById('heroTitle').textContent = t.heroTitle;
+        document.getElementById('heroLead').textContent = t.heroLead;
+        document.getElementById('envBanner').innerHTML = t.envBannerHtml;
+        document.getElementById('formTitle').textContent = t.formTitle;
+        document.getElementById('formSubtitle').textContent = t.formSubtitle;
+        document.getElementById('lblIdentifier').textContent = t.lblIdentifier;
+        identifierInput.placeholder = t.phIdentifier;
+        document.getElementById('lblRole').textContent = t.lblRole;
+        document.getElementById('optUser').textContent = t.optUser;
+        document.getElementById('optParent').textContent = t.optParent;
+        document.getElementById('lblReason').textContent = t.lblReason;
+        reasonInput.placeholder = t.phReason;
+        document.getElementById('lblConfirm').textContent = t.lblConfirm;
+        if (!submitBtn.disabled) submitBtn.textContent = t.submitBtn;
+        document.getElementById('securityNotice').textContent = t.securityNotice;
+        document.getElementById('inAppTitle').textContent = t.inAppTitle;
+        document.getElementById('inAppLead').textContent = t.inAppLead;
+        document.getElementById('step1').innerHTML = t.step1;
+        document.getElementById('step2').innerHTML = t.step2;
+        document.getElementById('step3').innerHTML = t.step3;
+        document.getElementById('step4').innerHTML = t.step4;
+        document.getElementById('dataTitle').textContent = t.dataTitle;
+        document.getElementById('thCategory').textContent = t.thCategory;
+        document.getElementById('thDetails').textContent = t.thDetails;
+        document.getElementById('tdDelLabel').textContent = t.tdDelLabel;
+        document.getElementById('tdDelVal').textContent = t.tdDelVal;
+        document.getElementById('tdKeepLabel').textContent = t.tdKeepLabel;
+        document.getElementById('tdKeepVal').textContent = t.tdKeepVal;
+        document.getElementById('tdTimeLabel').textContent = t.tdTimeLabel;
+        document.getElementById('tdTimeVal').textContent = t.tdTimeVal;
+        document.getElementById('emailTitle').textContent = t.emailTitle;
+        document.getElementById('emailDesc').textContent = t.emailDesc;
+        document.getElementById('footerCopy').textContent = t.footerCopy;
+        document.getElementById('footerPrivacy').textContent = t.footerPrivacy;
+        document.getElementById('footerPrivacy').href = curLang === 'en' ? '/privacy-policy?lang=en' : '/privacy-policy';
+        document.getElementById('footerProdDelete').textContent = t.footerProdDelete;
+        document.getElementById('footerProdDelete').href = curLang === 'en' ? '/delete-account?lang=en' : '/delete-account';
+        updateMailto(identifierInput.value.trim());
+        try { localStorage.setItem('mc_legal_lang', curLang); } catch (_) { }
+      }
+
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        themeToggle.textContent = isDark ? 'Kun / Light' : 'Tungi / Dark';
+        try { localStorage.setItem('mc_legal_theme', isDark ? 'dark' : 'light'); } catch (_) { }
+      }
+
+      function showError(msg) {
+        statusBox.className = 'status-box show err';
+        statusBox.textContent = msg;
+      }
+
+      function showSuccess(receiptId) {
+        const t = copy[curLang];
+        statusBox.className = 'status-box show ok';
+        statusBox.replaceChildren();
+
+        const titleEl = document.createElement('strong');
+        titleEl.textContent = t.okTitle;
+        const pEl = document.createElement('p');
+        pEl.style.margin = '6px 0 0';
+        pEl.textContent = t.okBody;
+
+        statusBox.append(titleEl, pEl);
+
+        if (receiptId) {
+          const row = document.createElement('div');
+          row.className = 'req-id-row';
+          const pill = document.createElement('span');
+          pill.className = 'req-id-pill';
+          pill.textContent = receiptId;
+          const cpBtn = document.createElement('button');
+          cpBtn.type = 'button';
+          cpBtn.className = 'copy-btn';
+          cpBtn.textContent = t.copyBtn;
+          cpBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(receiptId);
+              cpBtn.textContent = t.copiedBtn;
+              setTimeout(() => { cpBtn.textContent = t.copyBtn; }, 2200);
+            } catch (_) { }
+          });
+          row.append(pill, cpBtn);
+          statusBox.append(row);
+        }
+      }
+
+      reasonInput.addEventListener('input', () => {
+        charCount.textContent = String(reasonInput.value.length);
+      });
+      identifierInput.addEventListener('input', () => updateMailto(identifierInput.value.trim()));
+      roleSelect.addEventListener('change', () => updateMailto(identifierInput.value.trim()));
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = copy[curLang];
+        if (!configured || submitBtn.disabled) return;
+        statusBox.className = 'status-box';
+        const identifier = identifierInput.value.trim();
+        const reason = reasonInput.value.trim().slice(0, 500);
+        const role = roleSelect.value;
+
+        if (!identifier) {
+          showError(t.errMissing);
+          identifierInput.focus();
+          return;
+        }
+        if (!confirmCheck.checked) {
+          showError(t.errConfirm);
+          confirmCheck.focus();
+          return;
+        }
+
+        const payloadKey = `${role}|${identifier}|${reason}`;
+        if (payloadKey !== pendingPayloadKey || !pendingIdempotencyKey) {
+          pendingPayloadKey = payloadKey;
+          pendingIdempotencyKey = randomUuid();
+        }
+
+        const endpoint = role === 'PARENT_GUARDIAN'
+          ? `${apiBase}/settings/parent-delete-request`
+          : `${apiBase}/settings/account-deletion-request`;
+
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+          'Idempotency-Key': pendingIdempotencyKey
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = t.submitting;
+
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            body: JSON.stringify({
+              identifier,
+              reason: reason || undefined
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          const trackingId = String(data?.receiptId || data?.requestId || '').trim();
+          if (res.status === 202 && data?.success === true && data.status === 'PENDING' && trackingId) {
+            showSuccess(trackingId);
+            pendingPayloadKey = '';
+            pendingIdempotencyKey = '';
+            form.reset();
+            charCount.textContent = '0';
+            updateMailto('');
+          } else if (res.status === 429) {
+            showError(t.errRateLimit);
+          } else {
+            const errCode = data?.error?.code || '';
+            if (errCode === 'missing_identifier') {
+              showError(t.errMissing);
+            } else {
+              showError(t.errGeneric);
+            }
+          }
+        } catch (_) {
+          updateMailto(identifier);
+          showError(t.errNetwork);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t.submitBtn;
+        }
+      });
+
+      submitBtn.disabled = !configured;
+      if (!configured) showError(copy[curLang].errGeneric);
+      btnUz.addEventListener('click', () => applyLang('uz'));
+      btnEn.addEventListener('click', () => applyLang('en'));
+      themeToggle.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const qLang = params.get('lang');
+      let savedLang = 'uz';
+      try { savedLang = localStorage.getItem('mc_legal_lang') || 'uz'; } catch (_) { }
+      applyLang(qLang === 'en' || qLang === 'uz' ? qLang : savedLang);
+
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('mc_legal_theme') || 'light'; } catch (_) { }
+      applyTheme(savedTheme);
+    })();
+  </script>
+</body>
+
+</html>

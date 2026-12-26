@@ -70,15 +70,15 @@ const html = source.replace(apiMeta, `<meta name="api-base-url" content="${apiBa
 const configPayload =
   backend === 'supabase'
     ? {
-        BACKEND: 'supabase',
-        API_BASE_URL: apiBase,
-        SUPABASE_URL: rawSupaUrl,
-        SUPABASE_ANON_KEY: rawSupaAnon,
-      }
+      BACKEND: 'supabase',
+      API_BASE_URL: apiBase,
+      SUPABASE_URL: rawSupaUrl,
+      SUPABASE_ANON_KEY: rawSupaAnon,
+    }
     : {
-        BACKEND: 'render',
-        API_BASE_URL: apiBase,
-      };
+      BACKEND: 'render',
+      API_BASE_URL: apiBase,
+    };
 
 const backendConfig = `window.__MATHCITY_CONFIG__ = Object.freeze(${JSON.stringify(configPayload)});\nconsole.info('[MathCity Admin] Active backend:', ${JSON.stringify(backend)});\n`;
 
@@ -96,3 +96,17 @@ await writeFile(new URL('privacy-policy.html', output), privacyHtml);
 await writeFile(new URL('privacy-policy/index.html', output), privacyHtml);
 await writeFile(new URL('delete-account.html', output), deleteAccountHtml);
 await writeFile(new URL('delete-account/index.html', output), deleteAccountHtml);
+
+const stagingDeleteHtml = await readFile(new URL('./delete-account-staging.html', import.meta.url), 'utf8');
+const stagingConfigJs = await readFile(new URL('./backend-config-staging.js', import.meta.url), 'utf8');
+if (
+  !stagingConfigJs.includes('https://szloqepqhpaydjfjaedw.supabase.co') ||
+  !/sb_publishable_[A-Za-z0-9_-]+/.test(stagingConfigJs) ||
+  /sb_secret_|service_role/i.test(stagingConfigJs)
+) {
+  throw new Error('Invalid staging config: requires szloqepqhpaydjfjaedw and a publishable key only.');
+}
+await mkdir(new URL('delete-account-staging/', output), { recursive: true });
+await writeFile(new URL('backend-config-staging.js', output), stagingConfigJs);
+await writeFile(new URL('delete-account-staging.html', output), stagingDeleteHtml);
+await writeFile(new URL('delete-account-staging/index.html', output), stagingDeleteHtml);
