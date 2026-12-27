@@ -219,6 +219,7 @@ class AuthService {
     GoogleSignInAccount googleUser, {
     DateTime? dateOfBirth,
     String? countryCode,
+    bool directEntry = false,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     if (_ongoingGoogleAuth != null) {
@@ -228,6 +229,7 @@ class AuthService {
       googleUser,
       dateOfBirth: dateOfBirth,
       countryCode: countryCode,
+      directEntry: directEntry,
       onWarmUpStatus: onWarmUpStatus,
     ).whenComplete(() {
       _ongoingGoogleAuth = null;
@@ -239,6 +241,7 @@ class AuthService {
     GoogleSignInAccount googleUser, {
     DateTime? dateOfBirth,
     String? countryCode,
+    bool directEntry = false,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     try {
@@ -289,6 +292,7 @@ class AuthService {
           options: Options(
             sendTimeout: const Duration(seconds: 65),
             receiveTimeout: const Duration(seconds: 65),
+            extra: directEntry ? const {'directOAuth': true} : null,
           ),
         ),
         onStatus: onWarmUpStatus,
@@ -440,6 +444,7 @@ class AuthService {
         googleUser,
         dateOfBirth: dateOfBirth,
         countryCode: countryCode,
+        directEntry: directEntry,
         onWarmUpStatus: onWarmUpStatus,
       );
     } catch (e) {

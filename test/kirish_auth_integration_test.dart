@@ -595,6 +595,33 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
+    test(
+        'ApiClient permits directOAuth POST /auth/google when AccountAccess.eligible is false (never CLOUD_ACCESS_BLOCKED)',
+        () async {
+      AccountAccess.close();
+      ApiClient.setGuestMode(false);
+      expect(AccountAccess.eligible, isFalse);
+
+      final client = ApiClient();
+      final prevAdapter = client.dio.httpClientAdapter;
+      bool reachedServer = false;
+      client.dio.httpClientAdapter = _ScriptedAdapter((options) async {
+        reachedServer = true;
+        return _jsonResponse(200, {'success': true});
+      });
+      try {
+        final res = await client.dio.post(
+          '/auth/google',
+          data: const {'idToken': 'probe'},
+          options: Options(extra: const {'directOAuth': true}),
+        );
+        expect(reachedServer, isTrue);
+        expect(res.statusCode, 200);
+      } finally {
+        client.dio.httpClientAdapter = prevAdapter;
+      }
+    });
+
     testWidgets(
         'Revoked / stale login attempt cannot open Home via EntrySessionGuard',
         (tester) async {

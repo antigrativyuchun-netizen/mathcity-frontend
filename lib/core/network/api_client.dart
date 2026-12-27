@@ -145,8 +145,13 @@ class ApiClient {
             return handler.reject(_sessionChanged(options));
           }
           final isPublicAuth = _publicAuth(options);
+          final isDirectGoogleAuth = options.method == 'POST' &&
+              options.path == '/auth/google' &&
+              options.extra['directOAuth'] == true;
           final restoring = (options.method == 'GET' && options.path == '/auth/me') ||
               (options.method == 'POST' && options.path == '/auth/refresh');
+          final isStoredRestore =
+              restoring && _authToken != null && _authToken!.isNotEmpty;
           final path = Uri.tryParse(options.path);
           final completing = AccountAccess.profilePending && options.method == 'POST' &&
               const {'/auth/complete-profile','/auth/logout'}.contains(options.path);
@@ -154,7 +159,8 @@ class ApiClient {
             return handler.reject(DioException(requestOptions: options,
                 type: DioExceptionType.cancel, error: 'TUTOR_DISABLED'));
           }
-          if (isGuestModeActive || !AccountAccess.eligible ||
+          if (isGuestModeActive ||
+              (!AccountAccess.eligible && !isDirectGoogleAuth && !isStoredRestore) ||
               (!PromotionPolicy.available && PromotionPolicy.isEndpoint(options.path)) ||
               (AccountAccess.profilePending && !isPublicAuth && !completing && !restoring &&
                 !(options.method == 'DELETE' && options.path == '/auth/account')) ||
