@@ -14,7 +14,7 @@
     data-newyear="assets/branding/favicon-newyear-v2.png?rev=2" data-legacy="assets/branding/legacy/favicon-legacy.png">
   <script defer src="assets/branding/seasonal.js?rev=2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -1703,6 +1703,459 @@
       background: rgba(107, 113, 148, 0.35);
       border-radius: 9999px;
     }
+
+    /* =========================================================================
+       MATHCITY CONTROL OS 2.0 — FULL ARCHITECTURAL REDESIGN
+       Signature Obsidian Command Rail + Warm Alabaster Bento Canvas + Emerald Accents
+       ========================================================================= */
+    :root,
+    :root[data-theme="light"] {
+      --mc-primary: #059669;
+      --mc-secondary: #0d9488;
+      --mc-gold: #d97706;
+      --mc-bg: #f4f3ee;
+      --mc-panel: #ffffff;
+      --mc-panel-soft: #f8f7f3;
+      --mc-panel-muted: #eeece5;
+      --mc-text: #0f172a;
+      --mc-muted: #5b6476;
+      --mc-border: #e5e2d9;
+      --mc-grad: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      --mc-grad-gold: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      --mc-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.12);
+      --mc-shadow-sm: 0 2px 10px -2px rgba(15, 23, 42, 0.06);
+      --mc-profile-grad: linear-gradient(150deg, #ecfdf5 0%, #f8f7f3 58%, #fef3c7 100%);
+      --mc-thread-active-bg: linear-gradient(90deg, rgba(5, 150, 105, 0.12) 0%, rgba(13, 148, 136, 0.03) 100%);
+      --mc-thread-active-border: rgba(5, 150, 105, 0.34);
+      --mc-ring: #ffffff;
+      --mc-rail-bg: #0b1220;
+      --mc-rail-surface: rgba(255, 255, 255, 0.05);
+      --mc-rail-border: rgba(148, 163, 184, 0.14);
+      --mc-rail-text: #f8fafc;
+      --mc-rail-muted: #94a3b8;
+    }
+
+    :root[data-theme="dark"] {
+      --mc-primary: #10b981;
+      --mc-secondary: #14b8a6;
+      --mc-gold: #fbbf24;
+      --mc-bg: #060a13;
+      --mc-panel: #0d1424;
+      --mc-panel-soft: #131d33;
+      --mc-panel-muted: #182540;
+      --mc-text: #f1f5f9;
+      --mc-muted: #94a3b8;
+      --mc-border: #1e2a45;
+      --mc-grad: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      --mc-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.65);
+      --mc-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.38);
+      --mc-profile-grad: linear-gradient(155deg, #0b2421 0%, #0d1424 58%, #261d0c 100%);
+      --mc-thread-active-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(20, 184, 166, 0.05) 100%);
+      --mc-thread-active-border: rgba(16, 185, 129, 0.45);
+      --mc-ring: #0d1424;
+      --mc-rail-bg: #050810;
+      --mc-rail-surface: rgba(255, 255, 255, 0.045);
+      --mc-rail-border: rgba(148, 163, 184, 0.12);
+      --mc-rail-text: #f8fafc;
+      --mc-rail-muted: #8b9bb4;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--mc-bg);
+      background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--mc-text);
+    }
+
+    :root[data-theme="dark"] body {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    }
+
+    h1, h2, h3, #pageTitle, .mc-kpi-value, .mc-display-font {
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif !important;
+      letter-spacing: -0.025em;
+    }
+
+    code, .font-mono, .mc-nav-count {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+
+    /* Login Modal — Executive Obsidian Mesh */
+    #loginModal {
+      background:
+        radial-gradient(circle at 18% 18%, rgba(16, 185, 129, 0.24), transparent 44%),
+        radial-gradient(circle at 82% 82%, rgba(245, 158, 11, 0.16), transparent 42%),
+        rgba(6, 10, 19, 0.92) !important;
+      backdrop-filter: blur(18px);
+    }
+
+    #loginModal > div {
+      background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%) !important;
+      border: 1px solid rgba(148, 163, 184, 0.2) !important;
+      border-radius: 26px !important;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      color: #f8fafc !important;
+    }
+
+    #loginModal h2 {
+      color: #f8fafc !important;
+      font-size: 24px !important;
+    }
+
+    #loginModal p,
+    #loginModal label {
+      color: #94a3b8 !important;
+    }
+
+    #loginModal input {
+      background: rgba(15, 23, 42, 0.85) !important;
+      border: 1px solid rgba(148, 163, 184, 0.24) !important;
+      color: #f8fafc !important;
+      border-radius: 14px !important;
+    }
+
+    #loginModal input:focus {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22) !important;
+      background: #0f172a !important;
+    }
+
+    #loginModal #btnLoginSubmit {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.34) !important;
+      border-radius: 14px !important;
+    }
+
+    /* Signature Obsidian Command Sidebar */
+    .mc-sidebar {
+      width: 272px !important;
+      background: linear-gradient(180deg, var(--mc-rail-bg) 0%, #070c17 100%) !important;
+      border-right: 1px solid var(--mc-rail-border) !important;
+      color: var(--mc-rail-text) !important;
+      box-shadow: 6px 0 30px rgba(2, 6, 23, 0.14);
+    }
+
+    .mc-logo-wrap {
+      padding: 20px 18px 16px !important;
+      border-bottom: 1px solid var(--mc-rail-border) !important;
+      justify-content: flex-start !important;
+    }
+
+    .mc-os-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mc-os-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 10px 22px rgba(16, 185, 129, 0.34);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mc-os-brand-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mc-os-brand-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .mc-os-brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #34d399;
+      margin-top: 2px;
+    }
+
+    .mc-sidebar-toggle {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(148, 163, 184, 0.2) !important;
+      color: #cbd5e1 !important;
+    }
+
+    .mc-sidebar-toggle:hover {
+      background: rgba(16, 185, 129, 0.2) !important;
+      color: #34d399 !important;
+    }
+
+    .mc-sidebar .mc-section-title {
+      padding: 12px 12px 6px !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.11em !important;
+      text-transform: uppercase;
+      color: #64748b !important;
+    }
+
+    .mc-sidebar .mc-nav-btn {
+      padding: 8px 11px !important;
+      border-radius: 12px !important;
+      color: var(--mc-rail-muted) !important;
+      position: relative;
+      border: 1px solid transparent;
+    }
+
+    .mc-sidebar .mc-nav-btn:hover {
+      background: var(--mc-rail-surface) !important;
+      color: #f8fafc !important;
+      transform: translateX(2px);
+    }
+
+    .mc-sidebar .mc-nav-btn.mc-nav-active {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.04) 100%) !important;
+      border-color: rgba(16, 185, 129, 0.34) !important;
+      color: #ecfdf5 !important;
+      font-weight: 700 !important;
+    }
+
+    .mc-sidebar .mc-nav-btn.mc-nav-active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 8px;
+      bottom: 8px;
+      width: 3.5px;
+      border-radius: 0 6px 6px 0;
+      background: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
+    }
+
+    .mc-sidebar .mc-nav-icon {
+      width: 32px !important;
+      height: 32px !important;
+      border-radius: 9px !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #94a3b8 !important;
+    }
+
+    .mc-sidebar .mc-nav-btn:hover .mc-nav-icon {
+      color: #e2e8f0 !important;
+      background: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .mc-sidebar .mc-nav-btn.mc-nav-active .mc-nav-icon {
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4) !important;
+    }
+
+    .mc-sidebar .mc-nav-count {
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: #cbd5e1 !important;
+      font-size: 10.5px !important;
+      padding: 2px 7px !important;
+    }
+
+    .mc-sidebar .mc-nav-count-unread {
+      background: #f43f5e !important;
+      color: #ffffff !important;
+    }
+
+    .mc-sidebar > div:last-child {
+      border-color: var(--mc-rail-border) !important;
+    }
+
+    .mc-sidebar .mc-admin-card {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(148, 163, 184, 0.16) !important;
+      border-radius: 14px !important;
+      padding: 10px 12px !important;
+    }
+
+    .mc-sidebar #adminUserDisplayName {
+      color: #f8fafc !important;
+    }
+
+    .mc-sidebar .mc-admin-card p.mc-text-muted,
+    .mc-sidebar .mc-admin-card button {
+      color: #94a3b8 !important;
+    }
+
+    .mc-sidebar .mc-admin-card button:hover {
+      color: #fb7185 !important;
+      background: rgba(244, 63, 94, 0.12) !important;
+    }
+
+    /* Floating Glass Topbar */
+    .mc-topbar {
+      background: rgba(244, 243, 238, 0.84) !important;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--mc-border) !important;
+      padding: 14px 28px !important;
+    }
+
+    :root[data-theme="dark"] .mc-topbar {
+      background: rgba(6, 10, 19, 0.84) !important;
+    }
+
+    .mc-header-pill {
+      background: var(--mc-panel) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 12px !important;
+      color: var(--mc-text) !important;
+      box-shadow: var(--mc-shadow-sm) !important;
+    }
+
+    .mc-header-pill:hover {
+      border-color: var(--mc-primary) !important;
+      transform: translateY(-1px);
+    }
+
+    #sysStatusBadge {
+      background: rgba(16, 185, 129, 0.12) !important;
+      color: #047857 !important;
+      border: 1px solid rgba(16, 185, 129, 0.3) !important;
+      border-radius: 12px !important;
+    }
+
+    :root[data-theme="dark"] #sysStatusBadge {
+      color: #34d399 !important;
+    }
+
+    /* Universal Panel / Bento Cards / Tables Redesign Across ALL Views */
+    .brand-purple,
+    .brand-purple-dark {
+      background: var(--mc-grad) !important;
+    }
+
+    main .mc-card,
+    main .mc-ad-card,
+    main .mc-ad-stat,
+    main .bg-white.rounded-2xl,
+    main .bg-white.rounded-3xl {
+      background: var(--mc-panel) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--mc-shadow-sm) !important;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    main .mc-card:hover,
+    main .mc-ad-card:hover,
+    main .mc-ad-stat:hover {
+      border-color: rgba(5, 150, 105, 0.32) !important;
+      box-shadow: var(--mc-shadow) !important;
+    }
+
+    /* Modern Editorial Tables */
+    main table thead,
+    main table thead tr {
+      background: var(--mc-panel-soft) !important;
+      border-bottom: 1px solid var(--mc-border) !important;
+    }
+
+    main table thead th {
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 10.5px !important;
+      letter-spacing: 0.08em !important;
+      color: var(--mc-muted) !important;
+      padding-top: 13px !important;
+      padding-bottom: 13px !important;
+    }
+
+    main table tbody tr {
+      border-color: var(--mc-border) !important;
+      transition: background-color 0.15s ease;
+    }
+
+    main table tbody tr:hover {
+      background-color: rgba(5, 150, 105, 0.045) !important;
+    }
+
+    /* Tactile Inputs & Selects across ALL Tabs */
+    main input[type="text"],
+    main input[type="search"],
+    main input[type="number"],
+    main input[type="email"],
+    main input[type="password"],
+    main input[type="date"],
+    main input[type="datetime-local"],
+    main select,
+    main textarea {
+      background: var(--mc-panel-soft) !important;
+      border-color: var(--mc-border) !important;
+      border-radius: 12px !important;
+      color: var(--mc-text) !important;
+    }
+
+    main input:focus,
+    main select:focus,
+    main textarea:focus {
+      background: var(--mc-panel) !important;
+      border-color: var(--mc-primary) !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+      outline: none !important;
+    }
+
+    /* Remap Legacy Indigo Buttons/Accents to Emerald OS System */
+    main .bg-indigo-600,
+    main .bg-violet-600,
+    main .bg-purple-600 {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+      box-shadow: 0 8px 20px -6px rgba(5, 150, 105, 0.42);
+    }
+
+    main .text-indigo-600,
+    main .text-violet-600 {
+      color: var(--mc-primary) !important;
+    }
+
+    main .bg-indigo-50,
+    main .bg-violet-50 {
+      background-color: rgba(5, 150, 105, 0.09) !important;
+    }
+
+    main .border-indigo-200,
+    main .border-violet-200 {
+      border-color: rgba(5, 150, 105, 0.28) !important;
+    }
+
+    /* Support Chat Workspace Polish */
+    #view-support .mc-card,
+    #supportThreadList,
+    #supportMessagesContainer {
+      border-color: var(--mc-border) !important;
+    }
+
+    #adminSidebar.mc-sidebar-collapsed {
+      width: 82px !important;
+    }
+
+    #adminSidebar.mc-sidebar-collapsed .mc-os-brand-meta {
+      display: none !important;
+    }
+
+    #adminSidebar.mc-sidebar-collapsed .mc-logo-wrap {
+      justify-content: center !important;
+      padding: 16px 10px !important;
+    }
   </style>
 </head>
 
@@ -1814,11 +2267,18 @@
     <!-- SIDEBAR NAVIGATION -->
     <aside id="adminSidebar"
       class="mc-sidebar fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 md:static flex flex-col shrink-0">
-      <!-- Brand Logo (Centered 116px logo.png with bottom border) -->
+      <!-- Brand Lockup (Control OS 2.0 Obsidian Header) -->
       <div class="mc-logo-wrap">
-        <img src="assets/branding/mathcity_logo_newyear.png" alt="MathCity AI" class="mc-logo-img"
-          data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
-          data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2" />
+        <div class="mc-os-brand">
+          <div class="mc-os-emblem" aria-hidden="true">M</div>
+          <div class="mc-os-brand-meta">
+            <span class="mc-os-brand-title">MathCity OS</span>
+            <span class="mc-os-brand-sub">Control Center</span>
+          </div>
+          <img src="assets/branding/mathcity_logo_newyear.png" alt="MathCity AI" class="hidden"
+            data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
+            data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2" />
+        </div>
         <button type="button" id="sidebarCollapseBtn" onclick="toggleAdminSidebarCollapse()"
           class="mc-sidebar-toggle hidden md:flex" title="Yon panelni yopish (Ctrl+B)" aria-label="Yon panelni yopish">
           <span id="sidebarCollapseIcon">«</span>
