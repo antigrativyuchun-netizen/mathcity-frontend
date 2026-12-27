@@ -60,11 +60,15 @@ void main() {
     });
 
     testWidgets(
-        'Opening age dialog and tapping close leaves ZERO spinning indicator',
+        'Tapping Google button NEVER shows Sana va hudud dialog and clears stale cooldown cleanly',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+
+      // Simulate an old stale cooldown left on device from earlier build
+      await AccountAccess.decline();
+      expect(AccountAccess.blocked, isTrue);
 
       await tester.pumpWidget(
         const ProviderScope(
@@ -76,17 +80,11 @@ void main() {
       final googleBtn = find.byKey(const Key('social_google_button'));
       await tester.ensureVisible(googleBtn);
       await tester.tap(googleBtn);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // While dialog is open, dialog shows neutral age check cleanly (without Guest Mode button).
-      expect(find.text('Sana va hudud'), findsOneWidget);
-      expect(find.text('Mehmon sifatida boshlash'), findsNothing);
-
-      // Tap close (X) -> dialog closes and ZERO spinning indicator remains.
-      await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
+
+      // Must NEVER show the Sana va hudud dialog, and spinner must stop cleanly.
       expect(find.text('Sana va hudud'), findsNothing);
+      expect(AccountAccess.blocked, isFalse);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byKey(const Key('social_google_button')), findsOneWidget);
     });

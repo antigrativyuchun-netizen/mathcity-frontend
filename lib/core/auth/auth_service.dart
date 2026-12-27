@@ -135,8 +135,11 @@ class AuthService {
   }
 
   /// Global singleton initialization for GoogleSignIn
-  static Future<void> init() async {
-    if (!AccountAccess.eligible || ApiClient.isGuestModeActive) return;
+  static Future<void> init({bool directOAuth = false}) async {
+    if ((!directOAuth && !AccountAccess.eligible) ||
+        ApiClient.isGuestModeActive) {
+      return;
+    }
     if (_isGoogleSignInInitialized && _sharedGoogleSignIn != null) return;
     try {
       final String? effectiveClientId;
@@ -297,7 +300,7 @@ class AuthService {
         final dobStr = userData['dateOfBirth']?.toString().trim() ?? '';
         final bool needsProfile = data['needsProfile'] == true ||
             usernameStr.isEmpty ||
-            dobStr.isEmpty;
+            (data['profileCompleted'] != true && dobStr.isEmpty);
         final bool profileCompleted =
             data['profileCompleted'] == true && !needsProfile;
 
@@ -372,17 +375,25 @@ class AuthService {
     GoogleAccountPicker? pickAccount,
     DateTime? dateOfBirth,
     String? countryCode,
+    bool directEntry = false,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
-    final denied = _checkAge(dateOfBirth, countryCode);
-    if (denied != null) return denied;
     final selected = AccountAccess.selection;
-    if (ApiClient.isGuestModeActive || selected == null || !selected.allowsAccount ||
-        selected.dateOfBirth != dateOfBirth || selected.countryCode != countryCode) {
-      return const AuthResult(success: false, needsAgeCheck: true);
+    if (directEntry) {
+      await AccountAccess.clearCooldown();
+    } else {
+      final denied = _checkAge(dateOfBirth, countryCode);
+      if (denied != null) return denied;
+      if (ApiClient.isGuestModeActive ||
+          selected == null ||
+          !selected.allowsAccount ||
+          selected.dateOfBirth != dateOfBirth ||
+          selected.countryCode != countryCode) {
+        return const AuthResult(success: false, needsAgeCheck: true);
+      }
     }
-    // Initialize OAuth only after explicit eligibility, never during app startup.
-    await init();
+    // Initialize OAuth when signing in, never during app startup.
+    await init(directOAuth: directEntry);
     final googleSignIn = _sharedGoogleSignIn;
     if (googleSignIn == null) {
       return const AuthResult(
@@ -401,7 +412,9 @@ class AuthService {
           ? await account
           : await account.timeout(const Duration(seconds: 30), onTimeout: () => null);
 
-      if (googleUser == null || !identical(selected, AccountAccess.selection) || ApiClient.isGuestModeActive) {
+      if (googleUser == null ||
+          (!directEntry && !identical(selected, AccountAccess.selection)) ||
+          ApiClient.isGuestModeActive) {
         // Foydalanuvchi oynani yopdi yoki bekor qildi — xatolik emas, bekor qilish.
         return const AuthResult(
           success: false,

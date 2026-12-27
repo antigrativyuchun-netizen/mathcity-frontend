@@ -86,23 +86,13 @@ class _AccountEntryScreenState extends ConsumerState<AccountEntryScreen> {
       if (kirish != null) {
         result = await kirish.startGoogleSignIn(context);
       } else {
-        final gate = await _access.checkAge(context);
+        final auth = await _access.google(context);
         if (!mounted) return;
-        if (gate == GateResult.cancelled) {
-          result = LoginResult.cancelled;
-        } else if (gate == GateResult.restricted) {
-          result = LoginResult.restricted;
-        } else if (gate == GateResult.unavailable) {
-          result = LoginResult.unavailable;
+        if (auth == LoginResult.ready) {
+          final opened = await _access.enterHome(context);
+          result = opened ? LoginResult.ready : LoginResult.unavailable;
         } else {
-          final auth = await _access.google(context);
-          if (!mounted) return;
-          if (auth == LoginResult.ready) {
-            final opened = await _access.enterHome(context);
-            result = opened ? LoginResult.ready : LoginResult.unavailable;
-          } else {
-            result = auth;
-          }
+          result = auth;
         }
       }
       if (!mounted) return;

@@ -363,6 +363,28 @@ class AccountAccess {
     if (profileCompleted) _selection = null;
   }
 
+  /// Clears any previously stored local age-check cooldown so direct Google
+  /// Sign-In is never blocked by an old cached timestamp.
+  static Future<void> clearCooldown() async {
+    _retryAfter = 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(_retryAfterKey)) {
+        await prefs.remove(_retryAfterKey);
+      }
+    } catch (_) {
+      // Ignore storage errors when clearing cooldown.
+    }
+  }
+
+  /// Marks the session authenticated directly via verified OAuth or a valid
+  /// server-verified stored session without requiring a client DOB dialog.
+  static void markDirectAuthenticated({bool profileCompleted = true}) {
+    _retryAfter = 0;
+    _signedIn = true;
+    if (profileCompleted) _selection = null;
+  }
+
   static void close() {
     _selection = null;
     _signedIn = false;

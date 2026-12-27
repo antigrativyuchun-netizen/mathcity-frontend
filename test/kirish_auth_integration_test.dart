@@ -551,7 +551,7 @@ void main() {
     });
 
     testWidgets(
-        'Google button runs age gate -> Google auth -> opens Home ONCE via EntrySessionGuard',
+        'Google button skips age dialog -> runs Google auth directly -> opens Home ONCE',
         (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
@@ -588,9 +588,10 @@ void main() {
       await tapVisible(tester, find.byKey(const Key('social_google_button')));
       await tester.pumpAndSettle();
 
-      expect(ageChecks, 1);
+      expect(ageChecks, 0);
       expect(googleCalls, 1);
       expect(homeOpens, 1);
+      expect(find.text('Sana va hudud'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 

@@ -483,28 +483,18 @@ class MathCityKirishAccess implements MathCityAccess {
     }
   }
 
-  /// Unified one-tap Google entry: verifies DOB/region first if needed (required
-  /// by staging/production `/auth/google`), then runs Google OAuth and opens Home ONCE.
+  /// Direct one-tap Google entry: clears any stale cooldown, opens Google
+  /// account picker immediately (no DOB dialog), auto-provisions/loads account,
+  /// and opens Home ONCE.
   Future<LoginResult> startGoogleSignIn(BuildContext context) async {
     if (!context.mounted) return LoginResult.cancelled;
-    final needsAgeCheck =
-        AccountAccess.selection?.allowsAccount != true || AccountAccess.blocked;
-    if (needsAgeCheck) {
-      final gate = await checkAge(context);
+    await AccountAccess.clearCooldown();
+    if (!context.mounted) return LoginResult.cancelled;
+    if (ref.read(studentProvider).isGuest || ApiClient.isGuestModeActive) {
+      await ref.read(studentProvider.notifier).logout();
       if (!context.mounted) return LoginResult.cancelled;
-      if (AccountAccess.signedIn) return LoginResult.ready;
-      switch (gate) {
-        case GateResult.allowed:
-          break;
-        case GateResult.cancelled:
-          return LoginResult.cancelled;
-        case GateResult.restricted:
-          return LoginResult.restricted;
-        case GateResult.unavailable:
-          return LoginResult.unavailable;
-      }
     }
-    final result = await google(context);
+    final result = await google(context, directEntry: true);
     if (!context.mounted) return LoginResult.cancelled;
     if (result == LoginResult.ready) {
       final entered = await enterHome(context);
@@ -514,17 +504,22 @@ class MathCityKirishAccess implements MathCityAccess {
   }
 
   @override
-  Future<LoginResult> google(BuildContext context) async {
+  Future<LoginResult> google(
+    BuildContext context, {
+    bool directEntry = false,
+  }) async {
     revoke();
     final attempt = _attempt;
     final selection = AccountAccess.selection;
-    if (selection == null || !selection.allowsAccount || AccountAccess.blocked) {
+    if (!directEntry &&
+        (selection == null || !selection.allowsAccount || AccountAccess.blocked)) {
       return LoginResult.restricted;
     }
 
     final result = await ref.read(studentProvider.notifier).signInWithGoogle(
-          dateOfBirth: selection.dateOfBirth,
-          countryCode: selection.countryCode,
+          dateOfBirth: directEntry ? null : selection?.dateOfBirth,
+          countryCode: directEntry ? null : selection?.countryCode,
+          directEntry: directEntry,
         );
     if (!_isStillCurrent(attempt, context)) return LoginResult.cancelled;
 

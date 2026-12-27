@@ -386,6 +386,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     if (result.success && result.student != null) {
       await AuthenticatedSessionManager.instance.startAccountServices(
         profileCompleted: result.student!.profileCompleted,
+        directOAuth: fromStoredSession,
       );
       if (!mounted || !AccountAccess.signedIn || revision != ApiClient().sessionRevision) return failed;
       state = StudentState(student: result.student);
@@ -408,9 +409,15 @@ class StudentNotifier extends StateNotifier<StudentState>
         final token = await StorageService.getAuthToken();
         if (token != null && token.isNotEmpty) {
           ApiClient().setAuthToken(token);
-          AccountAccess.authenticated(
-            profileCompleted: cached.profileCompleted,
-          );
+          if (fromStoredSession) {
+            AccountAccess.markDirectAuthenticated(
+              profileCompleted: cached.profileCompleted,
+            );
+          } else {
+            AccountAccess.authenticated(
+              profileCompleted: cached.profileCompleted,
+            );
+          }
           state = StudentState(student: cached);
           return AuthResult(success: true, student: cached, token: token);
         }
@@ -1501,15 +1508,21 @@ class StudentNotifier extends StateNotifier<StudentState>
 
   Future<bool> restorePurchases() => restoreSubscription();
 
-  Future<bool> _activateSignIn(AuthResult result) async {
+  Future<bool> _activateSignIn(
+    AuthResult result, {
+    bool directOAuth = false,
+  }) async {
     final api = ApiClient();
     final revision = api.sessionRevision;
-    if (!mounted || ApiClient.isGuestModeActive || result.token != api.authToken ||
-        !AccountAccess.eligible) {
+    if (!mounted ||
+        ApiClient.isGuestModeActive ||
+        result.token != api.authToken ||
+        (!directOAuth && !AccountAccess.eligible)) {
       return false;
     }
     await AuthenticatedSessionManager.instance.startAccountServices(
       profileCompleted: result.profileCompleted && result.student!.profileCompleted,
+      directOAuth: directOAuth,
     );
     return mounted && revision == api.sessionRevision && AccountAccess.signedIn;
   }
@@ -1519,6 +1532,7 @@ class StudentNotifier extends StateNotifier<StudentState>
     GoogleAccountPicker? pickAccount,
     DateTime? dateOfBirth,
     String? countryCode,
+    bool directEntry = false,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
@@ -1526,11 +1540,14 @@ class StudentNotifier extends StateNotifier<StudentState>
       pickAccount: pickAccount,
       dateOfBirth: dateOfBirth,
       countryCode: countryCode,
+      directEntry: directEntry,
       onWarmUpStatus: onWarmUpStatus,
     );
 
     if (result.success && result.student != null) {
-      if (!await _activateSignIn(result)) return const AuthResult(success: false);
+      if (!await _activateSignIn(result, directOAuth: directEntry)) {
+        return const AuthResult(success: false);
+      }
       state = state.copyWith(student: result.student, isLoading: false);
     } else {
       state = state.copyWith(

@@ -21,8 +21,15 @@ class AuthenticatedSessionManager {
   Future<bool> hasStoredSession() async =>
       AccountAccess.eligible && await StorageService.hasAuthToken();
 
-  Future<void> startAccountServices({required bool profileCompleted}) async {
-    AccountAccess.authenticated(profileCompleted: profileCompleted);
+  Future<void> startAccountServices({
+    required bool profileCompleted,
+    bool directOAuth = false,
+  }) async {
+    if (directOAuth) {
+      AccountAccess.markDirectAuthenticated(profileCompleted: profileCompleted);
+    } else {
+      AccountAccess.authenticated(profileCompleted: profileCompleted);
+    }
     if (!AccountAccess.signedIn || AccountAccess.profilePending) return;
     try {
       await SupabaseClientService.initializeIfConfigured();
