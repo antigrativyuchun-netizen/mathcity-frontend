@@ -160,7 +160,9 @@ class AuthService {
         clientId: effectiveClientId,
         serverClientId:
             kIsWeb ? null : (webClientId.isNotEmpty ? webClientId : null),
-        scopes: kIsWeb ? const [] : const ['email', 'profile'],
+        scopes: kIsWeb
+            ? const ['email', 'profile', 'openid']
+            : const ['email', 'profile'],
       );
       _isGoogleSignInInitialized = true;
       _googleSignInInitFailed = false;
@@ -262,14 +264,16 @@ class AuthService {
         requestBody['credential'] = idToken;
       }
       final accessToken = googleAuth.accessToken?.trim();
-      if (!SupabaseClientService.isEnabled &&
-          accessToken != null && accessToken.isNotEmpty) {
+      if ((kIsWeb || !SupabaseClientService.isEnabled) &&
+          accessToken != null &&
+          accessToken.isNotEmpty) {
         requestBody['accessToken'] = accessToken;
       }
 
-      // Guard: Do not send doomed request to backend if both tokens are missing
-      if ((idToken == null || idToken.isEmpty) &&
-          (SupabaseClientService.isEnabled || accessToken == null || accessToken.isEmpty)) {
+      // Guard: Do not send doomed request to backend if tokens are missing.
+      final hasIdToken = idToken != null && idToken.isNotEmpty;
+      final hasAccessToken = accessToken != null && accessToken.isNotEmpty;
+      if (!hasIdToken && (!kIsWeb && SupabaseClientService.isEnabled || !hasAccessToken)) {
         debugPrint(
             '⚠️ [AuthService] Google autentifikatsiya tokenlari (idToken/accessToken) bo‘sh keldi.');
         return const AuthResult(
@@ -405,6 +409,15 @@ class AuthService {
     }
 
     try {
+      // On Android/iOS, clear cached Google account selection before signIn()
+      // so the native account picker always opens cleanly.
+      if (!kIsWeb && pickAccount == null) {
+        try {
+          await googleSignIn
+              .signOut()
+              .timeout(const Duration(seconds: 2), onTimeout: () => null);
+        } catch (_) {}
+      }
       final account = pickAccount == null
           ? googleSignIn.signIn()
           : pickAccount(googleSignIn);
@@ -447,6 +460,17 @@ class AuthService {
           isCancelled: true,
           errorMessage:
               null, // Bekor qilindi, qizil xatolik xabari ko'rsatilmaydi
+        );
+      }
+
+      // 1b. Web: origin_mismatch (localhost port not in Google Cloud Console JS origins)
+      if (errStr.contains('origin_mismatch') ||
+          errStr.contains('idpiframe_initialization_failed')) {
+        return const AuthResult(
+          success: false,
+          isGoogleSetupError: true,
+          errorMessage:
+              'Brauzer manzili (origin_mismatch) Google Cloud Console’da ro‘yxatdan o‘tmagan. Ilovani http://localhost:8085 da ishga tushiring yoki ushbu manzilni Google OAuth Authorized JavaScript origins ga qo‘shing.',
         );
       }
 

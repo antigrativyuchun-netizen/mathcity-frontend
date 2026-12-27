@@ -35,7 +35,11 @@ COMMON_ARGS=(
 
 case "${MODE}" in
   run)
-    exec flutter run "${COMMON_ARGS[@]}" "$@"
+    EXTRA_WEB_ARGS=()
+    if [[ " $* " == *" chrome "* && " $* " != *" --web-port"* ]]; then
+      EXTRA_WEB_ARGS=("--web-port=8085" "--web-hostname=localhost")
+    fi
+    exec flutter run "${COMMON_ARGS[@]}" "${EXTRA_WEB_ARGS[@]}" "$@"
     ;;
   build-apk)
     exec flutter build apk --flavor play --debug "${COMMON_ARGS[@]}" "$@"
