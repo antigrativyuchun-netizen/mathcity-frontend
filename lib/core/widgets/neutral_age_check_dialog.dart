@@ -20,6 +20,9 @@ class RegionalConsentPolicy {
   static const String underAgeMessage =
       'Bulutli hisob 16+ (O‘zbekistonda 18+) foydalanuvchilar uchun ochiq. Barcha 411 dars, mashq, o‘yin va oflayn Ustoz AI mehmon rejimida bepul ishlaydi!';
 
+  static const String underAgeAccountOnlyMessage =
+      'Kechirasiz, yoshingiz hisob yaratish uchun yetarli emas. MathCity AI hisobi 16+ (O‘zbekistonda 18+) foydalanuvchilar uchun mo‘ljallangan.';
+
   static const List<({String code, String label, int consentAge})> regions = [
     (code: 'UZ', label: 'O‘zbekiston (UZ)', consentAge: 18),
     (code: 'KZ', label: 'Qozog‘iston (KZ)', consentAge: 18),
@@ -379,28 +382,39 @@ class AccountAccess {
 
 class NeutralAgeCheckDialog extends StatefulWidget {
   final String actionLabel;
+  final bool allowGuestAction;
 
   const NeutralAgeCheckDialog({
     super.key,
     required this.actionLabel,
+    this.allowGuestAction = true,
   });
 
   static Future<AgeCheckOutcome> show(
     BuildContext context, {
     String actionLabel = 'Hisob yaratish',
+    bool allowGuestAction = true,
   }) async {
-    final res = await showWithResult(context, actionLabel: actionLabel);
+    final res = await showWithResult(
+      context,
+      actionLabel: actionLabel,
+      allowGuestAction: allowGuestAction,
+    );
     return res.outcome;
   }
 
   static Future<AgeCheckResult> showWithResult(
     BuildContext context, {
     String actionLabel = 'Hisob yaratish',
+    bool allowGuestAction = true,
   }) async {
     final res = await showDialog<AgeCheckResult>(
       context: context,
       barrierDismissible: true,
-      builder: (_) => NeutralAgeCheckDialog(actionLabel: actionLabel),
+      builder: (_) => NeutralAgeCheckDialog(
+        actionLabel: actionLabel,
+        allowGuestAction: allowGuestAction,
+      ),
     );
     return res ?? const AgeCheckResult(outcome: AgeCheckOutcome.cancelled);
   }
@@ -417,10 +431,14 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
   String? _message;
   bool _isUnderAgeBlocked = AccountAccess.blocked;
 
+  String get _underAgeCopy => widget.allowGuestAction
+      ? RegionalConsentPolicy.underAgeMessage
+      : RegionalConsentPolicy.underAgeAccountOnlyMessage;
+
   @override
   void initState() {
     super.initState();
-    if (_isUnderAgeBlocked) _message = RegionalConsentPolicy.underAgeMessage;
+    if (_isUnderAgeBlocked) _message = _underAgeCopy;
   }
 
   void _verify() {
@@ -462,7 +480,7 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
       setState(() {
         _day = _month = _year = null;
         _isUnderAgeBlocked = true;
-        _message = RegionalConsentPolicy.underAgeMessage;
+        _message = _underAgeCopy;
       });
       return;
     }
@@ -702,7 +720,7 @@ class _NeutralAgeCheckDialogState extends State<NeutralAgeCheckDialog> {
                   ),
                 ),
               ),
-              if (_isUnderAgeBlocked) ...[
+              if (_isUnderAgeBlocked && widget.allowGuestAction) ...[
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 44,

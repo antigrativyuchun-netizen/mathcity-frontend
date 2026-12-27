@@ -129,6 +129,7 @@ class MathCityKirishAccess implements MathCityAccess {
       NeutralAgeCheckDialog.showWithResult(
         context,
         actionLabel: 'Sana va hudud',
+        allowGuestAction: false,
       );
 
   static Future<bool> _defaultProfileCompleter(BuildContext context) async {
@@ -285,6 +286,7 @@ class MathCityKirishAccess implements MathCityAccess {
       MaterialPageRoute(
         builder: (_) => AccountRecoveryScreen(
           hideTechnicalReceipt: true,
+          allowGuestAction: false,
           submit: (dob, country) => _recoverySubmit(proof, dob, country),
         ),
       ),
@@ -351,7 +353,7 @@ class MathCityKirishAccess implements MathCityAccess {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           const SnackBar(
             content: Text(
-              'Hisobingizga kirish cheklangan. Darslardan mehmon rejimida foydalanishingiz mumkin.',
+              'Hisobingizga kirish cheklangan. Qo‘shimcha ma’lumot uchun yordam xizmatiga murojaat qiling.',
             ),
           ),
         );
@@ -479,6 +481,36 @@ class MathCityKirishAccess implements MathCityAccess {
     } catch (_) {
       return GateResult.unavailable;
     }
+  }
+
+  /// Unified one-tap Google entry: verifies DOB/region first if needed (required
+  /// by staging/production `/auth/google`), then runs Google OAuth and opens Home ONCE.
+  Future<LoginResult> startGoogleSignIn(BuildContext context) async {
+    if (!context.mounted) return LoginResult.cancelled;
+    final needsAgeCheck =
+        AccountAccess.selection?.allowsAccount != true || AccountAccess.blocked;
+    if (needsAgeCheck) {
+      final gate = await checkAge(context);
+      if (!context.mounted) return LoginResult.cancelled;
+      if (AccountAccess.signedIn) return LoginResult.ready;
+      switch (gate) {
+        case GateResult.allowed:
+          break;
+        case GateResult.cancelled:
+          return LoginResult.cancelled;
+        case GateResult.restricted:
+          return LoginResult.restricted;
+        case GateResult.unavailable:
+          return LoginResult.unavailable;
+      }
+    }
+    final result = await google(context);
+    if (!context.mounted) return LoginResult.cancelled;
+    if (result == LoginResult.ready) {
+      final entered = await enterHome(context);
+      return entered ? LoginResult.ready : LoginResult.unavailable;
+    }
+    return result;
   }
 
   @override

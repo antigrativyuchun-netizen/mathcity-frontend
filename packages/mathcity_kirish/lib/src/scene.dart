@@ -304,3 +304,34 @@ class _CityBook extends CustomPainter {
   @override
   bool shouldRepaint(_CityBook oldDelegate) => false;
 }
+
+/// Public MathCity AI rounded purple book emblem for entry screens.
+class MathCityBrandMark extends StatelessWidget {
+  const MathCityBrandMark({super.key, this.size = 38});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: const _Logo(),
+    );
+  }
+}
+
+/// Public MathCity AI Samarkand dome + open book + math badges vector hero.
+class MathCityCityBookHero extends StatelessWidget {
+  const MathCityCityBookHero({super.key, this.maxWidth = 310});
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: const AspectRatio(
+        aspectRatio: 354 / 244,
+        child: CustomPaint(painter: _CityBook()),
+      ),
+    );
+  }
+}

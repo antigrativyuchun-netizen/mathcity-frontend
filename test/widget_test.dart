@@ -6,21 +6,24 @@ import 'package:mathcity_ai/app/app.dart';
 import 'package:mathcity_ai/app/router.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
 import 'package:mathcity_ai/core/session/guest_session_manager.dart';
+import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 
 void main() {
   setUp(() {
     GuestSessionManager.instance.endSession();
     ApiClient.setGuestMode(false);
+    AccountAccess.close();
     appRouter.go('/');
   });
 
   tearDown(() {
     GuestSessionManager.instance.endSession();
     ApiClient.setGuestMode(false);
+    AccountAccess.close();
   });
 
   testWidgets(
-      'MathCity AI offers offline guest before identifiers or Google',
+      'MathCity AI launches directly into social entry screen without Guest or password inputs',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
 
@@ -37,31 +40,31 @@ void main() {
       findsOneWidget,
     );
 
-    // Advance past splash delay (1150ms)
+    // Advance past splash delay
     await tester.pump(const Duration(milliseconds: 1400));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
-    // A neutral entry point. Account forms and autofill are still absent.
-    expect(find.text('Tug‘ilgan sana'), findsNothing);
-    expect(find.text('Mamlakat / Hudud'), findsNothing);
-    expect(find.text('Ota-ona roziligi'), findsNothing);
-    expect(find.textContaining('Google'), findsNothing);
+    // Direct social entry screen: Telegram, Phone, Google G, Apple; zero Guest/password UI
+    expect(find.byKey(const Key('social_telegram_button')), findsOneWidget);
+    expect(find.byKey(const Key('social_phone_button')), findsOneWidget);
+    expect(find.byKey(const Key('social_google_button')), findsOneWidget);
+    expect(find.byKey(const Key('social_apple_button')), findsOneWidget);
+    expect(find.text('TELEGRAM'), findsOneWidget);
+    expect(find.text('TELEFON RAQAM'), findsOneWidget);
+    expect(find.byIcon(Icons.apple), findsOneWidget);
+    expect(find.text('Mehmon sifatida boshlash'), findsNothing);
+    expect(find.text('Mehmon sifatida davom etish'), findsNothing);
+    expect(find.text('Hisobga kirish'), findsNothing);
     expect(find.byType(TextField), findsNothing);
-    expect(find.byKey(const ValueKey('start')), findsOneWidget);
-    expect(find.text('Mehmon sifatida boshlash'), findsOneWidget);
-    expect(find.text('Hisobga kirish'), findsOneWidget);
+    expect(find.text('Maxfiylik siyosati'), findsOneWidget);
+    expect(find.text('Foydalanish shartlari'), findsOneWidget);
 
-    // Tap "Mehmon sifatida boshlash" -> enters RAM-only Guest Mode immediately
-    final guestBtn = find.byKey(const ValueKey('guest'));
-    await tester.ensureVisible(guestBtn);
-    await tester.tap(guestBtn);
+    // Tapping Telegram / Phone / Apple shows honest "Tez orada" notice without entering Guest Mode
+    await tester.tap(find.byKey(const Key('social_apple_button')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(GuestSessionManager.instance.isActive, isTrue);
-    expect(ApiClient.isGuestModeActive, isTrue);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getKeys(), isEmpty);
+    expect(find.textContaining('Apple orqali kirish tez orada'), findsOneWidget);
+    expect(GuestSessionManager.instance.isActive, isFalse);
+    expect(ApiClient.isGuestModeActive, isFalse);
   });
 }

@@ -46,9 +46,11 @@ class AccountRecoveryScreen extends StatefulWidget {
     super.key,
     required this.submit,
     this.hideTechnicalReceipt = false,
+    this.allowGuestAction = true,
   });
   final Future<String> Function(DateTime, String) submit;
   final bool hideTechnicalReceipt;
+  final bool allowGuestAction;
 
   @override
   State<AccountRecoveryScreen> createState() => _AccountRecoveryScreenState();
@@ -78,8 +80,9 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
     final dob = DateTime.utc(_year!, _month!, _day!);
     if (!RegionalConsentPolicy.allowsAccount(dob, _country,
         now: DateTime.now().toUtc())) {
-      setState(() => _error =
-          RegionalConsentPolicy.underAgeMessage);
+      setState(() => _error = widget.allowGuestAction
+          ? RegionalConsentPolicy.underAgeMessage
+          : RegionalConsentPolicy.underAgeAccountOnlyMessage);
       return;
     }
     _update(() => _busy = true);
@@ -261,12 +264,14 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
                               ? 'Kirishga qaytish'
                               : 'Davom etish'),
                     ),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                        onPressed:
-                            _busy ? null : () => Navigator.pop(context, true),
-                        child: const Text('Mehmon sifatida davom etish',
-                            textAlign: TextAlign.center)),
+                    if (widget.allowGuestAction) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                          onPressed:
+                              _busy ? null : () => Navigator.pop(context, true),
+                          child: const Text('Mehmon sifatida davom etish',
+                              textAlign: TextAlign.center)),
+                    ],
                     TextButton.icon(
                         onPressed: _contact,
                         icon: const Icon(Icons.support_agent),

@@ -46,10 +46,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Mehmon sifatida boshlash'), findsOneWidget);
-      expect(find.text('Hisobga kirish'), findsOneWidget);
-      expect(find.textContaining('O‘zbekistonda bulutli hisob 18 yoshdan.'),
-          findsOneWidget);
+      expect(find.byKey(const Key('social_telegram_button')), findsOneWidget);
+      expect(find.byKey(const Key('social_phone_button')), findsOneWidget);
+      expect(find.byKey(const Key('social_google_button')), findsOneWidget);
+      expect(find.byKey(const Key('social_apple_button')), findsOneWidget);
+      expect(find.text('TELEGRAM'), findsOneWidget);
+      expect(find.text('TELEFON RAQAM'), findsOneWidget);
+      expect(find.text('Mehmon sifatida boshlash'), findsNothing);
+      expect(find.text('Hisobga kirish'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
       expect(find.text('Maxfiylik siyosati'), findsOneWidget);
       expect(find.text('Foydalanish shartlari'), findsOneWidget);
     });
@@ -68,21 +73,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final entryBtn = find.byKey(const ValueKey('start'));
-      await tester.ensureVisible(entryBtn);
-      await tester.tap(entryBtn);
+      final googleBtn = find.byKey(const Key('social_google_button'));
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // While dialog is open, dialog shows neutral age check cleanly.
+      // While dialog is open, dialog shows neutral age check cleanly (without Guest Mode button).
       expect(find.text('Sana va hudud'), findsOneWidget);
+      expect(find.text('Mehmon sifatida boshlash'), findsNothing);
 
       // Tap close (X) -> dialog closes and ZERO spinning indicator remains.
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Sana va hudud'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Hisobga kirish'), findsOneWidget);
+      expect(find.byKey(const Key('social_google_button')), findsOneWidget);
     });
 
     test('RegionalConsentPolicy keeps strict 16+ / UZ 18+ age floor intact', () {

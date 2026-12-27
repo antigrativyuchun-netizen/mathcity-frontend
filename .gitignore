@@ -71,3 +71,8 @@ app.*.map.json
 
 # Local Supabase CLI project metadata
 supabase/.temp/
+
+# Local test golden failure diffs and release staging checksums
+test/failures/
+MathCity-Families-Staging/
+MathCity-AI-CLOSED-TESTING.sha256

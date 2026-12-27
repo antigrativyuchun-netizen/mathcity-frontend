@@ -12,8 +12,8 @@ import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
 import 'package:mathcity_ai/features/auth/account_entry_screen.dart';
 import 'package:mathcity_ai/features/auth/forgot_password_screen.dart';
 import 'package:mathcity_ai/features/auth/mathcity_kirish_access.dart';
-import 'package:mathcity_ai/features/profile/hudud_session_provider.dart';
 import 'package:mathcity_ai/shared/providers/student_provider.dart';
+import 'package:mathcity_kirish/mathcity_kirish.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _ScriptedAdapter implements HttpClientAdapter {
@@ -77,7 +77,6 @@ class _HarnessHost extends ConsumerStatefulWidget {
     this.onAdapterCreated,
     this.recoverySubmit,
     this.recoveryStatusCheck,
-    this.resendConfirmation,
   });
 
   final AgeGateRunner ageGateRunner;
@@ -87,7 +86,6 @@ class _HarnessHost extends ConsumerStatefulWidget {
   final void Function(MathCityKirishAccess adapter)? onAdapterCreated;
   final RecoverySubmitRunner? recoverySubmit;
   final RecoveryStatusRunner? recoveryStatusCheck;
-  final ResendConfirmationRunner? resendConfirmation;
 
   @override
   ConsumerState<_HarnessHost> createState() => _HarnessHostState();
@@ -107,7 +105,6 @@ class _HarnessHostState extends ConsumerState<_HarnessHost> {
       onSupport: widget.onSupport,
       recoverySubmit: widget.recoverySubmit,
       recoveryStatusCheck: widget.recoveryStatusCheck,
-      resendConfirmation: widget.resendConfirmation,
     );
     widget.onAdapterCreated?.call(_adapter);
   }
@@ -233,7 +230,7 @@ void main() {
     });
 
     testWidgets(
-        'Legacy/REQUIRED 403 shows "Hisobingizni qayta tasdiqlash kerak", never auto-submits, explicit submit opens genuine PENDING with read-only refresh and ZERO raw UUID',
+        'Legacy/REQUIRED 403 shows "Hisobingizni qayta tasdiqlash kerak" without Guest button, explicit submit opens genuine PENDING with read-only refresh and ZERO raw UUID',
         (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
@@ -241,7 +238,6 @@ void main() {
 
       final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'));
       dio.httpClientAdapter = _ScriptedAdapter((options) async {
-        // Legacy server plain 403 REVERIFICATION_REQUIRED without recoveryStatus
         return _jsonResponse(403, {
           'success': false,
           'recoveryProof': 'c' * 64,
@@ -253,6 +249,7 @@ void main() {
       int submitCalls = 0;
       int statusChecks = 0;
       final fakeCaseUuid = '12345678-1234-4123-8123-1234567890ab';
+      MathCityKirishAccess? adapter;
 
       await tester.pumpWidget(
         ProviderScope(
@@ -264,6 +261,7 @@ void main() {
               },
               onGoHome: (_, __) {},
               onPushRoute: (_, __) {},
+              onAdapterCreated: (a) => adapter = a,
               recoverySubmit: (proof, dob, country) async {
                 submitCalls++;
                 return fakeCaseUuid;
@@ -278,22 +276,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('id')), 'legacy_user');
-      await tester.enterText(find.byKey(const ValueKey('pass')), 'Secret123!');
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
+      AccountAccess.accept(adultUzSelection);
+      final ctx = tester.element(find.byType(AccountEntryScreen));
+      await tester.runAsync(() => adapter!.password(ctx, 'legacy_user', 'Secret123!'));
       await tester.pumpAndSettle();
 
-      // Must show ReverificationRequiredView, NOT false PendingReviewView!
+      // Must show ReverificationRequiredView, NOT false PendingReviewView, and ZERO Guest button!
       expect(find.text('Hisobingizni qayta tasdiqlash kerak'), findsOneWidget);
       expect(find.text('So‘rov ko‘rib chiqilmoqda'), findsNothing);
+      expect(find.text('Mehmon sifatida davom etish'), findsNothing);
       expect(submitCalls, 0);
 
       // User explicitly taps "Tasdiqlashni boshlash"
       await tapVisible(tester, find.byKey(const ValueKey('start_reverification')));
       await tester.pumpAndSettle();
       expect(find.text('Yoshingizni qayta tasdiqlang'), findsOneWidget);
+      expect(find.text('Mehmon sifatida davom etish'), findsNothing);
 
       // Select valid 18+ UZ DOB and submit explicitly
       final picker = tester
@@ -309,9 +307,10 @@ void main() {
       await tapVisible(tester, find.text('Davom etish'));
       await tester.pumpAndSettle();
 
-      // Exactly 1 explicit submit -> now in genuine PendingReviewView, ZERO raw UUID!
+      // Exactly 1 explicit submit -> now in genuine PendingReviewView, ZERO raw UUID, ZERO Guest!
       expect(submitCalls, 1);
       expect(find.text('So‘rov ko‘rib chiqilmoqda'), findsOneWidget);
+      expect(find.text('Mehmon sifatida davom etish'), findsNothing);
       expect(find.textContaining(fakeCaseUuid), findsNothing);
       expect(find.textContaining('cccccccc'), findsNothing);
 
@@ -352,6 +351,7 @@ void main() {
 
       final homeNavigations = <String>[];
       int supportCalls = 0;
+      MathCityKirishAccess? adapter;
 
       await tester.pumpWidget(
         ProviderScope(
@@ -364,6 +364,7 @@ void main() {
               onGoHome: (_, loc) => homeNavigations.add(loc),
               onPushRoute: (_, __) {},
               onSupport: (_) async => supportCalls++,
+              onAdapterCreated: (a) => adapter = a,
               recoveryStatusCheck: (_) async => 'DENIED',
             ),
           ),
@@ -371,15 +372,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('id')), 'pending_user');
-      await tester.enterText(find.byKey(const ValueKey('pass')), 'Secret123!');
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
+      AccountAccess.accept(adultUzSelection);
+      final ctx = tester.element(find.byType(AccountEntryScreen));
+      await tester.runAsync(() => adapter!.password(ctx, 'pending_user', 'Secret123!'));
       await tester.pumpAndSettle();
 
       expect(supportCalls, 0);
       expect(find.text('So‘rov ko‘rib chiqilmoqda'), findsOneWidget);
+      expect(find.text('Mehmon sifatida davom etish'), findsNothing);
       expect(find.textContaining('dddddddd'), findsNothing);
 
       // Refresh returns DENIED -> blocks access, never opens Home
@@ -391,7 +391,7 @@ void main() {
     });
   });
 
-  group('Item 2 — Email, Username, Confirmation Resend & Password Reset Chain', () {
+  group('Item 2 — Auth Error Classification, Resend & Password Reset Chain', () {
     test(
         'AuthService classifies 403 email_not_confirmed, 429 rate_limited, connectionError, and 5xx without mislabeling credentials',
         () {
@@ -430,150 +430,6 @@ void main() {
       );
       expect(net.isNetworkError, isTrue);
       expect(net.isCredentialError, isFalse);
-    });
-
-    testWidgets(
-        'Email+password and username+password reach same account with verbatim password; 403 email_not_confirmed offers working resend button',
-        (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      final capturedPayloads = <Map<String, dynamic>>[];
-      bool emailConfirmed = false;
-      int resendCalls = 0;
-
-      final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'));
-      dio.httpClientAdapter = _ScriptedAdapter((options) async {
-        if (options.path == '/auth/login') {
-          final map = Map<String, dynamic>.from(options.data as Map);
-          capturedPayloads.add(map);
-          if (!emailConfirmed) {
-            return _jsonResponse(403, {
-              'success': false,
-              'error': {'code': 'email_not_confirmed'},
-            });
-          }
-          return _jsonResponse(200, {
-            'success': true,
-            'data': {
-              'token': 'tok-valid-1',
-              'refreshToken': 'ref-valid-1',
-              'isNewUser': false,
-              'profileCompleted': true,
-              'user': _activeStudentJson(
-                id: 'student-same-01',
-                email: 'demo@example.invalid',
-                username: 'Demo_User1',
-              ),
-            },
-          });
-        }
-        return _jsonResponse(404, {'success': false});
-      });
-      AuthService.configureForTest(dio: dio, authRetryDelays: const []);
-
-      final homeNavigations = <String>[];
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: _HarnessHost(
-              ageGateRunner: (_) async {
-                AccountAccess.accept(adultUzSelection);
-                return adultUzSelection;
-              },
-              onGoHome: (_, loc) => homeNavigations.add(loc),
-              onPushRoute: (_, __) {},
-              resendConfirmation: (id) async {
-                resendCalls++;
-                expect(id, 'demo@example.invalid');
-                return {
-                  'success': true,
-                  'message': 'Yangi tasdiqlash xati yuborildi.',
-                };
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const ValueKey('id')),
-        '  demo@example.invalid  ',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('pass')),
-        ' P@ss word! ',
-      );
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pumpAndSettle();
-
-      // Unconfirmed -> shows EmailVerificationNeededView with resend button
-      expect(find.text('Email manzilini tasdiqlang'), findsOneWidget);
-      await tapVisible(
-          tester, find.byKey(const ValueKey('resend_confirmation')));
-      await tester.pumpAndSettle();
-      expect(resendCalls, 1);
-      expect(find.text('Yangi tasdiqlash xati yuborildi.'), findsOneWidget);
-
-      // Confirm email, return to login, sign in with email+password -> opens Home ONCE
-      emailConfirmed = true;
-      await tapVisible(tester, find.byKey(const ValueKey('email_verify_back')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('id')),
-        '  demo@example.invalid  ',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('pass')),
-        ' P@ss word! ',
-      );
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pumpAndSettle();
-
-      expect(capturedPayloads.last['identifier'], 'demo@example.invalid');
-      expect(capturedPayloads.last['password'], ' P@ss word! ');
-      expect(homeNavigations, ['/kids/home']);
-
-      // Logout cleanly & sign in with USERNAME + exact same password -> SAME account
-      homeNavigations.clear();
-      await StorageService.clearAuthToken();
-      ApiClient().clearAuthToken();
-      AccountAccess.close();
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: _HarnessHost(
-              ageGateRunner: (_) async {
-                AccountAccess.accept(adultUzSelection);
-                return adultUzSelection;
-              },
-              onGoHome: (_, loc) => homeNavigations.add(loc),
-              onPushRoute: (_, __) {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('id')), '  Demo_User1  ');
-      await tester.enterText(find.byKey(const ValueKey('pass')), ' P@ss word! ');
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pumpAndSettle();
-
-      expect(capturedPayloads.last['identifier'], 'Demo_User1');
-      expect(capturedPayloads.last['password'], ' P@ss word! ');
-      expect(homeNavigations, ['/kids/home']);
     });
 
     testWidgets(
@@ -635,36 +491,28 @@ void main() {
       expect(sentNewPassword, ' NewP@ss 2026 ');
       expect(find.text('Tiklash havolasi eskirgan.'), findsOneWidget);
 
-      // Retry with fresh valid server response -> succeeds cleanly
       await tapVisible(tester, find.byKey(const Key('reset_password_submit')));
       await tester.pumpAndSettle();
       expect(resetCalls, 2);
     });
   });
 
-  group('Entry UX — Guest, Back, Legal, 429/5xx & Stale Session Guard', () {
+  group('Item 3 — Social Entry Screen (Image 1), Legal Links & Session Guard', () {
     testWidgets(
-        'Welcome -> Guest clears Hududim; Privacy/Terms/Forgot work; Back wipes credentials',
+        'Social entry shows Telegram, Phone, Google G, Apple, Privacy/Terms, honest coming-soon notices, and ZERO Guest/password UI',
         (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final homeNavigations = <String>[];
       final pushedRoutes = <String>[];
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
 
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
+        ProviderScope(
           child: MaterialApp(
             home: _HarnessHost(
-              ageGateRunner: (_) async {
-                AccountAccess.accept(adultUzSelection);
-                return adultUzSelection;
-              },
-              onGoHome: (_, loc) => homeNavigations.add(loc),
+              ageGateRunner: (_) async => adultUzSelection,
+              onGoHome: (_, __) {},
               onPushRoute: (_, loc) => pushedRoutes.add(loc),
             ),
           ),
@@ -672,87 +520,78 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('TELEGRAM'), findsOneWidget);
+      expect(find.text('TELEFON RAQAM'), findsOneWidget);
+      expect(find.byKey(const Key('social_google_button')), findsOneWidget);
+      expect(find.byKey(const Key('social_apple_button')), findsOneWidget);
+      expect(find.text('Mehmon sifatida boshlash'), findsNothing);
+      expect(find.text('Mehmon sifatida davom etish'), findsNothing);
+      expect(find.text('Hisobga kirish'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+
+      // Telegram, Phone, and Apple show honest coming-soon notices
+      await tapVisible(tester, find.byKey(const Key('social_telegram_button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Telegram orqali kirish tez orada'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(const Key('social_phone_button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Telefon raqam orqali kirish tez orada'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(const Key('social_apple_button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Apple orqali kirish tez orada'), findsOneWidget);
+
+      // Legal links work
       await tapVisible(tester, find.byKey(const ValueKey('privacy')));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.byKey(const ValueKey('terms')));
       await tester.pumpAndSettle();
       expect(pushedRoutes, ['/privacy-policy', '/terms']);
-
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('pass')), 'TempPass1!');
-      await tapVisible(tester, find.byKey(const ValueKey('forgot')));
-      await tester.pumpAndSettle();
-      expect(pushedRoutes.last, '/auth/forgot-password');
-
-      await tapVisible(tester, find.byKey(const ValueKey('back')));
-      await tester.pumpAndSettle();
-      expect(find.text('Mehmon sifatida boshlash'), findsOneWidget);
-
-      await tapVisible(tester, find.byKey(const ValueKey('guest')));
-      await tester.pumpAndSettle();
-      expect(container.read(studentProvider).isGuest, isTrue);
-      expect(container.read(hududSessionProvider).session, isNull);
-      expect(container.read(hududSessionProvider).isEligible, isFalse);
-      expect(homeNavigations, ['/kids/home']);
     });
 
     testWidgets(
-        '429 and 503 never claim bad credentials or open Home/pendingReview',
+        'Google button runs age gate -> Google auth -> opens Home ONCE via EntrySessionGuard',
         (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      int step = 0;
-      final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'));
-      dio.httpClientAdapter = _ScriptedAdapter((_) async {
-        step++;
-        if (step == 1) {
-          return _jsonResponse(429, {
-            'success': false,
-            'error': {'code': 'rate_limited'},
-          });
-        }
-        return _jsonResponse(503, {
-          'success': false,
-          'error': {'code': 'auth_unavailable'},
-        });
-      });
-      AuthService.configureForTest(dio: dio, authRetryDelays: const []);
+      int ageChecks = 0;
+      int googleCalls = 0;
+      int homeOpens = 0;
 
-      final homeNavigations = <String>[];
+      final fakeAccess = _FakeSocialAccess(
+        onCheckAge: () async {
+          ageChecks++;
+          return GateResult.allowed;
+        },
+        onGoogle: () async {
+          googleCalls++;
+          return LoginResult.ready;
+        },
+        onEnterHome: () async {
+          homeOpens++;
+          return true;
+        },
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            home: _HarnessHost(
-              ageGateRunner: (_) async {
-                AccountAccess.accept(adultUzSelection);
-                return adultUzSelection;
-              },
-              onGoHome: (_, loc) => homeNavigations.add(loc),
-              onPushRoute: (_, __) {},
-            ),
+            home: AccountEntryScreen(accessOverride: fakeAccess),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
+      await tapVisible(tester, find.byKey(const Key('social_google_button')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('id')), 'demo_user');
-      await tester.enterText(find.byKey(const ValueKey('pass')), 'Secret123!');
 
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Urinishlar soni ko‘paydi'), findsOneWidget);
-      expect(find.textContaining('Login yoki parolni tekshiring'), findsNothing);
-
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Xizmatga ulanib bo‘lmadi'), findsOneWidget);
-      expect(find.textContaining('Login yoki parolni tekshiring'), findsNothing);
-      expect(homeNavigations, isEmpty);
+      expect(ageChecks, 1);
+      expect(googleCalls, 1);
+      expect(homeOpens, 1);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     testWidgets(
@@ -787,30 +626,141 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tapVisible(tester, find.byKey(const ValueKey('start')));
+      AccountAccess.accept(adultUzSelection);
+      final ctx = tester.element(find.byType(AccountEntryScreen));
+      final outcome = await tester.runAsync(() async {
+        final future = adapter!.password(ctx, 'demo_user', 'Secret123!');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        // Revoke mid-flight (simulating logout/account switch) before response arrives
+        adapter!.revoke();
+        completer.complete(_jsonResponse(200, {
+          'success': true,
+          'data': {
+            'token': 'stale-tok',
+            'refreshToken': 'stale-ref',
+            'profileCompleted': true,
+            'user': _activeStudentJson(
+              id: 'student-stale-1',
+              email: 'stale@example.invalid',
+              username: 'stale_u',
+            ),
+          },
+        }));
+        return future;
+      });
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('id')), 'demo_user');
-      await tester.enterText(find.byKey(const ValueKey('pass')), 'Secret123!');
-      await tapVisible(tester, find.byKey(const ValueKey('password')));
-      await tester.pump();
 
-      // Revoke mid-flight (simulating logout/account switch) before response arrives
-      adapter!.revoke();
-      completer.complete(_jsonResponse(200, {
-        'success': true,
-        'data': {
-          'token': 'tok-stale',
-          'profileCompleted': true,
-          'user': _activeStudentJson(
-            id: 'student-stale',
-            email: 'stale@example.invalid',
-            username: 'stale_user',
-          ),
-        },
-      }));
-      await tester.pumpAndSettle();
-
+      expect(outcome, LoginResult.cancelled);
       expect(homeNavigations, isEmpty);
+      await StorageService.clearAuthToken();
+    });
+
+    testWidgets(
+        'Verified session opens Home once and preserves completed lessons',
+        (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://test.invalid'));
+      dio.httpClientAdapter = _ScriptedAdapter((_) async {
+        return _jsonResponse(200, {
+          'success': true,
+          'data': {
+            'token': 'tok-active-1',
+            'refreshToken': 'ref-active-1',
+            'profileCompleted': true,
+            'user': _activeStudentJson(
+              id: 'student-active-99',
+              email: 'active@example.invalid',
+              username: 'active_u',
+              completedLessons: const ['lesson-g1-01', 'lesson-g1-02', 'lesson-g1-03'],
+            ),
+          },
+        });
+      });
+      AuthService.configureForTest(dio: dio, authRetryDelays: const []);
+
+      final homeNavigations = <String>[];
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      MathCityKirishAccess? adapter;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: _HarnessHost(
+              ageGateRunner: (_) async {
+                AccountAccess.accept(adultUzSelection);
+                return adultUzSelection;
+              },
+              onGoHome: (_, loc) => homeNavigations.add(loc),
+              onPushRoute: (_, __) {},
+              onAdapterCreated: (a) => adapter = a,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      AccountAccess.accept(adultUzSelection);
+      final ctx = tester.element(find.byType(AccountEntryScreen));
+      final res =
+          await tester.runAsync(() => adapter!.password(ctx, 'active_u', 'Secret123!'));
+      expect(res, LoginResult.ready);
+
+      final firstOpen = await adapter!.enterHome(ctx);
+      final secondOpen = await adapter!.enterHome(ctx);
+      expect(firstOpen, isTrue);
+      expect(secondOpen, isFalse);
+      expect(homeNavigations, ['/kids/home']);
+      expect(
+        container.read(studentProvider).student?.completedLessons.length,
+        3,
+      );
+      await tester.runAsync(StorageService.clearAuthToken);
     });
   });
+}
+
+class _FakeSocialAccess implements MathCityAccess {
+  _FakeSocialAccess({
+    required this.onCheckAge,
+    required this.onGoogle,
+    required this.onEnterHome,
+  });
+
+  final Future<GateResult> Function() onCheckAge;
+  final Future<LoginResult> Function() onGoogle;
+  final Future<bool> Function() onEnterHome;
+
+  @override
+  Future<GateResult> checkAge(BuildContext context) => onCheckAge();
+
+  @override
+  Future<LoginResult> google(BuildContext context) => onGoogle();
+
+  @override
+  Future<LoginResult> password(
+          BuildContext context, String login, String password) async =>
+      LoginResult.unavailable;
+
+  @override
+  Future<bool> enterHome(BuildContext context) => onEnterHome();
+
+  @override
+  Future<void> guest(BuildContext context) async {}
+
+  @override
+  Future<void> forgotPassword(BuildContext context) async {}
+
+  @override
+  Future<void> support(BuildContext context) async {}
+
+  @override
+  Future<void> privacy(BuildContext context) async {}
+
+  @override
+  Future<void> terms(BuildContext context) async {}
 }
