@@ -10,7 +10,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.folder_shared_outlined,
       'Hisob va profil ma’lumotlari',
-      'Bulutli hisobga login yoki email va parol bilan kirish mumkin. Parolni Supabase Auth xesh ko‘rinishida saqlaydi. Google orqali kirsangiz, Google hisob identifikatori, email, ism va profil surati olinishi mumkin. Profilga tug‘ilgan sana, hudud, sinf, rejim, avatar va ixtiyoriy telefon raqami kirishi mumkin.',
+      'Bulutli hisobga login yoki email va parol bilan kirish mumkin. Parolni Supabase Auth xesh ko‘rinishida saqlaydi. Google orqali kirsangiz, Google hisob identifikatori, email, ism va profil surati olinishi mumkin. Profilga tug‘ilgan sana, hisob ochishda tanlangan mamlakat kodi (masalan, UZ), sinf, rejim, avatar va eski hisoblarda ixtiyoriy telefon raqami kirishi mumkin.',
     ),
     (
       Icons.school_outlined,
@@ -55,13 +55,18 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       Icons.verified_user_outlined,
       'Bolalar, o‘smirlar va kattalar (6+)',
-      'Bulutli hisob ochish uchun kamida 16 yoshda bo‘lish kerak. Mahalliy qonun yuqoriroq yoshni talab qilsa, shu chegara qo‘llanadi. Yangi hisob yoki Google orqali kirishdan oldin ilova tug‘ilgan sana va hududni so‘raydi. Davom etishga ruxsat berilganda bu ma’lumotlar serverga tekshirish uchun yuboriladi. Yosh yetarli bo‘lmasa, mehmon rejimini o‘zingiz tanlab, hisob ochmasdan oflayn darslar va mashqlardan foydalanishingiz mumkin.',
+      'MathCity AI qoidalariga ko‘ra, O‘zbekistonda bulutli hisob ochish yoki unga kirish uchun foydalanuvchi kamida 18 yoshda bo‘lishi kerak. Bu qoida Google orqali kirishga ham tegishli. 6–17 yoshdagi foydalanuvchilar hisob ochmasdan mehmon rejimida oflayn darslar, mashqlar va qurilmada ishlaydigan matematik yordamchidan foydalanishi mumkin. Boshqa mamlakatlarda bulutli hisob uchun kamida 16 yosh (yoki tegishli hudud uchun yuqoriroq chegara) qo‘llanadi. Ro‘yxatdan o‘tish yoki Google orqali kirishdan oldin tug‘ilgan sana va mamlakat avval qurilmada tekshiriladi; davom etishga ruxsat berilgandagina serverga yuboriladi.',
+    ),
+    (
+      Icons.map_outlined,
+      '«Hududim» — ixtiyoriy profil funksiyasi (O‘zbekiston)',
+      '«Hududim» — O‘zbekistondagi 18 yoshga to‘lgan, tizimga kirgan va yosh hamda mamlakat tekshiruvidan o‘tgan foydalanuvchilar uchun ixtiyoriy profil funksiyasi. Viloyat, Qoraqalpog‘iston Respublikasi yoki Toshkent shahrini, so‘ng tuman yoki shahar va mahallani tanlashingiz mumkin. Ro‘yxatda bo‘lmasa, faqat mahalla nomini kiriting. Ko‘cha, uy raqami va telefon raqamini yozmang. Tanlovni o‘zgartirish, o‘chirish yoki o‘tkazib yuborish mumkin. Katalog va qidiruv internetsiz ishlaydi. Bu funksiya GPS yoki joylashuv ruxsatini so‘ramaydi. Tanlov faqat joriy seans davomida qurilma xotirasida saqlanadi. Hisobdan chiqqanda yoki hisob almashganda u o‘chadi. MathCity AI bu tanlovni serverga yubormaydi va reytingda ko‘rsatmaydi. Bu tanlov yoshni tasdiqlash yoki hisobga kirish shartlarini o‘zgartirmaydi.',
     ),
     (
       Icons.document_scanner_outlined,
       'Mehmon rejimi va Android xizmatlari',
       'Mehmon rejimida bulutli hisob ochilmaydi. Ilova reklama identifikatori uchun ruxsat so‘ramaydi. '
-      'Kirish ekranida mini-test natijalarini saqlashni tanlasangiz, dars raqami, oxirgi va eng yaxshi ball hamda urinishlar soni faqat shu qurilmada qoladi. Bu tanlovni yoqqan boshqa mehmonlar ham natijalarni ko‘ra oladi. Ularni o‘chirish uchun kirish ekranida saqlashni belgilang va “Saqlangan mehmon natijalarini o‘chirish”ni bosing.',
+          'Kirish ekranida mini-test natijalarini saqlashni tanlasangiz, dars raqami, oxirgi va eng yaxshi ball hamda urinishlar soni faqat shu qurilmada qoladi. Bu tanlovni yoqqan boshqa mehmonlar ham natijalarni ko‘ra oladi. Ularni o‘chirish uchun kirish ekranida saqlashni belgilang va “Saqlangan mehmon natijalarini o‘chirish”ni bosing.',
     ),
   ];
 
@@ -118,7 +123,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 _buildCard(
                   context,
                   icon: Icons.verified_user_outlined,
-                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-26)',
+                  title: 'MathCity AI maxfiyligi haqida (Versiya 2026-12-27)',
                   content:
                       'Ushbu sahifa MathCity AI (6+ bolalar, o‘smirlar va kattalar) ilovasi va Supabase backend’idagi amaldagi ma’lumot oqimlarini tushuntiradi. To‘liq veb-versiya: https://mathcity-frontend-admin.vercel.app/privacy-policy',
                 ),

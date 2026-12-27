@@ -201,6 +201,9 @@
       font-weight: 700;
       background: var(--brand-soft);
       color: var(--brand);
+      max-width: 100%;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
     }
 
     .badge.ok {
@@ -224,7 +227,7 @@
 
     .meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
       gap: 12px;
       margin-top: 18px;
       padding-top: 18px;
@@ -235,6 +238,7 @@
       background: var(--surface-soft);
       border-radius: 14px;
       padding: 12px 14px;
+      min-width: 0;
     }
 
     .meta-label {
@@ -352,9 +356,11 @@
       border: 1px solid var(--line);
       border-radius: 6px;
       padding: 1px 6px;
+      overflow-wrap: anywhere;
     }
 
     .table-wrap {
+      max-width: 100%;
       overflow-x: auto;
       margin: 12px 0;
       border: 1px solid var(--line);
@@ -457,16 +463,32 @@
     }
 
     @media (max-width: 640px) {
+      main {
+        padding: 18px 12px 48px;
+      }
+
       .hero {
-        padding: 22px 18px;
+        padding: 20px 14px;
       }
 
       section.card {
-        padding: 18px 16px;
+        padding: 16px 14px;
       }
 
       .topbar-inner {
-        padding: 10px 14px;
+        padding: 10px 12px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1, p, li, .cta-btn {
+        overflow-wrap: anywhere;
+      }
+
+      .cta-btn {
+        white-space: normal;
       }
     }
   </style>
@@ -497,7 +519,7 @@
       <div class="hero">
         <div class="badge-row">
           <span class="badge">Rasmiy hujjat</span>
-          <span class="badge">Oflayn darslar 6+ · Bulutli hisob 16+</span>
+          <span class="badge">Oflayn darslar 6+ · O‘zbekistonda bulutli hisob 18+</span>
         </div>
         <h1>MathCity AI — Maxfiylik siyosati</h1>
         <p class="lead">
@@ -517,7 +539,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">So‘nggi yangilanish</span>
-            <span class="meta-value">2026-yil 26-dekabr</span>
+            <span class="meta-value">2026-yil 27-dekabr</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Aloqa</span>
@@ -536,10 +558,11 @@
           <a href="#uz-permissions">5. Kamera va mikrofon</a>
           <a href="#uz-billing">6. Obunalar</a>
           <a href="#uz-children">7. Bolalar ma’lumotlari</a>
-          <a href="#uz-security">8. Xavfsizlik</a>
-          <a href="#uz-retention">9. Saqlash va o‘chirish</a>
-          <a href="#uz-parents">10. Ota-onalar huquqlari</a>
-          <a href="#uz-contact">11. Aloqa</a>
+          <a href="#uz-hudud">8. Hududim</a>
+          <a href="#uz-security">9. Xavfsizlik</a>
+          <a href="#uz-retention">10. Saqlash va o‘chirish</a>
+          <a href="#uz-parents">11. Ota-onalar huquqlari</a>
+          <a href="#uz-contact">12. Aloqa</a>
         </div>
       </nav>
 
@@ -560,37 +583,45 @@
               <tr>
                 <td><strong>Hisob va autentifikatsiya</strong></td>
                 <td>Email manzili, foydalanuvchi nomi (username), xeshlangan parol (ochiq matnda saqlanmaydi), Google
-                  identifikatori, ixtiyoriy telefon raqami</td>
+                  identifikatori; eski hisoblarda ixtiyoriy telefon raqami</td>
                 <td>Ro‘yxatdan o‘tish, tizimga kirish, sessiya xavfsizligi va hisobni tiklash</td>
               </tr>
               <tr>
                 <td><strong>O‘quvchi profili</strong></td>
-                <td>Ko‘rsatiladigan ism, tug‘ilgan sana yoki yosh, sinf, rejim (Kids / Teens), avatar rasmi</td>
-                <td>Mos darslar, yoshga oid xavfsizlik va interfeys sozlamalarini taqdim etish</td>
+                <td>Ko‘rsatiladigan ism, tug‘ilgan sana va hisob ochishda tanlangan mamlakat kodi (masalan,
+                  <code>UZ</code>), sinf, rejim (Kids / Teens), avatar rasmi (profil ichidagi ixtiyoriy «Hududim»
+                  tanlovi bu yerga kirmaydi va serverga yuborilmaydi)</td>
+                <td>Mos darslar, yosh hamda mamlakat bo‘yicha hisobga kirish qoidalarini tekshirish va interfeys
+                  sozlamalari</td>
               </tr>
               <tr>
                 <td><strong>O‘quv faoliyati</strong></td>
                 <td>Dars va mashqlar natijalari, o‘yin ballari, coin, XP, kunlik seriya (streak), yutuqlar va reyting
-                  o‘rni</td>
+                  o‘rni (mehmon rejimida faqat foydalanuvchi ruxsat berganida mini-test ballari qurilmada lokal
+                  saqlanishi mumkin)</td>
                 <td>O‘quv jarayonini saqlash, motivatsiya, kunlik mukofotlar va reyting</td>
               </tr>
               <tr>
-                <td><strong>AI Ustoz va yordam (Support)</strong></td>
-                <td>Yuborilgan savol matni, AI javoblari, ilova ichidagi support xabarlari, rasm va ovozli xabarlar</td>
-                <td>Savollarni yechish, suhbat tarixini ko‘rsatish, moderatsiya va foydalanuvchi yordami</td>
+                <td><strong>Ustoz AI va yordam (Support)</strong></td>
+                <td>Android Families versiyasida Ustoz AI to‘liq qurilmada oflayn ishlaydi va suhbat tarixi serverga
+                  yuborilmaydi (serverdagi eski AI suhbat tarixi faqat avvalgi hisoblarga tegishli); Support chatida
+                  hisobli foydalanuvchi yuborgan matn, rasm va ovozli xabarlar</td>
+                <td>Oflayn matematik yordam, foydalanuvchi murojaatlariga javob berish va moderatsiya</td>
               </tr>
               <tr>
                 <td><strong>Obuna va xarid holati</strong></td>
-                <td>Tarif nomi (Free / Pro / Max), amal qilish muddati, Google Play tranzaksiya/purchase token
-                  tasdiqlash holati</td>
-                <td>Obuna imkoniyatlarini faollashtirish va firibgarlikning oldini olish</td>
+                <td>Avvalgi yoki mavjud tarif holati (Free / Pro / Max), amal qilish muddati, avvalgi Google Play xarid
+                  tasdiqlash holati (Android Families versiyasida yangi xaridlar o‘chirilgan)</td>
+                <td>Mavjud obuna huquqlarini aniqlash va firibgarlikning oldini olish</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout ok">
-          Android ilovasi reklama identifikatoriga (<code>AD_ID</code>) ruxsat so‘ramaydi. Ilovadagi e’lonlarni ko‘rish,
-          bosish, ko‘rish muddati yoki ularga bildirgan munosabatingiz qayd etilishi mumkin.
+          Android ilovasi reklama identifikatoriga (<code>AD_ID</code>) ruxsat so‘ramaydi. Tizimga kirgan hisoblarda
+          ilovadagi ichki e’lonlarni ko‘rish, bosish, ko‘rish muddati yoki ularga bildirgan munosabatingiz qayd etilishi
+          mumkin. Android Families, veb-versiya va avvalgi hisoblar o‘rtasidagi farqlar tegishli bo‘limlarda alohida
+          ko‘rsatilgan.
         </div>
       </section>
 
@@ -599,7 +630,8 @@
         <p>MathCity AI ishlab chiqarish backend’i sifatida <strong>Supabase</strong> infratuzilmasidan foydalanadi:</p>
         <ul>
           <li><strong>Supabase PostgreSQL:</strong> foydalanuvchi profillari, darslar, savollar, o‘quv natijalari,
-            coin/XP, obunalar va AI suhbat tarixini saqlash uchun.</li>
+            coin/XP, mavjud obunalar, yordam xabarlari va avvalgi hisoblarning saqlangan AI suhbat tarixi uchun
+            (Android Families versiyasidagi oflayn Ustoz AI va «Hududim» tanlovi bu bazaga yozilmaydi).</li>
           <li><strong>Supabase Auth:</strong> xavfsiz autentifikatsiya, JWT sessiyalari va parollarni xesh ko‘rinishida
             boshqarish uchun.</li>
           <li><strong>Supabase Storage:</strong> ommaviy ilova rasmlari va e’lonlar uchun
@@ -616,9 +648,11 @@
 
       <section class="card" id="uz-google">
         <h2><span class="sec-num">3</span> Google Sign-In va boshqa kirish usullari</h2>
-        <p>Email yoki login va paroldan tashqari Google orqali kirishni tanlashingiz mumkin. Google xizmatlari bilan
-          bog‘lanish uchun ularning dasturiy kutubxonalari ishlatiladi. Veb-versiyada Google kirish kutubxonasi sahifa
-          ochilganda yuklanishi mumkin.</p>
+        <p>Email yoki login va paroldan tashqari Google orqali kirishni tanlashingiz mumkin. Mobil ilovada Google orqali
+          kirish boshlanishidan avval tug‘ilgan sana va mamlakat tekshiruvi bajariladi (O‘zbekistonda kamida 18 yosh;
+          boshqa mamlakatlarda amaldagi kamida 16+ yoki yuqoriroq qoida). Google xizmatlari bilan bog‘lanish uchun
+          ularning dasturiy kutubxonalari ishlatiladi. Veb-versiyada Google kirish kutubxonasi sahifa ochilganda
+          yuklanishi mumkin.</p>
         <ul>
           <li>Google orqali kirganingizda biz faqat kirish va profil yaratish uchun zarur bo‘lgan asosiy ma’lumotlarni
             olamiz: <strong>email manzili, ism, profil rasmi, Google akkaunt identifikatori va OAuth tokeni</strong>.
@@ -693,16 +727,26 @@
 
       <section class="card" id="uz-children">
         <h2><span class="sec-num">7</span> Bolalar, o‘smirlar va kattalar (6+) — Families Policy</h2>
-        <p>MathCity AI <strong>6 yoshdan boshlab bolalar, o‘smirlar va kattalar</strong> uchun mo‘ljallangan bo‘lib,
-          Kids (6–12), Teens (13–17) va kattalar (18+) auditoriyasini qo‘llab-quvvatlaydi:</p>
+        <p>MathCity AI <strong>6 yoshdan boshlab bolalar, o‘smirlar va kattalar</strong> uchun ta’lim ilovasi bo‘lib,
+          O‘zbekiston uchun bulutli hisob qoidasi va umumiy yosh chegaralarini quyidagicha qo‘llaydi:</p>
+        <p>MathCity AI qoidalariga ko‘ra, O‘zbekistonda bulutli hisob ochish yoki unga kirish uchun foydalanuvchi kamida
+          18 yoshda bo‘lishi kerak. Bu qoida Google orqali kirishga ham tegishli. 6–17 yoshdagi foydalanuvchilar hisob
+          ochmasdan mehmon rejimida oflayn darslar, mashqlar va qurilmada ishlaydigan matematik yordamchidan
+          foydalanishi mumkin.</p>
         <ul>
-          <li>Bulutli hisob ochish uchun kamida <strong>16 yosh</strong> talab qilinadi. Mahalliy qonun yuqoriroq yoshni
-            talab qilsa, u amal qiladi.</li>
-          <li>Ro‘yxatdan o‘tish yoki Google orqali kirishdan oldin ilova tug‘ilgan sana va hududni so‘raydi. Ilova avval
-            yoshni qurilmangizda tekshiradi. Davom etishga ruxsat berilganda sana va hudud serverga tekshirish uchun
-            yuboriladi.</li>
-          <li>Yoshingiz yetmasa, mehmon rejimini o‘zingiz tanlang. U hisob ochmaydi. Oflayn darslar, mashqlar va
-            mahalliy matematik yechuvchi mavjud. Mehmon savollari bulutli AI xizmatiga yuborilmaydi.</li>
+          <li><strong>Boshqa mamlakatlar uchun qoida:</strong> boshqa hududlarda bulutli hisob ochish uchun MathCity AI
+            kamida <strong>16 yosh</strong> (yoki tegishli mamlakat uchun belgilangan yuqoriroq chegara, masalan
+            Qozog‘iston va ko‘rib chiqilmagan hududlarda 18 yosh) qoidasini qo‘llaydi. 18+ qoidasi butun ilova uchun
+            kontent reytingi emas, balki O‘zbekistonda bulutli hisob ochish qoidasidir.</li>
+          <li><strong>Qachon qurilmada va qachon serverda tekshiriladi:</strong> ro‘yxatdan o‘tish yoki Google orqali
+            kirishdan oldin ilova tug‘ilgan sana va mamlakatni so‘raydi va avval ularni <strong>qurilmangizda</strong>
+            tekshiradi. Yosh talabi bajarilib davom etganingizda, tug‘ilgan sana va mamlakat kodi (masalan,
+            <code>UZ</code>) serverga tekshirish uchun yuboriladi. Yosh yetarli bo‘lmasa, tug‘ilgan sana serverga
+            yuborilmaydi; faqat qurilmada vaqtinchalik qayta urinish cheklovi saqlanadi.</li>
+          <li><strong>Mehmon rejimi (6–17 yosh va hisobsiz kirish):</strong> mehmon rejimi hisob ochmaydi. Oflayn
+            darslar, mashqlar, o‘yinlar va qurilmada ishlaydigan matematik yordamchi ochiq. Kirish ekranida foydalanuvchi
+            o‘zi belgilamasa, natijalar diskka ham saqlanmaydi; belgilansa, faqat dars ID, oxirgi/eng yaxshi ball va
+            urinishlar soni shu qurilmada lokal qoladi va kirish ekranidan o‘chirilishi mumkin.</li>
           <li>Android Families paketidan Google Play Billing (<code>BillingClient</code>), <code>DataTransport</code> va
             ML Kit matn tanish kutubxonalari chiqarib tashlangan.</li>
           <li>Eski hisobga kirish uchun yoshni qayta tasdiqlash talab etilishi mumkin. Bu masalada yordam kerak bo‘lsa,
@@ -712,8 +756,25 @@
         </ul>
       </section>
 
+      <section class="card" id="uz-hudud">
+        <h2><span class="sec-num">8</span> «Hududim» — ixtiyoriy profil funksiyasi (O‘zbekiston)</h2>
+        <p>«Hududim» — O‘zbekistondagi 18 yoshga to‘lgan, tizimga kirgan va yosh hamda mamlakat tekshiruvidan o‘tgan
+          foydalanuvchilar uchun ixtiyoriy profil funksiyasi. Viloyat, Qoraqalpog‘iston Respublikasi yoki Toshkent
+          shahrini, so‘ng tuman yoki shahar va mahallani tanlashingiz mumkin. Ro‘yxatda bo‘lmasa, faqat mahalla nomini
+          kiriting. Ko‘cha, uy raqami va telefon raqamini yozmang. Tanlovni o‘zgartirish, o‘chirish yoki o‘tkazib
+          yuborish mumkin. Katalog va qidiruv internetsiz ishlaydi. Bu funksiya GPS yoki joylashuv ruxsatini so‘ramaydi.
+          Tanlov faqat joriy seans davomida qurilma xotirasida saqlanadi. Hisobdan chiqqanda yoki hisob almashganda u
+          o‘chadi. MathCity AI bu tanlovni serverga yubormaydi va reytingda ko‘rsatmaydi.</p>
+        <div class="callout ok">
+          <strong>Mamlakat kodi va «Hududim» farqi:</strong> hisob ochish yoki tiklashda yosh qoidasini tekshirish
+          uchun serverga yuboriladigan mamlakat kodi (<code>countryCode</code>, masalan <code>UZ</code>) alohida
+          jarayondir. Profil ichidagi ixtiyoriy «Hududim» (viloyat, tuman/shahar, mahalla) tanlovi faqat tezkor
+          xotirada qoladi, yoshni tasdiqlash yoki hisobga kirish shartlarini o‘zgartirmaydi va serverga uzatilmaydi.
+        </div>
+      </section>
+
       <section class="card" id="uz-security">
-        <h2><span class="sec-num">8</span> Ma’lumotlar xavfsizligi</h2>
+        <h2><span class="sec-num">9</span> Ma’lumotlar xavfsizligi</h2>
         <ul>
           <li>Ilova Supabase serveriga <strong>HTTPS/TLS</strong> orqali ulanadi.</li>
           <li>Parollar xeshlangan holda Supabase Auth’da saqlanadi.</li>
@@ -725,9 +786,11 @@
       </section>
 
       <section class="card" id="uz-retention">
-        <h2><span class="sec-num">9</span> Ma’lumotlarni saqlash va hisobni o‘chirish</h2>
-        <p>Hisobingiz faol bo‘lgan davrda o‘quv natijalari, profil va chat tarixi sizga uzluksiz xizmat ko‘rsatish uchun
-          saqlanadi. Siz istalgan vaqtda hisobingizni o‘chirishingiz mumkin:</p>
+        <h2><span class="sec-num">10</span> Ma’lumotlarni saqlash va hisobni o‘chirish</h2>
+        <p>Hisobingiz faol bo‘lgan davrda serverdagi o‘quv natijalari, profil va yordam yozishmalari (shuningdek, eski
+          hisoblarda saqlangan AI tarixi) sizga uzluksiz xizmat ko‘rsatish uchun saqlanadi. Oflayn Ustoz AI tarixi va
+          «Hududim» tanlovi esa faqat joriy seans davomida qurilma tezkor xotirasida turadi va serverda saqlanmaydi.
+          Siz istalgan vaqtda hisobingizni o‘chirishingiz mumkin:</p>
         <ul>
           <li><em>Profil → Sozlamalar → Hisobni o‘chirish</em> bo‘limida foydalanuvchi nomingizni tasdiqlang va
             <strong>O‘chirish</strong> tugmasini bosing. Xato yuz bersa, quyidagi shakl orqali yordam so‘rang.
@@ -752,7 +815,7 @@
       </section>
 
       <section class="card" id="uz-parents">
-        <h2><span class="sec-num">10</span> Ota-onalar va qonuniy vasiylar huquqlari</h2>
+        <h2><span class="sec-num">11</span> Ota-onalar va qonuniy vasiylar huquqlari</h2>
         <p>Ota-ona yoki qonuniy vasiylar voyaga yetmagan farzandlarining MathCity AI’dagi ma’lumotlari bo‘yicha quyidagi
           huquqlarga ega:</p>
         <ul>
@@ -769,7 +832,7 @@
       </section>
 
       <section class="card" id="uz-contact">
-        <h2><span class="sec-num">11</span> Bog‘lanish va o‘zgarishlar</h2>
+        <h2><span class="sec-num">12</span> Bog‘lanish va o‘zgarishlar</h2>
         <p>Maxfiylik siyosati bilan bog‘liq savollar, shikoyatlar yoki ma’lumotlarni o‘chirish murojaatlari uchun:</p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:antigrativyuchun@gmail.com">antigrativyuchun@gmail.com</a></li>
@@ -786,7 +849,7 @@
       <div class="hero">
         <div class="badge-row">
           <span class="badge">Official Document</span>
-          <span class="badge">Offline lessons 6+ · Cloud accounts 16+</span>
+          <span class="badge">Offline lessons 6+ · Cloud accounts in Uzbekistan 18+</span>
         </div>
         <h1>MathCity AI — Privacy Policy</h1>
         <p class="lead">
@@ -805,7 +868,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">Last Updated</span>
-            <span class="meta-value">December 24, 2026</span>
+            <span class="meta-value">December 27, 2026</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Contact</span>
@@ -824,10 +887,11 @@
           <a href="#en-permissions">5. Camera &amp; Mic</a>
           <a href="#en-billing">6. Subscriptions</a>
           <a href="#en-children">7. Children’s Privacy</a>
-          <a href="#en-security">8. Security</a>
-          <a href="#en-retention">9. Retention &amp; Deletion</a>
-          <a href="#en-parents">10. Parental Rights</a>
-          <a href="#en-contact">11. Contact</a>
+          <a href="#en-hudud">8. Hududim</a>
+          <a href="#en-security">9. Security</a>
+          <a href="#en-retention">10. Retention &amp; Deletion</a>
+          <a href="#en-parents">11. Parental Rights</a>
+          <a href="#en-contact">12. Contact</a>
         </div>
       </nav>
 
@@ -847,37 +911,43 @@
             <tbody>
               <tr>
                 <td><strong>Account &amp; Authentication</strong></td>
-                <td>Email address, username, hashed password (never stored in plain text), Google account identifier,
-                  optional phone number</td>
+                <td>Email address, username, hashed password (never stored in plain text), Google account identifier;
+                  optional phone number on legacy accounts</td>
                 <td>Registration, sign-in, session security, and account recovery</td>
               </tr>
               <tr>
                 <td><strong>Student Profile</strong></td>
-                <td>Display name, date of birth or age, grade, learning mode (Kids / Teens), profile avatar</td>
-                <td>Age-appropriate content, UI mode, and personalization</td>
+                <td>Display name, date of birth and account country code selected at sign-up (e.g., <code>UZ</code>),
+                  grade, learning mode (Kids / Teens), profile avatar (does not include the optional RAM-only “Hududim”
+                  selection)</td>
+                <td>Age-appropriate content, enforcing account age and country rules, and UI settings</td>
               </tr>
               <tr>
                 <td><strong>Learning Activity</strong></td>
                 <td>Lessons, exercise results, math game scores, coins, XP, daily streaks, achievements, leaderboard
-                  ranking</td>
+                  ranking (in guest mode, mini-test scores stay on-device only if explicitly opted in)</td>
                 <td>Progress tracking, gamification, daily rewards, and rankings</td>
               </tr>
               <tr>
-                <td><strong>AI Tutor &amp; Support</strong></td>
-                <td>Text prompts, AI replies, support chat messages, optional uploaded images and voice messages</td>
-                <td>Math tutoring, conversation history, safety reporting, and user support</td>
+                <td><strong>Ustoz AI &amp; Support</strong></td>
+                <td>In the Android Families build, Ustoz AI runs 100% offline on-device with no server upload
+                  (server-stored AI chat history applies only to older accounts); Support text, images and voice
+                  messages submitted by signed-in users</td>
+                <td>On-device math help, responding to user support requests, and safety moderation</td>
               </tr>
               <tr>
                 <td><strong>Subscription Status</strong></td>
-                <td>Plan tier (Free / Pro / Max), expiration date, Google Play purchase token verification state</td>
-                <td>Granting paid access and preventing fraud</td>
+                <td>Existing or past plan tier (Free / Pro / Max), expiration date, prior Google Play purchase
+                  verification state (new purchases are disabled in the Android Families build)</td>
+                <td>Determining existing plan entitlements and preventing fraud</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout ok">
-          The Android app does not request the Advertising ID permission (<code>AD_ID</code>). We may record
-          announcement views, clicks, time spent viewing announcements and likes.
+          The Android app does not request the Advertising ID permission (<code>AD_ID</code>). For signed-in accounts,
+          we may record in-app announcement views, clicks, view duration and likes. Differences between Android
+          Families, web and legacy accounts are noted in the relevant sections below.
         </div>
       </section>
 
@@ -885,8 +955,9 @@
         <h2><span class="sec-num">2</span> Supabase Infrastructure</h2>
         <p>MathCity AI runs its production backend on <strong>Supabase</strong>:</p>
         <ul>
-          <li><strong>Supabase PostgreSQL:</strong> stores profiles, lessons, questions, progress, coins/XP,
-            subscriptions, and AI conversation history.</li>
+          <li><strong>Supabase PostgreSQL:</strong> stores profiles, lessons, questions, progress, coins/XP, existing
+            subscriptions, support messages, and AI conversation history from legacy accounts (offline Ustoz AI and
+            “Hududim” in the Android Families build are not written to this database).</li>
           <li><strong>Supabase Auth:</strong> manages authentication, JWT sessions, and securely hashed passwords.</li>
           <li><strong>Supabase Storage:</strong> uses <code>mathcity-public-media</code> for public app/announcement
             assets and private buckets (<code>mathcity-avatars</code>, <code>mathcity-ai-images</code>,
@@ -901,8 +972,10 @@
 
       <section class="card" id="en-google">
         <h2><span class="sec-num">3</span> Google Sign-In &amp; Third-Party Auth</h2>
-        <p>You can choose Google Sign-In in addition to email or username and password. We use Google software to
-          connect to Google services. The web version may load Google Sign-In software when you open the page.</p>
+        <p>You can choose Google Sign-In in addition to email or username and password. In the mobile app, an on-device
+          date-of-birth and country check runs before Google Sign-In starts (18+ in Uzbekistan; 16+ global floor or
+          higher country threshold elsewhere). We use Google software to connect to Google services. The web version may
+          load Google Sign-In software when you open the page.</p>
         <ul>
           <li>When signing in with Google, we receive only basic identity fields required to authenticate your account:
             <strong>email address, display name, profile photo, Google account ID, and OAuth token</strong>.
@@ -976,16 +1049,25 @@
 
       <section class="card" id="en-children">
         <h2><span class="sec-num">7</span> Children, Teens &amp; Adults (6+) — Families Policy</h2>
-        <p>MathCity AI serves learners aged <strong>6+ (children, teens, and adults)</strong>, including dedicated Kids
-          (6–12) and Teens (13–17) modes as well as adult learners (18+).</p>
+        <p>MathCity AI is an educational app for learners aged <strong>6+ (children, teens, and adults)</strong> and
+          applies the following account eligibility rules:</p>
+        <p>Under MathCity AI’s account rules, users in Uzbekistan must be at least 18 to create or sign in to a cloud
+          account. This includes signing in with Google. Users aged 6–17 can use offline lessons, exercises and the
+          on-device maths assistant in guest mode without creating an account.</p>
         <ul>
-          <li>Cloud accounts require a minimum age of <strong>16 years</strong>. A higher local legal minimum takes
-            precedence.</li>
-          <li>Before registration or Google Sign-In, the app asks for your date of birth and region. It checks your age
-            on your device first. If you qualify and continue, it sends your date of birth and region to the server for
-            verification.</li>
-          <li>If you are too young for an account, you can choose Guest Mode. You can use offline lessons, exercises and
-            a local math solver without creating an account. Guest questions stay out of the cloud tutor.</li>
+          <li><strong>Rules for other countries:</strong> outside Uzbekistan, MathCity AI enforces a minimum cloud
+            account age of <strong>16</strong> (or a higher threshold where configured, such as 18+ in Kazakhstan and
+            unreviewed regions). The 18+ threshold is MathCity AI’s Uzbekistan cloud-account rule, not an 18+ content
+            rating for the app.</li>
+          <li><strong>On-device vs server verification:</strong> before registration or Google Sign-In, the app asks for
+            your date of birth and country and checks eligibility <strong>on your device first</strong>. Only if you
+            qualify and continue are your date of birth and country code (e.g., <code>UZ</code>) sent to our server for
+            verification. If ineligible, your date of birth is not sent to our servers; only a local temporary retry
+            cooldown is stored on the device.</li>
+          <li><strong>Guest mode (ages 6–17 and no-account use):</strong> guest mode creates no cloud account and keeps
+            offline lessons, exercises, math games, and the on-device maths assistant accessible. If you opt in on the
+            entry screen to save mini-test scores locally, only the lesson ID, last/best score, and attempt count stay
+            on-device and can be cleared from the entry screen.</li>
           <li>The Android Play Families build excludes Google Play Billing (<code>BillingClient</code>),
             <code>DataTransport</code>, and ML Kit text recognition libraries.
           </li>
@@ -996,8 +1078,25 @@
         </ul>
       </section>
 
+      <section class="card" id="en-hudud">
+        <h2><span class="sec-num">8</span> “Hududim” — Optional Profile Feature (Uzbekistan)</h2>
+        <p>“Hududim” is an optional profile feature for signed-in users aged 18 or over whose age and country have been
+          verified for Uzbekistan. You can select a region, the Republic of Karakalpakstan or Tashkent City, followed by
+          a district or city and a neighbourhood (mahalla). If your neighbourhood is missing, enter its name only. Do
+          not enter your street, house number or phone number. You can change, clear or skip the selection. The
+          catalogue and search work offline. This feature does not request GPS access or location permission. Your
+          selection stays in device memory for the current session and is cleared when you sign out or switch accounts.
+          MathCity AI does not send this selection to its servers or display it on leaderboards.</p>
+        <div class="callout ok">
+          <strong>Account country code vs “Hududim”:</strong> the country code (<code>countryCode</code>, e.g.
+          <code>UZ</code>) sent to our server during registration, sign-in, or recovery to verify age eligibility is
+          separate from the optional “Hududim” profile selector. “Hududim” stays strictly in device memory (RAM), does
+          not change age verification or sign-in eligibility, and is never transmitted to our servers.
+        </div>
+      </section>
+
       <section class="card" id="en-security">
-        <h2><span class="sec-num">8</span> Data Security</h2>
+        <h2><span class="sec-num">9</span> Data Security</h2>
         <ul>
           <li>The app connects to Supabase over <strong>HTTPS/TLS</strong>.</li>
           <li>Passwords are stored strictly as cryptographic hashes via Supabase Auth.</li>
@@ -1009,9 +1108,11 @@
       </section>
 
       <section class="card" id="en-retention">
-        <h2><span class="sec-num">9</span> Data Retention &amp; Account Deletion</h2>
-        <p>We retain account data while your account remains active so your learning progress and history stay
-          available. You can delete your account at any time:</p>
+        <h2><span class="sec-num">10</span> Data Retention &amp; Account Deletion</h2>
+        <p>We retain server-side account data (profile, learning progress, support messages, and legacy AI history where
+          present) while your account remains active. Offline Ustoz AI chat history and “Hududim” selections stay only
+          in device memory for the active session and are not stored on our servers. You can delete your account at any
+          time:</p>
         <ul>
           <li>Go to <em>Profile → Settings → Delete Account</em>, confirm your username and tap <strong>Delete</strong>.
             If you get an error, use the form below to request assistance.</li>
@@ -1035,7 +1136,7 @@
       </section>
 
       <section class="card" id="en-parents">
-        <h2><span class="sec-num">10</span> Parental &amp; Guardian Rights</h2>
+        <h2><span class="sec-num">11</span> Parental &amp; Guardian Rights</h2>
         <p>Parents and legal guardians may exercise the following rights regarding a minor’s data:</p>
         <ul>
           <li>Request access to or an export copy of the minor’s stored data.</li>
@@ -1050,7 +1151,7 @@
       </section>
 
       <section class="card" id="en-contact">
-        <h2><span class="sec-num">11</span> Contact &amp; Updates</h2>
+        <h2><span class="sec-num">12</span> Contact &amp; Updates</h2>
         <p>For privacy inquiries, parental requests, or complaints, contact us via:</p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:antigrativyuchun@gmail.com">antigrativyuchun@gmail.com</a></li>

@@ -10,7 +10,9 @@ import '../../core/auth/auth_service.dart';
 import '../../shared/providers/student_provider.dart';
 
 class CompleteProfileScreen extends ConsumerStatefulWidget {
-  const CompleteProfileScreen({super.key});
+  const CompleteProfileScreen({super.key, this.returnResult = false});
+
+  final bool returnResult;
 
   @override
   ConsumerState<CompleteProfileScreen> createState() =>
@@ -227,7 +229,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     setState(() => _isSigningOut = true);
     try {
       await ref.read(studentProvider.notifier).logout();
-      if (mounted) context.go('/login');
+      if (!mounted) return;
+      if (widget.returnResult) {
+        Navigator.of(context).pop(false);
+      } else {
+        context.go('/login');
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -263,7 +270,11 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     setState(() => _isSubmitting = false);
 
     if (result.success && result.student != null) {
-      context.go('/kids/home');
+      if (widget.returnResult) {
+        Navigator.of(context).pop(true);
+      } else {
+        context.go('/kids/home');
+      }
     } else {
       setState(() {
         _errorMessage = result.errorMessage ??

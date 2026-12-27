@@ -1,0 +1,8 @@
+# Preserve upstream mathcity_hudud source formatting when analyzed from the host workspace.
+analyzer:
+  exclude:
+    - build/**
+linter:
+  rules:
+    curly_braces_in_flow_control_structures: false
+    use_super_parameters: false

@@ -31,6 +31,14 @@ class AuthResult {
   final bool isServerUnavailable;
   final bool isCredentialError;
   final bool needsAgeCheck;
+  final bool isCancelled;
+  final bool isRateLimited;
+  final bool isNetworkError;
+  final bool needsEmailVerification;
+  final bool needsReverification;
+  final bool isPendingReview;
+  final bool isGoogleSetupError;
+  final String? recoveryStatus;
   // Transient login result only. Never persist this capability with a session.
   final String? recoveryProof;
 
@@ -46,6 +54,14 @@ class AuthResult {
     this.isServerUnavailable = false,
     this.isCredentialError = false,
     this.needsAgeCheck = false,
+    this.isCancelled = false,
+    this.isRateLimited = false,
+    this.isNetworkError = false,
+    this.needsEmailVerification = false,
+    this.needsReverification = false,
+    this.isPendingReview = false,
+    this.isGoogleSetupError = false,
+    this.recoveryStatus,
     this.recoveryProof,
   });
 }
@@ -277,11 +293,11 @@ class AuthService {
         final token = (data['token'] ?? data['accessToken']) as String;
         final userData = (data['user'] as Map<String, dynamic>?) ?? {};
         final bool isNewUser = data['isNewUser'] == true;
+        final usernameStr = userData['username']?.toString().trim() ?? '';
+        final dobStr = userData['dateOfBirth']?.toString().trim() ?? '';
         final bool needsProfile = data['needsProfile'] == true ||
-            userData['username'] == null ||
-            (userData['username'] as String).isEmpty ||
-            userData['dateOfBirth'] == null ||
-            (userData['dateOfBirth'] as String).isEmpty;
+            usernameStr.isEmpty ||
+            dobStr.isEmpty;
         final bool profileCompleted =
             data['profileCompleted'] == true && !needsProfile;
 
@@ -294,13 +310,20 @@ class AuthService {
         );
       } else {
         final rawErr = res.data is Map ? res.data['error'] : null;
-        final errCode = rawErr is Map ? rawErr['code']?.toString() : rawErr?.toString();
+        final errCode = rawErr is Map
+            ? rawErr['code']?.toString()
+            : (res.data is Map ? res.data['code']?.toString() : null) ??
+                rawErr?.toString();
         final errMsg = rawErr is Map
             ? rawErr['message']?.toString()
             : rawErr?.toString();
+        final upper = (errCode ?? '').toUpperCase();
         return AuthResult(
           success: false,
           needsAgeCheck: errCode == 'age_check_required',
+          isPendingReview: upper == 'REVERIFICATION_REQUIRED',
+          needsEmailVerification: upper == 'EMAIL_CONFIRMATION_REQUIRED' ||
+              upper == 'EMAIL_NOT_CONFIRMED',
           errorMessage: errMsg ?? 'Google orqali kirishda xatolik yuz berdi.',
         );
       }
@@ -364,6 +387,7 @@ class AuthService {
     if (googleSignIn == null) {
       return const AuthResult(
         success: false,
+        isGoogleSetupError: true,
         errorMessage:
             'Google orqali kirish sozlanmagan. Iltimos, to‘g‘ridan-to‘g‘ri hisob bilan kiring.',
       );
@@ -378,11 +402,11 @@ class AuthService {
           : await account.timeout(const Duration(seconds: 30), onTimeout: () => null);
 
       if (googleUser == null || !identical(selected, AccountAccess.selection) || ApiClient.isGuestModeActive) {
-        // Foydalanuvchi oynani yopdi, bekor qildi yoki vaqt tugadi
+        // Foydalanuvchi oynani yopdi yoki bekor qildi — xatolik emas, bekor qilish.
         return const AuthResult(
           success: false,
-          errorMessage:
-              'Google oynasi yopildi yoki javob berilmadi. Iltimos, qaytadan urinib ko‘ring yoki login/parol orqali kiring.',
+          isCancelled: true,
+          errorMessage: null,
         );
       }
 
@@ -407,6 +431,7 @@ class AuthService {
           errStr.contains('access_denied')) {
         return const AuthResult(
           success: false,
+          isCancelled: true,
           errorMessage:
               null, // Bekor qilindi, qizil xatolik xabari ko'rsatilmaydi
         );
@@ -427,6 +452,7 @@ class AuthService {
             '   Play App Signing SHA-1: Google Play Console > Setup > App integrity > App signing bo‘limidan oling.');
         return const AuthResult(
           success: false,
+          isGoogleSetupError: true,
           errorMessage:
               'Google Sign-In sozlanmagan (ApiException 10: Play App Signing SHA-1 yoki paket nomi Google Cloud Console da yo‘q).',
         );
@@ -436,6 +462,7 @@ class AuthService {
       if (RegExp(r'\b7\b').hasMatch(errStr) || errStr.contains('network_error')) {
         return const AuthResult(
           success: false,
+          isNetworkError: true,
           isServerUnavailable: true,
           errorMessage:
               'Internet aloqasi uzildi (Google xatosi 7). Tarmoqni tekshirib qayta urinib ko‘ring.',
@@ -444,13 +471,18 @@ class AuthService {
 
       // 2c. Android: ApiException 12501 (Sign-in cancelled)
       if (errStr.contains('12501')) {
-        return const AuthResult(success: false, errorMessage: null);
+        return const AuthResult(
+          success: false,
+          isCancelled: true,
+          errorMessage: null,
+        );
       }
 
       // 2d. Android: ApiException 16 (No matching credential / Play Services account issue)
       if (RegExp(r'\b16\b').hasMatch(errStr) && errStr.contains('apiexception')) {
         return const AuthResult(
           success: false,
+          isGoogleSetupError: true,
           errorMessage:
               'Qurilmada mos Google hisob topilmadi (xato 16). Google Play xizmatlarini yangilang yoki email/parol bilan kiring.',
         );
@@ -462,6 +494,7 @@ class AuthService {
             '❌ [Google Sign-In] ApiException 12500 aniqlandi (OAuth rozilik ekrani sozlanmagan).');
         return const AuthResult(
           success: false,
+          isGoogleSetupError: true,
           errorMessage:
               'Google tizimida xatolik (12500: OAuth rozilik ekrani to‘liq sozlanmagan). Iltimos, oddiy hisob bilan kiring.',
         );
@@ -473,6 +506,7 @@ class AuthService {
           errStr.contains('service_disabled')) {
         return const AuthResult(
           success: false,
+          isGoogleSetupError: true,
           errorMessage:
               'Google Cloud Console loyihangizda "People API" yoqilmagan. Iltimos, Google konsolidan People API ni faollashtiring yoki to‘g‘ridan-to‘g‘ri login orqali kiring.',
         );
@@ -486,6 +520,7 @@ class AuthService {
           errStr.contains('403')) {
         return const AuthResult(
           success: false,
+          isGoogleSetupError: true,
           errorMessage:
               'Ushbu veb-manzil Google Cloud Console da ruxsat etilmagan (Authorized JavaScript origins). Iltimos, konsoldan manzilni qo‘shing yoki login orqali kiring.',
         );
@@ -497,6 +532,8 @@ class AuthService {
           errStr.contains('timeout')) {
         return const AuthResult(
           success: false,
+          isNetworkError: true,
+          isServerUnavailable: true,
           errorMessage:
               'Internet aloqasi mavjud emas yoki server uyg‘onmoqda. Iltimos, birozdan so‘ng qayta urinib ko‘ring.',
         );
@@ -504,6 +541,7 @@ class AuthService {
 
       return const AuthResult(
         success: false,
+        isServerUnavailable: true,
         errorMessage:
             'Google tizimiga ulanib bo‘lmadi. Internet aloqasini tekshiring yoki ro‘yxatdan o‘tish orqali kiring.',
       );
@@ -550,10 +588,29 @@ class AuthService {
           profileCompleted: profileCompleted,
         );
       } else {
+        final rawErr = res.data is Map ? res.data['error'] : null;
+        final errCode = (rawErr is Map
+                ? rawErr['code']?.toString()
+                : (res.data is Map ? res.data['code']?.toString() : null)) ??
+            (rawErr is String ? rawErr : '');
+        final errMsg = rawErr is Map
+            ? rawErr['message']?.toString()
+            : (res.data is Map ? res.data['message']?.toString() : null) ??
+                (rawErr is String ? rawErr : null);
+        final upper = errCode.toUpperCase();
+        if (upper == 'EMAIL_CONFIRMATION_REQUIRED' ||
+            upper == 'EMAIL_NOT_CONFIRMED') {
+          return AuthResult(
+            success: false,
+            needsEmailVerification: true,
+            errorMessage: errMsg ??
+                'Kirish uchun email manzilingizni tasdiqlang.',
+          );
+        }
         return AuthResult(
           success: false,
           isCredentialError: true,
-          errorMessage: res.data['error']?.toString() ?? 'Login yoki parol noto‘g‘ri.',
+          errorMessage: errMsg ?? 'Login yoki parol noto‘g‘ri.',
         );
       }
     } catch (e) {
@@ -743,7 +800,7 @@ class AuthService {
     }
   }
 
-  /// Request password reset code
+  /// Request password reset link (email or username — non-enumerating).
   Future<Map<String, dynamic>> requestPasswordReset(
     String emailOrUsername, {
     void Function(String statusMessage)? onWarmUpStatus,
@@ -752,7 +809,10 @@ class AuthService {
       final res = await ApiClient().runIdempotentAuthRequest(
         () => _dio.post(
           '/auth/forgot-password',
-          data: {'email': emailOrUsername.trim()},
+          data: {
+            'email': emailOrUsername.trim(),
+            'redirectTo': 'mathcity://auth/reset-password',
+          },
           options: Options(
             sendTimeout: const Duration(seconds: 65),
             receiveTimeout: const Duration(seconds: 65),
@@ -763,8 +823,8 @@ class AuthService {
       );
       return {
         'success': res.data['success'] == true,
-        'message': res.data['message'] ?? 'Tiklash kodi yuborildi.',
-        'debugCode': res.data['debugCode'],
+        'message': res.data['message'] ??
+            'Agar ushbu hisobga haqiqiy email ulangan bo‘lsa, parolni tiklash havolasi yuborildi.',
         'isServerUnavailable': false,
       };
     } catch (e) {
@@ -782,22 +842,98 @@ class AuthService {
     }
   }
 
-  /// Reset password with verified token
+  /// Non-enumerating resend of signup confirmation email.
+  Future<Map<String, dynamic>> resendConfirmationEmail(
+    String identifier,
+  ) async {
+    try {
+      final res = await _dio.post(
+        '/auth/resend-confirmation',
+        data: {'identifier': identifier.trim()},
+        options: Options(
+          sendTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+      );
+      return {
+        'success': res.data is Map && res.data['success'] == true,
+        'message': (res.data is Map ? res.data['message']?.toString() : null) ??
+            'Agar tasdiqlash kerak bo‘lsa, email manzilingizga yangi tasdiqlash xati yuborildi.',
+      };
+    } catch (e) {
+      final classified = classifyAuthError(
+        e,
+        fallbackCredentialMsg: 'Tasdiqlash xatini yuborib bo‘lmadi.',
+        genericNetworkMsg:
+            'Server bilan aloqa o‘rnatilmadi. Birozdan so‘ng qayta urinib ko‘ring.',
+      );
+      return {
+        'success': false,
+        'isRateLimited': classified.isRateLimited,
+        'message': classified.errorMessage ??
+            'Tasdiqlash xatini yuborib bo‘lmadi.',
+      };
+    }
+  }
+
+  /// Strictly read-only recovery case status check (NEVER creates a new case).
+  Future<String> checkRecoveryStatus(String proof) async {
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(proof)) return 'EXPIRED';
+    try {
+      final res = await _dio.post(
+        '/auth/recovery/status',
+        data: {'proof': proof},
+        options: Options(
+          followRedirects: false,
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
+      final data = res.data;
+      if (res.statusCode == 200 && data is Map && data['success'] == true) {
+        final raw = data['recoveryStatus']?.toString().trim().toUpperCase();
+        if (raw == 'ELIGIBLE' ||
+            raw == 'PENDING' ||
+            raw == 'REQUIRED' ||
+            raw == 'DENIED' ||
+            raw == 'REVOKED') {
+          return raw!;
+        }
+      }
+      return 'UNAVAILABLE';
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 410) return 'EXPIRED';
+      if (status == 404) return 'UNSUPPORTED';
+      return 'UNAVAILABLE';
+    } catch (_) {
+      return 'UNAVAILABLE';
+    }
+  }
+
+  /// Reset password using a verified recovery session token (deep link) OR email + recovery token.
+  /// `newPassword` is NEVER trimmed or mutated.
   Future<Map<String, dynamic>> resetPassword({
-    required String emailOrUsername,
-    required String resetToken,
+    String? emailOrUsername,
+    String? resetToken,
+    String? recoveryAccessToken,
     required String newPassword,
     void Function(String statusMessage)? onWarmUpStatus,
   }) async {
     try {
+      final payload = <String, dynamic>{
+        'newPassword': newPassword,
+        if (recoveryAccessToken != null && recoveryAccessToken.trim().isNotEmpty)
+          'accessToken': recoveryAccessToken.trim(),
+        if (emailOrUsername != null && emailOrUsername.trim().isNotEmpty)
+          'email': emailOrUsername.trim(),
+        if (resetToken != null && resetToken.trim().isNotEmpty)
+          'resetToken': resetToken.trim(),
+      };
       final res = await ApiClient().runIdempotentAuthRequest(
         () => _dio.post(
           '/auth/reset-password',
-          data: {
-            'email': emailOrUsername.trim(),
-            'resetToken': resetToken.trim(),
-            'newPassword': newPassword,
-          },
+          data: payload,
           options: Options(
             sendTimeout: const Duration(seconds: 65),
             receiveTimeout: const Duration(seconds: 65),
@@ -812,6 +948,16 @@ class AuthService {
         'isServerUnavailable': false,
       };
     } catch (e) {
+      if (e is DioException &&
+          (e.response?.statusCode == 410 || e.response?.statusCode == 401)) {
+        return {
+          'success': false,
+          'isExpired': true,
+          'message': _parseDioErrorMessage(e) ??
+              'Tiklash havolasi yoki kodi eskirgan yoxud allaqachon ishlatilgan.',
+          'isServerUnavailable': false,
+        };
+      }
       final classified = classifyAuthError(
         e,
         fallbackCredentialMsg: 'Tiklash kodi noto‘g‘ri yoki muddati o‘tgan.',
@@ -1163,8 +1309,17 @@ class AuthService {
     required String genericNetworkMsg,
   }) {
     if (ApiClient.isTransientColdStartError(e)) {
-      return const AuthResult(
+      final isNet = e is TimeoutException ||
+          (e is DioException &&
+              (e.type == DioExceptionType.connectionError ||
+                  e.type == DioExceptionType.connectionTimeout ||
+                  e.type == DioExceptionType.sendTimeout ||
+                  e.type == DioExceptionType.receiveTimeout ||
+                  (e.response?.statusCode == null &&
+                      e.type != DioExceptionType.cancel)));
+      return AuthResult(
         success: false,
+        isNetworkError: isNet,
         isServerUnavailable: true,
         errorMessage:
             'Server hozir uyg‘onmoqda yoki mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.',
@@ -1177,16 +1332,80 @@ class AuthService {
 
       final body = e.response?.data;
       final error = body is Map ? body['error'] : null;
-      final code = error is Map ? error['code'] : error;
-      if (status == 403 && code == 'REVERIFICATION_REQUIRED') {
-        final proof = body is Map ? body['recoveryProof'] : null;
+      final codeRaw = (error is Map ? error['code'] : null) ??
+          (body is Map ? body['code'] : null) ??
+          (error is String ? error : null);
+      final code = codeRaw?.toString() ?? '';
+      final upperCode = code.toUpperCase();
+
+      if (status == 429 ||
+          upperCode == 'RATE_LIMITED' ||
+          upperCode == 'OVER_REQUEST_RATE_LIMIT') {
         return AuthResult(
-          recoveryProof: proof is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(proof) ? proof : null,
+          success: false,
+          isRateLimited: true,
+          errorMessage: parsed ??
+              'Urinishlar soni ko‘paydi. Biroz kutib, yana urinib ko‘ring.',
+        );
+      }
+
+      if (upperCode == 'EMAIL_NOT_CONFIRMED' ||
+          upperCode == 'EMAIL_CONFIRMATION_REQUIRED') {
+        return AuthResult(
+          success: false,
+          needsEmailVerification: true,
+          errorMessage: parsed ??
+              'Kirish uchun email manzilingizni tasdiqlang.',
+        );
+      }
+
+      if (status == 403 && upperCode == 'REVERIFICATION_REQUIRED') {
+        final proof = body is Map ? body['recoveryProof'] : null;
+        final validProof =
+            proof is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(proof)
+                ? proof
+                : null;
+        final rawStatus = body is Map
+            ? body['recoveryStatus']?.toString().trim().toUpperCase()
+            : null;
+        // ONLY treat as genuinely pending when server explicitly confirms an open PENDING case.
+        // Plain legacy 403 (rawStatus == null) or REQUIRED safely routes to re-verification start.
+        if (rawStatus == 'DENIED' || rawStatus == 'REVOKED') {
+          return AuthResult(
+            success: false,
+            isAgeDenied: true,
+            recoveryStatus: rawStatus,
+            errorMessage:
+                'Hisobingizga kirish cheklangan. Mehmon rejimidan foydalanishingiz mumkin.',
+          );
+        }
+        final confirmedPending = rawStatus == 'PENDING';
+        return AuthResult(
+          recoveryProof: validProof,
+          recoveryStatus: rawStatus ?? 'REQUIRED',
+          success: false,
+          needsReverification: !confirmedPending,
+          isPendingReview: confirmedPending,
+          isAgeDenied: true,
+          errorMessage: confirmedPending
+              ? 'Hisob bo‘yicha qayta tasdiqlash so‘rovingiz ko‘rib chiqilmoqda.'
+              : 'Hisobingizni qayta tasdiqlash kerak. Tasdiqlashni boshlang yoki mehmon rejimidan foydalaning.',
+        );
+      }
+
+      if (status == 403 &&
+          (upperCode == 'ACCOUNT_BLOCKED' ||
+              upperCode == 'ACCOUNT_RESTRICTED' ||
+              upperCode == 'PARENTAL_CONSENT_REQUIRED' ||
+              (body is Map && body['errorCode'] == 'ELIGIBILITY_FAILED'))) {
+        return AuthResult(
           success: false,
           isAgeDenied: true,
-          errorMessage: 'Hisobingizni qayta tasdiqlash yoki o‘chirish uchun '
-              'antigrativyuchun@gmail.com manziliga murojaat qiling. '
-              'Mehmon rejimidan foydalanishingiz mumkin.',
+          requiresParentalConsent: upperCode == 'PARENTAL_CONSENT_REQUIRED',
+          recoveryStatus: body is Map
+              ? body['recoveryStatus']?.toString().trim().toUpperCase()
+              : null,
+          errorMessage: parsed ?? genericNetworkMsg,
         );
       }
 
@@ -1195,16 +1414,6 @@ class AuthService {
           success: false,
           isCredentialError: true,
           errorMessage: parsed ?? fallbackCredentialMsg,
-        );
-      }
-
-      if (status == 403 &&
-          e.response?.data is Map &&
-          e.response?.data['errorCode'] == 'ELIGIBILITY_FAILED') {
-        return AuthResult(
-          success: false,
-          isAgeDenied: true,
-          errorMessage: parsed ?? genericNetworkMsg,
         );
       }
 

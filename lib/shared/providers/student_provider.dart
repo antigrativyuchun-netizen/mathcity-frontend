@@ -17,6 +17,7 @@ import '../../core/widgets/neutral_age_check_dialog.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/storage/offline_lessons.dart';
 import '../models/student_model.dart';
+import '../../features/profile/hudud_session_provider.dart';
 import 'weekly_activity_provider.dart';
 
 class StudentState {
@@ -252,6 +253,7 @@ class StudentNotifier extends StateNotifier<StudentState>
   }
 
   void _onSessionExpired() {
+    _ref?.read(hududSessionProvider.notifier).revokeAndClose();
     stopHeartbeat();
     _answeredQuestionIds.clear();
     state = StudentState();
@@ -1691,6 +1693,7 @@ class StudentNotifier extends StateNotifier<StudentState>
   Future<bool> deleteAccount() async {
     if (!state.isAuthenticated) return false;
     final owner = state.student!.id;
+    _ref?.read(hududSessionProvider.notifier).revokeAndClose();
     final success = await _authService.deleteAccount();
     if (success) {
       await StorageService.clearStudentProgress(owner);
@@ -1700,11 +1703,14 @@ class StudentNotifier extends StateNotifier<StudentState>
         AccountAccess.close();
         state = StudentState();
       }
+    } else if (mounted) {
+      _ref?.read(hududSessionProvider.notifier).syncWithStudent(state);
     }
     return success;
   }
 
   void enterGuestMode({GuestProgressStore? progress}) {
+    _ref?.read(hududSessionProvider.notifier).revokeAndClose();
     stopHeartbeat();
     _answeredQuestionIds.clear();
     ApiClient.setGuestMode(true);
@@ -1719,6 +1725,7 @@ class StudentNotifier extends StateNotifier<StudentState>
   // --- Multi-Account Logout & Clean State Revocation ---
   // NEVER auto-enter Guest Mode after logout; leave user unauthenticated on /login.
   Future<void> logout() async {
+    _ref?.read(hududSessionProvider.notifier).revokeAndClose();
     _answeredQuestionIds.clear();
     final owner = state.student?.id;
     final wasGuest = state.student?.isGuest == true;

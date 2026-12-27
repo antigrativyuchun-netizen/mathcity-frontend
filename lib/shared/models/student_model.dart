@@ -297,6 +297,8 @@ class StudentModel {
   final String displayName;
   final String? username;
   final String? dateOfBirth;
+  final String? countryCode;
+  final bool needsAgeReverification;
   final bool profileCompleted;
   final bool parentalConsentRequired;
   final String parentalConsentStatus;
@@ -334,6 +336,8 @@ class StudentModel {
     required this.displayName,
     this.username,
     this.dateOfBirth,
+    this.countryCode,
+    this.needsAgeReverification = false,
     this.profileCompleted = true,
     this.parentalConsentRequired = false,
     this.parentalConsentStatus = 'NOT_REQUIRED',
@@ -451,6 +455,12 @@ class StudentModel {
   factory StudentModel.fromJson(Map<String, dynamic> json) {
     final rawUsername = json['username'] as String?;
     final rawDob = json['dateOfBirth'] as String?;
+    final rawCountry =
+        (json['countryCode'] ?? json['regionCode'])?.toString().trim();
+    final normalizedCountry =
+        (rawCountry != null && rawCountry.isNotEmpty)
+            ? rawCountry.toUpperCase()
+            : null;
     final isComplete = json['profileCompleted'] == true ||
         (rawUsername != null &&
             rawUsername.trim().isNotEmpty &&
@@ -524,6 +534,8 @@ class StudentModel {
       displayName: json['displayName'] ?? (rawUsername ?? 'O‘quvchi'),
       username: rawUsername,
       dateOfBirth: rawDob,
+      countryCode: normalizedCountry,
+      needsAgeReverification: json['needsAgeReverification'] == true,
       profileCompleted: json['profileCompleted'] != null
           ? json['profileCompleted'] == true
           : isComplete,
@@ -572,6 +584,8 @@ class StudentModel {
     String? displayName,
     String? username,
     String? dateOfBirth,
+    String? countryCode,
+    bool? needsAgeReverification,
     bool? profileCompleted,
     bool? parentalConsentRequired,
     String? parentalConsentStatus,
@@ -609,6 +623,9 @@ class StudentModel {
       displayName: displayName ?? this.displayName,
       username: username ?? this.username,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      countryCode: countryCode ?? this.countryCode,
+      needsAgeReverification:
+          needsAgeReverification ?? this.needsAgeReverification,
       profileCompleted: profileCompleted ?? this.profileCompleted,
       parentalConsentRequired:
           parentalConsentRequired ?? this.parentalConsentRequired,
@@ -654,6 +671,8 @@ class StudentModel {
       'displayName': displayName,
       'username': username,
       'dateOfBirth': dateOfBirth,
+      if (countryCode != null) 'countryCode': countryCode,
+      'needsAgeReverification': needsAgeReverification,
       'profileCompleted': profileCompleted,
       'parentalConsentRequired': parentalConsentRequired,
       'parentalConsentStatus': parentalConsentStatus,

@@ -1,0 +1,16 @@
+name: mathcity_kirish_preview
+description: Yangi kirish ekranlarini tekshirish uchun Flutter test muhiti.
+publish_to: none
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  mathcity_kirish:
+    path: ../
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

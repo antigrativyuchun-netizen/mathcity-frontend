@@ -1,403 +1,444 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/config/app_config.dart';
-import '../../core/network/api_client.dart';
-import '../../core/session/authenticated_session_manager.dart';
-import '../../core/session/guest_progress_store.dart';
-import '../../core/theme/auth_design_tokens.dart';
-import '../../core/widgets/neutral_age_check_dialog.dart';
-import '../../core/widgets/responsive_auth_shell.dart';
-import '../../shared/providers/student_provider.dart';
-import '../lessons/guest_local_lessons.dart';
-import 'login_screen.dart';
+import 'package:mathcity_kirish/mathcity_kirish.dart';
+import 'mathcity_kirish_access.dart';
 
-/// This is the only entry to account forms. No identifiers, autofill,
-/// restored credentials or identity SDKs are needed to use local activities.
+/// Entry point to MathCity AI: Welcome, Login (Google + username/email + password),
+/// Guest Mode, Re-verification Start, Genuine Pending Review (with read-only status refresh),
+/// and Email Confirmation Resend.
+///
+/// No identifiers, autofill, restored credentials, or identity SDKs run before
+/// the user passes the neutral age gate.
 class AccountEntryScreen extends ConsumerStatefulWidget {
-  const AccountEntryScreen({super.key});
+  const AccountEntryScreen({
+    super.key,
+    this.accessOverride,
+  });
+
+  /// Optional test seam for injecting a custom [MathCityAccess] in tests.
+  /// Production always uses [MathCityKirishAccess].
+  @visibleForTesting
+  final MathCityAccess? accessOverride;
 
   @override
   ConsumerState<AccountEntryScreen> createState() => _AccountEntryScreenState();
 }
 
 class _AccountEntryScreenState extends ConsumerState<AccountEntryScreen> {
-  bool _busy = false;
-  bool _dialogOpen = false;
-  bool _saveScores = false;
+  MathCityKirishAccess? _ownedAccess;
+  bool _actionBusy = false;
 
-  Future<void> _guest() async {
-    if (ref.read(studentProvider).isGuest) {
-      context.go('/kids/home');
-      return;
-    }
-    GuestProgressStore? progress;
-    if (_saveScores) {
-      setState(() => _busy = true);
-      try {
-        await GuestLocalLessons.ensureLoaded();
-        if (!GuestLocalLessons.isFullBundleLoaded) throw StateError('catalog');
-        progress = GuestProgressStore(
-          await SharedPreferences.getInstance(),
-          GuestLocalLessons.lessonIds,
-        );
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text(
-              'Natijalar ochilmadi. Saqlash belgisini o‘chirib davom etishingiz mumkin.',
-            ),
-          ));
-        }
-        return;
-      } finally {
-        if (mounted) setState(() => _busy = false);
-      }
-      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
-    }
-    ref.read(studentProvider.notifier).enterGuestMode(progress: progress);
-    context.go('/kids/home');
-  }
+  MathCityAccess get _access => widget.accessOverride ?? _ownedAccess!;
+  MathCityKirishAccess? get _kirishAccess =>
+      _access is MathCityKirishAccess ? _access as MathCityKirishAccess : null;
 
-  Future<void> _clearScores() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Mehmon natijalari o‘chirilsinmi?'),
-        content: const Text(
-          'Shu qurilmadagi mehmonning barcha mini-test ballari va urinishlari o‘chadi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Bekor qilish'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('O‘chirish'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    setState(() => _busy = true);
-    bool cleared = false;
-    try {
-      cleared = await GuestProgressStore.clear();
-    } catch (_) {
-      cleared = false;
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(
-        cleared
-            ? 'Mehmon natijalari o‘chirildi.'
-            : 'Natijalarni o‘chirib bo‘lmadi.',
-      ),
-    ));
-  }
-
-  Future<void> _openAccount() async {
-    if (_busy || _dialogOpen) return;
-    // Guard against double-tap WITHOUT showing a spinner while the modal is open.
-    setState(() => _dialogOpen = true);
-    try {
-      final result = await NeutralAgeCheckDialog.showWithResult(
-        context,
-        actionLabel: 'Sana va hudud',
-      );
-      if (!mounted) return;
-      if (result.outcome == AgeCheckOutcome.useGuestMode) {
-        setState(() => _dialogOpen = false);
-        await _guest();
-        return;
-      }
-      if (!result.allowsAccount || AccountAccess.blocked) return;
-
-      // Only show spinner AFTER dialog closes with an eligible age check.
-      setState(() => _busy = true);
-      if (ref.read(studentProvider).isGuest) {
-        await ref.read(studentProvider.notifier).logout();
-        if (!mounted) return;
-      }
-      AccountAccess.accept(result);
-      if (!AccountAccess.eligible) return;
-      final saved =
-          await AuthenticatedSessionManager.instance.hasStoredSession();
-      if (!mounted || !saved || !AccountAccess.eligible) return;
-      final restore = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('Saqlangan hisobga kirish'),
-          content: const Text(
-            'Bu sizning shaxsiy qurilmangiz bo‘lsa, avvalgi hisobingizga qaytishingiz mumkin.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Boshqa hisob'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Hisobga qaytish'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || restore != true || !AccountAccess.eligible) return;
-      final session =
-          await ref.read(studentProvider.notifier).initializeSession();
-      if (!mounted) return;
-      if (session.success &&
-          session.student != null &&
-          AccountAccess.signedIn) {
-        context.go(session.student!.profileCompleted
-            ? '/kids/home'
-            : '/complete-profile');
-      } else {
-        ApiClient().clearAuthToken();
-      }
-    } catch (_) {
-      // A broken vault or offline session must not strand the local path.
-      ApiClient().clearAuthToken();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _dialogOpen = false;
-          _busy = false;
-        });
-      }
+  @override
+  void initState() {
+    super.initState();
+    if (widget.accessOverride == null) {
+      _ownedAccess = MathCityKirishAccess(ref: ref);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!_busy &&
-        !_dialogOpen &&
-        AccountAccess.selection?.allowsAccount == true &&
-        !ApiClient.isGuestModeActive) {
-      return const LoginScreen();
+  void didUpdateWidget(covariant AccountEntryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.accessOverride != widget.accessOverride) {
+      _ownedAccess?.dispose();
+      _ownedAccess = widget.accessOverride == null
+          ? MathCityKirishAccess(ref: ref)
+          : null;
     }
-    final brand = AuthTokens.brand(context);
-    final isDark = AuthTokens.isDark(context);
-    final mute = AuthTokens.mute(context);
-    final showSaveCard = !kIsWeb &&
-        AppConfig.storageScope.isNotEmpty &&
-        !ref.watch(studentProvider.select((state) => state.isGuest));
+  }
 
-    return ResponsiveAuthShell(
-      title: 'MathCity AI',
-      subtitle: 'Matematikani oson va qiziqarli o‘rganing',
-      cardChild: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FilledButton.icon(
-            key: const Key('login_guest_mode_button'),
-            style: FilledButton.styleFrom(
-              backgroundColor: brand,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(52),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            onPressed: (_busy || _dialogOpen) ? null : _guest,
-            icon: const Icon(Icons.explore_rounded, size: 20),
-            label: const Text(
-              'Mehmon sifatida boshlash',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
+  @override
+  void dispose() {
+    _ownedAccess?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runBusy(Future<void> Function() task) async {
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      await task();
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
+  Widget _buildSpecialShell({
+    required IconData icon,
+    required String title,
+    required String body,
+    required String? statusNote,
+    required List<Widget> actions,
+    required VoidCallback onBack,
+  }) {
+    const violet = Color(0xff6244ed);
+    const ink = Color(0xff201c40);
+    const muted = Color(0xff666181);
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_actionBusy) onBack();
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xfff7f6ff),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xffeaeaff),
+                Color(0xfff9f7ff),
+                Color(0xfff3f1ff),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '411 dars, mini-test, o‘yinlar va oflayn Ustoz AI — internetsiz ham ochiq.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: mute,
-              height: 1.35,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (showSaveCard) ...[
-            const SizedBox(height: 12),
-            Container(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : const Color(0xFFF6F4FF),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _saveScores
-                      ? brand.withValues(alpha: 0.45)
-                      : (isDark
-                          ? Colors.white.withValues(alpha: 0.10)
-                          : const Color(0xFFE7E2FA)),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 500),
+                child: SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            key: const ValueKey('special_back'),
+                            onPressed: _actionBusy ? null : onBack,
+                            tooltip: 'Orqaga',
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: ink,
+                              minimumSize: const Size.square(46),
+                            ),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                          const Expanded(
+                            child: Center(
+                              child: Text(
+                                'MathCity AI',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 46),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: const Color(0xffedebf9)),
+                          boxShadow: const [
+                            BoxShadow(
+                              blurRadius: 24,
+                              offset: Offset(0, 9),
+                              color: Color(0x105342ad),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            CircleAvatar(
+                              radius: 36,
+                              backgroundColor: const Color(0xffeee8ff),
+                              child: Icon(icon, size: 36, color: violet),
+                            ),
+                            const SizedBox(height: 18),
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                                color: ink,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              body,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                color: muted,
+                                height: 1.45,
+                              ),
+                            ),
+                            if (statusNote != null &&
+                                statusNote.trim().isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Semantics(
+                                liveRegion: true,
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xfff4f1ff),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                        color: const Color(0xffdcd4ff)),
+                                  ),
+                                  child: Text(
+                                    statusNote,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xff4a2eb8),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 22),
+                            ...actions,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Material(
-                    type: MaterialType.transparency,
-                    child: CheckboxListTile(
-                      key: const Key('guest_save_scores'),
-                      value: _saveScores,
-                      onChanged: (_busy || _dialogOpen)
-                          ? null
-                          : (value) =>
-                              setState(() => _saveScores = value == true),
-                      dense: true,
-                      activeColor: brand,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        'Natijalarni qurilmada saqlash',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: AuthTokens.ink(context),
-                        ),
-                      ),
-                      subtitle: Text(
-                        'Mini-test ballari faqat shu qurilmada saqlanadi (qayta kirganda ham belgilang).',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 11.5,
-                          height: 1.3,
-                          color: mute,
-                        ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _primaryButton({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      height: 52,
+      child: FilledButton.icon(
+        key: key,
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xff6244ed),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        onPressed: onPressed,
+        icon: _actionBusy
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Colors.white,
+                ),
+              )
+            : Icon(icon, size: 20),
+        label: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Widget _secondaryButton({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      height: 50,
+      child: OutlinedButton.icon(
+        key: key,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xff5638c4),
+          side: const BorderSide(color: Color(0xffbdb2fc), width: 1.3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+        label: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kirish = _kirishAccess;
+    if (kirish == null) {
+      return MathCityEntry(access: _access);
+    }
+
+    return ValueListenableBuilder<KirishSpecialFlow?>(
+      valueListenable: kirish.specialFlow,
+      builder: (context, flow, _) {
+        final entry = MathCityEntry(access: _access);
+        Widget? overlay;
+        if (flow != null) {
+          switch (flow.kind) {
+            case KirishSpecialFlowKind.reverificationRequired:
+              overlay = _buildSpecialShell(
+                icon: Icons.verified_user_outlined,
+                title: 'Hisobingizni qayta tasdiqlash kerak',
+                body:
+                    'Hisobingizdagi yosh ma’lumotini xavfsiz tartibda qayta tasdiqlash zarur. Hech qanday so‘rov avtomatik yuborilmadi — coin, XP va dars natijalaringiz saqlanadi.',
+                statusNote: flow.statusNote,
+                onBack: kirish.revoke,
+                actions: [
+                  _primaryButton(
+                    key: const ValueKey('start_reverification'),
+                    label: 'Tasdiqlashni boshlash',
+                    icon: Icons.fact_check_outlined,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(
+                            () => kirish.startReverification(context)),
+                  ),
+                  const SizedBox(height: 10),
+                  _secondaryButton(
+                    key: const ValueKey('reverify_guest'),
+                    label: 'Mehmon sifatida davom etish',
+                    icon: Icons.explore_outlined,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(() => kirish.guest(context)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    key: const ValueKey('reverify_back'),
+                    onPressed: _actionBusy ? null : kirish.revoke,
+                    child: const Text(
+                      'Orqaga qaytish',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xff5638c4),
                       ),
                     ),
                   ),
-                  if (_saveScores)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: const Color(0xFFDC2626),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                          ),
-                          onPressed: (_busy || _dialogOpen) ? null : _clearScores,
-                          icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                          label: const Text(
-                            'Saqlangan mehmon natijalarini o‘chirish',
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Divider(
-                  color: isDark ? AuthTokens.lineDark : AuthTokens.lineLight,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  'yoki',
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: mute,
+              );
+              break;
+
+            case KirishSpecialFlowKind.pendingReview:
+              overlay = _buildSpecialShell(
+                icon: Icons.mark_email_read_rounded,
+                title: 'So‘rov ko‘rib chiqilmoqda',
+                body:
+                    'Hisobingiz bo‘yicha qayta tasdiqlash so‘rovi ko‘rib chiqilmoqda. Tekshiruv yakunlangach «Holatni yangilash» tugmasini bosing yoki qayta kiring.',
+                statusNote: flow.statusNote,
+                onBack: kirish.revoke,
+                actions: [
+                  _primaryButton(
+                    key: const ValueKey('refresh_pending_status'),
+                    label: 'Holatni yangilash',
+                    icon: Icons.refresh_rounded,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(
+                            () => kirish.refreshPendingStatus(context)),
                   ),
-                ),
-              ),
-              Expanded(
-                child: Divider(
-                  color: isDark ? AuthTokens.lineDark : AuthTokens.lineLight,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            key: const Key('account_entry'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: brand,
-              minimumSize: const Size.fromHeight(50),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              side: BorderSide(color: brand.withValues(alpha: 0.45), width: 1.4),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+                  const SizedBox(height: 10),
+                  _secondaryButton(
+                    key: const ValueKey('pending_support'),
+                    label: 'Yordam bilan bog‘lanish',
+                    icon: Icons.support_agent_rounded,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(() => kirish.support(context)),
+                  ),
+                  const SizedBox(height: 10),
+                  _secondaryButton(
+                    key: const ValueKey('pending_guest'),
+                    label: 'Mehmon sifatida davom etish',
+                    icon: Icons.explore_outlined,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(() => kirish.guest(context)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    key: const ValueKey('pending_back'),
+                    onPressed: _actionBusy ? null : kirish.revoke,
+                    child: const Text(
+                      'Kirishga qaytish',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xff5638c4),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+              break;
+
+            case KirishSpecialFlowKind.emailVerification:
+              overlay = _buildSpecialShell(
+                icon: Icons.mark_email_unread_outlined,
+                title: 'Email manzilini tasdiqlang',
+                body:
+                    'Kirishdan oldin pochtangizga yuborilgan tasdiqlash havolasini oching. Xat kelmagan bo‘lsa, yangisini yuborishingiz mumkin.',
+                statusNote: flow.statusNote,
+                onBack: kirish.clearSpecialFlow,
+                actions: [
+                  _primaryButton(
+                    key: const ValueKey('resend_confirmation'),
+                    label: 'Tasdiqlash xatini qayta yuborish',
+                    icon: Icons.send_rounded,
+                    onPressed: _actionBusy
+                        ? null
+                        : () => _runBusy(
+                            () => kirish.resendConfirmation(context)),
+                  ),
+                  const SizedBox(height: 10),
+                  _secondaryButton(
+                    key: const ValueKey('email_verify_back'),
+                    label: 'Kirishga qaytish',
+                    icon: Icons.login_rounded,
+                    onPressed: _actionBusy ? null : kirish.clearSpecialFlow,
+                  ),
+                ],
+              );
+              break;
+          }
+        }
+
+        // Keep Stack shape constant so MathCityEntry stays mounted cleanly.
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: overlay != null,
+              child: IgnorePointer(ignoring: overlay != null, child: entry),
             ),
-            onPressed: (_busy || _dialogOpen) ? null : _openAccount,
-            icon: _busy
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.person_outline_rounded, size: 20),
-            label: const Text(
-              'Hisobga kirish',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Bulutli hisob 16+ (O‘zbekistonda 18+) foydalanuvchilar uchun. Kirishdan oldin yosh tekshiriladi.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              color: mute,
-              height: 1.35,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-      bottomChild: Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          TextButton(
-            onPressed: () => context.push('/privacy-policy'),
-            child: const Text('Maxfiylik siyosati'),
-          ),
-          TextButton(
-            onPressed: () => context.push('/terms'),
-            child: const Text('Foydalanish shartlari'),
-          ),
-        ],
-      ),
+            if (overlay != null) overlay,
+          ],
+        );
+      },
     );
   }
 }

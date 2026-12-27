@@ -1,0 +1,61 @@
+MATHCITY AI | Antigravity va Gemini Neon uchun topshiriq
+
+Mac’dagi MathCity AI loyihasini och. Flutter, Android, Supabase va server kodidagi kirish muammolarini sababigacha aniqlab, kodni tuzat, yangi ekranlarni mavjud servislar bilan ishlat, test qil va oxirida o‘zbekcha hisobot ber. Faqat reja yoki dizayn bilan to‘xtama.
+
+NATIJA QANDAY BO‘LISHI KERAK
+
+1. Foydalanuvchi «Hisobga kirish»ni bosadi. Amaldagi yosh tekshiruvidan o‘tib Google hisobini tanlaydi. Hisobi faol, profili tayyor va kirishga ruxsat bor bo‘lsa, darslari saqlangan holda darhol asosiy sahifa bir marta ochiladi. Qayta login so‘ralmaydi, yordam so‘rovi yaratilmaydi. Hozir «So‘rovingiz qabul qilindi / Hisobingiz hali ochilmadi» sahifasi va uzun raqam chiqyapti. Sababini tekshir.
+2. Ilovada parol o‘rnatgan foydalanuvchi ayni hisobiga email + MathCity paroli yoki login + MathCity paroli bilan kira olsin. To‘g‘ri ma’lumot kiritganda ham «Login yoki parol noto‘g‘ri» xabari chiqishi sababini top. Har ikkala usulni mustaqil tekshir.
+3. Boshlang‘ich sahifa, mehmon rejimi, login, orqaga qaytish, parolni tiklash, haqiqiy yordam so‘rovi, maxfiylik siyosati va foydalanish shartlari to‘liq ishlasin.
+
+LOYIHA VA CHEGARALAR
+
+Avval /Users/mirzobek/Desktop/MathCity Ai va ochilgan workspace’ni tekshir. Paket com.mathcityai.mathcity_ai. Kuzatilgan versiya RC32 1.0.31+32 STAGING, playRelease. Mavjud git holati, branch, flavor va ishga tushirish skriptlarini tekshir. Joriy o‘zgarishlar, Hududim, maxfiylik matni va oldingi tuzatishlarni saqla. Boshqa branchga o‘tib ishni yo‘qotma. RC32 fayllarini almashtirma.
+
+Skrinshotdagi email, parol va so‘rov raqamini ishlatma. Haqiqiy foydalanuvchi nomidan kirishga urinma. Faqat maxsus sinov hisoblaridan foydalan. Sirlar, email, parol, tug‘ilgan sana, hudud, foydalanuvchi IDsi, token, cookie, xom javoblar yoki tiklash havolasini log, hisobot, test fayli yoki skrinshotga yozma. Telefonda hisob tanlashni egasiga qoldir. Mijozga service_role, OAuth client secret yoki administrator huquqi qo‘shma.
+
+A. Dastlab muammoni takrorla
+
+• Flutter shu buildda ishlatayotgan haqiqiy Auth, API, Edge Function va profil bazasi bitta staging muhitiga qarashini tekshir. Staging va production hisoblari farq qilishi mumkin. Xato muhitni tekshirmay turib parolni ayblama. Production’ga ko‘chirma, haqiqiy bazaga yozma.
+• Matnlarni apostrof variantlari va lokalizatsiya kalitlari bilan qidir. account_recovery_screen.dart, auth_service.dart, authenticated_session_manager.dart, student_provider.dart, student_model.dart, router.dart, neutral_age_check_dialog.dart, RegionalConsentPolicy, serverdagi auth.ts va http.ts yoki ularning amaldagi muqobillarini top. /auth/login, /auth/me, /auth/register yo‘llari mavjudligini koddan aniqla. Mavjud arxitekturani saqla.
+• Bir urinishni bosqichma-bosqich kuzat. Hisob tanlash → autentifikatsiya → sessiya → profil → yosh va ruxsat → router. Diagnostikada faqat bosqich, xavfsiz xato turi, HTTP statusi va tanlangan route bo‘lsin. Qaysi shart noto‘g‘ri sahifaga olib kelayotganini fayl, satr va takrorlanadigan test bilan isbotla. Dalilsiz taxminni «aniqlangan sabab» deb yozma.
+
+B. Google orqali kirish
+
+• O‘rnatilgan google_sign_in versiyasi va mavjud server oqimiga mos ishlat. Android package, staging serverClientId/web OAuth client, Google provider va Play App Signing sertifikatining SHA-1 qiymatini tegishli Android OAuth sozlamasiga solishtir. Mahalliy imzo va Play imzosini alohida tekshir. Hisob tanlangandan keyingi server javobini ham tekshir. Google oynasi chiqishi yakuniy sessiya tasdiqlanganini bildirmaydi.
+• Amaldagi SDK yordamida tokenni serverda tekshirtir. Faqat haqiqiy, mos seans va shu egaga tegishli yangilangan profil bilan davom et. Supabase Auth ishlatilsa o‘rnatilgan versiyaga mos rasmiy oqimni saqla. Bir paytda ikki backendda yangi akkaunt yaratma. Email o‘xshashligiga qarab hisoblarni o‘zing birlashtirma. Eski progress, obunalar va profilni yo‘qotma.
+• Profil yuklanayotganda eski cache yoki router redirect foydalanuvchini recovery sahifasiga yubormasin. Eski foydalanuvchida yosh ma’lumoti yetishmasa yoki needsAgeReverification bo‘lsa, amaldagi xavfsiz qayta tasdiqlashni ko‘rsat. Ruxsat berilgach profilni qayta ol va kirishni davom ettir. Yangi hisobda zarur roziliklarni ol. Yangi profil yaratishni mavjud server tartibi bilan bir marta bajar. Avtomatik support so‘rovi yaratma.
+• Faqat server shu hisob bo‘yicha ochiq tekshiruvni aniq tasdiqlasa pendingReview ko‘rsat. Haqiqiy blok, yosh cheklovi va kutilayotgan tekshiruvni saqla. Bekor qilinsa login oynasiga xabarsiz qayt. Timeout, bo‘sh profil, OAuth konfiguratsiyasi va internet xatosini pending deb talqin qilma. Texnik IDni ekranga chiqarma. Yordam uchun zarur bo‘lsa faqat maxsus xavfsiz murojaat kodini foydalanuvchi xohishi bilan ulash.
+• Login, auth state listener va GoRouter ichidan faqat bittasi tranzaksiyani yakunlasin. Ortga bosish, ikki marta bosish, hisob almashishi, logout, ilova qayta ochilishi va kechikkan javoblar avvalgi hisobni ochmasin. Tarmoq so‘rovlariga oqilona timeout ber, bekor qilingan urinish natijasini tashla.
+
+C. Login, email, parol
+
+• Matndagi login yoki emailning faqat ikki chetidagi bo‘shliqlarni ol. Parolni trim qilma, harf registri va belgilarini o‘zgartirma. UI → DTO → JSON maydonlari → server qabul qilgan format → Auth natijasi → profilni tekshir. Email va login uchun bir xil hisobga yetib borilishini tasdiqla. Oldingi tizimdagi hisoblar migratsiyasini faqat ruxsatli test yozuvlarida tekshir.
+• Supabase email/password ishlatilsa username’ni bevosita email o‘rniga yuborma. Mavjud xavfsiz server login xizmatida yagona moslikni top va asl provayder bilan tekshir. Username orqali email yoki hisob mavjudligini tashqariga oshkor qiluvchi endpoint yaratma. Bir nechta moslikda tasodifiy tanlama. Login xatosida yangi hisob yaratma. Urinish cheklovi va RLS ishlasin.
+• Faqat Google orqali ochilgan hisobda MathCity paroli bo‘lmasligi mumkin. Google parolini ilovada so‘rama. Google tugmasini tavsiya qil. Zarur bo‘lsa tasdiqlangan egaga mavjud tartibdagi xavfsiz parol o‘rnatish/tiklash oqimini taklif qil. «Parolni unutdingizmi?» haqiqiy tiklashga olib borsin. Mavjud va mavjud bo‘lmagan emailga bir xil xavfsiz javob ber. Tasdiqlangan deep link, yangi parol, eskirgan yoki qayta ishlatilgan havolani tekshir.
+• Har qanday 401/403, 429, 5xx, internet, profil, tasdiqlash yoki konfiguratsiya xatosini «parol noto‘g‘ri»ga aylantirma. Tasdiqlanmagan foydalanuvchiga hisobga oid maxfiy statusni oshkor qilma. Parol yashirin tursin.
+
+D. Flutter modulini ulang
+
+• ~/Downloads/MathCity_Kirish/ yoki workspace’dagi MathCity_Kirish.zip ichidan pubspec.yaml, lib/ va assets/ ni top. Lokal paketni packages/mathcity_kirish/ ga joyla. Asosiy pubspec.yaml dependencies bo‘limida mathcity_kirish uchun path qiymati packages/mathcity_kirish bo‘lsin. uses-material-design yoqilsin. import 'package:mathcity_kirish/mathcity_kirish.dart' ishlat. Testdagi FakeAccess hech qachon release ichiga kirmasin. Arxiv topilmasa ham asl loyihada xatolarni tuzat, shu funksiyalarni mavjud dizaynda bajar va hisobotda paket ulanmaganini ayt.
+• Bir marta yaratiladigan MathCityAccess adapterini real xizmatlarga bog‘la. MathCityEntry(access: adapter) ni login boshlanish nuqtasiga qo‘y. brand uchun mavjud mos logotipni berish mumkin. Mavjud registratsiya, lokalizatsiya va accessibility funksiyalarini saqla. Ikki marta gate yoki ikkita login oynasi chiqmasin.
+• checkAge → loyihadagi neytral tekshiruv. O‘zbekiston uchun bulutli hisob hamda Hududim 18+, boshqa hududlarda loyihaning amaldagi siyosati saqlansin. Yosh chegarasini faqat Flutter matni bilan cheklama. Serverda ham tasdiqlansin. Cheklangan va yoshi noma’lum foydalanuvchiga mehmon rejimini saqla. Yoshni soxtalashtirma, cheklovni o‘chirma.
+• google va password → tegishli provayder → bitta umumiy sessiya va profil tekshiruvi. EntrySessionGuard yoki loyihadagi teng kuchli mexanizm bilan har bir autentifikatsiya urinishini ajrat. README_UZ.md ni o‘qi. Faqat yangi server tekshiruvidan so‘ng ready. enterHome → faol shu hisob va ruxsatni qayta tekshir, sahifani bir marta almashtir. Guest, logout va hisob almashganda mos provayder, Hududim keshi va eski sessiya aralashmasin.
+• guest → internet va Google hisobisiz mahalliy darslar, testlar va o‘yinlar. Oflayn Ustoz AI va darslar haqidagi matnlarni real imkoniyatga mosla. Mehmon progressini yo‘qotma. forgotPassword, support, privacy va terms → haqiqiy ishlovchi sahifa yoki tekshirilgan havola. Ishlamaydigan tugma, soxta muvaffaqiyat yoki bo‘sh callback qolmasin.
+• Binafsha rang, ochilgan kitobdan ko‘tarilgan shahar rasmini, aniq o‘qiladigan yozuvlar va yirik tugmalarni saqla. Kichik telefon, klaviatura, kattalashtirilgan matn, Android Back, loading va qayta urinib ko‘rishni tekshir.
+
+E. Sinov va build
+
+1) flutter analyze, modul va loyiha testlari, tegishli backend testlarini ishga tushir. Avvalgi xatoni takrorlaydigan va tuzatishni isbotlaydigan testlar qo‘sh. Test fayllari bilan haqiqiy autentifikatsiya sinovini alohida yoz.
+2) Ruxsatli staging hisobida Google, qayta kirish, yangi Google foydalanuvchisi, email, login, parol tiklash, noto‘g‘ri parol, haqiqiy pending, yosh cheklovi, eski profil, uzilgan tarmoq, guest, logout, hisob almashishi va qayta ishga tushirishni tekshir. Bir xil akkauntga mos progress saqlanganini tekshir. Android’da Play orqali o‘rnatilgan nusxa sinovini mahalliy APKdan ajrat. Qurilma yoki hisob tanlash imkoni bo‘lmasa BLOCKED deb yoz.
+3) Faqat staging. O‘zgargan kod uchun mavjud release skripti bilan yangi, band bo‘lmagan versionCode ishlat. Agar bo‘sh bo‘lsa RC33 1.0.32+33. Imzo mavjud bo‘lsa AAB va APK tayyorla, paket, flavor, imzo, versionCode, target SDK, manifest, AD_ID va SHA-256 ni tekshir. Release kaliti yo‘q bo‘lsa debug bilan almashtirma. RC32 o‘zgarmaydi. Kerakli backend patchni lokal sinab tayyorla. Oldindan aniq ruxsat bo‘lmasa masofaga deploy qilma. Production va Play Console’ga yuborma. Huquqiy katakchani belgilama. Yangi ma’lumot oqimi bo‘lsa maxfiylik siyosati va Data safety uchun alohida qayd et.
+
+F. Yakunda CHATGPT_UCHUN_KIRISH.txt faylini yarat va mazmunini ham chatga chiqar. Quyidagi bandlarni qisqa va parolsiz to‘ldir.
+
+• Tekshirilgan versiya, muhit va yangi build.
+• Google tanlovidan so‘ng qayerda va nima sababdan to‘xtagan, dalil bilan.
+• Email va login nega ishlamagan, har biri uchun dalil.
+• Qaysi fayllar va xizmatlar o‘zgardi. Server patchi lokalmi yoki staging’da amaldami.
+• Har bir sinov uchun PASS / FAIL / BLOCKED, test turi va tekshiruv natijasi. Haqiqiy telefonda tekshirilmagan holatga PASS qo‘yma.
+• AAB/APK bo‘lsa yo‘li va SHA-256. Xavfsiz, maydonlari bo‘sh ekranlar tasviri.
+• Qolgan muammolar va men telefonda qiladigan eng yaqin aniq qadam. Hech qachon parol, token yoki tasdiqlash kodi so‘rama.

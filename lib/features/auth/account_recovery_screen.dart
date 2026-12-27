@@ -42,8 +42,13 @@ Future<String> requestAccountReview(
 }
 
 class AccountRecoveryScreen extends StatefulWidget {
-  const AccountRecoveryScreen({super.key, required this.submit});
+  const AccountRecoveryScreen({
+    super.key,
+    required this.submit,
+    this.hideTechnicalReceipt = false,
+  });
   final Future<String> Function(DateTime, String) submit;
+  final bool hideTechnicalReceipt;
 
   @override
   State<AccountRecoveryScreen> createState() => _AccountRecoveryScreenState();
@@ -81,6 +86,10 @@ class _AccountRecoveryScreenState extends State<AccountRecoveryScreen> {
     try {
       final receipt = await widget.submit(dob, _country!);
       if (!mounted) return;
+      if (widget.hideTechnicalReceipt) {
+        Navigator.of(context).pop('submitted_pending');
+        return;
+      }
       setState(() {
         _receipt = receipt;
         _day = _month = _year = null;

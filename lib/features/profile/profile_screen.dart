@@ -24,6 +24,7 @@ import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
 import '../daily_rewards/daily_rewards_sheet.dart';
 import '../daily_tasks/daily_tasks_screen.dart';
+import 'hudud_session_provider.dart';
 import 'widgets/profile_subscription_card.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -1101,6 +1102,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         ),
                       ),
 
+                      // b.1) Optional RAM-only "Hududim" section (UZ 18+ signed-in only)
+                      _buildEntranceWidget(
+                        index: 2,
+                        child: const HududProfileSection(),
+                      ),
+
                       const SizedBox(height: 16),
 
                       // c) Pro Card
@@ -1685,6 +1692,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       child: Column(
                         children: [
                           profileCard,
+                          const HududProfileSection(),
                           const SizedBox(height: 16),
                           statsCard,
                           const SizedBox(height: 16),
@@ -1717,6 +1725,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 child: Column(
                   children: [
                     profileCard,
+                    const HududProfileSection(),
                     const SizedBox(height: 16),
                     proCard,
                     const SizedBox(height: 16),

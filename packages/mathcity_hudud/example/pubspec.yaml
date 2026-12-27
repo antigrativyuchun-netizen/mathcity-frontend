@@ -1,0 +1,17 @@
+name: hudud_demo
+description: MathCity Hudud modulining mustaqil sinov ilovasi.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  mathcity_hudud:
+    path: ../
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="uz">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index,follow">
-  <meta name="description" content="MathCity AI hisobini o‘chirish va ma’lumotlarni o‘chirish so‘rovi / Account & data deletion request (no login required).">
+  <meta name="description"
+    content="MathCity AI hisobini o‘chirish va ma’lumotlarni o‘chirish so‘rovi / Account & data deletion request (no login required).">
   <meta property="og:title" content="MathCity AI — Hisobni o‘chirish / Delete Account">
   <meta property="og:description" content="Ilovaga kirmasdan MathCity AI hisobini o‘chirish so‘rovini yuboring.">
   <meta property="og:type" content="website">
@@ -29,6 +31,7 @@
       --shadow: 0 12px 32px rgba(20, 18, 38, 0.06);
       --radius: 20px;
     }
+
     html[data-theme="dark"] {
       --bg: #0b0e1a;
       --surface: #13182b;
@@ -45,7 +48,11 @@
       --line: #252e4a;
       --shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       background:
@@ -58,6 +65,7 @@
       line-height: 1.62;
       -webkit-font-smoothing: antialiased;
     }
+
     .topbar {
       position: sticky;
       top: 0;
@@ -67,6 +75,7 @@
       background: color-mix(in srgb, var(--surface) 84%, transparent);
       border-bottom: 1px solid var(--line);
     }
+
     .topbar-inner {
       max-width: 820px;
       margin: 0 auto;
@@ -77,6 +86,7 @@
       gap: 12px;
       flex-wrap: wrap;
     }
+
     .brand {
       display: inline-flex;
       align-items: center;
@@ -87,6 +97,7 @@
       font-size: 17px;
       letter-spacing: -0.02em;
     }
+
     .brand img {
       width: 34px;
       height: 34px;
@@ -95,12 +106,14 @@
       border: 1.5px solid var(--line);
       background: var(--surface-soft);
     }
+
     .controls {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .lang-switch {
       display: inline-flex;
       padding: 3px;
@@ -108,6 +121,7 @@
       background: var(--surface-soft);
       border: 1px solid var(--line);
     }
+
     .lang-btn {
       border: 0;
       background: transparent;
@@ -119,10 +133,12 @@
       border-radius: 999px;
       cursor: pointer;
     }
+
     .lang-btn[aria-pressed="true"] {
       background: var(--brand);
       color: #fff;
     }
+
     .icon-btn {
       border: 1px solid var(--line);
       background: var(--surface);
@@ -134,6 +150,7 @@
       border-radius: 999px;
       cursor: pointer;
     }
+
     .nav-pill {
       display: inline-flex;
       align-items: center;
@@ -145,12 +162,15 @@
       background: var(--brand-soft);
       color: var(--brand);
     }
+
     main {
       max-width: 820px;
       margin: 0 auto;
       padding: 28px 20px 64px;
     }
-    .hero, section.card {
+
+    .hero,
+    section.card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 24px;
@@ -158,6 +178,7 @@
       box-shadow: var(--shadow);
       margin-bottom: 18px;
     }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -170,18 +191,25 @@
       color: var(--danger);
       margin-bottom: 12px;
     }
+
     h1 {
       margin: 0 0 10px;
       font-size: clamp(1.65rem, 3.6vw, 2.2rem);
       line-height: 1.2;
       letter-spacing: -0.025em;
     }
+
     h2 {
       margin: 0 0 12px;
       font-size: 1.18rem;
       line-height: 1.3;
     }
-    .lead { margin: 0; color: var(--muted); }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+    }
+
     .steps {
       margin: 10px 0 0;
       padding-left: 0;
@@ -189,6 +217,7 @@
       display: grid;
       gap: 10px;
     }
+
     .steps li {
       display: flex;
       gap: 12px;
@@ -198,6 +227,7 @@
       border-radius: 14px;
       font-size: 14.5px;
     }
+
     .step-num {
       flex: 0 0 26px;
       height: 26px;
@@ -211,14 +241,21 @@
       justify-content: center;
       margin-top: 1px;
     }
-    .field { margin-bottom: 14px; }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
     label {
       display: block;
       font-size: 13.5px;
       font-weight: 700;
       margin-bottom: 6px;
     }
-    input[type="text"], textarea, select {
+
+    input[type="text"],
+    textarea,
+    select {
       width: 100%;
       padding: 12px 14px;
       border: 1.5px solid var(--line);
@@ -230,16 +267,21 @@
       outline: none;
       transition: border-color 0.16s, background 0.16s;
     }
-    input[type="text"]:focus, textarea:focus, select:focus {
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
       border-color: var(--brand);
       background: var(--surface);
     }
+
     .char-count {
       text-align: right;
       font-size: 12px;
       color: var(--muted);
       margin-top: 4px;
     }
+
     .checkbox-row {
       display: flex;
       align-items: flex-start;
@@ -251,6 +293,7 @@
       margin: 14px 0 18px;
       cursor: pointer;
     }
+
     .checkbox-row input {
       margin-top: 4px;
       width: 18px;
@@ -258,7 +301,12 @@
       accent-color: var(--danger);
       flex: 0 0 auto;
     }
-    .checkbox-row span { font-size: 14px; color: var(--ink); }
+
+    .checkbox-row span {
+      font-size: 14px;
+      color: var(--ink);
+    }
+
     button.submit-btn {
       width: 100%;
       border: 0;
@@ -272,9 +320,20 @@
       cursor: pointer;
       transition: opacity 0.16s, transform 0.1s;
     }
-    button.submit-btn:hover:not(:disabled) { opacity: 0.93; }
-    button.submit-btn:active:not(:disabled) { transform: scale(0.99); }
-    button.submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.submit-btn:hover:not(:disabled) {
+      opacity: 0.93;
+    }
+
+    button.submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    button.submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .status-box {
       margin-top: 16px;
       padding: 15px 16px;
@@ -283,15 +342,21 @@
       display: none;
       border: 1px solid transparent;
     }
-    .status-box.show { display: block; }
+
+    .status-box.show {
+      display: block;
+    }
+
     .status-box.ok {
       background: var(--emerald-soft);
       border-color: color-mix(in srgb, var(--emerald) 35%, transparent);
     }
+
     .status-box.err {
       background: var(--danger-soft);
       border-color: color-mix(in srgb, var(--danger) 35%, transparent);
     }
+
     .req-id-row {
       display: flex;
       align-items: center;
@@ -299,6 +364,7 @@
       gap: 8px;
       margin-top: 10px;
     }
+
     .req-id-pill {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
@@ -309,6 +375,7 @@
       border: 1px solid var(--line);
       word-break: break-all;
     }
+
     .copy-btn {
       border: 1px solid var(--line);
       background: var(--surface);
@@ -320,23 +387,28 @@
       border-radius: 9px;
       cursor: pointer;
     }
+
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--line);
       border-radius: 14px;
       margin-top: 10px;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 14px;
     }
-    th, td {
+
+    th,
+    td {
       text-align: left;
       padding: 11px 14px;
       border-bottom: 1px solid var(--line);
       vertical-align: top;
     }
+
     th {
       background: var(--surface-soft);
       font-size: 12px;
@@ -344,12 +416,17 @@
       letter-spacing: 0.04em;
       color: var(--muted);
     }
-    tr:last-child td { border-bottom: 0; }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
     .notice {
       font-size: 13.5px;
       color: var(--muted);
       margin-top: 10px;
     }
+
     .mailto-link {
       display: inline-flex;
       align-items: center;
@@ -359,7 +436,11 @@
       font-weight: 700;
       color: var(--brand);
     }
-    a { color: var(--brand); }
+
+    a {
+      color: var(--brand);
+    }
+
     footer {
       max-width: 820px;
       margin: 0 auto;
@@ -369,17 +450,27 @@
       font-size: 13px;
       border-top: 1px solid var(--line);
     }
+
     @media (max-width: 640px) {
-      .hero, section.card { padding: 20px 16px; }
-      .topbar-inner { padding: 10px 14px; }
+
+      .hero,
+      section.card {
+        padding: 20px 16px;
+      }
+
+      .topbar-inner {
+        padding: 10px 14px;
+      }
     }
   </style>
 </head>
+
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/privacy-policy">
-        <img src="/assets/branding/mathcity_logo_newyear.png?rev=2" alt="MathCity AI" onerror="this.style.display='none'">
+        <img src="/assets/branding/mathcity_logo_newyear.png?rev=2" alt="MathCity AI"
+          onerror="this.style.display='none'">
         <span>MathCity AI</span>
       </a>
       <div class="controls">
@@ -406,13 +497,15 @@
     <section class="card">
       <h2 id="formTitle">Veb orqali o‘chirish so‘rovini yuborish (loginsiz)</h2>
       <p class="notice" style="margin-top:0;margin-bottom:16px;" id="formSubtitle">
-        So‘rov to‘g‘ridan-to‘g‘ri MathCity AI serveriga yuboriladi. Begona hisobni o‘chirishning oldini olish uchun hisob egasi ekaningiz tasdiqlanganidan so‘ng (odatda 7–30 kun ichida) o‘chirish bajariladi.
+        So‘rov to‘g‘ridan-to‘g‘ri MathCity AI serveriga yuboriladi. Begona hisobni o‘chirishning oldini olish uchun
+        hisob egasi ekaningiz tasdiqlanganidan so‘ng (odatda 7–30 kun ichida) o‘chirish bajariladi.
       </p>
 
       <form id="deletionForm" method="post" novalidate>
         <div class="field">
           <label for="identifier" id="lblIdentifier">Email manzil yoki Username *</label>
-          <input id="identifier" name="identifier" type="text" autocomplete="username" maxlength="200" required placeholder="masalan: oquvchi@mail.uz yoki math_user">
+          <input id="identifier" name="identifier" type="text" autocomplete="username" maxlength="200" required
+            placeholder="masalan: oquvchi@mail.uz yoki math_user">
         </div>
 
         <div class="field">
@@ -425,13 +518,15 @@
 
         <div class="field">
           <label for="reason" id="lblReason">Sabab yoki qo‘shimcha izoh (ixtiyoriy)</label>
-          <textarea id="reason" name="reason" rows="3" maxlength="500" placeholder="Izoh yozishingiz mumkin (parol yoki karta raqamini kiritmang)"></textarea>
+          <textarea id="reason" name="reason" rows="3" maxlength="500"
+            placeholder="Izoh yozishingiz mumkin (parol yoki karta raqamini kiritmang)"></textarea>
           <div class="char-count"><span id="charCount">0</span> / 500</div>
         </div>
 
         <label class="checkbox-row" for="confirmCheck">
           <input type="checkbox" id="confirmCheck" required>
-          <span id="lblConfirm">Men ushbu hisob egasi yoki voyaga yetmagan foydalanuvchining ota-onasi / qonuniy vasiysi ekanimni hamda o‘chirish doimiy jarayon ekanini tasdiqlayman.</span>
+          <span id="lblConfirm">Men ushbu hisob egasi yoki voyaga yetmagan foydalanuvchining ota-onasi / qonuniy vasiysi
+            ekanimni hamda o‘chirish doimiy jarayon ekanini tasdiqlayman.</span>
         </label>
 
         <button type="submit" class="submit-btn" id="submitBtn" disabled>O‘chirish so‘rovini yuborish</button>
@@ -446,12 +541,17 @@
 
     <section class="card">
       <h2 id="inAppTitle">Ilova ichidan o‘chirish</h2>
-      <p class="notice" style="margin-top:0;" id="inAppLead">Hisobingizga kira olsangiz, quyidagi amallarni bajaring.</p>
+      <p class="notice" style="margin-top:0;" id="inAppLead">Hisobingizga kira olsangiz, quyidagi amallarni bajaring.
+      </p>
       <ol class="steps">
-        <li><span class="step-num">1</span><span id="step1"><strong>MathCity AI</strong> ilovasini oching va hisobingizga kiring.</span></li>
-        <li><span class="step-num">2</span><span id="step2"><strong>Profil → Sozlamalar → Hisobni o‘chirish</strong> bo‘limiga o‘ting.</span></li>
-        <li><span class="step-num">3</span><span id="step3">Tasdiqlash oynasida foydalanuvchi nomingizni (username) kiriting.</span></li>
-        <li><span class="step-num">4</span><span id="step4"><strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa, yuqoridagi shakl orqali yordam so‘rang.</span></li>
+        <li><span class="step-num">1</span><span id="step1"><strong>MathCity AI</strong> ilovasini oching va
+            hisobingizga kiring.</span></li>
+        <li><span class="step-num">2</span><span id="step2"><strong>Profil → Sozlamalar → Hisobni o‘chirish</strong>
+            bo‘limiga o‘ting.</span></li>
+        <li><span class="step-num">3</span><span id="step3">Tasdiqlash oynasida foydalanuvchi nomingizni (username)
+            kiriting.</span></li>
+        <li><span class="step-num">4</span><span id="step4"><strong>O‘chirish</strong> tugmasini bosing. Xato chiqsa,
+            yuqoridagi shakl orqali yordam so‘rang.</span></li>
       </ol>
     </section>
 
@@ -468,15 +568,18 @@
           <tbody>
             <tr>
               <td><strong id="tdDelLabel">O‘chiriladigan ma’lumotlar</strong></td>
-              <td id="tdDelVal">Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, AI Ustoz suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.</td>
+              <td id="tdDelVal">Profil ma’lumotlari, login va sessiya tokenlari, o‘quv natijalari, coin/XP, AI Ustoz
+                suhbatlari va xabarlari, avatar hamda yuklangan media fayllari.</td>
             </tr>
             <tr>
               <td><strong id="tdKeepLabel">Saqlanishi mumkin</strong></td>
-              <td id="tdKeepVal">Qonun talab qilgan moliyaviy yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur ma’lumotlar. Google Play orqali olingan obunani alohida bekor qiling.</td>
+              <td id="tdKeepVal">Qonun talab qilgan moliyaviy yozuvlar va o‘chirish so‘rovini tekshirish uchun zarur
+                ma’lumotlar. Google Play orqali olingan obunani alohida bekor qiling.</td>
             </tr>
             <tr>
               <td><strong id="tdTimeLabel">Ko‘rib chiqish muddati</strong></td>
-              <td id="tdTimeVal">Ilova o‘chirishni tasdiqlashingiz bilan boshlaydi. Veb-so‘rovlar egalik tasdiqlangach, odatda 7–30 kun ichida ko‘rib chiqiladi.</td>
+              <td id="tdTimeVal">Ilova o‘chirishni tasdiqlashingiz bilan boshlaydi. Veb-so‘rovlar egalik tasdiqlangach,
+                odatda 7–30 kun ichida ko‘rib chiqiladi.</td>
             </tr>
           </tbody>
         </table>
@@ -485,8 +588,11 @@
 
     <section class="card">
       <h2 id="emailTitle">Email orqali murojaat</h2>
-      <p style="margin:0 0 6px;" id="emailDesc">Agar veb shakl bilan muammo yuz bersa, to‘g‘ridan-to‘g‘ri qo‘llab-quvvatlash pochtasiga yozishingiz mumkin:</p>
-      <a class="mailto-link" id="mailtoLink" href="mailto:antigrativyuchun@gmail.com?subject=MathCity%20AI%20hisobini%20o%27chirish&body=Foydalanuvchi%20nomi%20yoki%20email%3A%20%0ASo%27rov%20yuboruvchi%3A%20Hisob%20egasi%20%2F%20Ota-ona%0A">antigrativyuchun@gmail.com →</a>
+      <p style="margin:0 0 6px;" id="emailDesc">Agar veb shakl bilan muammo yuz bersa, to‘g‘ridan-to‘g‘ri
+        qo‘llab-quvvatlash pochtasiga yozishingiz mumkin:</p>
+      <a class="mailto-link" id="mailtoLink"
+        href="mailto:antigrativyuchun@gmail.com?subject=MathCity%20AI%20hisobini%20o%27chirish&body=Foydalanuvchi%20nomi%20yoki%20email%3A%20%0ASo%27rov%20yuboruvchi%3A%20Hisob%20egasi%20%2F%20Ota-ona%0A">antigrativyuchun@gmail.com
+        →</a>
     </section>
   </main>
 
@@ -673,14 +779,14 @@
         document.getElementById('footerDelete').textContent = t.footerDelete;
         document.getElementById('footerDelete').href = curLang === 'en' ? '/delete-account?lang=en' : '/delete-account';
         updateMailto(identifierInput.value.trim());
-        try { localStorage.setItem('mc_legal_lang', curLang); } catch (_) {}
+        try { localStorage.setItem('mc_legal_lang', curLang); } catch (_) { }
       }
 
       function applyTheme(theme) {
         const isDark = theme === 'dark';
         document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
         themeToggle.textContent = isDark ? 'Kun / Light' : 'Tungi / Dark';
-        try { localStorage.setItem('mc_legal_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+        try { localStorage.setItem('mc_legal_theme', isDark ? 'dark' : 'light'); } catch (_) { }
       }
 
       function showError(msg) {
@@ -716,7 +822,7 @@
               await navigator.clipboard.writeText(requestId);
               cpBtn.textContent = t.copiedBtn;
               setTimeout(() => { cpBtn.textContent = t.copyBtn; }, 2200);
-            } catch (_) {}
+            } catch (_) { }
           });
           row.append(pill, cpBtn);
           statusBox.append(row);
@@ -806,13 +912,14 @@
       const params = new URLSearchParams(window.location.search);
       const qLang = params.get('lang');
       let savedLang = 'uz';
-      try { savedLang = localStorage.getItem('mc_legal_lang') || 'uz'; } catch (_) {}
+      try { savedLang = localStorage.getItem('mc_legal_lang') || 'uz'; } catch (_) { }
       applyLang(qLang === 'en' || qLang === 'uz' ? qLang : savedLang);
 
       let savedTheme = 'light';
-      try { savedTheme = localStorage.getItem('mc_legal_theme') || 'light'; } catch (_) {}
+      try { savedTheme = localStorage.getItem('mc_legal_theme') || 'light'; } catch (_) { }
       applyTheme(savedTheme);
     })();
   </script>
 </body>
+
 </html>

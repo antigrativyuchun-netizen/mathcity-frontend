@@ -144,7 +144,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Parolni unutdingizmi?'), findsOneWidget);
-      expect(find.text('Tiklash kodini olish'), findsOneWidget);
+      expect(find.text('Tiklash havolasini yuborish'), findsOneWidget);
       expect(find.text('Kirish oynasiga qaytish'), findsOneWidget);
     });
 

@@ -30,7 +30,9 @@ void main() {
     ApiClient.setGuestMode(false);
   });
 
-  group('RC26 Default Offline Ustoz AI (No API Key, No Internet, Open to Kids/Guests)', () {
+  group(
+      'RC26 Default Offline Ustoz AI (No API Key, No Internet, Open to Kids/Guests)',
+      () {
     test('Default flag disables Claude and routes to offline mode', () {
       expect(kUstozAiClaudeEnabled, isFalse);
       expect(isUstozAiClaudeEnabled, isFalse);
@@ -43,7 +45,8 @@ void main() {
       expect(FamiliesPolicy.homePracticeRoute, '/kids/exercise');
     });
 
-    test('Offline mode opens immediately for Guest users with zero network calls',
+    test(
+        'Offline mode opens immediately for Guest users with zero network calls',
         () async {
       ApiClient.setGuestMode(true);
       final notifier = UstozAiNotifier();
@@ -103,7 +106,8 @@ void main() {
     });
   });
 
-  group('RC25 Flagged Claude Mode (kept intact behind USTOZ_AI_CLAUDE_ENABLED)', () {
+  group('RC25 Flagged Claude Mode (kept intact behind USTOZ_AI_CLAUDE_ENABLED)',
+      () {
     testWidgets('Claude mode gates non-allowlisted users with Tez orada',
         (tester) async {
       ustozAiClaudeEnabledOverride = true;
@@ -218,7 +222,7 @@ void main() {
         const MaterialApp(home: PrivacyPolicyScreen()),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('2026-12-26'), findsOneWidget);
+      expect(find.textContaining('2026-12-27'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -350));
       await tester.pumpAndSettle();
       expect(

@@ -105,7 +105,15 @@ final GoRouter appRouter = GoRouter(
     if (path == '/login' && AccountAccess.signedIn) return '/kids/home';
     if (!local.contains(path) && !AccountAccess.signedIn) {
       if (forms.contains(path)) {
-        if (!AccountAccess.eligible || ApiClient.isGuestModeActive) return '/login';
+        final hasRecoveryDeepLink = path == '/auth/forgot-password' &&
+            state.extra is Map &&
+            ((state.extra as Map)['recoveryAccessToken']?.toString().isNotEmpty ==
+                    true ||
+                (state.extra as Map)['token']?.toString().isNotEmpty == true);
+        if (!hasRecoveryDeepLink &&
+            (!AccountAccess.eligible || ApiClient.isGuestModeActive)) {
+          return '/login';
+        }
       } else if (!ApiClient.isGuestModeActive) {
         return '/login';
       } else if (path == '/support' || path.contains('complete-profile') ||
@@ -151,8 +159,18 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/auth/forgot-password',
-      pageBuilder: (context, state) =>
-          _buildSmoothEntryPage(context, state, const ForgotPasswordScreen()),
+      pageBuilder: (context, state) {
+        final extra = state.extra is Map ? state.extra as Map : null;
+        return _buildSmoothEntryPage(
+          context,
+          state,
+          ForgotPasswordScreen(
+            recoveryAccessToken: extra?['recoveryAccessToken']?.toString(),
+            initialEmail: extra?['email']?.toString(),
+            initialToken: extra?['token']?.toString(),
+          ),
+        );
+      },
     ),
     GoRoute(
       path: '/complete-profile',

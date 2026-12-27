@@ -72,6 +72,8 @@ class ApiClient {
       return const {
         '/auth/login',
         '/auth/recovery',
+        '/auth/recovery/status',
+        '/auth/resend-confirmation',
         '/auth/register',
         '/auth/google',
         '/auth/apple',
@@ -386,8 +388,21 @@ class ApiClient {
     final data = error.response?.data;
     if (data is String && data.toLowerCase().contains('<html')) return false;
     if (data is Map) {
-      final code = data['code']?.toString().toUpperCase() ?? '';
-      if (code == 'DB_UNAVAILABLE' || code == 'SERVICE_UNAVAILABLE') {
+      final rawErr = data['error'];
+      final nestedCode = rawErr is Map ? rawErr['code']?.toString() : null;
+      final code =
+          (data['code'] ?? nestedCode ?? (rawErr is String ? rawErr : ''))
+              .toString()
+              .toUpperCase();
+      if (code == 'DB_UNAVAILABLE' ||
+          code == 'SERVICE_UNAVAILABLE' ||
+          code == 'EMAIL_NOT_CONFIRMED' ||
+          code == 'EMAIL_CONFIRMATION_REQUIRED' ||
+          code == 'RATE_LIMITED' ||
+          code == 'OVER_REQUEST_RATE_LIMIT' ||
+          code == 'ACCOUNT_RESTRICTED' ||
+          code == 'ACCOUNT_BLOCKED' ||
+          code == 'RECOVERY_TOKEN_INVALID') {
         return false;
       }
       return true;

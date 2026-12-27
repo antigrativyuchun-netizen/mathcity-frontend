@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/billing/play_billing_service.dart';
@@ -19,14 +21,70 @@ class MathCityApp extends ConsumerStatefulWidget {
 }
 
 class _MathCityAppState extends ConsumerState<MathCityApp> {
+  StreamSubscription<Uri>? _deepLinkSub;
+
   @override
   void initState() {
     super.initState();
+    _initPasswordRecoveryDeepLinks();
     Future.microtask(() {
       if (!mounted) return;
       final student = ref.read(studentProvider);
       _syncAccountServices(_accountId(student));
     });
+  }
+
+  /// Listens ONLY for incoming `mathcity://auth/reset-password` recovery links.
+  /// Never initiates network requests or touches guest/minor data on startup.
+  void _initPasswordRecoveryDeepLinks() {
+    if (kIsWeb) return;
+    try {
+      final appLinks = AppLinks();
+      _deepLinkSub = appLinks.uriLinkStream.listen(
+        _handleIncomingRecoveryUri,
+        onError: (_) {},
+      );
+      unawaited(appLinks.getInitialLink().then((uri) {
+        if (uri != null) _handleIncomingRecoveryUri(uri);
+      }).catchError((_) {}));
+    } catch (_) {
+      // Ignore on test/desktop bindings where platform channel is absent.
+    }
+  }
+
+  void _handleIncomingRecoveryUri(Uri uri) {
+    if (!mounted) return;
+    if (uri.scheme != 'mathcity' ||
+        uri.host != 'auth' ||
+        uri.path != '/reset-password') {
+      return;
+    }
+    final fragParams = uri.fragment.isNotEmpty
+        ? Uri.splitQueryString(uri.fragment)
+        : const <String, String>{};
+    final accessToken = (fragParams['access_token'] ??
+            uri.queryParameters['access_token'] ??
+            '')
+        .trim();
+    final token =
+        (fragParams['token'] ?? uri.queryParameters['token'] ?? '').trim();
+    final email =
+        (fragParams['email'] ?? uri.queryParameters['email'] ?? '').trim();
+    if (accessToken.isEmpty && token.isEmpty) return;
+    appRouter.go(
+      '/auth/forgot-password',
+      extra: <String, String>{
+        if (accessToken.isNotEmpty) 'recoveryAccessToken': accessToken,
+        if (token.isNotEmpty) 'token': token,
+        if (email.isNotEmpty) 'email': email,
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _deepLinkSub?.cancel();
+    super.dispose();
   }
 
   String? _accountId(StudentState value) =>

@@ -102,9 +102,33 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     }
 }
 
+val stripDevOnlyPluginsForRelease = tasks.register("stripDevOnlyPluginsForRelease") {
+    doLast {
+        // `in_app_purchase_android` is in pubspec.yaml `dev_dependencies` so test
+        // fixtures remain runnable while release Play Families builds exclude it.
+        // `flutter pub get` regenerates GeneratedPluginRegistrant.java with dev
+        // plugins; ensure Release compilation strips dev-only InAppPurchasePlugin
+        // deterministically without manual edits, keeping GoogleSignInPlugin intact.
+        val registrant = file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java")
+        if (registrant.exists()) {
+            val original = registrant.readText()
+            val cleaned = original.replace(
+                Regex("""\s*try\s*\{\s*flutterEngine\.getPlugins\(\)\.add\(new io\.flutter\.plugins\.inapppurchase\.InAppPurchasePlugin\(\)\);\s*\}\s*catch\s*\(Exception e\)\s*\{\s*Log\.e\(TAG,\s*"Error registering plugin in_app_purchase_android[^"]*",\s*e\);\s*\}\n?"""),
+                "\n"
+            )
+            if (cleaned != original) {
+                registrant.writeText(cleaned)
+            }
+        }
+    }
+}
+
 tasks.configureEach {
     if (name.matches(Regex("(bundle|assemble|package|validateSigning).*Release"))) {
         dependsOn(verifyReleaseSigning)
+    }
+    if (name.matches(Regex("compile.*ReleaseJavaWithJavac"))) {
+        dependsOn(stripDevOnlyPluginsForRelease)
     }
 }
 

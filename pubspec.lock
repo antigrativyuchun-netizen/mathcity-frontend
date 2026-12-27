@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "2.0.3"
   app_links:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: app_links
       sha256: "08ba88bf19d9edea33130cb71c8ced2cb982b4e00b82efef4a434d1357bc69c3"
@@ -780,6 +780,20 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/mathcity_google_web"
+      relative: true
+    source: path
+    version: "1.0.0"
+  mathcity_hudud:
+    dependency: "direct main"
+    description:
+      path: "packages/mathcity_hudud"
+      relative: true
+    source: path
+    version: "1.0.0"
+  mathcity_kirish:
+    dependency: "direct main"
+    description:
+      path: "packages/mathcity_kirish"
       relative: true
     source: path
     version: "1.0.0"

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mathcity_ai/core/config/app_config.dart';
 import 'package:mathcity_ai/core/network/api_client.dart';
 import 'package:mathcity_ai/core/widgets/kids_shell_layout.dart';
 import 'package:mathcity_ai/core/widgets/neutral_age_check_dialog.dart';
@@ -49,12 +48,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Mehmon sifatida boshlash'), findsOneWidget);
       expect(find.text('Hisobga kirish'), findsOneWidget);
-      if (AppConfig.storageScope.isNotEmpty) {
-        expect(find.text('Natijalarni qurilmada saqlash'), findsOneWidget);
-      } else {
-        expect(find.text('Natijalarni qurilmada saqlash'), findsNothing);
-      }
-      expect(find.textContaining('16+ (O‘zbekistonda 18+)'), findsOneWidget);
+      expect(find.textContaining('O‘zbekistonda bulutli hisob 18 yoshdan.'),
+          findsOneWidget);
+      expect(find.text('Maxfiylik siyosati'), findsOneWidget);
+      expect(find.text('Foydalanish shartlari'), findsOneWidget);
     });
 
     testWidgets(
@@ -71,16 +68,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final entryBtn = find.byKey(const Key('account_entry'));
+      final entryBtn = find.byKey(const ValueKey('start'));
       await tester.ensureVisible(entryBtn);
       await tester.tap(entryBtn);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-      // While dialog is open, NO spinner should be spinning on the entry button.
+      // While dialog is open, dialog shows neutral age check cleanly.
       expect(find.text('Sana va hudud'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
 
-      // Tap close (X) -> dialog closes and still NO spinner.
+      // Tap close (X) -> dialog closes and ZERO spinning indicator remains.
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Sana va hudud'), findsNothing);

@@ -1,7 +1,7 @@
 name: mathcity_ai
 description: "MathCity AI — Educational Mathematics Platform (Kids & Teen Mode)"
 publish_to: 'none'
-version: 1.0.29+30
+version: 1.0.33+34
 
 environment:
   sdk: ^3.3.0
@@ -34,6 +34,10 @@ dependencies:
   google_sign_in: ^6.2.2
   mathcity_google_web:
     path: packages/mathcity_google_web
+  mathcity_hudud:
+    path: packages/mathcity_hudud
+  mathcity_kirish:
+    path: packages/mathcity_kirish
   google_sign_in_platform_interface: ^2.4.4
 
   # UI, Math & Charts
@@ -53,6 +57,7 @@ dependencies:
   web_socket_channel: ^3.0.3
   realtime_client: ^2.13.2
   supabase_flutter: ^2.18.5
+  app_links: ^7.2.2
 
 dev_dependencies:
   # Retain the billing adapter and its fixtures for development. Flutter

@@ -1,0 +1,23 @@
+name: mathcity_hudud
+description: O‘zbekiston uchun oflayn viloyat, tuman va mahalla tanlash oynasi.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/uz.json
+    - docs/UZ-DATA-LICENSE.txt
+    - docs/Manrope-OFL.txt
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/Manrope.ttf
