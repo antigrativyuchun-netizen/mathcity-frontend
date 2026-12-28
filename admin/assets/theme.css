@@ -25,9 +25,12 @@
   --mc-border: rgba(15, 23, 42, 0.085);
   --mc-border-strong: rgba(15, 23, 42, 0.15);
 
-  --mc-text: #0f172a;        /* 17.9:1 on #ffffff */
-  --mc-text-body: #334155;   /* 10.3:1 on #ffffff */
-  --mc-muted: #475569;       /* 7.5:1 on #ffffff */
+  --mc-text: #0f172a;
+  /* 17.9:1 on #ffffff */
+  --mc-text-body: #334155;
+  /* 10.3:1 on #ffffff */
+  --mc-muted: #475569;
+  /* 7.5:1 on #ffffff */
 
   /* Restrained Semantic Accents */
   --mc-success: #047857;
@@ -95,9 +98,12 @@
   --mc-border: rgba(148, 163, 184, 0.16);
   --mc-border-strong: rgba(148, 163, 184, 0.26);
 
-  --mc-text: #f8fafc;        /* 17.8:1 on #111827 */
-  --mc-text-body: #e2e8f0;   /* 13.4:1 on #111827 */
-  --mc-muted: #94a3b8;       /* 6.3:1 on #111827 */
+  --mc-text: #f8fafc;
+  /* 17.8:1 on #111827 */
+  --mc-text-body: #e2e8f0;
+  /* 13.4:1 on #111827 */
+  --mc-muted: #94a3b8;
+  /* 6.3:1 on #111827 */
 
   --mc-success: #34d399;
   --mc-success-soft: rgba(16, 185, 129, 0.16);
@@ -145,7 +151,10 @@ main {
   background: transparent !important;
 }
 
-h1, h2, h3, h4,
+h1,
+h2,
+h3,
+h4,
 #pageTitle,
 .mc-os-brand-title,
 .mc-kpi-value,
@@ -179,7 +188,7 @@ h1, h2, h3, h4,
   }
 }
 
-main section[id^="view-"] > div:first-child h3,
+main section[id^="view-"]>div:first-child h3,
 main h2,
 [id$="Modal"] h2 {
   font-size: var(--mc-fs-h2) !important;
@@ -241,12 +250,12 @@ main .mc-ad-stat,
 main .bg-white.rounded-2xl,
 main .bg-white.rounded-3xl,
 main .bg-white.rounded-xl,
-#view-overview .grid > .bg-white.rounded-2xl,
-#view-finance #finKpiCards > div,
-#view-reports .grid > .bg-white.rounded-2xl,
-#view-ai .grid.grid-cols-2 > div,
-#view-house .grid.grid-cols-2 > div,
-#view-promos #promoStatsGrid > div,
+#view-overview .grid>.bg-white.rounded-2xl,
+#view-finance #finKpiCards>div,
+#view-reports .grid>.bg-white.rounded-2xl,
+#view-ai .grid.grid-cols-2>div,
+#view-house .grid.grid-cols-2>div,
+#view-promos #promoStatsGrid>div,
 #view-campaigns .rounded-2xl,
 #view-promos .rounded-2xl,
 #view-staff .rounded-2xl,
@@ -261,37 +270,37 @@ main .bg-white.rounded-xl,
 main .mc-card:hover,
 main .mc-ad-card:hover,
 main .mc-ad-stat:hover,
-#view-overview .grid > .bg-white.rounded-2xl:hover,
-#view-finance #finKpiCards > div:hover,
-#view-reports .grid > .bg-white.rounded-2xl:hover,
-#view-ai .grid.grid-cols-2 > div:hover,
-#view-house .grid.grid-cols-2 > div:hover,
-#view-promos #promoStatsGrid > div:hover {
+#view-overview .grid>.bg-white.rounded-2xl:hover,
+#view-finance #finKpiCards>div:hover,
+#view-reports .grid>.bg-white.rounded-2xl:hover,
+#view-ai .grid.grid-cols-2>div:hover,
+#view-house .grid.grid-cols-2>div:hover,
+#view-promos #promoStatsGrid>div:hover {
   border-color: var(--mc-primary-border) !important;
   box-shadow: var(--mc-shadow) !important;
 }
 
 /* Remove distracting decorative top gradient bars on KPI tiles for ultra-clean look */
-#view-promos #promoStatsGrid > div::before,
-#view-ai .grid.grid-cols-2 > div::before,
-#view-house .grid.grid-cols-2 > div::before,
-#view-reports .grid.lg\:grid-cols-4 > div::before {
+#view-promos #promoStatsGrid>div::before,
+#view-ai .grid.grid-cols-2>div::before,
+#view-house .grid.grid-cols-2>div::before,
+#view-reports .grid.lg\:grid-cols-4>div::before {
   display: none !important;
 }
 
 /* Unified Spacing Rhythm (16px / 24px / 32px) */
-main > div.flex-1 {
+main>div.flex-1 {
   padding: var(--mc-space-6) var(--mc-space-8) var(--mc-space-8) !important;
 }
 
 @media (max-width: 767px) {
-  main > div.flex-1 {
+  main>div.flex-1 {
     padding: var(--mc-space-4) var(--mc-space-4) calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
-main section[id^="view-"].space-y-6 > :not([hidden]) ~ :not([hidden]),
-main section[id^="view-"].space-y-5 > :not([hidden]) ~ :not([hidden]) {
+main section[id^="view-"].space-y-6> :not([hidden])~ :not([hidden]),
+main section[id^="view-"].space-y-5> :not([hidden])~ :not([hidden]) {
   margin-top: var(--mc-space-6) !important;
 }
 
@@ -321,14 +330,14 @@ main button:active:not(:disabled),
 #loginModal #btnLoginSubmit,
 main button[type="submit"],
 [id$="Modal"] button[type="submit"],
-#view-overview > div:first-child button[onclick*="export"],
-#view-students > div:first-child button,
-#view-lessons > div:first-child button,
-#view-questions > div:first-child button,
-#view-finance > div:first-child button,
-#view-announcements > div:first-child button,
-#view-house > div:first-child button,
-#view-staff > div:first-child button,
+#view-overview>div:first-child button[onclick*="export"],
+#view-students>div:first-child button,
+#view-lessons>div:first-child button,
+#view-questions>div:first-child button,
+#view-finance>div:first-child button,
+#view-announcements>div:first-child button,
+#view-house>div:first-child button,
+#view-staff>div:first-child button,
 #view-staff #btnCreateSupportStaff,
 #btnSaveAdminCredentials {
   min-height: var(--mc-btn-min-h) !important;
@@ -443,6 +452,499 @@ main table tbody td {
   font-weight: 600 !important;
 }
 
+/* Premium Duotone Sidebar Icon Wells (Expanded State) */
+.mc-sidebar:not(.mc-sidebar-collapsed) .mc-nav-icon {
+  background: var(--nav-tint, rgba(59, 130, 246, 0.14)) !important;
+  color: var(--nav-color, #60a5fa) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.mc-sidebar:not(.mc-sidebar-collapsed) .mc-nav-btn:hover .mc-nav-icon {
+  transform: scale(1.06);
+  filter: brightness(1.15);
+}
+
+.mc-sidebar:not(.mc-sidebar-collapsed) .mc-nav-btn.mc-nav-active .mc-nav-icon {
+  background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+}
+
+/* ── EXECUTIVE COLLAPSED SIDEBAR DOCK (ZERO SHIFT, PERFECT CENTERLINE) ────── */
+#adminSidebar.mc-sidebar.mc-sidebar-collapsed {
+  width: 78px !important;
+  overflow-x: hidden !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-logo-wrap {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 16px 10px 14px !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-os-brand {
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-os-emblem {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 14px !important;
+  font-size: 19px !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-os-brand-meta {
+  display: none !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed #sidebarCollapseBtn {
+  width: 36px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  border-radius: 10px !important;
+  background: rgba(59, 130, 246, 0.14) !important;
+  border: 1px solid rgba(96, 165, 250, 0.28) !important;
+  color: #93c5fd !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed #sidebarCollapseBtn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(147, 197, 253, 0.5) !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed #sidebarNav {
+  padding: 10px 8px !important;
+  overflow-x: hidden !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed #sidebarNav>div.pt-2 {
+  padding-top: 4px !important;
+  margin-top: 4px !important;
+}
+
+/* Replace blank gap from hidden section titles with crisp centered hairline dividers */
+#adminSidebar.mc-sidebar-collapsed .mc-section-title {
+  display: block !important;
+  opacity: 1 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  color: transparent !important;
+  width: 28px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 8px auto 10px !important;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.34), transparent) !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+}
+
+/* Completely remove label & standard count spans from layout flow so every icon stays dead-center */
+#adminSidebar.mc-sidebar-collapsed .mc-nav-label,
+#adminSidebar.mc-sidebar-collapsed .mc-nav-count:not(.mc-nav-count-unread) {
+  display: none !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn {
+  width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 !important;
+  margin: 4px auto !important;
+  gap: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  position: relative !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn:hover {
+  transform: translateY(-1px) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-left {
+  width: 100% !important;
+  height: 100% !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+  flex: none !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-icon {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: var(--nav-tint, rgba(59, 130, 246, 0.14)) !important;
+  color: var(--nav-color, #93c5fd) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  transition: all var(--mc-motion) !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn:hover .mc-nav-icon {
+  transform: scale(1.06);
+  filter: brightness(1.18);
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn.mc-nav-active {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+  border-color: rgba(147, 197, 253, 0.45) !important;
+  box-shadow:
+    0 10px 24px -6px rgba(37, 99, 235, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn.mc-nav-active::before {
+  left: -15px !important;
+  top: 10px !important;
+  bottom: 10px !important;
+  width: 3.5px !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-nav-btn.mc-nav-active .mc-nav-icon {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* Compact glowing badge for unread support messages in collapsed rail */
+#adminSidebar.mc-sidebar-collapsed .mc-nav-count-unread:not(.hidden) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  width: auto !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  font-size: 9.5px !important;
+  position: absolute !important;
+  top: 2px !important;
+  right: 2px !important;
+  border: 2px solid #0b1120 !important;
+  pointer-events: none !important;
+}
+
+/* Sleek centered collapsed footer (avatar + compact logout button) */
+#adminSidebar.mc-sidebar-collapsed>div:last-child {
+  padding: 10px 8px !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-admin-card {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 10px 6px !important;
+  border-radius: 16px !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-admin-card>div:first-child {
+  opacity: 1 !important;
+  width: auto !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-admin-meta {
+  display: none !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-admin-card button {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 11px !important;
+  background: rgba(244, 63, 94, 0.12) !important;
+  border: 1px solid rgba(244, 63, 94, 0.22) !important;
+  color: #fda4af !important;
+}
+
+#adminSidebar.mc-sidebar-collapsed .mc-admin-card button:hover {
+  background: rgba(244, 63, 94, 0.24) !important;
+  color: #ffffff !important;
+}
+
+/* ── PREMIUM LUXURY PRO & MAX TIER DESIGN SYSTEM ──────────────────────────── */
+/* PRO Tier Card — Royal Sapphire Metallic Glass */
+.mc-tier-card-pro {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(ellipse 90% 60% at 100% 0%, rgba(37, 99, 235, 0.14), transparent 62%),
+    radial-gradient(ellipse 65% 50% at 0% 100%, rgba(79, 70, 229, 0.08), transparent 60%),
+    linear-gradient(160deg, #ffffff 0%, #f5f8ff 100%) !important;
+  border: 1px solid rgba(37, 99, 235, 0.24) !important;
+  box-shadow:
+    0 12px 28px -12px rgba(37, 99, 235, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.mc-tier-card-pro::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #2563eb 0%, #4f46e5 55%, #06b6d4 100%);
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .mc-tier-card-pro {
+  background:
+    radial-gradient(ellipse 85% 55% at 100% 0%, rgba(59, 130, 246, 0.24), transparent 62%),
+    linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(18, 30, 62, 0.94) 100%) !important;
+  border-color: rgba(96, 165, 250, 0.34) !important;
+  box-shadow:
+    0 16px 36px -12px rgba(37, 99, 235, 0.36),
+    inset 0 1px 0 rgba(147, 197, 253, 0.16) !important;
+}
+
+/* MAX Tier Card — Flagship Obsidian Royal + Champagne Gold Luxury */
+.mc-tier-card-max {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(ellipse 85% 60% at 96% 0%, rgba(251, 191, 36, 0.22), transparent 58%),
+    radial-gradient(ellipse 70% 55% at 4% 100%, rgba(59, 130, 246, 0.22), transparent 62%),
+    linear-gradient(150deg, #0b1122 0%, #111c38 52%, #19182e 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #f8fafc !important;
+  box-shadow:
+    0 18px 40px -14px rgba(15, 23, 42, 0.55),
+    0 0 0 1px rgba(251, 191, 36, 0.12),
+    inset 0 1px 0 rgba(254, 243, 199, 0.22) !important;
+}
+
+.mc-tier-card-max::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f59e0b 0%, #fde68a 50%, #d97706 100%);
+  pointer-events: none;
+}
+
+.mc-tier-card-max h3,
+.mc-tier-card-max h4,
+.mc-tier-card-max #rev-max-revenue,
+.mc-tier-card-max #rev-max-buyers,
+.mc-tier-card-max #rev-max-avg,
+.mc-tier-card-max #rev-max-active,
+.mc-tier-card-max #rev-max-expiring,
+.mc-tier-card-max #rev-max-churned,
+.mc-tier-card-max #fin-max-revenue,
+.mc-tier-card-max #fin-max-sales,
+.mc-tier-card-max #fin-active-max,
+.mc-tier-card-max #rep-max-revenue,
+.mc-tier-card-max #rep-max-count,
+.mc-tier-card-max #planMaxYearlyPreview {
+  color: #ffffff !important;
+}
+
+.mc-tier-card-max #rev-max-revenue,
+.mc-tier-card-max #fin-max-revenue,
+.mc-tier-card-max #rep-max-revenue {
+  background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 55%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.mc-tier-card-max p,
+.mc-tier-card-max .text-slate-400,
+.mc-tier-card-max .text-slate-500,
+.mc-tier-card-max .text-slate-700,
+.mc-tier-card-max span:not(.mc-badge-max):not(.mc-max-emblem):not(.mc-max-pill) {
+  color: #cbd5e1 !important;
+}
+
+.mc-tier-card-max .bg-slate-50,
+.mc-tier-card-max .mc-unified-stat-tile {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(251, 191, 36, 0.18) !important;
+}
+
+.mc-tier-card-max .border-slate-100 {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+.mc-tier-card-max input {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+  color: #ffffff !important;
+}
+
+/* Emblem Medallions for PRO & MAX */
+.mc-pro-emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mc-max-emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #b45309 100%);
+  color: #0b1122 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px -4px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 251, 235, 0.65);
+}
+
+.mc-max-pill {
+  background: rgba(251, 191, 36, 0.16) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.35) !important;
+}
+
+.mc-max-edit-btn {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.28) !important;
+}
+
+.mc-max-edit-btn:hover {
+  background: rgba(251, 191, 36, 0.22) !important;
+  color: #ffffff !important;
+}
+
+.mc-max-save-btn {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+  color: #0b1122 !important;
+  font-weight: 700 !important;
+  border: none !important;
+  box-shadow: 0 8px 18px -6px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+}
+
+.mc-max-save-btn:hover {
+  filter: brightness(1.06);
+}
+
+/* Luxury Inline Tier Badges (Tables, Profiles, Threads, Store) */
+.mc-badge-pro {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mc-font-heading);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+  border: 1px solid rgba(147, 197, 253, 0.40);
+  box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.mc-badge-max {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mc-font-heading);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde68a !important;
+  background: linear-gradient(135deg, #0b1122 0%, #1e293b 62%, #3b2609 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 5px 14px -4px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(254, 243, 199, 0.26);
+}
+
+.mc-badge-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mc-font-heading);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--mc-muted) !important;
+  background: var(--mc-panel-muted) !important;
+  border: 1px solid var(--mc-border-strong);
+}
+
+/* Premium Duotone Inline Icon Well (Replaces Raw Emojis Across All Headers & Cards) */
+.mc-ico-pill {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--ico-bg, rgba(37, 99, 235, 0.11));
+  color: var(--ico-fg, #2563eb);
+  border: 1px solid var(--ico-bd, rgba(37, 99, 235, 0.18));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root[data-theme="dark"] .mc-ico-pill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mc-ico-sm {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+
+/* Harmonized PRO (Royal Sapphire) vs MAX (Champagne Gold) Bars */
+#rev-split-bar-pro,
+#rep-bar-pro {
+  background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%) !important;
+}
+
+#rev-split-bar-max,
+#rep-bar-max {
+  background: linear-gradient(90deg, #d97706 0%, #fbbf24 100%) !important;
+}
+
+/* Premium Emoji Font Rendering (Apple / Fluent high-res color emojis in chat) */
+.mc-emoji,
+#supportEmojiPicker button {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+}
+
 .mc-topbar {
   background: rgba(238, 243, 251, 0.78) !important;
   backdrop-filter: blur(22px) saturate(180%) !important;
@@ -537,6 +1039,7 @@ main table tbody td {
 
 /* ── FULL MOBILE CARDS, DRAWER & RESPONSIVE POLISH (<= 767px) ─────────────── */
 @media (max-width: 767px) {
+
   /* Sculpted Floating Obsidian Glass Mobile Dashboard Drawer */
   #adminSidebar.mc-sidebar {
     width: 288px !important;
@@ -564,7 +1067,7 @@ main table tbody td {
   }
 
   /* Bottom clearance so content smoothly scrolls behind & above transparent bottom nav */
-  main > div.flex-1 {
+  main>div.flex-1 {
     padding: 14px 14px calc(98px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
@@ -574,9 +1077,9 @@ main table tbody td {
   main .mc-ad-stat,
   main .bg-white.rounded-2xl,
   main .bg-white.rounded-3xl,
-  #view-overview .grid > .bg-white.rounded-2xl,
-  #view-finance #finKpiCards > div,
-  #view-reports .grid > .bg-white.rounded-2xl,
+  #view-overview .grid>.bg-white.rounded-2xl,
+  #view-finance #finKpiCards>div,
+  #view-reports .grid>.bg-white.rounded-2xl,
   #view-campaigns .rounded-2xl,
   #view-promos .rounded-2xl,
   #view-staff .rounded-2xl {
@@ -603,11 +1106,11 @@ main table tbody td {
 
   #view-students input,
   #view-students select,
-  #view-students > div:first-child button,
-  #view-lessons > div:first-child button,
-  #view-questions > div:first-child button,
-  #view-announcements > div:first-child button,
-  #view-staff > div:first-child button {
+  #view-students>div:first-child button,
+  #view-lessons>div:first-child button,
+  #view-questions>div:first-child button,
+  #view-announcements>div:first-child button,
+  #view-staff>div:first-child button {
     width: 100% !important;
     justify-content: center !important;
   }
@@ -678,7 +1181,7 @@ main table tbody td {
 }
 
 /* ── MODALS (16px radius, clean borders) ──────────────────────────────────── */
-[id$="Modal"]:not(#loginModal) > div {
+[id$="Modal"]:not(#loginModal)>div {
   border-radius: var(--mc-radius-card) !important;
   border: 1px solid var(--mc-border-strong) !important;
 }
