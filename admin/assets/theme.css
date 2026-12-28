@@ -17,13 +17,13 @@
   --mc-primary-border: rgba(37, 99, 235, 0.22);
 
   /* Neutral Canvas & Gray Ramp (WCAG AA >= 4.5:1) */
-  --mc-bg: #f8fafc;
-  --mc-panel: #ffffff;
-  --mc-surface: #ffffff;
-  --mc-panel-soft: #f1f5f9;
-  --mc-panel-muted: #e2e8f0;
-  --mc-border: #e2e8f0;
-  --mc-border-strong: #cbd5e1;
+  --mc-bg: #ecf1f9;
+  --mc-panel: rgba(255, 255, 255, 0.96);
+  --mc-surface: rgba(255, 255, 255, 0.96);
+  --mc-panel-soft: #f4f7fc;
+  --mc-panel-muted: #e5ecf6;
+  --mc-border: rgba(15, 23, 42, 0.085);
+  --mc-border-strong: rgba(15, 23, 42, 0.15);
 
   --mc-text: #0f172a;        /* 17.9:1 on #ffffff */
   --mc-text-body: #334155;   /* 10.3:1 on #ffffff */
@@ -87,13 +87,13 @@
   --mc-primary-soft: rgba(59, 130, 246, 0.14);
   --mc-primary-border: rgba(96, 165, 250, 0.30);
 
-  --mc-bg: #0b1120;
-  --mc-panel: #111827;
-  --mc-surface: #111827;
-  --mc-panel-soft: #1e293b;
-  --mc-panel-muted: #273549;
-  --mc-border: #263348;
-  --mc-border-strong: #334155;
+  --mc-bg: #060b18;
+  --mc-panel: rgba(15, 23, 42, 0.90);
+  --mc-surface: rgba(15, 23, 42, 0.90);
+  --mc-panel-soft: rgba(30, 41, 59, 0.80);
+  --mc-panel-muted: #1e293b;
+  --mc-border: rgba(148, 163, 184, 0.16);
+  --mc-border-strong: rgba(148, 163, 184, 0.26);
 
   --mc-text: #f8fafc;        /* 17.8:1 on #111827 */
   --mc-text-body: #e2e8f0;   /* 13.4:1 on #111827 */
@@ -116,18 +116,33 @@
   --mc-shadow-btn: 0 8px 20px -6px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 
-/* ── BASE TYPOGRAPHY (Inter + Plus Jakarta Sans + Tabular Figures) ─────────── */
+/* ── BASE TYPOGRAPHY & ATMOSPHERIC CANVAS ──────────────────────────────────── */
 body {
   font-family: var(--mc-font-body) !important;
   font-size: var(--mc-fs-body);
   font-weight: var(--mc-fw-body);
   line-height: 1.55;
   background-color: var(--mc-bg) !important;
-  background-image: none !important;
+  background-image:
+    radial-gradient(ellipse 74% 48% at 92% -8%, rgba(37, 99, 235, 0.12), transparent 62%),
+    radial-gradient(ellipse 62% 44% at 4% 104%, rgba(79, 70, 229, 0.085), transparent 60%),
+    linear-gradient(180deg, #f2f6fd 0%, #eaf0f9 52%, #eef3fb 100%) !important;
+  background-attachment: fixed;
   color: var(--mc-text) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 72% 46% at 90% -6%, rgba(59, 130, 246, 0.18), transparent 62%),
+    radial-gradient(ellipse 58% 42% at 8% 102%, rgba(99, 102, 241, 0.13), transparent 60%),
+    linear-gradient(180deg, #060b18 0%, #091022 55%, #060a16 100%) !important;
+}
+
+main {
+  background: transparent !important;
 }
 
 h1, h2, h3, h4,
@@ -429,17 +444,204 @@ main table tbody td {
 }
 
 .mc-topbar {
-  background: rgba(248, 250, 252, 0.88) !important;
+  background: rgba(238, 243, 251, 0.78) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
   padding: 16px 32px !important;
 }
 
 :root[data-theme="dark"] .mc-topbar {
-  background: rgba(11, 17, 32, 0.88) !important;
+  background: rgba(6, 11, 24, 0.78) !important;
 }
 
 @media (max-width: 767px) {
   .mc-topbar {
-    padding: 12px 16px !important;
+    padding: 12px 14px !important;
+  }
+}
+
+/* ── FLOATING TRANSPARENT LIQUID GLASS MOBILE BOTTOM NAV (< 768px) ────────── */
+.mc-mobile-bottom-nav {
+  position: fixed !important;
+  left: 14px !important;
+  right: 14px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 45 !important;
+  border-radius: 26px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(26px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 16px 38px -10px rgba(15, 23, 42, 0.20),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+:root[data-theme="dark"] .mc-mobile-bottom-nav {
+  background: rgba(15, 23, 42, 0.58) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow:
+    0 18px 42px -10px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.mc-mobile-bottom-nav .mc-mnav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px !important;
+  padding: 6px 4px !important;
+  border-radius: 20px !important;
+  font-family: var(--mc-font-body) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--mc-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  transition: all var(--mc-motion) !important;
+}
+
+.mc-mobile-bottom-nav .mc-mnav-btn svg {
+  width: 20px;
+  height: 20px;
+  transition: transform var(--mc-motion);
+}
+
+.mc-mobile-bottom-nav .mc-mnav-btn.mc-mnav-active {
+  background: rgba(37, 99, 235, 0.13) !important;
+  border-color: rgba(37, 99, 235, 0.24) !important;
+  color: var(--mc-primary) !important;
+  font-weight: 700 !important;
+  box-shadow:
+    0 4px 14px -4px rgba(37, 99, 235, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+:root[data-theme="dark"] .mc-mobile-bottom-nav .mc-mnav-btn.mc-mnav-active {
+  background: rgba(59, 130, 246, 0.24) !important;
+  border-color: rgba(96, 165, 250, 0.34) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 6px 16px -4px rgba(59, 130, 246, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+.mc-mobile-bottom-nav .mc-mnav-btn.mc-mnav-active svg {
+  transform: translateY(-1px) scale(1.06);
+}
+
+/* ── FULL MOBILE CARDS, DRAWER & RESPONSIVE POLISH (<= 767px) ─────────────── */
+@media (max-width: 767px) {
+  /* Sculpted Floating Obsidian Glass Mobile Dashboard Drawer */
+  #adminSidebar.mc-sidebar {
+    width: 288px !important;
+    max-width: 86vw !important;
+    border-radius: 0 24px 24px 0 !important;
+    background:
+      radial-gradient(circle at 22% 0%, rgba(37, 99, 235, 0.28), transparent 40%),
+      linear-gradient(180deg, rgba(10, 16, 34, 0.96) 0%, rgba(6, 10, 22, 0.98) 100%) !important;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-right: 1px solid rgba(148, 163, 184, 0.20) !important;
+    box-shadow: 18px 0 50px rgba(2, 6, 23, 0.52) !important;
+  }
+
+  #adminSidebar .mc-nav-btn {
+    min-height: 48px !important;
+    padding: 10px 12px !important;
+    font-size: 14.5px !important;
+  }
+
+  #mobileSidebarBackdrop {
+    background: rgba(5, 9, 20, 0.52) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+
+  /* Bottom clearance so content smoothly scrolls behind & above transparent bottom nav */
+  main > div.flex-1 {
+    padding: 14px 14px calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Every card & panel on mobile: crisp spacing, zero overflow */
+  main .mc-card,
+  main .mc-ad-card,
+  main .mc-ad-stat,
+  main .bg-white.rounded-2xl,
+  main .bg-white.rounded-3xl,
+  #view-overview .grid > .bg-white.rounded-2xl,
+  #view-finance #finKpiCards > div,
+  #view-reports .grid > .bg-white.rounded-2xl,
+  #view-campaigns .rounded-2xl,
+  #view-promos .rounded-2xl,
+  #view-staff .rounded-2xl {
+    padding: 16px !important;
+    border-radius: 16px !important;
+    min-width: 0 !important;
+  }
+
+  /* Prevent table wrapper cards from double-padding */
+  main .bg-white.rounded-2xl.overflow-hidden,
+  main .rounded-2xl.border.overflow-hidden {
+    padding: 0 !important;
+  }
+
+  /* Responsive KPI numbers & full-width mobile controls */
+  main [id^="m-total"],
+  main [id^="m-gross"],
+  main [id^="m-pro-"],
+  main [id^="rev-"],
+  main [id^="rep-"] {
+    font-size: 22px !important;
+    word-break: break-word;
+  }
+
+  #view-students input,
+  #view-students select,
+  #view-students > div:first-child button,
+  #view-lessons > div:first-child button,
+  #view-questions > div:first-child button,
+  #view-announcements > div:first-child button,
+  #view-staff > div:first-child button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  /* Smooth horizontal scroll pill bars on mobile (no scrollbar clutter) */
+  main .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  main .overflow-x-auto::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Mobile card-tables: clean borders & spacing */
+  table.mc-resp-table tbody tr {
+    background: var(--mc-panel) !important;
+    border: 1px solid var(--mc-border) !important;
+    border-radius: 16px !important;
+    padding: 12px 14px !important;
+    margin: 10px 12px !important;
+    width: calc(100% - 24px) !important;
+    box-shadow: var(--mc-shadow-sm) !important;
+  }
+
+  table.mc-resp-table tbody td {
+    padding: 7px 2px !important;
+    font-size: 13.5px !important;
+  }
+
+  /* Mobile Support Chat height adjusted for floating transparent bottom nav */
+  .mc-support-shell {
+    height: calc(100dvh - 172px) !important;
+    border-radius: 18px !important;
   }
 }
 

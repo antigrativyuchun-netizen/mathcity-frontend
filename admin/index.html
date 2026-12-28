@@ -3250,7 +3250,7 @@
       background: rgba(244, 63, 94, 0.10) !important;
     }
   </style>
-  <link rel="stylesheet" href="assets/theme.css?v=4">
+  <link rel="stylesheet" href="assets/theme.css?v=5">
 </head>
 
 <body class="min-h-screen antialiased flex flex-col">
@@ -3384,6 +3384,14 @@
               <path d="m16 15-3-3 3-3" />
             </svg>
           </span>
+        </button>
+        <button type="button" onclick="toggleMobileSidebar(false)"
+          class="mc-sidebar-toggle md:hidden inline-flex" title="Menyuni yopish" aria-label="Menyuni yopish">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       </div>
 
@@ -8184,27 +8192,43 @@
       </div>
     </main>
 
-    <!-- MOBILE BOTTOM QUICK NAVIGATION (< 768px) -->
-    <nav class="mc-mobile-bottom-nav md:hidden grid grid-cols-4 gap-1" aria-label="Mobil navigatsiya">
+    <!-- MOBILE BOTTOM QUICK NAVIGATION (< 768px — Transparent Liquid Glass) -->
+    <nav class="mc-mobile-bottom-nav md:hidden grid grid-cols-4" aria-label="Mobil navigatsiya">
       <button type="button" onclick="navigate('/analytics')" id="mnav-overview"
-        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
-        <span class="text-base leading-none mb-0.5">📊</span>
+        class="mc-mnav-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
         <span class="truncate">Asosiy</span>
       </button>
       <button type="button" onclick="navigate('/users')" id="mnav-students"
-        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
-        <span class="text-base leading-none mb-0.5">👥</span>
+        class="mc-mnav-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
         <span class="truncate">O‘quvchilar</span>
       </button>
       <button type="button" onclick="navigate('/support')" id="mnav-support"
-        class="relative flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
-        <span class="text-base leading-none mb-0.5">💬</span>
+        class="mc-mnav-btn relative">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
         <span class="truncate">Support</span>
       </button>
       <button type="button" onclick="toggleMobileSidebar(true)" id="mnav-more"
-        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
-        <span class="text-base leading-none mb-0.5">☰</span>
-        <span class="truncate">Ko‘proq</span>
+        class="mc-mnav-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span class="truncate">Menyu</span>
       </button>
     </nav>
   </div>
@@ -10713,11 +10737,7 @@
       ['overview', 'students', 'support'].forEach(k => {
         const mb = document.getElementById(`mnav-${k}`);
         if (mb) {
-          if (route.key === k) {
-            mb.className = 'flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-extrabold text-indigo-600 bg-indigo-50/70';
-          } else {
-            mb.className = 'flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600';
-          }
+          mb.classList.toggle('mc-mnav-active', route.key === k);
         }
       });
 
