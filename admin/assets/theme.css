@@ -777,8 +777,7 @@ main .mc-ad-subbox {
 }
 
 /* ── STITCH HERO LIME / LAVENDER / PEACH BENTO CARDS ─────────────────────── */
-/* Hero Electric Lime KPI Cards (Overview 1st KPI, Finance 1st KPI, Reports 1st KPI, AI 1st KPI, Promos 1st KPI) */
-#view-overview>.grid:first-of-type>div:first-child,
+/* Hero Electric Lime KPI Cards (Finance 1st KPI, Reports 1st KPI, AI 1st KPI, Promos 1st KPI) */
 #view-finance #finKpiCards>div:first-child,
 #view-reports>.grid:first-of-type>div:first-child,
 #view-ai .grid.grid-cols-2>div:first-child,
@@ -789,7 +788,6 @@ main .mc-ad-subbox {
   color: #151515 !important;
 }
 
-#view-overview>.grid:first-of-type>div:first-child *,
 #view-finance #finKpiCards>div:first-child *,
 #view-reports>.grid:first-of-type>div:first-child *,
 #view-ai .grid.grid-cols-2>div:first-child *,
@@ -798,12 +796,115 @@ main .mc-ad-subbox {
   color: #151515 !important;
 }
 
-#view-overview>.grid:first-of-type>div:first-child .mc-kpi-icon,
 #view-reports>.grid:first-of-type>div:first-child .mc-ico-pill,
 #view-finance #finKpiCards>div:first-child #fin-success-count {
   background: #FFFFFF !important;
   border-color: #E5E0D5 !important;
   color: #151515 !important;
+}
+
+/* ── OVERVIEW (ASOSIY) 1:1 STITCH PASTEL KPI & JET-BLACK BENTO CARDS ─────── */
+.mc-ov-kpi-sage,
+.mc-ov-kpi-lav,
+.mc-ov-kpi-peach,
+.mc-ov-kpi-white {
+  border-radius: var(--mc-radius-card) !important;
+  border: 1px solid var(--mc-border) !important;
+  box-shadow: none !important;
+  transition: transform var(--mc-motion), box-shadow var(--mc-motion), border-color var(--mc-motion) !important;
+}
+
+.mc-ov-kpi-sage:hover,
+.mc-ov-kpi-lav:hover,
+.mc-ov-kpi-peach:hover,
+.mc-ov-kpi-white:hover {
+  transform: translateY(-2px);
+  border-color: var(--mc-border-strong) !important;
+  box-shadow: var(--mc-shadow) !important;
+}
+
+.mc-ov-kpi-sage {
+  background: #E8F0D8 !important;
+  border-color: #DCE6C8 !important;
+  color: #151515 !important;
+}
+
+.mc-ov-kpi-lav {
+  background: #ECEBF6 !important;
+  border-color: #DFDDEF !important;
+  color: #151515 !important;
+}
+
+.mc-ov-kpi-lav #m-new-students {
+  color: #136F44 !important;
+}
+
+.mc-ov-kpi-peach {
+  background: #F4EBE3 !important;
+  border-color: #E9DDD2 !important;
+  color: #151515 !important;
+}
+
+.mc-ov-kpi-white {
+  background: var(--mc-panel) !important;
+  border-color: var(--mc-border) !important;
+  color: var(--mc-text) !important;
+}
+
+:root[data-theme="dark"] .mc-ov-kpi-sage {
+  background: #1F261A !important;
+  border-color: #303B28 !important;
+  color: #F4F1EA !important;
+}
+
+:root[data-theme="dark"] .mc-ov-kpi-lav {
+  background: #22212E !important;
+  border-color: #33314A !important;
+  color: #F4F1EA !important;
+}
+
+:root[data-theme="dark"] .mc-ov-kpi-lav #m-new-students {
+  color: #6EE7B7 !important;
+}
+
+:root[data-theme="dark"] .mc-ov-kpi-peach {
+  background: #2A231E !important;
+  border-color: #3E332B !important;
+  color: #F4F1EA !important;
+}
+
+:root[data-theme="dark"] .mc-ov-kpi-sage svg path,
+:root[data-theme="dark"] .mc-ov-kpi-peach svg path {
+  stroke: #E5E0D5 !important;
+}
+
+.mc-ov-dark-card {
+  background: #151515 !important;
+  border: 1px solid #262624 !important;
+  border-radius: var(--mc-radius-card) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+  transition: transform var(--mc-motion), box-shadow var(--mc-motion) !important;
+}
+
+.mc-ov-dark-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.35) !important;
+}
+
+#ovTimeframeSelect {
+  background: transparent !important;
+  border: none !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 22px 0 0 !important;
+  box-shadow: none !important;
+  color: var(--mc-text) !important;
+}
+
+#ovTimeframeSelect:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 /* PRO Tier Cards — Stitch Warm Peach (#FFC9A3) Editorial Bento */
