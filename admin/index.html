@@ -1722,6 +1722,7 @@
       --mc-rose: #e11d48;
       --mc-bg: #f5f7fc;
       --mc-panel: #ffffff;
+      --mc-surface: #ffffff;
       --mc-panel-soft: #f8fafd;
       --mc-panel-muted: #eef2f9;
       --mc-text: #0b1221;
@@ -1759,6 +1760,7 @@
       --mc-rose: #fb7185;
       --mc-bg: #060a14;
       --mc-panel: #0d1426;
+      --mc-surface: #0d1426;
       --mc-panel-soft: #131d34;
       --mc-panel-muted: #192642;
       --mc-text: #f1f5f9;
@@ -2724,6 +2726,350 @@
     :root[data-theme="dark"] .mc-mobile-bottom-nav {
       background: rgba(13, 20, 38, 0.90) !important;
     }
+
+    /* =========================================================================
+       COMPLETE 13-PANEL VISUAL ARCHITECTURE & COMPONENT POLISH
+       Covers EVERY section, table, filter bar, KPI card, drawer & modal
+       ========================================================================= */
+
+    /* Smooth Entrance Transition When Switching Any of the 13 Panels */
+    @keyframes mcViewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    main section[id^="view-"]:not(.hidden) {
+      animation: mcViewEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Unified Section Header Toolbar Card Rhythm Across ALL 13 Panels */
+    main section[id^="view-"] > div:first-child {
+      padding-bottom: 4px;
+    }
+
+    main section[id^="view-"] h3 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
+      font-size: 1.16rem !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.025em !important;
+      color: var(--mc-text) !important;
+    }
+
+    main section[id^="view-"] h4 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
+      font-size: 0.98rem !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.02em !important;
+    }
+
+    /* KPI Cards — Crisp Top Luminous Accent & Sculpted Elevation Across ALL Views */
+    #view-overview .grid > .bg-white.rounded-2xl,
+    #view-finance #finKpiCards > div,
+    #view-reports .grid > .bg-white.rounded-2xl,
+    #view-ai .grid.grid-cols-2 > div,
+    #view-house .grid.grid-cols-2 > div,
+    #view-promos #promoStatsGrid > div,
+    #view-announcements .mc-ad-stat {
+      position: relative;
+      overflow: hidden;
+      background: var(--mc-panel) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--mc-shadow-sm) !important;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease !important;
+    }
+
+    #view-overview .grid > .bg-white.rounded-2xl:hover,
+    #view-finance #finKpiCards > div:hover,
+    #view-reports .grid > .bg-white.rounded-2xl:hover,
+    #view-ai .grid.grid-cols-2 > div:hover,
+    #view-house .grid.grid-cols-2 > div:hover,
+    #view-promos #promoStatsGrid > div:hover,
+    #view-announcements .mc-ad-stat:hover {
+      transform: translateY(-2px);
+      border-color: rgba(37, 99, 235, 0.28) !important;
+      box-shadow: var(--mc-shadow) !important;
+    }
+
+    #view-promos #promoStatsGrid > div::before,
+    #view-ai .grid.grid-cols-2 > div::before,
+    #view-house .grid.grid-cols-2 > div::before,
+    #view-reports .grid.lg\:grid-cols-4 > div::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #2563eb 0%, #6366f1 55%, #0ea5e9 100%);
+      opacity: 0.72;
+    }
+
+    /* Fix ALL Campaigns & Promos Cards (previously transparent due to --mc-surface) */
+    #view-campaigns .rounded-2xl,
+    #view-promos .rounded-2xl {
+      background: var(--mc-panel) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--mc-shadow-sm) !important;
+    }
+
+    #view-campaigns #campLivePreviewBanner {
+      background:
+        radial-gradient(circle at 85% 18%, rgba(56, 189, 248, 0.28), transparent 44%),
+        linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #312e81 100%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.35) !important;
+      box-shadow: 0 18px 36px -14px rgba(30, 58, 138, 0.55) !important;
+    }
+
+    /* Segmented Controls & Grade Pill Rails (Lessons, Questions, Overview, Reports, Finance, AI) */
+    main .bg-slate-100.p-1.rounded-xl,
+    main .bg-white.p-1.rounded-xl {
+      background: var(--mc-panel-muted) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 14px !important;
+      padding: 4px !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    main .bg-slate-100.p-1.rounded-xl button,
+    main .bg-white.p-1.rounded-xl button {
+      border-radius: 10px !important;
+      font-weight: 700 !important;
+      font-size: 12.25px !important;
+      padding: 7px 14px !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+
+    main .bg-slate-100.p-1.rounded-xl button.bg-white,
+    main .bg-white.p-1.rounded-xl button.bg-indigo-50 {
+      background: var(--mc-panel) !important;
+      color: var(--mc-primary) !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09) !important;
+    }
+
+    :root[data-theme="dark"] main .bg-slate-100.p-1.rounded-xl button.bg-white,
+    :root[data-theme="dark"] main .bg-white.p-1.rounded-xl button.bg-indigo-50 {
+      background: var(--mc-grad) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35) !important;
+    }
+
+    /* Grade Filter Pills (1-sinf .. 11-sinf) in Lessons & Questions */
+    [id^="pill-lg-"],
+    [id^="pill-qg-"] {
+      border-radius: 999px !important;
+      padding: 6.5px 14px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      border: 1px solid var(--mc-border) !important;
+    }
+
+    /* Progress Bars (Overview & Reports Pro vs Max) */
+    #rev-split-bar-pro,
+    #rep-bar-pro {
+      background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%) !important;
+    }
+
+    #rev-split-bar-max,
+    #rep-bar-max {
+      background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%) !important;
+    }
+
+    /* Dynamic Table Action Buttons Across ALL 13 Tables */
+    main table tbody button,
+    main table tbody a {
+      border-radius: 10px !important;
+      font-weight: 700 !important;
+      font-size: 11.75px !important;
+      transition: all 0.16s ease !important;
+    }
+
+    main table tbody tr td:first-child {
+      font-weight: 600;
+    }
+
+    /* Chart Containers & Dashed Dropzones / Empty States */
+    #growthChartContainer,
+    #rev-comparison-svg,
+    #ai-trend-svg,
+    #ragLatexPreview {
+      background: var(--mc-panel-soft) !important;
+      border: 1px solid var(--mc-border) !important;
+      border-radius: 16px !important;
+    }
+
+    #questionsEmptyState,
+    #ragImageDropzone,
+    #houseModelDropzone {
+      border: 2px dashed rgba(37, 99, 235, 0.28) !important;
+      background: rgba(37, 99, 235, 0.035) !important;
+      border-radius: 18px !important;
+      transition: all 0.2s ease !important;
+    }
+
+    #ragImageDropzone:hover,
+    #houseModelDropzone:hover {
+      border-color: var(--mc-primary) !important;
+      background: rgba(37, 99, 235, 0.075) !important;
+    }
+
+    /* Settings Hero Banner — Executive Midnight Sapphire Glass */
+    #view-settings > div:first-child {
+      background:
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.26), transparent 44%),
+        radial-gradient(circle at 12% 92%, rgba(99, 102, 241, 0.22), transparent 46%),
+        linear-gradient(135deg, #0b1224 0%, #172554 55%, #1e1b4b 100%) !important;
+      border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      border-radius: 24px !important;
+      box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.55) !important;
+    }
+
+    #view-settings > div:first-child .bg-purple-900\/40 {
+      background: rgba(255, 255, 255, 0.065) !important;
+      border: 1px solid rgba(148, 163, 184, 0.20) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    #view-settings > div:first-child input[type="number"] {
+      background: rgba(15, 23, 42, 0.72) !important;
+      border-color: rgba(148, 163, 184, 0.28) !important;
+      color: #ffffff !important;
+    }
+
+    #view-settings > div:first-child .border-purple-800\/60 {
+      border-color: rgba(148, 163, 184, 0.18) !important;
+    }
+
+    #view-settings > div:first-child .text-purple-200,
+    #view-settings > div:first-child .text-purple-300 {
+      color: #cbd5e1 !important;
+    }
+
+    /* 3D House Item Slide-Over Studio Drawer Polish (Light & Dark) */
+    #houseItemDrawerBackdrop {
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+    }
+
+    #houseItemDrawerBackdrop > div {
+      background: var(--mc-panel) !important;
+      color: var(--mc-text) !important;
+      border-left: 1px solid var(--mc-border-strong) !important;
+      box-shadow: -24px 0 60px rgba(2, 6, 23, 0.38) !important;
+    }
+
+    #houseItemDrawerBackdrop > div > div.sticky {
+      background: var(--mc-panel) !important;
+      border-color: var(--mc-border) !important;
+    }
+
+    #houseItemDrawerBackdrop input[type="range"] {
+      accent-color: var(--mc-primary);
+    }
+
+    /* Checkboxes & Radio Accent Unification */
+    #adminApp input[type="checkbox"],
+    #adminApp input[type="radio"],
+    [id$="Modal"] input[type="checkbox"],
+    [id$="Modal"] input[type="radio"] {
+      accent-color: var(--mc-primary);
+      cursor: pointer;
+    }
+
+    /* Gradient Button Unification (Campaigns & Dynamic Cards) */
+    main button.bg-gradient-to-r.from-indigo-600,
+    [id$="Modal"] button.bg-gradient-to-r.from-indigo-600 {
+      background: var(--mc-grad) !important;
+      box-shadow: var(--mc-shadow-btn) !important;
+    }
+
+    /* Finance Owner Card & Weekly Payouts Polish */
+    #view-finance .lg\:col-span-5.rounded-3xl {
+      background:
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.30), transparent 44%),
+        radial-gradient(circle at 12% 88%, rgba(99, 102, 241, 0.28), transparent 48%),
+        linear-gradient(135deg, #0b1224 0%, #1d4ed8 54%, #312e81 100%) !important;
+      border: 1px solid rgba(147, 197, 253, 0.28) !important;
+      box-shadow: 0 22px 46px -16px rgba(30, 58, 138, 0.55) !important;
+    }
+
+    #view-finance .lg\:col-span-5.rounded-3xl button {
+      background: rgba(255, 255, 255, 0.16) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      backdrop-filter: blur(10px);
+    }
+
+    #view-finance .lg\:col-span-5.rounded-3xl button:hover {
+      background: rgba(255, 255, 255, 0.26) !important;
+    }
+
+    /* Clean Modal Close Buttons */
+    [id$="Modal"] button[onclick*="close"] {
+      border-radius: 11px !important;
+    }
+
+    /* Ads Studio Accent Color Alignment */
+    #announcementsCountBadge {
+      background: rgba(37, 99, 235, 0.12) !important;
+      color: var(--mc-primary) !important;
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+
+    /* Dark Mode Extra Fixes for House Drawer, Campaigns, Promos & Tables */
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-slate-900,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-slate-800,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-slate-700,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-indigo-800 {
+      color: var(--mc-text) !important;
+    }
+
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-slate-500,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .text-slate-400 {
+      color: var(--mc-muted) !important;
+    }
+
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .bg-slate-50,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .bg-slate-100,
+    :root[data-theme="dark"] #houseItemDrawerBackdrop .bg-white {
+      background-color: var(--mc-panel-soft) !important;
+      border-color: var(--mc-border) !important;
+    }
+
+    :root[data-theme="dark"] #view-campaigns input,
+    :root[data-theme="dark"] #view-campaigns select,
+    :root[data-theme="dark"] #view-promos input,
+    :root[data-theme="dark"] #view-promos select {
+      background: var(--mc-panel-soft) !important;
+      border-color: var(--mc-border-strong) !important;
+      color: var(--mc-text) !important;
+    }
+
+    :root[data-theme="dark"] #view-ai .border-amber-200,
+    :root[data-theme="dark"] #view-ai .border-amber-100 {
+      border-color: rgba(245, 158, 11, 0.28) !important;
+    }
+
+    :root[data-theme="dark"] #view-ai .border-rose-200,
+    :root[data-theme="dark"] #view-ai .border-rose-100 {
+      border-color: rgba(244, 63, 94, 0.28) !important;
+    }
+
+    :root[data-theme="dark"] #view-ai .bg-amber-50\/40 {
+      background: rgba(245, 158, 11, 0.10) !important;
+    }
+
+    :root[data-theme="dark"] #view-ai .bg-rose-50\/40 {
+      background: rgba(244, 63, 94, 0.10) !important;
+    }
   </style>
 </head>
 
@@ -2736,7 +3082,7 @@
     class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-slate-100 text-center">
       <div
-        class="w-20 h-20 mx-auto mb-4 flex items-center justify-center rounded-full overflow-hidden shadow-lg shadow-indigo-500/25 ring-2 ring-indigo-100">
+        class="w-20 h-20 mx-auto mb-4 flex items-center justify-center rounded-full overflow-hidden shadow-lg shadow-blue-500/35 ring-2 ring-blue-400/40">
         <img class="w-full h-full rounded-full object-cover" src="assets/branding/mathcity_logo_newyear.png"
           alt="MathCity AI" data-admin-seasonal-image data-newyear="assets/branding/mathcity_logo_newyear.png?rev=2"
           data-legacy="assets/branding/legacy/mathcity_logo.png?rev=2">
@@ -4080,7 +4426,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Plastic Fintech Card -->
             <div class="lg:col-span-5 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden"
-              style="background: linear-gradient(135deg, #312e81 0%, #5b4cf0 52%, #7c3aed 100%);">
+              style="background: linear-gradient(135deg, #0b1224 0%, #1d4ed8 54%, #312e81 100%);">
               <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
               <div class="flex items-center justify-between mb-5 relative z-10">
                 <div>
@@ -6332,7 +6678,7 @@
                   <span class="text-[11px] font-bold uppercase tracking-wider"
                     style="color: var(--mc-muted)">Jami</span>
                   <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
-                    style="background: rgba(91,76,240,0.14); color: #7c6bff">📢</span>
+                    style="background: rgba(37,99,235,0.14); color: var(--mc-primary)">📢</span>
                 </div>
                 <div id="adStatTotal" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
                 <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol
@@ -6438,7 +6784,7 @@
                   <option value="ctr">Saralash: CTR %</option>
                 </select>
                 <span id="announcementsCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap"
-                  style="background: rgba(91,76,240,0.12); color: #7c6bff">0 ta</span>
+                  style="background: rgba(37,99,235,0.12); color: var(--mc-primary)">0 ta</span>
               </div>
             </div>
             <div class="text-[11px] flex items-center gap-1.5" style="color: var(--mc-muted)">
@@ -11336,7 +11682,7 @@
         return `
           <g class="group cursor-pointer">
             <title>${tip}</title>
-            <rect x="${barX.toFixed(1)}" y="${proY.toFixed(1)}" width="${barW.toFixed(1)}" height="${proH.toFixed(1)}" rx="3" fill="#5b4cf0" opacity="0.88" />
+            <rect x="${barX.toFixed(1)}" y="${proY.toFixed(1)}" width="${barW.toFixed(1)}" height="${proH.toFixed(1)}" rx="3" fill="#2563eb" opacity="0.90" />
             ${maxH > 0 ? `<rect x="${barX.toFixed(1)}" y="${maxY.toFixed(1)}" width="${barW.toFixed(1)}" height="${maxH.toFixed(1)}" rx="3" fill="#9333ea" opacity="0.92" />` : ''}
             <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="currentColor" class="text-slate-400 font-semibold">${escapeHtml(pt.label)}</text>
           </g>
@@ -11389,7 +11735,7 @@
           <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
             <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="14" />
             ${tot > 0 ? `
-              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#5b4cf0" stroke-width="14"
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#2563eb" stroke-width="14"
                 stroke-dasharray="${proDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="0" />
               <circle cx="60" cy="60" r="${r}" fill="none" stroke="#9333ea" stroke-width="14"
                 stroke-dasharray="${maxDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-proDash).toFixed(1)}" />
@@ -13376,7 +13722,7 @@
       if (normType === 'AD') {
         return `<span class="mc-ad-pill" style="background: rgba(14,165,233,0.14); color: #0ea5e9;">Reklama</span>`;
       }
-      return `<span class="mc-ad-pill" style="background: rgba(91,76,240,0.15); color: #7c6bff;">Yangilik</span>`;
+      return `<span class="mc-ad-pill" style="background: rgba(37,99,235,0.14); color: var(--mc-primary);">Yangilik</span>`;
     }
 
     function resolveThemeCssBackground(theme, customBg) {
@@ -14838,7 +15184,7 @@
       if (!list || list.length === 0) {
         grid.innerHTML = `
           <div class="mc-ad-card p-10 text-center col-span-full">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl flex items-center justify-center" style="background: rgba(91,76,240,0.12); color: #7c6bff">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl flex items-center justify-center" style="background: rgba(37,99,235,0.12); color: var(--mc-primary)">
               <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
             </div>
             <div class="text-sm font-extrabold" style="color: var(--mc-text)">Hech qanday reklama yoki e‘lon topilmadi</div>
@@ -14889,7 +15235,7 @@
           <div class="grid grid-cols-3 gap-2 p-2.5 mc-ad-subbox text-[11px]">
             <div>
               <div style="color: var(--mc-muted)">Ko‘rish / Bosish</div>
-              <div class="font-extrabold mt-0.5" style="color: var(--mc-text)">${views} / <span style="color:#7c6bff">${clicks}</span></div>
+              <div class="font-extrabold mt-0.5" style="color: var(--mc-text)">${views} / <span style="color:var(--mc-primary)">${clicks}</span></div>
             </div>
             <div>
               <div style="color: var(--mc-muted)">CTR</div>
