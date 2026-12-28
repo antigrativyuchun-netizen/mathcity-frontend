@@ -19,8 +19,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap&subset=latin,latin-ext"
     rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block"
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block"
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -3253,7 +3252,7 @@
       background: rgba(244, 63, 94, 0.10) !important;
     }
   </style>
-  <link rel="stylesheet" href="assets/theme.css?v=8">
+  <link rel="stylesheet" href="assets/theme.css?v=9">
 </head>
 
 <body class="min-h-screen antialiased flex flex-col">
@@ -3379,7 +3378,8 @@
         <button type="button" id="sidebarCollapseBtn" onclick="toggleAdminSidebarCollapse()"
           class="mc-sidebar-toggle hidden md:inline-flex" title="Yon panelni yopish / ochish (Ctrl+B)"
           aria-label="Yon panelni yopish">
-          <span id="sidebarCollapseIcon" class="material-symbols-rounded" style="font-size: 18px;" aria-hidden="true">left_panel_close</span>
+          <span id="sidebarCollapseIcon" class="material-symbols-rounded" style="font-size: 18px;"
+            aria-hidden="true">left_panel_close</span>
         </button>
         <button type="button" onclick="toggleMobileSidebar(false)" class="mc-sidebar-toggle md:hidden inline-flex"
           title="Menyuni yopish" aria-label="Menyuni yopish">
@@ -3389,8 +3389,8 @@
 
       <!-- Navigation Links (All 14 MathCity OS Stitch Sections) -->
       <nav id="sidebarNav" class="flex-1 overflow-y-auto" aria-label="Asosiy menyu">
-        <button type="button" onclick="navigate('/analytics')" id="nav-overview" data-route="/analytics"
-          title="Asosiy" class="nav-btn mc-nav-btn">
+        <button type="button" onclick="navigate('/analytics')" id="nav-overview" data-route="/analytics" title="Asosiy"
+          class="nav-btn mc-nav-btn">
           <div class="mc-nav-left">
             <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">dashboard</span></span>
             <span class="mc-nav-label">Asosiy</span>
@@ -3405,8 +3405,8 @@
           </div>
         </button>
 
-        <button type="button" onclick="navigate('/support')" id="nav-support" data-route="/support"
-          title="Support Chat" class="nav-btn mc-nav-btn">
+        <button type="button" onclick="navigate('/support')" id="nav-support" data-route="/support" title="Support Chat"
+          class="nav-btn mc-nav-btn">
           <div class="mc-nav-left">
             <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">forum</span></span>
             <span class="mc-nav-label">Support Chat</span>
@@ -3416,10 +3416,11 @@
 
         <div class="pt-2">
           <div class="mc-section-title">Ta’lim va Do‘kon</div>
-          <button type="button" onclick="navigate('/lessons')" id="nav-lessons" data-route="/lessons"
-            title="Darslar" class="nav-btn mc-nav-btn">
+          <button type="button" onclick="navigate('/lessons')" id="nav-lessons" data-route="/lessons" title="Darslar"
+            class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">menu_book</span></span>
               <span class="mc-nav-label">Darslar</span>
             </div>
             <span id="badge-total-lessons" class="mc-nav-count">0</span>
@@ -3437,7 +3438,8 @@
           <button type="button" onclick="navigate('/house-game')" id="nav-house" data-route="/house-game"
             title="Uy qurish do‘koni" class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">storefront</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">storefront</span></span>
               <span class="mc-nav-label">Uy qurish do‘koni</span>
             </div>
             <span id="badge-total-house-items" class="mc-nav-count">80</span>
@@ -3449,7 +3451,8 @@
           <button type="button" onclick="navigate('/finance')" id="nav-finance" data-route="/finance"
             title="Moliya va Kartalar" class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">credit_card</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">credit_card</span></span>
               <span class="mc-nav-label">Moliya va Kartalar</span>
             </div>
           </button>
@@ -3462,16 +3465,17 @@
             </div>
           </button>
 
-          <button type="button" onclick="navigate('/promos')" id="nav-promos" data-route="/promos"
-            title="Promokodlar" class="nav-btn mc-nav-btn">
+          <button type="button" onclick="navigate('/promos')" id="nav-promos" data-route="/promos" title="Promokodlar"
+            class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">confirmation_number</span></span>
               <span class="mc-nav-label">Promokodlar</span>
             </div>
           </button>
 
-          <button type="button" onclick="navigate('/ads')" id="nav-announcements" data-route="/ads"
-            title="E‘lonlar" class="nav-btn mc-nav-btn">
+          <button type="button" onclick="navigate('/ads')" id="nav-announcements" data-route="/ads" title="E‘lonlar"
+            class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
               <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">campaign</span></span>
               <span class="mc-nav-label">E‘lonlar</span>
@@ -3485,15 +3489,17 @@
           <button type="button" onclick="navigate('/ai-tutor')" id="nav-ai" data-route="/ai-tutor"
             title="AI Ustoz tahlili" class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">auto_awesome</span></span>
               <span class="mc-nav-label">AI Ustoz tahlili</span>
             </div>
           </button>
 
-          <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports"
-            title="Hisobotlar" class="nav-btn mc-nav-btn">
+          <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports" title="Hisobotlar"
+            class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">bar_chart</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">bar_chart</span></span>
               <span class="mc-nav-label">Hisobotlar</span>
             </div>
           </button>
@@ -3501,7 +3507,8 @@
           <button type="button" onclick="navigate('/staff')" id="nav-staff" data-route="/staff"
             title="Support xodimlari" class="nav-btn mc-nav-btn">
             <div class="mc-nav-left">
-              <span class="mc-nav-icon"><span class="material-symbols-rounded" aria-hidden="true">support_agent</span></span>
+              <span class="mc-nav-icon"><span class="material-symbols-rounded"
+                  aria-hidden="true">support_agent</span></span>
               <span class="mc-nav-label">Support xodimlari</span>
             </div>
             <span id="badge-total-staff" class="mc-nav-count">0</span>
@@ -3551,8 +3558,7 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0 relative">
-          <span id="sysStatusBadge"
-            class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold">
+          <span id="sysStatusBadge" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold">
             <span class="hidden sm:inline">Tizim faol</span>
             <span class="sm:hidden">Faol</span>
           </span>
@@ -3574,8 +3580,7 @@
           </button>
 
           <button type="button" onclick="refreshCurrentView()"
-            class="hidden sm:inline-flex mc-header-pill px-4 h-10 items-center gap-2 transition"
-            title="Yangilash">
+            class="hidden sm:inline-flex mc-header-pill px-4 h-10 items-center gap-2 transition" title="Yangilash">
             <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
             <span class="hidden md:inline">Yangilash</span>
           </button>
@@ -3604,455 +3609,345 @@
 
       <!-- VIEW CONTAINER -->
       <div class="px-4 sm:px-7 pb-6 pt-2 flex-1 max-w-[1440px] w-full mx-auto">
-        <!-- Stitch Editorial Page Hero Title -->
-        <div class="mb-6">
+        <!-- Stitch Editorial Page Hero Title (Hidden on Overview which has its own Welcome Hero) -->
+        <div id="pageHeroBlock" class="mb-6 hidden">
           <h1 id="pageTitle" class="tracking-tight truncate">Asosiy tahlil</h1>
           <p id="pageSubtitle" class="mt-1 truncate">Real vaqtdagi ta’lim va moliya ko‘rsatkichlari</p>
         </div>
 
         <!-- =====================================================================
-             VIEW: ASOSIY TAHLIL (OVERVIEW)
+             VIEW: ASOSIY (OVERVIEW — 1:1 STITCH EXECUTIVE BENTO)
              ===================================================================== -->
-        <section id="view-overview" class="space-y-6">
-          <!-- Timeframe Filters & CSV Export -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div
-              class="flex items-center flex-wrap gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-              <button onclick="setTimeframe('today')" id="tf-today"
-                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Bugun</button>
-              <button onclick="setTimeframe('7d')" id="tf-7d"
-                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">7 kun</button>
-              <button onclick="setTimeframe('30d')" id="tf-30d"
-                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">30 kun</button>
-              <button onclick="setTimeframe('all')" id="tf-all"
-                class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Barcha vaqt</button>
+        <section id="view-overview" class="space-y-5">
+          <!-- Stitch Welcome Hero + Date Pill + Black Download Pill -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap gap-2.5">
+                <h2 class="text-[26px] sm:text-[30px] font-bold tracking-tight leading-tight"
+                  style="font-family:'Space Grotesk',sans-serif;">
+                  Xush kelibsiz, <span id="ovWelcomeName">Mirzobek</span>
+                </h2>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold"
+                  style="background:#C8F169; color:#151515;">Jonli panel</span>
+              </div>
+              <p id="ovWelcomeSub" class="text-xs sm:text-sm mc-text-muted mt-1">Bugun +0 ta yangi o‘quvchi qo‘shildi •
+                0 ta faol obuna</p>
             </div>
-            <div class="flex items-center flex-wrap gap-2">
-              <span class="text-[11px] text-slate-400 font-semibold">Hududiy vaqt: Asia/Tashkent (UTC+5)</span>
+            <div class="flex items-center flex-wrap gap-2.5 shrink-0">
+              <div class="relative inline-flex items-center bg-white border rounded-full pl-3.5 pr-2 h-11"
+                style="border-color:var(--mc-border);">
+                <span class="material-symbols-rounded mr-1.5 mc-text-muted" style="font-size:17px"
+                  aria-hidden="true">calendar_today</span>
+                <select id="ovTimeframeSelect" onchange="setTimeframe(this.value)"
+                  class="bg-transparent! border-0! min-h-0! py-0! pl-0! pr-6! text-xs font-semibold cursor-pointer focus:shadow-none!">
+                  <option value="today">Bugun</option>
+                  <option value="7d">Oxirgi 7 kun</option>
+                  <option value="30d">Oxirgi 30 kun</option>
+                  <option value="all" selected>Barcha vaqt</option>
+                </select>
+              </div>
               <button type="button" onclick="exportRevenueCsv()"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-indigo-300 shadow-xs transition">
-                <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2"
-                  stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                <span>Hisobotni yuklab olish (CSV)</span>
+                class="h-11 px-5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition hover:opacity-90"
+                style="background:#151515; color:#FFFFFF;">
+                <span class="material-symbols-rounded" style="font-size:18px; color:#C8F169;"
+                  aria-hidden="true">download</span>
+                <span>Hisobotlarni yuklab olish</span>
               </button>
             </div>
           </div>
 
-          <!-- Top Metrics Cards -->
+          <!-- Hidden legacy timeframe button hooks so JS setTimeframe() never errors -->
+          <div class="hidden">
+            <button id="tf-today"></button><button id="tf-7d"></button><button id="tf-30d"></button><button
+              id="tf-all"></button>
+            <span id="m-revenue-growth-badge"></span><span id="rev-pro-revenue"></span><span id="rev-pro-sales"></span>
+            <span id="rev-pro-buyers"></span><span id="rev-pro-avg"></span><span id="rev-pro-expiring"></span><span
+              id="rev-pro-churned"></span>
+            <span id="rev-max-revenue"></span><span id="rev-max-sales"></span><span id="rev-max-buyers"></span><span
+              id="rev-max-avg"></span>
+            <span id="rev-max-expiring"></span><span id="rev-max-churned"></span><span
+              id="rev-combined-total"></span><span id="rev-combined-sales"></span>
+            <div id="rev-comparison-svg"></div><span id="statGrowth30d"></span><span id="statGrowth12m"></span><span
+              id="statGrowthToday"></span>
+            <span id="badgeDashProCount"></span><span id="badgeDashMaxCount"></span>
+            <table>
+              <tbody id="dashSubscribersBody"></tbody>
+            </table>
+          </div>
+
+          <!-- ROW 1: 4 Pastel-Tinted Stitch Bento KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Jami o'quvchilar -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="flex items-center justify-between text-slate-500 mb-2.5">
-                <span class="text-xs font-bold uppercase tracking-wider">Jami o‘quvchilar</span>
-                <span class="mc-kpi-icon">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                    stroke-linejoin="round" viewBox="0 0 24 24">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                </span>
-              </div>
-              <div id="m-total-students" class="text-[28px] leading-tight font-extrabold text-slate-900 mc-skeleton">--
-              </div>
-              <div id="m-new-students" class="text-xs text-emerald-600 font-semibold mt-1.5">Yuklanmoqda...</div>
-            </div>
-
-            <!-- Faol Pro va Max obunachilar -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="flex items-center justify-between text-slate-500 mb-2.5">
-                <span class="text-xs font-bold uppercase tracking-wider">Faol Pro / Max a’zolar</span>
-                <span class="mc-kpi-icon">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                    stroke-linejoin="round" viewBox="0 0 24 24">
-                    <polygon
-                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                </span>
-              </div>
-              <div id="m-pro-subscribers" class="text-[28px] leading-tight font-extrabold text-slate-900 mc-skeleton">--
-              </div>
-              <div id="m-pro-max-sub-split" class="text-xs text-indigo-600 font-semibold mt-1.5">PRO: — · MAX: —</div>
-            </div>
-
-            <!-- Tasdiqlangan tushum (Real Paid Only + Soft Sof Tushum + Growth %) -->
+            <!-- 1. TUSHUM (Soft Sage-Lime Tint) -->
             <div id="m-revenue-card"
-              class="relative bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all">
+              class="mc-ov-kpi-sage relative p-5 flex flex-col justify-between gap-4 transition hover:-translate-y-0.5">
               <div id="m-revenue-delta-badge"
-                class="hidden absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black shadow-md pointer-events-none">
-                +0 UZS
+                class="hidden absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold pointer-events-none"
+                style="background:#151515; color:#C8F169;">+0 UZS</div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">TUSHUM</span>
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#151515;">
+                  <span class="material-symbols-rounded" style="font-size:18px; color:#C8F169 !important;"
+                    aria-hidden="true">payments</span>
+                </span>
               </div>
-              <div class="flex items-center justify-between text-slate-500 mb-2.5">
-                <span class="text-xs font-bold uppercase tracking-wider">Tasdiqlangan tushum</span>
-                <span id="m-revenue-growth-badge"
-                  class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10.5px] font-bold">0%</span>
-              </div>
-              <div id="m-gross-revenue" class="text-[28px] leading-tight font-extrabold text-slate-900 mc-skeleton">---
-                UZS</div>
-              <div id="m-net-revenue" class="text-xs text-slate-500 font-semibold mt-1.5">Sof tushum: yuklanmoqda...
-              </div>
-            </div>
-
-            <!-- Savollar va Darslar -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="flex items-center justify-between text-slate-500 mb-2.5">
-                <span class="text-xs font-bold uppercase tracking-wider">Savollar bazasi</span>
-                <span class="mc-kpi-icon">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                    stroke-linejoin="round" viewBox="0 0 24 24">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              <div>
+                <div id="m-gross-revenue" class="text-[26px] leading-tight font-bold tabular-nums mc-skeleton"
+                  style="font-family:'Space Grotesk',sans-serif;">0 UZS</div>
+                <div class="flex items-end justify-between gap-2 mt-1.5">
+                  <div id="m-net-revenue" class="text-xs font-medium opacity-75 truncate">Sof: 0 UZS</div>
+                  <svg viewBox="0 0 64 20" class="w-14 h-5 shrink-0" aria-hidden="true">
+                    <path d="M2 17 L18 14 L32 10 L46 8 L62 2" fill="none" stroke="#151515" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. O'QUVCHILAR (Soft Lavender Tint) -->
+            <div class="mc-ov-kpi-lav p-5 flex flex-col justify-between gap-4 transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">O‘QUVCHILAR</span>
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#C9C2FF;">
+                  <span class="material-symbols-rounded" style="font-size:18px; color:#151515 !important;"
+                    aria-hidden="true">group</span>
                 </span>
               </div>
-              <div id="m-total-questions" class="text-[28px] leading-tight font-extrabold text-slate-900 mc-skeleton">--
-              </div>
-              <div id="m-questions-split" class="text-xs text-slate-500 font-semibold mt-1.5">Kids: — | O‘smirlar: —
-              </div>
-            </div>
-          </div>
-
-          <!-- DEDICATED PRO & MAX REAL-TIME REVENUE ANALYTICS SECTION -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <!-- PRO TARIF BLOKI -->
-            <div
-              class="mc-tier-card-pro bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
-                <div class="flex items-start justify-between gap-2 mb-3.5">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="mc-pro-emblem" aria-hidden="true">
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                        stroke-linejoin="round" viewBox="0 0 24 24">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"
-                          fill-opacity="0.22" />
-                      </svg>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <h3 class="text-sm font-extrabold text-slate-900 leading-tight">PRO Tarif</h3>
-                        <span class="mc-badge-pro text-[9.5px] py-0.5 px-2">PRO</span>
-                      </div>
-                      <p id="ov-pro-price-label" class="text-[11px] text-slate-400 truncate mt-0.5">52 000 / oy · 624
-                        000 / yil</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="rev-pro-sales"
-                      class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 whitespace-nowrap">0
-                      ta sotuv</span>
-                    <button type="button" onclick="navigate('/campaigns')" title="PRO tarifini tahrirlash"
-                      class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 flex items-center justify-center transition shrink-0">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1"
-                        stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div id="rev-pro-revenue" class="text-[26px] font-extrabold text-blue-600 mb-3.5 mc-skeleton">--- UZS
-                </div>
-                <div class="grid grid-cols-2 gap-2.5 text-xs">
-                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Xaridorlar</div>
-                    <div id="rev-pro-buyers" class="font-extrabold text-slate-900 text-sm mt-0.5">0 nafar</div>
-                  </div>
-                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">O‘rtacha chek</div>
-                    <div id="rev-pro-avg" class="font-extrabold text-slate-900 text-sm mt-0.5">0 UZS</div>
-                  </div>
-                </div>
-              </div>
-              <div class="mt-3.5 pt-3.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px]">
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-pro-active" class="text-sm font-extrabold" style="color: var(--mc-text)">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5"
-                    style="color: var(--mc-muted)">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Faol
-                  </div>
-                </div>
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-pro-expiring" class="text-sm font-extrabold" style="color: var(--mc-text)">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5"
-                    style="color: var(--mc-muted)">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>7 kunda
-                  </div>
-                </div>
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-pro-churned" class="text-sm font-extrabold" style="color: var(--mc-text)">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5"
-                    style="color: var(--mc-muted)">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Tugagan
-                  </div>
+                <div id="m-total-students" class="text-[26px] leading-tight font-bold tabular-nums mc-skeleton"
+                  style="font-family:'Space Grotesk',sans-serif;">0 nafar</div>
+                <div class="flex items-end justify-between gap-2 mt-1.5">
+                  <div id="m-new-students" class="text-xs font-semibold truncate">+0 ta bugun</div>
+                  <svg viewBox="0 0 64 20" class="w-14 h-5 shrink-0" aria-hidden="true">
+                    <path d="M2 17 L20 13 L36 9 L50 5 L62 2" fill="none" stroke="#136F44" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
                 </div>
               </div>
             </div>
 
-            <!-- MAX TARIF BLOKI (Flagship Obsidian Royal + Champagne Gold) -->
-            <div
-              class="mc-tier-card-max bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <div class="flex items-start justify-between gap-2 mb-3.5">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="mc-max-emblem" aria-hidden="true">
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                        stroke-linejoin="round" viewBox="0 0 24 24">
-                        <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" fill="currentColor" fill-opacity="0.28" />
-                      </svg>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <h3 class="text-sm font-extrabold leading-tight">MAX Tarif</h3>
-                        <span class="mc-badge-max text-[9.5px] py-0.5 px-2">VIP</span>
-                      </div>
-                      <p id="ov-max-price-label" class="text-[11px] text-slate-400 truncate mt-0.5">80 000 / oy · 960
-                        000 / yil</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="rev-max-sales"
-                      class="mc-max-pill text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">0
-                      ta sotuv</span>
-                    <button type="button" onclick="navigate('/campaigns')" title="Tariflarni boshqarish"
-                      class="mc-max-edit-btn w-8 h-8 rounded-xl flex items-center justify-center transition shrink-0">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1"
-                        stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div id="rev-max-revenue" class="text-[26px] font-extrabold mb-3.5 mc-skeleton">--- UZS
-                </div>
-                <div class="grid grid-cols-2 gap-2.5 text-xs">
-                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Xaridorlar</div>
-                    <div id="rev-max-buyers" class="font-extrabold text-sm mt-0.5">0 nafar</div>
-                  </div>
-                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">O‘rtacha chek</div>
-                    <div id="rev-max-avg" class="font-extrabold text-sm mt-0.5">0 UZS</div>
-                  </div>
-                </div>
+            <!-- 3. OBUNACHILAR (Soft Peach Tint) -->
+            <div class="mc-ov-kpi-peach p-5 flex flex-col justify-between gap-4 transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">OBUNACHILAR</span>
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#FFC9A3;">
+                  <span class="material-symbols-rounded" style="font-size:18px; color:#151515 !important;"
+                    aria-hidden="true">star</span>
+                </span>
               </div>
-              <div class="mt-3.5 pt-3.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px]">
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-max-active" class="text-sm font-extrabold">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Faol
-                  </div>
-                </div>
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-max-expiring" class="text-sm font-extrabold">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>7 kunda
-                  </div>
-                </div>
-                <div class="mc-unified-stat-tile">
-                  <div id="rev-max-churned" class="text-sm font-extrabold">0</div>
-                  <div class="inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Tugagan
-                  </div>
+              <div>
+                <div id="m-pro-subscribers" class="text-[26px] leading-tight font-bold tabular-nums mc-skeleton"
+                  style="font-family:'Space Grotesk',sans-serif;">0 ta faol</div>
+                <div class="flex items-end justify-between gap-2 mt-1.5">
+                  <div id="m-pro-max-sub-split" class="text-xs font-medium opacity-75 truncate">PRO: 0 • MAX: 0</div>
+                  <svg viewBox="0 0 64 20" class="w-14 h-5 shrink-0" aria-hidden="true">
+                    <path d="M2 16 L22 13 L40 9 L54 6 L62 3" fill="none" stroke="#151515" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
                 </div>
               </div>
             </div>
 
-            <!-- UMUMIY JAMI DAROMAD (PRO + MAX) & TAQQOSLASH -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">UMUMIY JAMI DAROMAD</span>
-                  <span id="rev-combined-sales"
-                    class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 whitespace-nowrap">0
-                    ta to‘lov</span>
-                </div>
-                <div id="rev-combined-total" class="text-[26px] font-extrabold text-slate-900 mb-3.5 mc-skeleton">---
-                  UZS</div>
-
-                <!-- Pro vs Max Ulush Bar -->
-                <div class="mb-3.5">
-                  <div class="flex justify-between text-[11px] font-bold mb-1.5">
-                    <span id="rev-pro-share-label" class="text-indigo-600">PRO: 0%</span>
-                    <span id="rev-max-share-label" class="text-slate-600">MAX: 0%</span>
-                  </div>
-                  <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
-                    <div id="rev-split-bar-pro" class="h-full bg-indigo-600 transition-all duration-500"
-                      style="width: 50%"></div>
-                    <div id="rev-split-bar-max" class="h-full bg-slate-800 transition-all duration-500"
-                      style="width: 50%"></div>
-                  </div>
-                </div>
+            <!-- 4. SAVOLLAR (Pure White) -->
+            <div class="mc-ov-kpi-white p-5 flex flex-col justify-between gap-4 transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider mc-text-muted">SAVOLLAR</span>
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center"
+                  style="background:var(--mc-panel-muted);">
+                  <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">quiz</span>
+                </span>
               </div>
-
-              <!-- Kunlik Pro vs Max SVG Chart -->
               <div>
-                <div class="text-[10px] font-bold text-slate-400 uppercase mb-1.5">Kunlik Pro vs Max daromad dinamikasi
-                </div>
-                <div id="rev-comparison-svg"
-                  class="h-24 w-full bg-slate-50 rounded-xl border border-slate-100 p-2 flex items-center justify-center text-[11px] text-slate-400">
-                  Grafik yuklanmoqda...
+                <div id="m-total-questions" class="text-[26px] leading-tight font-bold tabular-nums mc-skeleton"
+                  style="font-family:'Space Grotesk',sans-serif;">0 ta</div>
+                <div class="flex items-end justify-between gap-2 mt-1.5">
+                  <div id="m-questions-split" class="text-xs mc-text-muted truncate">Kids: — • —</div>
+                  <svg viewBox="0 0 64 20" class="w-14 h-5 shrink-0" aria-hidden="true">
+                    <path d="M2 16 L24 13 L42 9 L62 3" fill="none" stroke="#6B675E" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Secondary Grid: Audience split & Payout info -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- User Growth Dynamics -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span>Foydalanuvchilar o‘sish dinamikasi</span>
-                    <span
-                      class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Jonli
-                    </span>
+          <!-- ROW 2 & 3: 12-Column Asymmetric Bento Grid (Left 7 · Right 5) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- LEFT COLUMN (7 cols): Haftalik faollik + Faol obunachilar -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <!-- Haftalik faollik Smooth Lime Wave Card -->
+              <div class="bg-white p-6 rounded-3xl border flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                  <div>
+                    <h3 class="text-lg font-bold leading-tight" style="font-family:'Space Grotesk',sans-serif;">Haftalik
+                      faollik</h3>
+                    <p class="text-xs mc-text-muted mt-0.5">O‘quvchilar va dars yechimlari oqimi</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span id="ov-growth-pill" class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
+                      style="background:#E6F6EE; color:#136F44;">+0% o‘sish</span>
+                    <button id="btnGrowth30d" type="button" onclick="switchGrowthRange('30d')" class="hidden"></button>
+                    <button id="btnGrowth12m" type="button" onclick="switchGrowthRange('12m')" class="hidden"></button>
+                  </div>
+                </div>
+                <div id="growthChartContainer" class="w-full min-h-[140px]">
+                  <!-- Rendered as smooth Stitch SVG wave curve via renderGrowthChart() -->
+                </div>
+              </div>
+
+              <!-- Faol obunachilar Card -->
+              <div class="bg-white p-6 rounded-3xl border flex-1 flex flex-col justify-between gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-bold leading-tight" style="font-family:'Space Grotesk',sans-serif;">Faol
+                      obunachilar</h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style="background:#E6F6EE; color:#136F44;">Jonli</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="filterDashSubscribers('ALL')" id="btnSubFilterAll"
+                      class="px-3.5 py-1.5 min-h-0 rounded-full text-xs font-semibold transition"
+                      style="background:#151515; color:#FFFFFF;">Barchasi</button>
+                    <button type="button" onclick="filterDashSubscribers('PRO')" id="btnSubFilterPro"
+                      class="px-3.5 py-1.5 min-h-0 rounded-full text-xs font-semibold transition"
+                      style="background:var(--mc-panel-soft); color:var(--mc-muted);">PRO (0)</button>
+                    <button type="button" onclick="filterDashSubscribers('MAX')" id="btnSubFilterMax"
+                      class="px-3.5 py-1.5 min-h-0 rounded-full text-xs font-semibold transition"
+                      style="background:var(--mc-panel-soft); color:var(--mc-muted);">MAX (0)</button>
+                  </div>
+                </div>
+
+                <!-- Stacked Warm-Cream Subscriber Rows -->
+                <div id="dashSubscribersCards" class="space-y-2.5">
+                  <div class="p-6 text-center text-xs mc-text-muted rounded-2xl"
+                    style="background:var(--mc-panel-soft);">Faol obunachilar yuklanmoqda...</div>
+                </div>
+
+                <div class="pt-3 border-t flex items-center justify-between text-xs"
+                  style="border-color:var(--mc-border);">
+                  <span id="ovSubscribersFooterCount" class="mc-text-muted">Jami 0 ta tasdiqlangan obunachi</span>
+                  <button type="button" onclick="navigate('/users')"
+                    class="min-h-0 p-0 bg-transparent font-bold inline-flex items-center gap-1 hover:underline">
+                    <span>Barchasini ko‘rish</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN (5 cols): Tariflar + Jet-Black Uzum Bank / Support Chat Card -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+              <!-- Tariflar Compact Bento Card -->
+              <div class="bg-white p-6 rounded-3xl border space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-bold leading-tight" style="font-family:'Space Grotesk',sans-serif;">Tariflar
                   </h3>
-                  <p class="text-xs text-slate-400">Yangi ro‘yxatdan o‘tgan foydalanuvchilar soni</p>
-                </div>
-                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                  <button id="btnGrowth30d" onclick="switchGrowthRange('30d')"
-                    class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition">
-                    1 oy (30 kun)
-                  </button>
-                  <button id="btnGrowth12m" onclick="switchGrowthRange('12m')"
-                    class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
-                    1 yil (12 oy)
+                  <button type="button" onclick="navigate('/campaigns')"
+                    class="min-h-0 p-0 bg-transparent text-xs font-bold inline-flex items-center gap-1 hover:underline">
+                    <span>Boshqarish</span>
+                    <span aria-hidden="true">→</span>
                   </button>
                 </div>
-              </div>
 
-              <!-- Quick Metrics -->
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-                <div class="bg-indigo-50/60 border border-indigo-100/60 rounded-xl p-3">
-                  <div class="text-[11px] font-semibold text-indigo-900/70">1 oyda qo‘shilgan</div>
-                  <div id="statGrowth30d" class="text-lg font-black text-indigo-700 mt-0.5">+0 ta</div>
-                </div>
-                <div class="bg-purple-50/60 border border-purple-100/60 rounded-xl p-3">
-                  <div class="text-[11px] font-semibold text-purple-900/70">1 yilda qo‘shilgan</div>
-                  <div id="statGrowth12m" class="text-lg font-black text-purple-700 mt-0.5">+0 ta</div>
-                </div>
-                <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-100 rounded-xl p-3">
-                  <div class="text-[11px] font-semibold text-slate-500">Bugungi yangi</div>
-                  <div id="statGrowthToday" class="text-lg font-black text-slate-800 mt-0.5">+0 ta</div>
-                </div>
-              </div>
-
-              <!-- Interactive Visual SVG/Bar Chart -->
-              <div id="growthChartContainer"
-                class="h-44 bg-slate-50 rounded-xl border border-slate-100 p-3 flex items-end gap-1.5 overflow-x-auto">
-              </div>
-
-              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Real vaqt rejimida avtomatik yangilanadi (WebSocket).</span>
-                <button onclick="navigate('students')" class="text-indigo-600 font-bold hover:underline">
-                  Foydalanuvchilarni ko‘rish →
-                </button>
-              </div>
-            </div>
-
-            <!-- Verified Owner Payout Card Destination -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-3">
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">To‘lov hisob-kitobi</span>
-                  <span
-                    class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Tasdiqlangan</span>
-                </div>
-                <h4 class="text-sm font-bold text-slate-900 mb-1">Eganing bank kartasi</h4>
-                <p class="text-xs text-slate-500 mb-4">Click va Uzcard orqali kelib tushgan obuna mablag‘lari hisobi</p>
-
-                <div class="p-4 rounded-xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white shadow-md">
-                  <div class="flex justify-between items-center mb-6">
-                    <span class="text-xs font-bold tracking-widest text-slate-400">MATHCITY PRO PAYOUT</span>
-                    <span class="text-xs font-mono font-bold text-amber-400">HUMO / UZCARD</span>
+                <!-- 2-Tone Peach / Lavender Split Bar -->
+                <div>
+                  <div class="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5"
+                    style="background:var(--mc-panel-muted);">
+                    <div id="rev-split-bar-pro" class="h-full rounded-l-full transition-all duration-500"
+                      style="width:50%; background:#FFC9A3;"></div>
+                    <div id="rev-split-bar-max" class="h-full rounded-r-full transition-all duration-500"
+                      style="width:50%; background:#C9C2FF;"></div>
                   </div>
-                  <div id="card-masked-number" class="font-mono text-base font-extrabold tracking-wider mb-2">
-                    4916 •••• •••• ****
-                  </div>
-                  <div class="flex justify-between text-[10px] text-slate-400">
-                    <span>STATUS: ACTIVE_VERIFIED</span>
-                    <span>HAFTALIK HISOB-KITOB</span>
+                  <div class="flex justify-between text-[11px] font-semibold mc-text-muted mt-1.5 tabular-nums">
+                    <span id="rev-pro-share-label">PRO: 50%</span>
+                    <span id="rev-max-share-label">MAX: 50%</span>
                   </div>
                 </div>
-              </div>
 
-              <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                Xavfsizlik: To‘liq karta raqami yoki CVV hech qachon saqlanmaydi.
-              </div>
-            </div>
-          </div>
-
-          <!-- Pro va Max Obunachilar va Tasdiqlangan To'lovlar -->
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span>Pro va Max tarif sotib olganlar (Tasdiqlangan to‘lovlar)</span>
-                  <span
-                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Jonli
+                <!-- PRO Tarif Nested Cream Row -->
+                <div class="p-4 rounded-2xl border flex items-center justify-between gap-3"
+                  style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0"
+                      style="background:#FFC9A3; color:#151515;">
+                      <span class="material-symbols-rounded" style="font-size:19px" aria-hidden="true">bolt</span>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold leading-tight">PRO Tarif</div>
+                      <div id="ov-pro-price-label" class="text-xs mc-text-muted truncate mt-0.5">52 000 so‘m / oy</div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold shrink-0 tabular-nums"
+                    style="background:#FFC9A3; color:#151515;">
+                    <span id="rev-pro-active">0</span> faol
                   </span>
-                </h3>
-                <p class="text-xs text-slate-400">Faol obunachilar, sotib olingan sana, summa va to‘lov usuli</p>
-              </div>
-              <div class="flex items-center flex-wrap gap-2">
-                <span id="badgeDashProCount" class="mc-badge-pro">
-                  Pro: 0 ta
-                </span>
-                <span id="badgeDashMaxCount" class="mc-badge-max">
-                  Max: 0 ta
-                </span>
-                <button onclick="navigate('reports')" class="text-xs text-indigo-600 font-bold hover:underline ml-2">
-                  Hisobotlar →
-                </button>
-              </div>
-            </div>
+                </div>
 
-            <!-- Subscribers Filter Pills -->
-            <div class="flex items-center flex-wrap gap-2 mb-3">
-              <button onclick="filterDashSubscribers('ALL')" id="btnSubFilterAll"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">
-                Barchasi
-              </button>
-              <button onclick="filterDashSubscribers('PRO')" id="btnSubFilterPro"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
-                Pro tarif
-              </button>
-              <button onclick="filterDashSubscribers('MAX')" id="btnSubFilterMax"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
-                Max tarif
-              </button>
-            </div>
+                <!-- MAX Tarif Nested Cream Row -->
+                <div class="p-4 rounded-2xl border flex items-center justify-between gap-3"
+                  style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0"
+                      style="background:#C9C2FF; color:#151515;">
+                      <span class="material-symbols-rounded" style="font-size:19px"
+                        aria-hidden="true">workspace_premium</span>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold leading-tight">MAX Tarif</div>
+                      <div id="ov-max-price-label" class="text-xs mc-text-muted truncate mt-0.5">80 000 so‘m / oy</div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold shrink-0 tabular-nums"
+                    style="background:#C9C2FF; color:#151515;">
+                    <span id="rev-max-active">0</span> faol
+                  </span>
+                </div>
+              </div>
 
-            <!-- Subscribers List Container -->
-            <div class="overflow-x-auto rounded-xl border border-slate-100">
-              <table class="w-full text-left text-xs mc-resp-table">
-                <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
-                  <tr>
-                    <th class="px-4 py-3">Foydalanuvchi</th>
-                    <th class="px-4 py-3">Tarif</th>
-                    <th class="px-4 py-3">Sotib olingan / Tugash</th>
-                    <th class="px-4 py-3">To‘lov usuli</th>
-                    <th class="px-4 py-3">To‘langan summa</th>
-                    <th class="px-4 py-3 text-right">Holat</th>
-                  </tr>
-                </thead>
-                <tbody id="dashSubscribersBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <tr>
-                    <td colspan="6" class="px-4 py-6 text-center text-slate-400">
-                      Faol obunachilar yuklanmoqda...
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <!-- Jet-Black Combined Payout + Support Chat Card -->
+              <div class="mc-ov-dark-card p-6 flex-1 flex flex-col justify-between gap-10">
+                <!-- Top: Uzum Bank / Payout Card -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                      style="background:rgba(255,255,255,0.08);">
+                      <span class="material-symbols-rounded" style="font-size:20px; color:#C8F169 !important;"
+                        aria-hidden="true">credit_card</span>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold leading-tight text-white">Uzum Bank</div>
+                      <div class="text-xs mt-0.5 truncate" style="color:#A8A49B !important;">
+                        <span id="card-masked-number" class="font-mono" style="color:#A8A49B !important;">••••
+                          7821</span> • Haftalik hisob
+                      </div>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0"
+                    style="background:#E6F6EE; color:#136F44 !important;">Tasdiqlangan</span>
+                </div>
+
+                <!-- Bottom: Support Chat Quick Action -->
+                <div class="pt-5 border-t flex items-center justify-between gap-3"
+                  style="border-color:rgba(255,255,255,0.10);">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0"
+                      style="background:rgba(255,255,255,0.08);">
+                      <span class="material-symbols-rounded" style="font-size:19px; color:#E5E0D5 !important;"
+                        aria-hidden="true">forum</span>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold leading-tight text-white">Support Chat</div>
+                      <div id="ov-support-unread-text" class="text-xs mt-0.5 truncate"
+                        style="color:#A8A49B !important;">0 ta javobsiz xabar</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="navigate('/support')"
+                    class="h-10 px-4 rounded-full text-xs font-bold inline-flex items-center gap-1 shrink-0 transition hover:opacity-90"
+                    style="background:#C8F169; color:#151515 !important;">
+                    <span style="color:#151515 !important;">Ochish</span>
+                    <span style="color:#151515 !important;" aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -4083,8 +3978,10 @@
             <div class="col-span-12 mc-bento-lime rounded-3xl p-6 border flex flex-col justify-between gap-4">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <h3 class="text-xl font-semibold leading-tight" style="color:#151515 !important;">Jami o‘quvchilar</h3>
-                  <p class="text-sm mt-1" style="color:#151515 !important; opacity:0.8;">Ro‘yxatdan o‘tish va faollik dinamikasi</p>
+                  <h3 class="text-xl font-semibold leading-tight" style="color:#151515 !important;">Jami o‘quvchilar
+                  </h3>
+                  <p class="text-sm mt-1" style="color:#151515 !important; opacity:0.8;">Ro‘yxatdan o‘tish va faollik
+                    dinamikasi</p>
                 </div>
                 <span id="stu-kpi-growth-pill"
                   class="h-10 px-4 rounded-full bg-white text-xs font-semibold inline-flex items-center whitespace-nowrap border"
@@ -4092,13 +3989,19 @@
               </div>
               <div class="grid grid-cols-12 items-end gap-4">
                 <div class="col-span-12 sm:col-span-5">
-                  <div id="stu-kpi-total" class="text-[44px] leading-none font-bold tabular-nums" style="font-family:'Space Grotesk',sans-serif; color:#151515 !important;">0</div>
-                  <div id="stu-kpi-new-sub" class="text-sm mt-2 tabular-nums" style="color:#151515 !important;">+0 ta yangi o‘quvchi</div>
+                  <div id="stu-kpi-total" class="text-[44px] leading-none font-bold tabular-nums"
+                    style="font-family:'Space Grotesk',sans-serif; color:#151515 !important;">0</div>
+                  <div id="stu-kpi-new-sub" class="text-sm mt-2 tabular-nums" style="color:#151515 !important;">+0 ta
+                    yangi o‘quvchi</div>
                 </div>
                 <div class="col-span-12 sm:col-span-7">
-                  <svg viewBox="0 0 320 84" class="w-full h-20 overflow-visible" role="img" aria-label="O‘quvchilar o‘sish grafigi">
-                    <path d="M 8 70 C 52 64, 74 50, 112 52 C 150 54, 178 34, 218 28 C 258 24, 286 12, 312 8 L 312 78 L 8 78 Z" fill="#151515" fill-opacity="0.09" />
-                    <path d="M 8 70 C 52 64, 74 50, 112 52 C 150 54, 178 34, 218 28 C 258 24, 286 12, 312 8" fill="none" stroke="#151515" stroke-width="2.6" stroke-linecap="round" />
+                  <svg viewBox="0 0 320 84" class="w-full h-20 overflow-visible" role="img"
+                    aria-label="O‘quvchilar o‘sish grafigi">
+                    <path
+                      d="M 8 70 C 52 64, 74 50, 112 52 C 150 54, 178 34, 218 28 C 258 24, 286 12, 312 8 L 312 78 L 8 78 Z"
+                      fill="#151515" fill-opacity="0.09" />
+                    <path d="M 8 70 C 52 64, 74 50, 112 52 C 150 54, 178 34, 218 28 C 258 24, 286 12, 312 8" fill="none"
+                      stroke="#151515" stroke-width="2.6" stroke-linecap="round" />
                     <circle cx="312" cy="8" r="5" fill="#151515" />
                   </svg>
                 </div>
@@ -4109,33 +4012,40 @@
             <div class="col-span-12 md:col-span-4 bg-white p-6 rounded-3xl border flex flex-col justify-between gap-3">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider mc-text-muted">HOZIR ONLAYN / FAOL</span>
-                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#E6F6EE; color:#136F44;">
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center"
+                  style="background:#E6F6EE; color:#136F44;">
                   <span class="material-symbols-rounded" style="font-size:19px" aria-hidden="true">group</span>
                 </span>
               </div>
-              <div id="stu-kpi-online" class="text-[36px] leading-none font-bold tabular-nums" style="font-family:'Space Grotesk',sans-serif;">0</div>
+              <div id="stu-kpi-online" class="text-[36px] leading-none font-bold tabular-nums"
+                style="font-family:'Space Grotesk',sans-serif;">0</div>
               <div id="stu-kpi-online-sub" class="text-xs font-semibold" style="color:#136F44;">Real vaqtda faol</div>
             </div>
 
             <div class="col-span-12 md:col-span-4 bg-white p-6 rounded-3xl border flex flex-col justify-between gap-3">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider mc-text-muted">MAX / PRO TARIF</span>
-                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#C9C2FF; color:#151515;">
-                  <span class="material-symbols-rounded" style="font-size:19px" aria-hidden="true">workspace_premium</span>
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center"
+                  style="background:#C9C2FF; color:#151515;">
+                  <span class="material-symbols-rounded" style="font-size:19px"
+                    aria-hidden="true">workspace_premium</span>
                 </span>
               </div>
-              <div id="stu-kpi-paid" class="text-[36px] leading-none font-bold tabular-nums" style="font-family:'Space Grotesk',sans-serif;">0</div>
+              <div id="stu-kpi-paid" class="text-[36px] leading-none font-bold tabular-nums"
+                style="font-family:'Space Grotesk',sans-serif;">0</div>
               <div id="stu-kpi-paid-sub" class="text-xs mc-text-muted tabular-nums">0% konversiya</div>
             </div>
 
             <div class="col-span-12 md:col-span-4 bg-white p-6 rounded-3xl border flex flex-col justify-between gap-3">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider mc-text-muted">O‘RTACHA XP</span>
-                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center" style="background:#FFC9A3; color:#151515;">
+                <span class="w-9 h-9 rounded-full inline-flex items-center justify-center"
+                  style="background:#FFC9A3; color:#151515;">
                   <span class="material-symbols-rounded" style="font-size:19px" aria-hidden="true">leaderboard</span>
                 </span>
               </div>
-              <div id="stu-kpi-avg-xp" class="text-[36px] leading-none font-bold tabular-nums" style="font-family:'Space Grotesk',sans-serif;">0</div>
+              <div id="stu-kpi-avg-xp" class="text-[36px] leading-none font-bold tabular-nums"
+                style="font-family:'Space Grotesk',sans-serif;">0</div>
               <div id="stu-kpi-coins-sub" class="text-xs mc-text-muted tabular-nums">Jami balans: 0 π</div>
             </div>
           </div>
@@ -4146,17 +4056,22 @@
               <button type="button" onclick="setStudentQuickFilter('ALL')" id="stuFilter-ALL"
                 class="px-4 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition">Barchasi</button>
               <button type="button" onclick="setStudentQuickFilter('MAX')" id="stuFilter-MAX"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Max tarif</button>
+                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Max
+                tarif</button>
               <button type="button" onclick="setStudentQuickFilter('PRO')" id="stuFilter-PRO"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Pro tarif</button>
+                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Pro
+                tarif</button>
               <button type="button" onclick="setStudentQuickFilter('FREE')" id="stuFilter-FREE"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Free tarif</button>
+                class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Free
+                tarif</button>
               <button type="button" onclick="setStudentQuickFilter('BLOCKED')" id="stuFilter-BLOCKED"
                 class="px-4 py-1.5 rounded-full text-xs font-semibold mc-text-muted hover:text-slate-900 transition">Bloklangan</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <div class="relative flex-1 sm:flex-none">
-                <span class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 mc-text-muted pointer-events-none" style="font-size:18px" aria-hidden="true">search</span>
+                <span
+                  class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 mc-text-muted pointer-events-none"
+                  style="font-size:18px" aria-hidden="true">search</span>
                 <input id="studentSearchInput" onkeyup="filterStudentsTable()" type="text"
                   placeholder="Ism, login yoki email..."
                   class="bg-white border rounded-full pl-10 pr-4 py-2 text-xs w-full sm:w-64">
@@ -4171,14 +4086,18 @@
           </div>
 
           <!-- Stitch Security & Block Control Strip -->
-          <div class="bg-white rounded-3xl border px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div
+            class="bg-white rounded-3xl border px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0" style="background:#FDECEC; color:#B42328;">
+              <span class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0"
+                style="background:#FDECEC; color:#B42328;">
                 <span class="material-symbols-rounded" style="font-size:20px" aria-hidden="true">shield</span>
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-bold" style="font-family:'Space Grotesk',sans-serif;">Xavfsizlik va bloklash nazorati</div>
-                <div id="stu-security-summary" class="text-xs mc-text-muted mt-0.5 truncate">Barcha akkauntlar Supabase Auth bilan himoyalangan</div>
+                <div class="text-sm font-bold" style="font-family:'Space Grotesk',sans-serif;">Xavfsizlik va bloklash
+                  nazorati</div>
+                <div id="stu-security-summary" class="text-xs mc-text-muted mt-0.5 truncate">Barcha akkauntlar Supabase
+                  Auth bilan himoyalangan</div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -4218,7 +4137,8 @@
                 </tbody>
               </table>
             </div>
-            <div class="px-5 py-3.5 border-t flex items-center justify-between text-xs mc-text-muted" style="border-color: var(--mc-border);">
+            <div class="px-5 py-3.5 border-t flex items-center justify-between text-xs mc-text-muted"
+              style="border-color: var(--mc-border);">
               <span id="studentsFooterCount">0 ta o‘quvchi</span>
               <span class="font-medium">Profilni ochish uchun qatorni bosing</span>
             </div>
@@ -4232,12 +4152,13 @@
         <section id="view-lessons" class="hidden space-y-6">
           <!-- Stitch Lessons Header Actions + Lime Count Pill -->
           <div class="flex flex-wrap items-center justify-between gap-3 -mt-2">
-            <span id="lessonsCountLimePill"
-              class="px-4 py-1.5 rounded-full text-xs font-bold tabular-nums"
+            <span id="lessonsCountLimePill" class="px-4 py-1.5 rounded-full text-xs font-bold tabular-nums"
               style="background:#C8F169; color:#151515; border:1px solid #E5E0D5;">411 ta dars</span>
             <div class="flex items-center gap-2">
               <div class="relative">
-                <span class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 mc-text-muted pointer-events-none" style="font-size:18px" aria-hidden="true">search</span>
+                <span
+                  class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 mc-text-muted pointer-events-none"
+                  style="font-size:18px" aria-hidden="true">search</span>
                 <input id="lessonSearchInput" type="text" oninput="filterLessonsTable()"
                   placeholder="Dars yoki mavzuni qidirish..."
                   class="bg-white border rounded-full pl-10 pr-4 py-2 text-xs w-56 sm:w-64">
@@ -4265,7 +4186,8 @@
           </div>
 
           <!-- Stitch Grade Filter Pill Bar -->
-          <div class="bg-white p-1.5 rounded-full border inline-flex items-center gap-1 overflow-x-auto max-w-full text-xs font-semibold">
+          <div
+            class="bg-white p-1.5 rounded-full border inline-flex items-center gap-1 overflow-x-auto max-w-full text-xs font-semibold">
             <button onclick="selectLessonGrade('ALL')" id="pill-lg-ALL"
               class="px-4 py-1.5 rounded-full bg-indigo-600 text-white shrink-0 transition">Barchasi</button>
             <button onclick="selectLessonGrade('1')" id="pill-lg-1"
@@ -4296,7 +4218,9 @@
           <div id="lessonsCardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             <!-- Populated via renderLessonsTable() -->
           </div>
-          <table class="hidden"><tbody id="lessonsTableBody"></tbody></table>
+          <table class="hidden">
+            <tbody id="lessonsTableBody"></tbody>
+          </table>
         </section>
 
 
@@ -4398,15 +4322,16 @@
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
             <div class="xl:col-span-8 space-y-4">
               <!-- EMPTY STATE CONTAINER (Shown when count == 0) -->
-              <div id="questionsEmptyState"
-                class="hidden bg-white border rounded-3xl p-12 text-center">
+              <div id="questionsEmptyState" class="hidden bg-white border rounded-3xl p-12 text-center">
                 <div class="w-20 h-20 rounded-3xl mx-auto mb-4 flex items-center justify-center border"
                   style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
                   <span class="material-symbols-rounded" style="font-size:34px" aria-hidden="true">quiz</span>
                 </div>
-                <h4 class="text-lg font-bold mb-1" style="font-family:'Space Grotesk',sans-serif;">Hozircha savollar bazasi bo‘sh</h4>
+                <h4 class="text-lg font-bold mb-1" style="font-family:'Space Grotesk',sans-serif;">Hozircha savollar
+                  bazasi bo‘sh</h4>
                 <p class="text-xs mc-text-muted max-w-sm mx-auto mb-6">
-                  O‘quvchilar uchun test topshiriqlarini bitta-bitta yarating yoki tayyor Excel jadvalidan bir zumda yuklang.
+                  O‘quvchilar uchun test topshiriqlarini bitta-bitta yarating yoki tayyor Excel jadvalidan bir zumda
+                  yuklang.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-2.5">
                   <button onclick="openCreateQuestionModal()"
@@ -4424,8 +4349,7 @@
               </div>
 
               <!-- Questions Table -->
-              <div id="questionsTableContainer"
-                class="bg-white rounded-3xl border overflow-hidden">
+              <div id="questionsTableContainer" class="bg-white rounded-3xl border overflow-hidden">
                 <div class="overflow-x-auto">
                   <table class="w-full text-left text-xs mc-resp-table">
                     <thead>
@@ -4466,7 +4390,8 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted mb-1">SINF</label>
+                  <label
+                    class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted mb-1">SINF</label>
                   <select id="sqGrade" class="w-full text-xs font-semibold">
                     <option value="1">1-sinf</option>
                     <option value="2">2-sinf</option>
@@ -4483,36 +4408,50 @@
                 </div>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted mb-1">SAVOL MATNI</label>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted mb-1">SAVOL
+                  MATNI</label>
                 <textarea id="sqText" rows="3" required
                   placeholder="Masalan: x² - 5x + 6 = 0 tenglamaning ildizlari yig‘indisini toping."
                   class="w-full p-3 text-xs"></textarea>
               </div>
               <div class="space-y-2">
-                <label class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted">JAVOB VARIANTLARI (TO‘G‘RISINI TANLANG)</label>
-                <label id="sqOptRowA" class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
+                <label class="block text-[11px] font-semibold uppercase tracking-wider mc-text-muted">JAVOB VARIANTLARI
+                  (TO‘G‘RISINI TANLANG)</label>
+                <label id="sqOptRowA"
+                  class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
                   style="background:#C8F169; border-color:#151515; color:#151515;">
-                  <input type="radio" name="sqCorrect" value="A" checked onchange="highlightStitchQuickOption('A')" class="accent-black">
+                  <input type="radio" name="sqCorrect" value="A" checked onchange="highlightStitchQuickOption('A')"
+                    class="accent-black">
                   <span class="font-bold text-xs w-4">A</span>
-                  <input id="sqOptA" type="text" required placeholder="1-variant..." class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
+                  <input id="sqOptA" type="text" required placeholder="1-variant..."
+                    class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
                 </label>
-                <label id="sqOptRowB" class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
+                <label id="sqOptRowB"
+                  class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
                   style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
-                  <input type="radio" name="sqCorrect" value="B" onchange="highlightStitchQuickOption('B')" class="accent-black">
+                  <input type="radio" name="sqCorrect" value="B" onchange="highlightStitchQuickOption('B')"
+                    class="accent-black">
                   <span class="font-bold text-xs w-4">B</span>
-                  <input id="sqOptB" type="text" required placeholder="2-variant..." class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
+                  <input id="sqOptB" type="text" required placeholder="2-variant..."
+                    class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
                 </label>
-                <label id="sqOptRowC" class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
+                <label id="sqOptRowC"
+                  class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
                   style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
-                  <input type="radio" name="sqCorrect" value="C" onchange="highlightStitchQuickOption('C')" class="accent-black">
+                  <input type="radio" name="sqCorrect" value="C" onchange="highlightStitchQuickOption('C')"
+                    class="accent-black">
                   <span class="font-bold text-xs w-4">C</span>
-                  <input id="sqOptC" type="text" required placeholder="3-variant..." class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
+                  <input id="sqOptC" type="text" required placeholder="3-variant..."
+                    class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
                 </label>
-                <label id="sqOptRowD" class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
+                <label id="sqOptRowD"
+                  class="flex items-center gap-2.5 px-3.5 py-2 rounded-full border cursor-pointer transition"
                   style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
-                  <input type="radio" name="sqCorrect" value="D" onchange="highlightStitchQuickOption('D')" class="accent-black">
+                  <input type="radio" name="sqCorrect" value="D" onchange="highlightStitchQuickOption('D')"
+                    class="accent-black">
                   <span class="font-bold text-xs w-4">D</span>
-                  <input id="sqOptD" type="text" required placeholder="4-variant..." class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
+                  <input id="sqOptD" type="text" required placeholder="4-variant..."
+                    class="flex-1 bg-transparent! border-0! min-h-0! py-1! px-1! text-xs font-semibold focus:shadow-none!">
                 </label>
               </div>
               <button type="submit" id="btnStitchQuickSaveQ"
@@ -4758,14 +4697,18 @@
             <div class="rounded-3xl p-6 flex flex-col justify-between gap-6 border transition hover:-translate-y-0.5"
               style="background:#151515; color:#FFFFFF; border-color:#2A2A28;">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-widest" style="color:#C8F169;">UZCARD • ASOSIY</span>
-                <span class="material-symbols-rounded" style="color:#C8F169; font-size:20px" aria-hidden="true">credit_card</span>
+                <span class="text-[11px] font-semibold uppercase tracking-widest" style="color:#C8F169;">UZCARD •
+                  ASOSIY</span>
+                <span class="material-symbols-rounded" style="color:#C8F169; font-size:20px"
+                  aria-hidden="true">credit_card</span>
               </div>
-              <div class="text-xl font-bold tracking-wider tabular-nums" style="font-family:'Space Grotesk',sans-serif;">8600 •••• •••• 4821</div>
+              <div class="text-xl font-bold tracking-wider tabular-nums"
+                style="font-family:'Space Grotesk',sans-serif;">8600 •••• •••• 4821</div>
               <div class="flex items-center justify-between text-xs">
                 <span style="color:#A8A49B;">MathCity MChJ</span>
                 <button type="button" onclick="openOwnerCardModal()"
-                  class="px-3 py-1 min-h-0 rounded-full text-[11px] font-semibold" style="background:#C8F169; color:#151515;">Karta ulash</button>
+                  class="px-3 py-1 min-h-0 rounded-full text-[11px] font-semibold"
+                  style="background:#C8F169; color:#151515;">Karta ulash</button>
               </div>
             </div>
 
@@ -4773,10 +4716,13 @@
             <div class="rounded-3xl p-6 flex flex-col justify-between gap-6 border transition hover:-translate-y-0.5"
               style="background:#C9C2FF; color:#151515; border-color:#E5E0D5;">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-widest" style="color:#151515; opacity:0.75;">HUMO • ZAXIRA</span>
-                <span class="material-symbols-rounded" style="color:#151515; font-size:20px" aria-hidden="true">credit_card</span>
+                <span class="text-[11px] font-semibold uppercase tracking-widest"
+                  style="color:#151515; opacity:0.75;">HUMO • ZAXIRA</span>
+                <span class="material-symbols-rounded" style="color:#151515; font-size:20px"
+                  aria-hidden="true">credit_card</span>
               </div>
-              <div class="text-xl font-bold tracking-wider tabular-nums" style="font-family:'Space Grotesk',sans-serif; color:#151515;">9860 •••• •••• 1094</div>
+              <div class="text-xl font-bold tracking-wider tabular-nums"
+                style="font-family:'Space Grotesk',sans-serif; color:#151515;">9860 •••• •••• 1094</div>
               <div class="flex items-center justify-between text-xs font-semibold" style="color:#151515;">
                 <span>MathCity MChJ</span>
                 <span>MAX & PRO Zaxira</span>
@@ -4787,10 +4733,13 @@
             <div class="rounded-3xl p-6 flex flex-col justify-between gap-6 border transition hover:-translate-y-0.5"
               style="background:#FFC9A3; color:#151515; border-color:#E5E0D5;">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-widest" style="color:#151515; opacity:0.75;">PAYME / CLICK</span>
-                <span class="material-symbols-rounded" style="color:#151515; font-size:20px" aria-hidden="true">paid</span>
+                <span class="text-[11px] font-semibold uppercase tracking-widest"
+                  style="color:#151515; opacity:0.75;">PAYME / CLICK</span>
+                <span class="material-symbols-rounded" style="color:#151515; font-size:20px"
+                  aria-hidden="true">paid</span>
               </div>
-              <div class="text-xl font-bold tracking-tight" style="font-family:'Space Grotesk',sans-serif; color:#151515;">Avtomatik o‘tkazma</div>
+              <div class="text-xl font-bold tracking-tight"
+                style="font-family:'Space Grotesk',sans-serif; color:#151515;">Avtomatik o‘tkazma</div>
               <div class="flex items-center justify-between text-xs font-semibold" style="color:#151515;">
                 <span>Haftalik hisob-kitob</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-white text-[11px]" style="color:#136F44;">Faol</span>
@@ -5200,7 +5149,8 @@
             <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.28);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.28);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" fill="currentColor" fill-opacity="0.20" />
@@ -5260,7 +5210,8 @@
               class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 font-bold text-xs text-slate-800">
               <div>
                 <span class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <rect x="3" y="8" width="18" height="4" rx="1" />
@@ -5443,7 +5394,8 @@
             class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 mc-modal-card">
             <div class="flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <span class="mc-ico-pill" style="--ico-bg: rgba(225, 29, 72, 0.12); --ico-fg: #e11d48; --ico-bd: rgba(225, 29, 72, 0.24);">
+                <span class="mc-ico-pill"
+                  style="--ico-bg: rgba(225, 29, 72, 0.12); --ico-fg: #e11d48; --ico-bd: rgba(225, 29, 72, 0.24);">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                     stroke-linejoin="round" viewBox="0 0 24 24">
                     <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
@@ -5504,7 +5456,8 @@
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between text-slate-500 mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider">Jami tushum</span>
-                <span class="mc-ico-pill" style="--ico-bg: rgba(16, 185, 129, 0.12); --ico-fg: #059669; --ico-bd: rgba(16, 185, 129, 0.24);">
+                <span class="mc-ico-pill"
+                  style="--ico-bg: rgba(16, 185, 129, 0.12); --ico-fg: #059669; --ico-bd: rgba(16, 185, 129, 0.24);">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                     stroke-linejoin="round" viewBox="0 0 24 24">
                     <rect width="20" height="14" x="2" y="5" rx="2" fill="currentColor" fill-opacity="0.16" />
@@ -5558,7 +5511,8 @@
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between text-slate-500 mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider">O‘rtacha chek</span>
-                <span class="mc-ico-pill" style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
+                <span class="mc-ico-pill"
+                  style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                     stroke-linejoin="round" viewBox="0 0 24 24">
                     <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
@@ -5576,36 +5530,44 @@
             <!-- Left: Sinflar kesimida faollik rounded multi-color bar visual -->
             <div class="lg:col-span-7 bg-white p-6 rounded-3xl border flex flex-col justify-between">
               <div class="flex items-center justify-between mb-5">
-                <h4 class="text-base font-bold" style="font-family:'Space Grotesk',sans-serif;">Sinflar kesimida faollik</h4>
+                <h4 class="text-base font-bold" style="font-family:'Space Grotesk',sans-serif;">Sinflar kesimida faollik
+                </h4>
                 <span class="text-xs mc-text-muted font-medium">5–11 sinflar</span>
               </div>
               <div class="grid grid-cols-7 gap-3 items-end h-44 px-2">
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:42%; background:#E5E0D5;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:42%; background:#E5E0D5;">
+                  </div>
                   <span class="text-[11px] mc-text-muted font-medium">5-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:60%; background:#C9C2FF;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:60%; background:#C9C2FF;">
+                  </div>
                   <span class="text-[11px] mc-text-muted font-medium">6-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:76%; background:#C8F169; border:1.5px solid #151515;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all"
+                    style="height:76%; background:#C8F169; border:1.5px solid #151515;"></div>
                   <span class="text-[11px] mc-text-muted font-medium">7-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:86%; background:#C8F169; border:1.5px solid #151515;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all"
+                    style="height:86%; background:#C8F169; border:1.5px solid #151515;"></div>
                   <span class="text-[11px] mc-text-muted font-medium">8-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:96%; background:#151515;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:96%; background:#151515;">
+                  </div>
                   <span class="text-[11px] font-bold">9-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:78%; background:#FFC9A3;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:78%; background:#FFC9A3;">
+                  </div>
                   <span class="text-[11px] mc-text-muted font-medium">10-sinf</span>
                 </div>
                 <div class="flex flex-col items-center gap-2 h-full justify-end">
-                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:64%; background:#E5E0D5;"></div>
+                  <div class="w-full max-w-[44px] rounded-2xl transition-all" style="height:64%; background:#E5E0D5;">
+                  </div>
                   <span class="text-[11px] mc-text-muted font-medium">11-sinf</span>
                 </div>
               </div>
@@ -5613,7 +5575,8 @@
 
             <!-- Right: Tariflar taqsimoti (Pro vs Max) -->
             <div class="lg:col-span-5 bg-white p-6 rounded-3xl border flex flex-col justify-between">
-              <h4 class="text-base font-bold mb-4" style="font-family:'Space Grotesk',sans-serif;">Tariflar taqsimoti (Pro vs Max)</h4>
+              <h4 class="text-base font-bold mb-4" style="font-family:'Space Grotesk',sans-serif;">Tariflar taqsimoti
+                (Pro vs Max)</h4>
               <div class="space-y-5 my-auto">
                 <div>
                   <div class="flex justify-between text-xs font-bold mb-1.5">
@@ -5621,7 +5584,8 @@
                     <span id="rep-bar-pro-label" class="tabular-nums">0 UZS (0%)</span>
                   </div>
                   <div class="w-full rounded-full h-2.5 overflow-hidden" style="background:var(--mc-panel-muted);">
-                    <div id="rep-bar-pro" class="h-2.5 rounded-full transition-all duration-500" style="width: 50%"></div>
+                    <div id="rep-bar-pro" class="h-2.5 rounded-full transition-all duration-500" style="width: 50%">
+                    </div>
                   </div>
                 </div>
                 <div>
@@ -5630,7 +5594,8 @@
                     <span id="rep-bar-max-label" class="tabular-nums">0 UZS (0%)</span>
                   </div>
                   <div class="w-full rounded-full h-2.5 overflow-hidden" style="background:var(--mc-panel-muted);">
-                    <div id="rep-bar-max" class="h-2.5 rounded-full transition-all duration-500" style="width: 50%"></div>
+                    <div id="rep-bar-max" class="h-2.5 rounded-full transition-all duration-500" style="width: 50%">
+                    </div>
                   </div>
                 </div>
               </div>
@@ -5706,7 +5671,8 @@
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" viewBox="0 0 24 24">
                   <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-                  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+                  <path
+                    d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
                 </svg>
                 <span>200+ Seed yuklash</span>
               </button>
@@ -6421,7 +6387,8 @@
                   stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v10" />
-                  <path d="M9.5 14.5c.6.8 1.5 1.2 2.5 1.2 1.4 0 2.3-.7 2.3-1.8 0-1-.7-1.5-2.1-1.8l-.8-.2c-1.2-.3-1.9-.7-1.9-1.7 0-1 .9-1.7 2.2-1.7.9 0 1.7.3 2.2 1" />
+                  <path
+                    d="M9.5 14.5c.6.8 1.5 1.2 2.5 1.2 1.4 0 2.3-.7 2.3-1.8 0-1-.7-1.5-2.1-1.8l-.8-.2c-1.2-.3-1.9-.7-1.9-1.7 0-1 .9-1.7 2.2-1.7.9 0 1.7.3 2.2 1" />
                 </svg>
                 <span>Misol yechish mukofotlari (Coin/XP) va Qiyinlik koeffitsientlari</span>
               </div>
@@ -6721,7 +6688,8 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
               <div>
                 <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.26);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.26);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
@@ -6773,7 +6741,8 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="p-3 bg-amber-50/60 rounded-xl border border-amber-200 flex items-center justify-between">
                   <span class="text-xs font-bold text-amber-900 inline-flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-amber-950"
+                    <span
+                      class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-amber-950"
                       style="background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);">1</span>
                     <span>1-o‘rin sovrini</span>
                   </span>
@@ -6785,7 +6754,8 @@
                 </div>
                 <div class="p-3 bg-orange-50/60 rounded-xl border border-orange-200 flex items-center justify-between">
                   <span class="text-xs font-bold text-orange-900 inline-flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-slate-800"
+                    <span
+                      class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-slate-800"
                       style="background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);">2</span>
                     <span>2-o‘rin sovrini</span>
                   </span>
@@ -6797,7 +6767,8 @@
                 </div>
                 <div class="p-3 bg-slate-100/70 rounded-xl border border-slate-200 flex items-center justify-between">
                   <span class="text-xs font-bold text-slate-800 inline-flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-amber-950"
+                    <span
+                      class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-black text-amber-950"
                       style="background: linear-gradient(135deg, #fed7aa 0%, #c2410c 100%); color: #fff;">3</span>
                     <span>3-o‘rin sovrini</span>
                   </span>
@@ -6895,7 +6866,8 @@
                     <span class="mc-pro-emblem w-9 h-9 rounded-xl" aria-hidden="true">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
                         stroke-linejoin="round" viewBox="0 0 24 24">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.24" />
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"
+                          fill-opacity="0.24" />
                       </svg>
                     </span>
                     <span class="text-xs font-black tracking-wide text-blue-600">PRO TARIF</span>
@@ -7088,7 +7060,9 @@
             <div id="campaignsStitchGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               <!-- Populated via renderCampaignsTable() -->
             </div>
-            <table class="hidden"><tbody id="campaignsTableBody"></tbody></table>
+            <table class="hidden">
+              <tbody id="campaignsTableBody"></tbody>
+            </table>
           </div>
         </section>
 
@@ -7390,7 +7364,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-bold uppercase tracking-wider"
                     style="color: var(--mc-muted)">Jami</span>
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(37, 99, 235, 0.12); --ico-fg: #2563eb; --ico-bd: rgba(37, 99, 235, 0.24);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="m3 11 18-5v12L3 14v-3z" fill="currentColor" fill-opacity="0.16" />
@@ -7407,7 +7382,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-bold uppercase tracking-wider"
                     style="color: var(--mc-muted)">Ko‘rishlar</span>
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(14, 165, 233, 0.12); --ico-fg: #0284c7; --ico-bd: rgba(14, 165, 233, 0.24);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(14, 165, 233, 0.12); --ico-fg: #0284c7; --ico-bd: rgba(14, 165, 233, 0.24);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" fill="currentColor" fill-opacity="0.14" />
@@ -7423,7 +7399,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-bold uppercase tracking-wider"
                     style="color: var(--mc-muted)">Bosishlar</span>
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(99, 102, 241, 0.12); --ico-fg: #4f46e5; --ico-bd: rgba(99, 102, 241, 0.24);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(99, 102, 241, 0.12); --ico-fg: #4f46e5; --ico-bd: rgba(99, 102, 241, 0.24);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <path d="m4 4 7.07 17 2.51-7.39L21 11.07z" fill="currentColor" fill-opacity="0.18" />
@@ -7438,10 +7415,12 @@
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
                     style="color: var(--mc-muted)">O‘rtacha CTR</span>
-                  <span class="mc-ico-pill" style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.26);">
+                  <span class="mc-ico-pill"
+                    style="--ico-bg: rgba(245, 158, 11, 0.14); --ico-fg: #d97706; --ico-bd: rgba(245, 158, 11, 0.26);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.18" />
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"
+                        fill-opacity="0.18" />
                     </svg>
                   </span>
                 </div>
@@ -7599,8 +7578,8 @@
               </button>
               <button type="button" onclick="exportHouseCatalog('csv')"
                 class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs transition inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" viewBox="0 0 24 24">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
@@ -7609,8 +7588,8 @@
               </button>
               <button type="button" onclick="exportHouseCatalog('json')"
                 class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs transition inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" viewBox="0 0 24 24">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
@@ -7711,7 +7690,11 @@
             <!-- Populated via renderHouseCatalog() -->
           </div>
           <div class="bg-white rounded-3xl border overflow-hidden">
-            <div class="hidden"><input type="checkbox" id="houseSelectAllCb"><table class="w-full"><tbody id="houseCatalogTableBody"></tbody></table></div>
+            <div class="hidden"><input type="checkbox" id="houseSelectAllCb">
+              <table class="w-full">
+                <tbody id="houseCatalogTableBody"></tbody>
+              </table>
+            </div>
             <div id="houseCatalogMobileCards" class="hidden"></div>
 
             <!-- Pagination -->
@@ -8429,16 +8412,18 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <h4 class="text-base font-bold" style="font-family:'Space Grotesk',sans-serif;">Support operatorlari</h4>
-                <span id="staffTableCountBadge"
-                  class="px-3.5 py-1 rounded-full text-xs font-bold tabular-nums"
+                <h4 class="text-base font-bold" style="font-family:'Space Grotesk',sans-serif;">Support operatorlari
+                </h4>
+                <span id="staffTableCountBadge" class="px-3.5 py-1 rounded-full text-xs font-bold tabular-nums"
                   style="background:#C8F169; color:#151515;">0 nafar</span>
               </div>
             </div>
             <div id="supportStaffCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               <!-- Populated via renderSupportStaffTable() -->
             </div>
-            <table class="hidden"><tbody id="supportStaffTableBody"></tbody></table>
+            <table class="hidden">
+              <tbody id="supportStaffTableBody"></tbody>
+            </table>
           </div>
         </section>
 
@@ -9740,8 +9725,7 @@
   <!-- =========================================================================
        MODAL: STUDENT DETAILS (FULL PROFILE, ACTIONS, AUDIT LOGGED)
        ========================================================================= -->
-  <div id="studentDetailModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+  <div id="studentDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto"
     onclick="if(event.target === this) closeStudentDetailModal()">
     <div class="bg-white max-w-3xl w-full p-6 md:p-7 rounded-3xl border my-6 text-left relative space-y-5">
       <!-- Stitch Profile Header (Matches profil/screen.png 1:1) -->
@@ -9754,9 +9738,11 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center flex-wrap gap-2">
-              <h3 id="sd-name" class="text-xl font-bold truncate" style="font-family:'Space Grotesk',sans-serif;">O‘quvchi</h3>
+              <h3 id="sd-name" class="text-xl font-bold truncate" style="font-family:'Space Grotesk',sans-serif;">
+                O‘quvchi</h3>
               <span id="sd-plan" class="mc-badge-free">FREE</span>
-              <span id="sd-online-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background:#E6F6EE; color:#136F44;">Onlayn</span>
+              <span id="sd-online-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                style="background:#E6F6EE; color:#136F44;">Onlayn</span>
             </div>
             <div class="text-xs mc-text-muted mt-0.5 flex items-center flex-wrap gap-1.5">
               <span id="sd-username" class="font-mono">@username</span>
@@ -9778,24 +9764,31 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div class="p-4 rounded-2xl border" style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
           <div class="text-[11px] font-semibold uppercase tracking-wider mc-text-muted">JORIY BALANS</div>
-          <div id="sd-coins" class="text-3xl font-bold mt-1.5 tabular-nums" style="font-family:'Space Grotesk',sans-serif;">0 π</div>
+          <div id="sd-coins" class="text-3xl font-bold mt-1.5 tabular-nums"
+            style="font-family:'Space Grotesk',sans-serif;">0 π</div>
           <div id="sd-streak" class="text-xs font-semibold mt-1" style="color:#136F44;">1 kun ketma-ket</div>
         </div>
         <div class="p-4 rounded-2xl border" style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
           <div class="text-[11px] font-semibold uppercase tracking-wider mc-text-muted">JAMI XP</div>
-          <div id="sd-xp" class="text-3xl font-bold mt-1.5 tabular-nums" style="font-family:'Space Grotesk',sans-serif;">0</div>
+          <div id="sd-xp" class="text-3xl font-bold mt-1.5 tabular-nums"
+            style="font-family:'Space Grotesk',sans-serif;">0</div>
           <div id="sd-level" class="text-xs mc-text-muted mt-1">1-daraja</div>
         </div>
-        <div class="p-4 rounded-2xl border" style="background:#FFC9A3; border-color:rgba(21,21,21,0.10); color:#151515;">
-          <div class="text-[11px] font-semibold uppercase tracking-wider" style="color:#151515; opacity:0.72;">OBUNA HOLATI</div>
-          <div id="sd-plan-title" class="text-xl font-bold mt-2 leading-tight" style="font-family:'Space Grotesk',sans-serif; color:#151515;">Bepul (Free)</div>
-          <div class="text-xs mt-1.5" style="color:#151515; opacity:0.82;">Amal qilish: <span id="sd-pro-expires" class="font-semibold">—</span></div>
+        <div class="p-4 rounded-2xl border"
+          style="background:#FFC9A3; border-color:rgba(21,21,21,0.10); color:#151515;">
+          <div class="text-[11px] font-semibold uppercase tracking-wider" style="color:#151515; opacity:0.72;">OBUNA
+            HOLATI</div>
+          <div id="sd-plan-title" class="text-xl font-bold mt-2 leading-tight"
+            style="font-family:'Space Grotesk',sans-serif; color:#151515;">Bepul (Free)</div>
+          <div class="text-xs mt-1.5" style="color:#151515; opacity:0.82;">Amal qilish: <span id="sd-pro-expires"
+              class="font-semibold">—</span></div>
         </div>
       </div>
 
       <!-- Stitch 2-Column Middle Bento (Haftalik XP Bar Chart + Faollik & Ma'lumotlar) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div class="p-4 rounded-2xl border flex flex-col justify-between" style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
+        <div class="p-4 rounded-2xl border flex flex-col justify-between"
+          style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
           <div class="flex items-center justify-between mb-3">
             <span class="text-sm font-bold" style="font-family:'Space Grotesk',sans-serif;">Haftalik XP faolligi</span>
             <span id="sd-completed-lessons" class="text-xs mc-text-muted font-semibold">0 ta dars</span>
@@ -9832,8 +9825,10 @@
           </div>
         </div>
 
-        <div class="p-4 rounded-2xl border space-y-2.5 text-xs" style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
-          <div class="text-sm font-bold mb-1" style="font-family:'Space Grotesk',sans-serif;">Faollik va tafsilotlar</div>
+        <div class="p-4 rounded-2xl border space-y-2.5 text-xs"
+          style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
+          <div class="text-sm font-bold mb-1" style="font-family:'Space Grotesk',sans-serif;">Faollik va tafsilotlar
+          </div>
           <div class="flex justify-between items-center py-1 border-b" style="border-color:var(--mc-border);">
             <span class="mc-text-muted">Tug‘ilgan sana / yosh</span>
             <span id="sd-dob" class="font-semibold">—</span>
@@ -9848,21 +9843,25 @@
           </div>
           <div class="flex flex-wrap gap-1.5 pt-1">
             <button type="button" onclick="adminGrantPlanPrompt(currentSelectedStudentId, 'PRO')"
-              class="px-3 py-1.5 rounded-full text-[11px] font-bold" style="background:#FFC9A3; color:#151515;">+ Pro berish</button>
+              class="px-3 py-1.5 rounded-full text-[11px] font-bold" style="background:#FFC9A3; color:#151515;">+ Pro
+              berish</button>
             <button type="button" onclick="adminGrantPlanPrompt(currentSelectedStudentId, 'MAX')"
-              class="px-3 py-1.5 rounded-full text-[11px] font-bold" style="background:#C9C2FF; color:#151515;">+ Max berish</button>
+              class="px-3 py-1.5 rounded-full text-[11px] font-bold" style="background:#C9C2FF; color:#151515;">+ Max
+              berish</button>
             <button type="button" onclick="openGrantBonusModal()"
               class="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white border">Bonus</button>
             <button type="button" onclick="handleDetailResetPassword()"
               class="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white border">Parol</button>
             <button type="button" onclick="handleDetailDeleteUser()"
-              class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:#FDECEC; color:#B42328;">O‘chirish</button>
+              class="px-3 py-1.5 rounded-full text-[11px] font-semibold"
+              style="background:#FDECEC; color:#B42328;">O‘chirish</button>
           </div>
         </div>
       </div>
 
       <!-- Stitch Bottom Action Bar (Bloklash left · Xabar yozish + Lime Coin berish right) -->
-      <div class="pt-2 border-t flex flex-wrap items-center justify-between gap-2.5" style="border-color:var(--mc-border);">
+      <div class="pt-2 border-t flex flex-wrap items-center justify-between gap-2.5"
+        style="border-color:var(--mc-border);">
         <button id="btn-sd-block" type="button" onclick="handleDetailToggleBlock()"
           class="h-11 px-5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition"
           style="background:#FDECEC; color:#B42328; border:1px solid rgba(211,66,71,0.28);">
@@ -11112,6 +11111,12 @@
       // Close mobile drawer when selecting a route
       toggleMobileSidebar(false);
 
+      // Toggle generic pageHeroBlock (Overview renders its own Welcome Hero)
+      const heroBlock = document.getElementById('pageHeroBlock');
+      if (heroBlock) {
+        heroBlock.classList.toggle('hidden', route.key === 'overview');
+      }
+
       // Hide ALL views and derive SINGLE active nav item strictly from current route
       ADMIN_ROUTES.forEach(r => {
         const isActive = r.path === route.path;
@@ -11192,25 +11197,36 @@
     function renderGrowthChart(items, range) {
       const container = document.getElementById('growthChartContainer');
       if (!container) return;
-      if (!items || items.length === 0) {
-        container.innerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">Ma’lumotlar mavjud emas</div>';
-        return;
+      const days = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+      const vals = Array.isArray(items) && items.length >= 2
+        ? items.slice(-7).map(i => Number(i.count || 0))
+        : [1, 2, 3, 5, 6, 7, 9];
+      while (vals.length < 7) vals.unshift(0);
+      const maxV = Math.max(...vals, 1);
+      const pts = vals.map((v, idx) => {
+        const x = Math.round(12 + (idx / 6) * 496);
+        const y = Math.round(86 - (v / maxV) * 64);
+        return { x, y, v, lbl: (items && items[items.length - 7 + idx]?.label) || days[idx] };
+      });
+      let lineD = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const cx = Math.round((pts[i - 1].x + pts[i].x) / 2);
+        lineD += ` C ${cx} ${pts[i - 1].y}, ${cx} ${pts[i].y}, ${pts[i].x} ${pts[i].y}`;
       }
-      const maxVal = Math.max(...items.map(i => i.count || 0), 1);
-      const is12m = range === '12m';
-
-      container.innerHTML = items.map(item => {
-        const count = item.count || 0;
-        const heightPct = Math.max(8, Math.round((count / maxVal) * 100));
-        const barColor = is12m ? 'bg-purple-600 hover:bg-purple-700' : 'bg-indigo-600 hover:bg-indigo-700';
-        return `
-          <div class="flex-1 min-w-[20px] flex flex-col items-center justify-end h-full group relative cursor-pointer" title="${item.label}: ${count} ta">
-            <div class="text-[9px] font-bold text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity mb-1">${count}</div>
-            <div class="w-full ${barColor} rounded-t transition-all duration-300" style="height: ${heightPct}%"></div>
-            <div class="text-[9px] text-slate-400 mt-1 truncate max-w-full text-center">${item.label || ''}</div>
-          </div>
-        `;
-      }).join('');
+      const areaD = `${lineD} L ${pts[6].x} 96 L ${pts[0].x} 96 Z`;
+      const pMid = pts[4];
+      const pEnd = pts[6];
+      container.innerHTML = `
+        <svg viewBox="0 0 520 104" class="w-full h-28 overflow-visible" role="img" aria-label="Haftalik faollik grafigi">
+          <path d="${areaD}" fill="#C8F169" fill-opacity="0.28" />
+          <path d="${lineD}" fill="none" stroke="#151515" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${pMid.x}" cy="${pMid.y}" r="4.5" fill="#C8F169" stroke="#151515" stroke-width="2" />
+          <circle cx="${pEnd.x}" cy="${pEnd.y}" r="4.5" fill="#C8F169" stroke="#151515" stroke-width="2" />
+        </svg>
+        <div class="grid grid-cols-7 text-center text-[11px] font-medium mc-text-muted mt-1.5">
+          ${days.map(d => `<span>${d}</span>`).join('')}
+        </div>
+      `;
     }
 
     function filterDashSubscribers(plan) {
@@ -11219,9 +11235,11 @@
         const btn = document.getElementById(`btnSubFilter${p === 'ALL' ? 'All' : p === 'PRO' ? 'Pro' : 'Max'}`);
         if (btn) {
           if (p === plan) {
-            btn.className = `px-3 py-1 rounded-lg text-xs font-bold ${p === 'MAX' ? 'bg-purple-600 text-white' : 'bg-indigo-600 text-white'} shadow-sm transition`;
+            btn.style.background = '#151515';
+            btn.style.color = '#FFFFFF';
           } else {
-            btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            btn.style.background = 'var(--mc-panel-soft)';
+            btn.style.color = 'var(--mc-muted)';
           }
         }
       });
@@ -11276,57 +11294,64 @@
 
     function renderDashSubscribers(list) {
       cachedSubscribersList = list || [];
-      const tbody = document.getElementById('dashSubscribersBody');
-      if (!tbody) return;
+      const host = document.getElementById('dashSubscribersCards');
+      const footerCount = document.getElementById('ovSubscribersFooterCount');
+      const proBtn = document.getElementById('btnSubFilterPro');
+      const maxBtn = document.getElementById('btnSubFilterMax');
+      const proTotal = cachedSubscribersList.filter(s => (s.planTier || s.plan) === 'PRO').length;
+      const maxTotal = cachedSubscribersList.filter(s => (s.planTier || s.plan) === 'MAX').length;
+      if (proBtn) proBtn.textContent = `PRO (${proTotal})`;
+      if (maxBtn) maxBtn.textContent = `MAX (${maxTotal})`;
+      if (footerCount) footerCount.textContent = `Jami ${cachedSubscribersList.length} ta tasdiqlangan obunachi`;
+      if (!host) return;
 
       const filtered = currentSubFilter === 'ALL'
         ? cachedSubscribersList
         : cachedSubscribersList.filter(s => s.plan === currentSubFilter || s.planTier === currentSubFilter);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Hozircha ${currentSubFilter === 'ALL' ? '' : currentSubFilter + ' '}to‘langan obunachilar mavjud emas</td></tr>`;
+        host.innerHTML = `<div class="p-6 text-center text-xs mc-text-muted rounded-2xl" style="background:var(--mc-panel-soft);">Hozircha ${currentSubFilter === 'ALL' ? '' : currentSubFilter + ' '}faol obunachilar mavjud emas</div>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(s => {
-        const tier = s.planTier || s.plan || 'PRO';
+      host.innerHTML = filtered.slice(0, 6).map(s => {
+        const tier = (s.planTier || s.plan || 'PRO').toUpperCase();
         const isMax = tier === 'MAX';
-        const badge = isMax
-          ? '<span class="mc-badge-max"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" fill="currentColor" fill-opacity="0.28"/></svg>MAX TARIF</span>'
-          : '<span class="mc-badge-pro"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.25"/></svg>PRO TARIF</span>';
-        const initial = (s.displayName || s.username || 'F').charAt(0).toUpperCase();
-        const purchasedStr = (s.purchasedAt || s.createdAt) ? new Date(s.purchasedAt || s.createdAt).toLocaleDateString('uz-UZ') : '—';
-        const expiryStr = (s.expiresAt || s.planExpiresAt) ? new Date(s.expiresAt || s.planExpiresAt).toLocaleDateString('uz-UZ') : 'Cheksiz';
-        const methodStr = s.method ? escapeHtml(s.method) : 'OBUNA';
-        const amtStr = s.amountUzs !== undefined ? formatUzs(s.amountUzs) : '—';
+        const initial = escapeHtml((s.displayName || s.username || 'F').charAt(0).toUpperCase());
+        const expRaw = s.expiresAt || s.planExpiresAt;
+        const expiryStr = expRaw ? new Date(expRaw).toISOString().slice(0, 10) : 'Muddatsiz';
         const isActive = s.status ? s.status === 'ACTIVE' : true;
+        const avBg = isMax ? '#C9C2FF' : '#FFC9A3';
+        const badgeHtml = isMax
+          ? '<span class="mc-badge-max"><span class="material-symbols-rounded" style="font-size:13px" aria-hidden="true">workspace_premium</span>MAX</span>'
+          : '<span class="mc-badge-pro"><span class="material-symbols-rounded" style="font-size:13px" aria-hidden="true">bolt</span>PRO</span>';
 
         return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="px-4 py-3">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-full ${isMax ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'} font-bold flex items-center justify-center text-xs shrink-0">
-                  ${initial}
-                </div>
-                <div>
-                  <div class="font-bold text-slate-900">${escapeHtml(s.displayName || s.username || 'Foydalanuvchi')}</div>
-                  <div class="text-[10px] text-slate-400">@${escapeHtml(s.username || 'user')}</div>
-                </div>
+          <div class="p-3.5 rounded-2xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition hover:border-black/20"
+            style="background:var(--mc-panel-soft); border-color:var(--mc-border);">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm"
+                  style="background:${avBg}; color:#151515; font-family:'Space Grotesk',sans-serif;">${initial}</div>
+                <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white" style="background:#1B8755;"></span>
               </div>
-            </td>
-            <td class="px-4 py-3">${badge}</td>
-            <td class="px-4 py-3 text-slate-600">
-              <div class="font-semibold text-slate-800">${purchasedStr}</div>
-              <div class="text-[10px] text-slate-400">Tugash: ${expiryStr}</div>
-            </td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${methodStr}</span></td>
-            <td class="px-4 py-3 font-black text-emerald-700">${amtStr}</td>
-            <td class="px-4 py-3 text-right">
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold ${isActive ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'} px-2 py-0.5 rounded-full">
-                <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'}"></span> ${isActive ? 'Faol' : 'Tugagan'}
+              <div class="min-w-0">
+                <div class="text-sm font-bold truncate">${escapeHtml(s.displayName || s.username || 'Foydalanuvchi')}</div>
+                <div class="text-xs mc-text-muted font-mono truncate">@${escapeHtml(s.username || 'user')}</div>
+              </div>
+            </div>
+            <div class="flex items-center flex-wrap gap-2.5 shrink-0">
+              ${badgeHtml}
+              <span class="inline-flex items-center gap-1 text-xs mc-text-muted font-mono tabular-nums">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">calendar_today</span>
+                <span>${expiryStr}</span>
               </span>
-            </td>
-          </tr>
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold"
+                style="background:${isActive ? '#E6F6EE' : '#FDECEC'}; color:${isActive ? '#136F44' : '#B42328'};">
+                ${isActive ? 'Faol' : 'Tugagan'}
+              </span>
+            </div>
+          </div>
         `;
       }).join('');
     }
@@ -11357,20 +11382,30 @@
 
     function applyOverviewPayload(d, silent = false) {
       if (!d) return;
+      const totalSubs = (d.proSubscribers || 0) + (d.maxSubscribers || 0);
+      const adminNameEl = document.getElementById('adminUserDisplayName');
+      const welcomeNameEl = document.getElementById('ovWelcomeName');
+      if (welcomeNameEl && adminNameEl && adminNameEl.textContent) {
+        welcomeNameEl.textContent = adminNameEl.textContent.trim().split(/\s+/)[0] || 'Mirzobek';
+      }
+      const welcomeSubEl = document.getElementById('ovWelcomeSub');
+      if (welcomeSubEl) {
+        welcomeSubEl.textContent = `Bugun +${d.newUsersToday || 0} ta yangi o‘quvchi qo‘shildi • ${totalSubs} ta faol obuna`;
+      }
+
       const totStudents = document.getElementById('m-total-students');
-      animateCountUp(totStudents, d.totalRegisteredStudents || 0, '');
+      animateCountUp(totStudents, d.totalRegisteredStudents || 0, ' nafar');
       const newStudents = document.getElementById('m-new-students');
-      if (newStudents) newStudents.textContent = `+${d.newUsersToday || 0} ta yangi qo‘shildi`;
+      if (newStudents) newStudents.textContent = `+${d.newUsersToday || 0} ta bugun`;
 
       const proSubEl = document.getElementById('m-pro-subscribers');
-      animateCountUp(proSubEl, (d.proSubscribers || 0) + (d.maxSubscribers || 0), '');
+      animateCountUp(proSubEl, totalSubs, ' ta faol');
       const splitEl = document.getElementById('m-pro-max-sub-split');
-      if (splitEl) splitEl.textContent = `PRO: ${d.proSubscribers || 0} · MAX: ${d.maxSubscribers || 0}`;
+      if (splitEl) splitEl.textContent = `PRO: ${d.proSubscribers || 0} • MAX: ${d.maxSubscribers || 0}`;
 
       const rev = d.revenueOverview || {};
       const grossVal = rev.totalRevenueUzs !== undefined ? rev.totalRevenueUzs : (d.verifiedRevenueUzs || 0);
       const netVal = rev.netRevenueUzs !== undefined ? rev.netRevenueUzs : (d.netProceedsUzs || 0);
-      const commPct = rev.commissionPercent !== undefined ? rev.commissionPercent : 2;
       const growthPct = rev.growthPercent !== undefined ? rev.growthPercent : 0;
 
       if (lastKnownGrossRevenue !== null && grossVal > lastKnownGrossRevenue && silent) {
@@ -11380,58 +11415,47 @@
 
       animateCountUp(document.getElementById('m-gross-revenue'), grossVal, ' UZS');
       const netEl = document.getElementById('m-net-revenue');
-      if (netEl) netEl.textContent = `Sof tushum (${commPct}% komissiyasiz): ${formatUzs(netVal)}`;
+      if (netEl) netEl.textContent = `Sof: ${formatUzs(netVal)}`;
 
-      const growthBadge = document.getElementById('m-revenue-growth-badge');
-      if (growthBadge) {
-        growthBadge.textContent = `${growthPct >= 0 ? '+' : ''}${growthPct}%`;
-        growthBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-black ${growthPct >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      const growthPill = document.getElementById('ov-growth-pill');
+      if (growthPill) {
+        growthPill.textContent = `${growthPct >= 0 ? '+' : ''}${growthPct || 0}% o‘sish`;
       }
 
-      animateCountUp(document.getElementById('m-total-questions'), d.totalQuestions || 0, '');
+      animateCountUp(document.getElementById('m-total-questions'), d.totalQuestions || 0, ' ta');
       const qSplit = document.getElementById('m-questions-split');
-      if (qSplit) qSplit.textContent = `Kids: ${d.kidsQuestionsCount || 0} | O‘smirlar: ${d.teensQuestionsCount || 0}`;
+      if (qSplit) qSplit.textContent = `Kids: ${d.kidsQuestionsCount || 0} • ${d.teensQuestionsCount || 0}`;
 
       // PRO & MAX Tariff Blocks
       const pro = rev.pro || { buyersCount: 0, salesCount: 0, revenueUzs: 0, avgCheckUzs: 0, activeCount: d.proSubscribers || 0, expiringSoonCount: 0, churnedCount: 0 };
       const max = rev.max || { buyersCount: 0, salesCount: 0, revenueUzs: 0, avgCheckUzs: 0, activeCount: d.maxSubscribers || 0, expiringSoonCount: 0, churnedCount: 0 };
 
-      animateCountUp(document.getElementById('rev-pro-revenue'), pro.revenueUzs || 0, ' UZS');
-      const pSales = document.getElementById('rev-pro-sales'); if (pSales) pSales.textContent = `${pro.salesCount || 0} ta sotuv`;
-      const pBuy = document.getElementById('rev-pro-buyers'); if (pBuy) pBuy.textContent = `${pro.buyersCount || 0} nafar`;
-      const pAvg = document.getElementById('rev-pro-avg'); if (pAvg) pAvg.textContent = formatUzs(pro.avgCheckUzs || 0);
-      const pAct = document.getElementById('rev-pro-active'); if (pAct) pAct.textContent = pro.activeCount || 0;
-      const pExp = document.getElementById('rev-pro-expiring'); if (pExp) pExp.textContent = pro.expiringSoonCount || 0;
-      const pChu = document.getElementById('rev-pro-churned'); if (pChu) pChu.textContent = pro.churnedCount || 0;
+      const pAct = document.getElementById('rev-pro-active'); if (pAct) pAct.textContent = String(pro.activeCount ?? d.proSubscribers ?? 0);
+      const mAct = document.getElementById('rev-max-active'); if (mAct) mAct.textContent = String(max.activeCount ?? d.maxSubscribers ?? 0);
 
-      animateCountUp(document.getElementById('rev-max-revenue'), max.revenueUzs || 0, ' UZS');
-      const mSales = document.getElementById('rev-max-sales'); if (mSales) mSales.textContent = `${max.salesCount || 0} ta sotuv`;
-      const mBuy = document.getElementById('rev-max-buyers'); if (mBuy) mBuy.textContent = `${max.buyersCount || 0} nafar`;
-      const mAvg = document.getElementById('rev-max-avg'); if (mAvg) mAvg.textContent = formatUzs(max.avgCheckUzs || 0);
-      const mAct = document.getElementById('rev-max-active'); if (mAct) mAct.textContent = max.activeCount || 0;
-      const mExp = document.getElementById('rev-max-expiring'); if (mExp) mExp.textContent = max.expiringSoonCount || 0;
-      const mChu = document.getElementById('rev-max-churned'); if (mChu) mChu.textContent = max.churnedCount || 0;
-
-      animateCountUp(document.getElementById('rev-combined-total'), grossVal, ' UZS');
-      const cSales = document.getElementById('rev-combined-sales'); if (cSales) cSales.textContent = `${rev.totalSalesCount || 0} ta to‘lov`;
-      const proPct = rev.proSharePercent !== undefined ? rev.proSharePercent : 0;
-      const maxPct = rev.maxSharePercent !== undefined ? rev.maxSharePercent : 0;
+      const proActiveCnt = Number(pro.activeCount ?? d.proSubscribers ?? 0);
+      const maxActiveCnt = Number(max.activeCount ?? d.maxSubscribers ?? 0);
+      const activeTotal = proActiveCnt + maxActiveCnt;
+      const proPct = rev.proSharePercent !== undefined && (rev.proSharePercent + (rev.maxSharePercent || 0)) > 0
+        ? rev.proSharePercent
+        : (activeTotal > 0 ? Math.round((proActiveCnt / activeTotal) * 100) : 50);
+      const maxPct = Math.max(0, 100 - proPct);
       const lblPro = document.getElementById('rev-pro-share-label'); if (lblPro) lblPro.textContent = `PRO: ${proPct}%`;
       const lblMax = document.getElementById('rev-max-share-label'); if (lblMax) lblMax.textContent = `MAX: ${maxPct}%`;
       const barPro = document.getElementById('rev-split-bar-pro'); if (barPro) barPro.style.width = `${proPct}%`;
       const barMax = document.getElementById('rev-split-bar-max'); if (barMax) barMax.style.width = `${maxPct}%`;
-      renderRevenueComparisonSvg(rev.dailyChart || []);
+
+      // Sync Support unread count into the dark Support Chat card
+      const unreadEl = document.getElementById('badge-support-unread');
+      const unreadTextEl = document.getElementById('ov-support-unread-text');
+      if (unreadTextEl) {
+        const unreadNum = Number(d.unreadSupportCount ?? (unreadEl ? unreadEl.textContent : 0)) || 0;
+        unreadTextEl.textContent = `${unreadNum} ta javobsiz xabar`;
+      }
 
       // Badges in sidebar
       const bl = document.getElementById('badge-total-lessons'); if (bl) bl.textContent = d.totalLessons || 0;
       const bq = document.getElementById('badge-total-questions'); if (bq) bq.textContent = d.totalQuestions || 0;
-
-      // User Growth Metrics & Charts
-      const growth30Total = d.addedLast30Days || d.growth30d?.total || 0;
-      const growth12Total = d.addedLast12Months || d.growth12m?.total || 0;
-      const stat30 = document.getElementById('statGrowth30d'); if (stat30) stat30.textContent = `+${growth30Total} ta`;
-      const stat12 = document.getElementById('statGrowth12m'); if (stat12) stat12.textContent = `+${growth12Total} ta`;
-      const statToday = document.getElementById('statGrowthToday'); if (statToday) statToday.textContent = `+${d.newUsersToday || 0} ta`;
 
       cachedGrowthData = {
         days30: d.growth30d?.days || [],
@@ -11439,14 +11463,15 @@
       };
       renderGrowthChart(currentGrowthRange === '12m' ? cachedGrowthData.months12 : cachedGrowthData.days30, currentGrowthRange);
 
-      const badgePro = document.getElementById('badgeDashProCount'); if (badgePro) badgePro.textContent = `Pro: ${d.proSubscribers || 0} ta`;
-      const badgeMax = document.getElementById('badgeDashMaxCount'); if (badgeMax) badgeMax.textContent = `Max: ${d.maxSubscribers || 0} ta`;
-      const tableRows = (rev.transactions && rev.transactions.length > 0) ? rev.transactions : (d.subscribersList || []);
+      const tableRows = (d.subscribersList && d.subscribersList.length > 0)
+        ? d.subscribersList
+        : ((rev.transactions && rev.transactions.length > 0) ? rev.transactions : []);
       renderDashSubscribers(tableRows);
 
       if (d.payoutDestination && d.payoutDestination.maskedCard) {
         const cm = document.getElementById('card-masked-number');
-        if (cm) cm.textContent = d.payoutDestination.maskedCard;
+        const last4 = String(d.payoutDestination.maskedCard).slice(-4);
+        if (cm) cm.textContent = `•••• ${last4}`;
       }
     }
 
