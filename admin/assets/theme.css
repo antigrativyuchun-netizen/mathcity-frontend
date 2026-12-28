@@ -1,0 +1,489 @@
+/* =============================================================================
+   MathCity AI — Centralized Design System Theme (v4.0)
+   Fonts: Inter (Body/UI) + Plus Jakarta Sans (Headings) + JetBrains Mono (Code)
+   Scale: H1 28px (700) · H2 20px (700) · Body 16px (400) · Caption 13px
+   Spacing: 4 · 8 · 12 · 16 · 24 · 32px
+   Geometry: Cards 16px radius · Buttons min-height 48px, 12px radius (600)
+   Contrast: >= 4.5:1 WCAG AA in Light & Dark modes
+   ============================================================================= */
+
+:root,
+:root[data-theme="light"] {
+  /* Single Primary Accent */
+  --mc-primary: #2563eb;
+  --mc-primary-hover: #1d4ed8;
+  --mc-primary-deep: #1e40af;
+  --mc-primary-soft: rgba(37, 99, 235, 0.08);
+  --mc-primary-border: rgba(37, 99, 235, 0.22);
+
+  /* Neutral Canvas & Gray Ramp (WCAG AA >= 4.5:1) */
+  --mc-bg: #f8fafc;
+  --mc-panel: #ffffff;
+  --mc-surface: #ffffff;
+  --mc-panel-soft: #f1f5f9;
+  --mc-panel-muted: #e2e8f0;
+  --mc-border: #e2e8f0;
+  --mc-border-strong: #cbd5e1;
+
+  --mc-text: #0f172a;        /* 17.9:1 on #ffffff */
+  --mc-text-body: #334155;   /* 10.3:1 on #ffffff */
+  --mc-muted: #475569;       /* 7.5:1 on #ffffff */
+
+  /* Restrained Semantic Accents */
+  --mc-success: #047857;
+  --mc-success-soft: rgba(5, 150, 105, 0.10);
+  --mc-danger: #be123c;
+  --mc-danger-soft: rgba(225, 29, 72, 0.09);
+
+  /* Signature Midnight Sidebar Tokens */
+  --mc-rail-bg: #0b1120;
+  --mc-rail-bg-deep: #070b15;
+  --mc-rail-surface: rgba(255, 255, 255, 0.06);
+  --mc-rail-border: rgba(148, 163, 184, 0.14);
+  --mc-rail-text: #f8fafc;
+  --mc-rail-muted: #cbd5e1;
+
+  /* Gradients & Shadows */
+  --mc-grad: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --mc-grad-hover: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  --mc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.08);
+  --mc-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.06), 0 16px 32px -16px rgba(15, 23, 42, 0.12);
+  --mc-shadow-btn: 0 6px 16px -6px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  /* Typography Tokens */
+  --mc-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mc-font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --mc-fs-h1: 28px;
+  --mc-fs-h2: 20px;
+  --mc-fs-body: 16px;
+  --mc-fs-ui: 14px;
+  --mc-fs-caption: 13px;
+
+  --mc-fw-heading: 700;
+  --mc-fw-button: 600;
+  --mc-fw-body: 400;
+
+  /* Spacing Scale: 4, 8, 12, 16, 24, 32 */
+  --mc-space-1: 4px;
+  --mc-space-2: 8px;
+  --mc-space-3: 12px;
+  --mc-space-4: 16px;
+  --mc-space-6: 24px;
+  --mc-space-8: 32px;
+
+  /* Geometry & Motion (150-250ms) */
+  --mc-radius-card: 16px;
+  --mc-radius-btn: 12px;
+  --mc-btn-min-h: 48px;
+  --mc-motion: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  --mc-primary: #3b82f6;
+  --mc-primary-hover: #2563eb;
+  --mc-primary-deep: #1d4ed8;
+  --mc-primary-soft: rgba(59, 130, 246, 0.14);
+  --mc-primary-border: rgba(96, 165, 250, 0.30);
+
+  --mc-bg: #0b1120;
+  --mc-panel: #111827;
+  --mc-surface: #111827;
+  --mc-panel-soft: #1e293b;
+  --mc-panel-muted: #273549;
+  --mc-border: #263348;
+  --mc-border-strong: #334155;
+
+  --mc-text: #f8fafc;        /* 17.8:1 on #111827 */
+  --mc-text-body: #e2e8f0;   /* 13.4:1 on #111827 */
+  --mc-muted: #94a3b8;       /* 6.3:1 on #111827 */
+
+  --mc-success: #34d399;
+  --mc-success-soft: rgba(16, 185, 129, 0.16);
+  --mc-danger: #fb7185;
+  --mc-danger-soft: rgba(244, 63, 94, 0.16);
+
+  --mc-rail-bg: #070b15;
+  --mc-rail-bg-deep: #04070f;
+  --mc-rail-surface: rgba(255, 255, 255, 0.06);
+  --mc-rail-border: rgba(148, 163, 184, 0.12);
+
+  --mc-grad: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  --mc-grad-hover: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --mc-shadow-sm: 0 4px 16px -6px rgba(0, 0, 0, 0.45);
+  --mc-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+  --mc-shadow-btn: 0 8px 20px -6px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+/* ── BASE TYPOGRAPHY (Inter + Plus Jakarta Sans + Tabular Figures) ─────────── */
+body {
+  font-family: var(--mc-font-body) !important;
+  font-size: var(--mc-fs-body);
+  font-weight: var(--mc-fw-body);
+  line-height: 1.55;
+  background-color: var(--mc-bg) !important;
+  background-image: none !important;
+  color: var(--mc-text) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1, h2, h3, h4,
+#pageTitle,
+.mc-os-brand-title,
+.mc-kpi-value,
+#m-total-students,
+#m-pro-subscribers,
+#m-gross-revenue,
+#m-total-questions,
+#rev-pro-revenue,
+#rev-max-revenue,
+#rev-combined-total,
+#adStatTotal,
+#adStatViews,
+#adStatClicks,
+#adStatCtr,
+#staffStatTotal,
+#staffStatActive {
+  font-family: var(--mc-font-heading) !important;
+  font-weight: var(--mc-fw-heading) !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+
+#pageTitle {
+  font-size: var(--mc-fs-h1) !important;
+  line-height: 1.2 !important;
+}
+
+@media (max-width: 639px) {
+  #pageTitle {
+    font-size: 22px !important;
+  }
+}
+
+main section[id^="view-"] > div:first-child h3,
+main h2,
+[id$="Modal"] h2 {
+  font-size: var(--mc-fs-h2) !important;
+  font-weight: var(--mc-fw-heading) !important;
+  line-height: 1.3 !important;
+  color: var(--mc-text) !important;
+}
+
+main h3 {
+  font-size: 17px !important;
+  font-weight: var(--mc-fw-heading) !important;
+  color: var(--mc-text) !important;
+}
+
+main h4 {
+  font-size: 16px !important;
+  font-weight: var(--mc-fw-heading) !important;
+  color: var(--mc-text) !important;
+}
+
+#pageSubtitle,
+main p.text-xs,
+.mc-text-muted {
+  font-size: var(--mc-fs-caption) !important;
+  font-weight: var(--mc-fw-body);
+  color: var(--mc-muted) !important;
+  line-height: 1.5 !important;
+}
+
+/* Tabular figures on ALL numbers, prices, stats, dates & tables */
+table td,
+table th,
+.text-2xl,
+.text-3xl,
+.text-xl,
+.text-lg,
+.font-mono,
+.mc-nav-count,
+[id^="m-"],
+[id^="rev-"],
+[id^="fin"],
+[id^="rep-"],
+[id^="ai-stat-"],
+[id^="promoStat"],
+[id^="houseStat"],
+[id^="staffStat"] {
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+
+code,
+.font-mono {
+  font-family: var(--mc-font-mono) !important;
+}
+
+/* ── CARDS & SURFACES (16px radius, 1px hairline border, subtle shadow) ───── */
+main .mc-card,
+main .mc-ad-card,
+main .mc-ad-stat,
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-3xl,
+main .bg-white.rounded-xl,
+#view-overview .grid > .bg-white.rounded-2xl,
+#view-finance #finKpiCards > div,
+#view-reports .grid > .bg-white.rounded-2xl,
+#view-ai .grid.grid-cols-2 > div,
+#view-house .grid.grid-cols-2 > div,
+#view-promos #promoStatsGrid > div,
+#view-campaigns .rounded-2xl,
+#view-promos .rounded-2xl,
+#view-staff .rounded-2xl,
+.mc-support-shell {
+  background: var(--mc-panel) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: var(--mc-radius-card) !important;
+  box-shadow: var(--mc-shadow-sm) !important;
+  transition: transform var(--mc-motion), box-shadow var(--mc-motion), border-color var(--mc-motion) !important;
+}
+
+main .mc-card:hover,
+main .mc-ad-card:hover,
+main .mc-ad-stat:hover,
+#view-overview .grid > .bg-white.rounded-2xl:hover,
+#view-finance #finKpiCards > div:hover,
+#view-reports .grid > .bg-white.rounded-2xl:hover,
+#view-ai .grid.grid-cols-2 > div:hover,
+#view-house .grid.grid-cols-2 > div:hover,
+#view-promos #promoStatsGrid > div:hover {
+  border-color: var(--mc-primary-border) !important;
+  box-shadow: var(--mc-shadow) !important;
+}
+
+/* Remove distracting decorative top gradient bars on KPI tiles for ultra-clean look */
+#view-promos #promoStatsGrid > div::before,
+#view-ai .grid.grid-cols-2 > div::before,
+#view-house .grid.grid-cols-2 > div::before,
+#view-reports .grid.lg\:grid-cols-4 > div::before {
+  display: none !important;
+}
+
+/* Unified Spacing Rhythm (16px / 24px / 32px) */
+main > div.flex-1 {
+  padding: var(--mc-space-6) var(--mc-space-8) var(--mc-space-8) !important;
+}
+
+@media (max-width: 767px) {
+  main > div.flex-1 {
+    padding: var(--mc-space-4) var(--mc-space-4) calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+main section[id^="view-"].space-y-6 > :not([hidden]) ~ :not([hidden]),
+main section[id^="view-"].space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--mc-space-6) !important;
+}
+
+/* ── BUTTONS (min-height 48px for primary/toolbar CTAs, radius 12px, weight 600, 180ms motion) */
+main button,
+[id$="Modal"] button,
+.mc-topbar button {
+  font-family: var(--mc-font-body) !important;
+  font-weight: var(--mc-fw-button) !important;
+  border-radius: var(--mc-radius-btn) !important;
+  transition:
+    transform var(--mc-motion),
+    box-shadow var(--mc-motion),
+    background-color var(--mc-motion),
+    border-color var(--mc-motion),
+    color var(--mc-motion) !important;
+}
+
+main button:active:not(:disabled),
+[id$="Modal"] button:active:not(:disabled),
+.mc-topbar button:active:not(:disabled) {
+  transform: scale(0.98) !important;
+}
+
+/* Primary & Form Submit Buttons: strict 48px touch height, 12px radius, 600 weight */
+.brand-purple,
+#loginModal #btnLoginSubmit,
+main button[type="submit"],
+[id$="Modal"] button[type="submit"],
+#view-overview > div:first-child button[onclick*="export"],
+#view-students > div:first-child button,
+#view-lessons > div:first-child button,
+#view-questions > div:first-child button,
+#view-finance > div:first-child button,
+#view-announcements > div:first-child button,
+#view-house > div:first-child button,
+#view-staff > div:first-child button,
+#view-staff #btnCreateSupportStaff,
+#btnSaveAdminCredentials {
+  min-height: var(--mc-btn-min-h) !important;
+  padding-left: var(--mc-space-4) !important;
+  padding-right: var(--mc-space-4) !important;
+  font-size: var(--mc-fs-ui) !important;
+  font-weight: var(--mc-fw-button) !important;
+  border-radius: var(--mc-radius-btn) !important;
+}
+
+/* Compact inline buttons inside tables, segmented bars & small icon controls */
+main table tbody button,
+main .bg-slate-100.p-1.rounded-xl button,
+main .bg-white.p-1.rounded-xl button,
+[id^="pill-lg-"],
+[id^="pill-qg-"],
+.mc-topbar .mc-header-pill {
+  min-height: 40px;
+  font-size: var(--mc-fs-caption) !important;
+  font-weight: var(--mc-fw-button) !important;
+  border-radius: var(--mc-radius-btn) !important;
+}
+
+main table tbody button {
+  min-height: 36px;
+  padding: 6px 12px !important;
+}
+
+/* ── INPUTS, SELECTS & TEXTAREAS (48px height, 12px radius, crisp AA contrast) ── */
+main input[type="text"],
+main input[type="search"],
+main input[type="number"],
+main input[type="email"],
+main input[type="password"],
+main input[type="date"],
+main input[type="datetime-local"],
+main input[type="url"],
+main select,
+[id$="Modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+[id$="Modal"] select {
+  min-height: var(--mc-btn-min-h) !important;
+  border-radius: var(--mc-radius-btn) !important;
+  font-family: var(--mc-font-body) !important;
+  font-size: var(--mc-fs-ui) !important;
+  font-weight: var(--mc-fw-body) !important;
+  padding-left: 14px;
+  padding-right: 14px;
+  background: var(--mc-panel) !important;
+  border: 1px solid var(--mc-border-strong) !important;
+  color: var(--mc-text) !important;
+  transition: border-color var(--mc-motion), box-shadow var(--mc-motion) !important;
+}
+
+/* Preserve left icon clearance for search inputs */
+#lessonSearchInput,
+#questionSearchInput,
+#supportSearchInput {
+  padding-left: 38px !important;
+}
+
+main textarea,
+[id$="Modal"] textarea {
+  border-radius: var(--mc-radius-btn) !important;
+  font-family: var(--mc-font-body) !important;
+  font-size: var(--mc-fs-ui) !important;
+  font-weight: var(--mc-fw-body) !important;
+  background: var(--mc-panel) !important;
+  border: 1px solid var(--mc-border-strong) !important;
+  color: var(--mc-text) !important;
+}
+
+main input:focus,
+main select:focus,
+main textarea:focus,
+[id$="Modal"] input:focus,
+[id$="Modal"] select:focus,
+[id$="Modal"] textarea:focus {
+  border-color: var(--mc-primary) !important;
+  box-shadow: 0 0 0 3px var(--mc-primary-soft) !important;
+  outline: none !important;
+}
+
+/* ── TABLES (Readable 14px body, crisp 12px uppercase headers, zero overflow) ── */
+main table thead th {
+  font-family: var(--mc-font-body) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--mc-muted) !important;
+  background: var(--mc-panel-soft) !important;
+  padding: 14px 16px !important;
+}
+
+main table tbody td {
+  font-size: var(--mc-fs-ui) !important;
+  font-weight: var(--mc-fw-body);
+  padding: 14px 16px !important;
+  color: var(--mc-text) !important;
+}
+
+/* ── SIDEBAR & TOPBAR POLISH ──────────────────────────────────────────────── */
+.mc-sidebar .mc-nav-btn {
+  min-height: 44px !important;
+  border-radius: var(--mc-radius-btn) !important;
+  font-family: var(--mc-font-body) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  transition: all var(--mc-motion) !important;
+}
+
+.mc-sidebar .mc-nav-btn.mc-nav-active {
+  font-weight: 600 !important;
+}
+
+.mc-topbar {
+  background: rgba(248, 250, 252, 0.88) !important;
+  padding: 16px 32px !important;
+}
+
+:root[data-theme="dark"] .mc-topbar {
+  background: rgba(11, 17, 32, 0.88) !important;
+}
+
+@media (max-width: 767px) {
+  .mc-topbar {
+    padding: 12px 16px !important;
+  }
+}
+
+/* ── LOADING, EMPTY & ERROR STATES ────────────────────────────────────────── */
+.mc-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--mc-space-8) var(--mc-space-4);
+  gap: var(--mc-space-2);
+  color: var(--mc-muted);
+}
+
+.mc-error-box {
+  padding: var(--mc-space-3) var(--mc-space-4);
+  border-radius: var(--mc-radius-btn);
+  background: var(--mc-danger-soft);
+  border: 1px solid rgba(225, 29, 72, 0.25);
+  color: var(--mc-danger);
+  font-size: var(--mc-fs-caption);
+  font-weight: 600;
+}
+
+.mc-success-box {
+  padding: var(--mc-space-3) var(--mc-space-4);
+  border-radius: var(--mc-radius-btn);
+  background: var(--mc-success-soft);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  color: var(--mc-success);
+  font-size: var(--mc-fs-caption);
+  font-weight: 600;
+}
+
+/* ── MODALS (16px radius, clean borders) ──────────────────────────────────── */
+[id$="Modal"]:not(#loginModal) > div {
+  border-radius: var(--mc-radius-card) !important;
+  border: 1px solid var(--mc-border-strong) !important;
+}
+
+/* Keep Login Modal dark-glass surface crisp */
+#loginModal input {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
