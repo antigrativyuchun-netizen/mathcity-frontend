@@ -1579,3 +1579,29 @@ main .text-red-600 {
 #supportEmojiPicker button {
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
 }
+
+/* Stitch Signature Jet-Black + Electric Lime Toggle Switches (E'lonlar & Sozlamalar) */
+#view-announcements .peer-checked\:bg-emerald-500,
+#view-announcements .peer-checked\:bg-indigo-600 {
+  background-color: #D9D3C5 !important;
+}
+
+#view-announcements input:checked + div {
+  background-color: #151515 !important;
+}
+
+#view-announcements input:checked + div::after {
+  background-color: #C8F169 !important;
+  border-color: #C8F169 !important;
+}
+
+/* Hide redundant inner section h3 titles where Stitch Page Hero #pageTitle is shown */
+#view-finance > div:first-child h3,
+#view-reports > div:first-child h3,
+#view-ai > div:first-child h3,
+#view-campaigns > div:first-child h3,
+#view-promos > div:first-child h3,
+#view-announcements > div:first-child h3,
+#view-staff > div:first-child h3 {
+  font-size: 18px !important;
+}
