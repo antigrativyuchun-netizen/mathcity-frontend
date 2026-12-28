@@ -195,8 +195,11 @@ class _AnimatedXPBarState extends State<AnimatedXPBar>
                             : const Duration(milliseconds: 520),
                         curve: Curves.easeOutCubic,
                         builder: (context, frac, _) {
-                          final fillW = (constraints.maxWidth * frac)
-                              .clamp(10.0, constraints.maxWidth);
+                          final maxW = constraints.maxWidth.isFinite
+                              ? constraints.maxWidth
+                              : 0.0;
+                          final minW = maxW < 10.0 ? maxW : 10.0;
+                          final fillW = (maxW * frac).clamp(minW, maxW).toDouble();
                           return Align(
                             alignment: Alignment.centerLeft,
                             child: Container(
