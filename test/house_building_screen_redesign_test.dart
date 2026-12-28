@@ -12,7 +12,8 @@ import 'package:mathcity_ai/features/games/widgets/store_button.dart';
 
 void main() {
   group('House Building Redesigned Widgets Unit Tests', () {
-    testWidgets('HouseBuildTopBar displays title, 44x44 back button, coin & XP capsule',
+    testWidgets(
+        'HouseBuildTopBar displays title, 44x44 back button, coin & XP capsule',
         (tester) async {
       bool backPressed = false;
 
@@ -40,7 +41,8 @@ void main() {
       expect(backPressed, isTrue);
     });
 
-    testWidgets('HouseProgressCard renders 0/6 badge, stage name and animated progress bar',
+    testWidgets(
+        'HouseProgressCard renders 0/6 badge, stage name and animated progress bar',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -121,7 +123,8 @@ void main() {
       expect(storeTapped, isTrue);
     });
 
-    testWidgets('HouseStageTile displays completed, in progress and locked states',
+    testWidgets(
+        'HouseStageTile displays completed, in progress and locked states',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -153,7 +156,8 @@ void main() {
   });
 
   group('HouseBuildingScreen Full Screen & Responsiveness Tests', () {
-    testWidgets('Renders properly without overflow on 360x640 screen (narrow mobile)',
+    testWidgets(
+        'Renders properly without overflow on 360x640 screen (narrow mobile)',
         (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;

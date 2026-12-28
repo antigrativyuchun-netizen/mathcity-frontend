@@ -1,7 +1,7 @@
 name: mathcity_ai
 description: "MathCity AI — Educational Mathematics Platform (Kids & Teen Mode)"
 publish_to: 'none'
-version: 1.0.38+39
+version: 1.0.39+40
 
 environment:
   sdk: ^3.3.0
