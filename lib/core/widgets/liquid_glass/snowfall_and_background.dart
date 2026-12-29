@@ -314,16 +314,6 @@ class _AuroraMathPainter extends CustomPainter {
     required this.isDark,
   });
 
-  static const _symbols =
-      <({double x, double y, String s, double size, double phase})>[
-    (x: 0.11, y: 0.15, s: 'π', size: 22, phase: 0.2),
-    (x: 0.87, y: 0.24, s: '√', size: 21, phase: 1.5),
-    (x: 0.20, y: 0.43, s: '+', size: 20, phase: 2.3),
-    (x: 0.81, y: 0.56, s: '÷', size: 22, phase: 3.6),
-    (x: 0.13, y: 0.76, s: '×', size: 21, phase: 4.5),
-    (x: 0.88, y: 0.83, s: 'π', size: 19, phase: 5.4),
-  ];
-
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -336,18 +326,18 @@ class _AuroraMathPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              LiquidGlassPalette.deepNight,
-              LiquidGlassPalette.midnightNavy,
-              Color(0xFF28175A),
+              Color(0xFF081410),
+              Color(0xFF0D1E18),
+              Color(0xFF091813),
             ],
           )
         : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFE7DEFF),
-              Color(0xFFD6EEFF),
-              Color(0xFFEDE6FF),
+              Color(0xFFF5FAF7),
+              Color(0xFFF5FAF7),
+              Color(0xFFEBF5EF),
             ],
           );
     canvas.drawRect(
@@ -355,12 +345,12 @@ class _AuroraMathPainter extends CustomPainter {
 
     if (LiquidGlassMotion.limitedDevice) return;
 
-    final swayX = math.sin(progress * math.pi * 2) * (w * 0.08);
-    final swayY = math.cos(progress * math.pi * 2) * (h * 0.05);
+    final swayX = math.sin(progress * math.pi * 2) * (w * 0.05);
+    final swayY = math.cos(progress * math.pi * 2) * (h * 0.03);
 
-    // Aurora orb 1 — Lavender / Royal Purple
-    final orb1Center = Offset(w * 0.82 + swayX, h * 0.16 + swayY);
-    final orb1R = w * 0.78;
+    // Subtle Warm Atelier emerald mist orb 1 (top-right)
+    final orb1Center = Offset(w * 0.85 + swayX, h * 0.12 + swayY);
+    final orb1R = w * 0.65;
     canvas.drawCircle(
       orb1Center,
       orb1R,
@@ -368,21 +358,19 @@ class _AuroraMathPainter extends CustomPainter {
         ..shader = RadialGradient(
           colors: isDark
               ? [
-                  LiquidGlassPalette.primaryPurple.withValues(alpha: 0.36),
-                  LiquidGlassPalette.winterPurple.withValues(alpha: 0.14),
+                  const Color(0xFF047857).withValues(alpha: 0.22),
                   Colors.transparent,
                 ]
               : [
-                  LiquidGlassPalette.lavender.withValues(alpha: 0.56),
-                  LiquidGlassPalette.primaryPurple.withValues(alpha: 0.18),
+                  const Color(0xFFD1FAE5).withValues(alpha: 0.34),
                   Colors.transparent,
                 ],
         ).createShader(Rect.fromCircle(center: orb1Center, radius: orb1R)),
     );
 
-    // Aurora orb 2 — Ice Blue / Emerald winter mist
-    final orb2Center = Offset(w * 0.18 - swayX, h * 0.62 - swayY);
-    final orb2R = w * 0.72;
+    // Subtle Warm Atelier warm mint orb 2 (lower-left)
+    final orb2Center = Offset(w * 0.15 - swayX, h * 0.72 - swayY);
+    final orb2R = w * 0.58;
     canvas.drawCircle(
       orb2Center,
       orb2R,
@@ -390,64 +378,15 @@ class _AuroraMathPainter extends CustomPainter {
         ..shader = RadialGradient(
           colors: isDark
               ? [
-                  const Color(0xFF1D4ED8).withValues(alpha: 0.28),
-                  LiquidGlassPalette.emerald.withValues(alpha: 0.10),
+                  const Color(0xFF064E3B).withValues(alpha: 0.20),
                   Colors.transparent,
                 ]
               : [
-                  const Color(0xFFA8DFFF).withValues(alpha: 0.66),
-                  LiquidGlassPalette.emerald.withValues(alpha: 0.14),
+                  const Color(0xFFEBF5EF).withValues(alpha: 0.55),
                   Colors.transparent,
                 ],
         ).createShader(Rect.fromCircle(center: orb2Center, radius: orb2R)),
     );
-
-    // Aurora orb 3 — Lower lavender shimmer behind floating bottom nav
-    final orb3Center = Offset(w * 0.55 + swayX * 0.6, h * 0.88 - swayY * 0.5);
-    final orb3R = w * 0.55;
-    canvas.drawCircle(
-      orb3Center,
-      orb3R,
-      Paint()
-        ..shader = RadialGradient(
-          colors: isDark
-              ? [
-                  LiquidGlassPalette.primaryPurple.withValues(alpha: 0.24),
-                  Colors.transparent,
-                ]
-              : [
-                  LiquidGlassPalette.lavender.withValues(alpha: 0.42),
-                  LiquidGlassPalette.iceBlue.withValues(alpha: 0.20),
-                  Colors.transparent,
-                ],
-        ).createShader(Rect.fromCircle(center: orb3Center, radius: orb3R)),
-    );
-
-    // Subtle floating mathematical glyphs
-    final textColor = isDark
-        ? LiquidGlassPalette.lavender.withValues(alpha: 0.12)
-        : LiquidGlassPalette.primaryPurple.withValues(alpha: 0.10);
-
-    for (final sym in _symbols) {
-      final dy = math.sin((progress * math.pi * 2) + sym.phase) * 8.0;
-      final dx = math.cos((progress * math.pi * 2) + sym.phase) * 5.0;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: sym.s,
-          style: TextStyle(
-            fontFamily: 'Nunito',
-            fontSize: sym.size,
-            fontWeight: FontWeight.w800,
-            color: textColor,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset(sym.x * w + dx - tp.width / 2, sym.y * h + dy - tp.height / 2),
-      );
-    }
   }
 
   @override

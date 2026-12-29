@@ -296,26 +296,25 @@ class _GlassBottomNavState extends State<GlassBottomNav>
     // Rich dynamic glass blur (Apple iOS 26 translucent material)
     final double blurSigma = kIsWeb ? 22.0 : 28.0;
 
-    // Neutral optical crystal glass fill — lets background colors refract cleanly
-    // through the capsule without heavy opaque tinting.
+    // Warm Atelier Liquid Glass floating dock fill (frosted white → soft mint)
     final List<Color> glassFill = isDark
         ? [
-            const Color(0xFF282B3A).withValues(alpha: lightweight ? 0.96 : 0.56),
-            const Color(0xFF141622).withValues(alpha: lightweight ? 0.97 : 0.48),
-            const Color(0xFF1F2232).withValues(alpha: lightweight ? 0.96 : 0.54),
+            const Color(0xFF142A22).withValues(alpha: lightweight ? 0.96 : 0.78),
+            const Color(0xFF0C1D17).withValues(alpha: lightweight ? 0.97 : 0.72),
+            const Color(0xFF10251E).withValues(alpha: lightweight ? 0.96 : 0.76),
           ]
         : [
-            Colors.white.withValues(alpha: lightweight ? 0.97 : 0.62),
-            const Color(0xFFF4F6FC).withValues(alpha: lightweight ? 0.96 : 0.44),
-            Colors.white.withValues(alpha: lightweight ? 0.97 : 0.56),
+            Colors.white.withValues(alpha: lightweight ? 0.97 : 0.88),
+            const Color(0xFFEBF5EF).withValues(alpha: lightweight ? 0.96 : 0.80),
+            Colors.white.withValues(alpha: lightweight ? 0.97 : 0.84),
           ];
 
-    // Calibrated Apple-style legibility & contrast for Light and Dark modes.
+    // Warm Atelier Emerald Teal active & forest-muted inactive contrast
     final Color activeColor =
-        isDark ? const Color(0xFFFFFFFF) : const Color(0xFF5634EA);
+        isDark ? const Color(0xFF10B981) : const Color(0xFF047857);
     final Color inactiveColor = isDark
-        ? const Color(0xFFEBEBF5).withValues(alpha: 0.64)
-        : const Color(0xFF1C1C1E).withValues(alpha: 0.60);
+        ? const Color(0xFF96B8A8)
+        : const Color(0xFF47685A);
 
     final Widget pill = MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
@@ -332,16 +331,18 @@ class _GlassBottomNavState extends State<GlassBottomNav>
             boxShadow: lightweight
                 ? null
                 : [
-                    // Wide diffused floating ambient shadow
+                    // Wide diffused floating emerald ambient shadow
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.48 : 0.12),
+                      color: (isDark ? Colors.black : const Color(0xFF047857))
+                          .withValues(alpha: isDark ? 0.48 : 0.16),
                       blurRadius: 32,
-                      spreadRadius: -2,
-                      offset: const Offset(0, 14),
+                      spreadRadius: -4,
+                      offset: const Offset(0, 12),
                     ),
                     // Tight contact shadow directly beneath the glass capsule
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
+                      color: (isDark ? Colors.black : const Color(0xFF047857))
+                          .withValues(alpha: isDark ? 0.28 : 0.08),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -780,24 +781,27 @@ class _LiquidGlassLens extends StatelessWidget {
             stops: const [0.0, 0.48, 1.0],
             colors: isDark
                 ? [
-                    Colors.white.withValues(alpha: isElevated ? 0.30 : 0.24),
-                    const Color(0xFFB9B2FF)
+                    const Color(0xFF10B981)
+                        .withValues(alpha: isElevated ? 0.28 : 0.20),
+                    const Color(0xFF064E3B)
+                        .withValues(alpha: isElevated ? 0.42 : 0.34),
+                    const Color(0xFF10B981)
                         .withValues(alpha: isElevated ? 0.16 : 0.12),
-                    Colors.white.withValues(alpha: isElevated ? 0.12 : 0.08),
                   ]
                 : [
-                    Colors.white.withValues(alpha: isElevated ? 0.94 : 0.88),
-                    const Color(0xFFF6F5FF)
-                        .withValues(alpha: isElevated ? 0.78 : 0.68),
-                    Colors.white.withValues(alpha: isElevated ? 0.82 : 0.74),
+                    Colors.white.withValues(alpha: isElevated ? 0.99 : 0.96),
+                    const Color(0xFFF5FAF7)
+                        .withValues(alpha: isElevated ? 0.94 : 0.88),
+                    Colors.white.withValues(alpha: isElevated ? 0.96 : 0.92),
                   ],
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
+              color: (isDark ? Colors.black : const Color(0xFF047857))
+                  .withValues(
                 alpha: isDark
                     ? (isElevated ? 0.36 : 0.26)
-                    : (isElevated ? 0.11 : 0.07),
+                    : (isElevated ? 0.18 : 0.14),
               ),
               blurRadius: isElevated ? 14 : 9,
               spreadRadius: -1,

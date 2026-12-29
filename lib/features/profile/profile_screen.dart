@@ -11,12 +11,13 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/responsive.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/seasonal_theme.dart';
 import '../../core/pricing/pricing_provider.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
-import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/models/weekly_activity_model.dart';
@@ -46,7 +47,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   final ImagePicker _picker = ImagePicker();
   bool _isUploadingAvatar = false;
-  int _selectedDayIndex = -1;
   List<Map<String, dynamic>> _weeklyActivity = [];
   bool _isLoadingWeekly = true;
   StudentNotifier? _studentNotifier;
@@ -165,8 +165,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           },
       ];
     }
-    _selectedDayIndex =
-        _weeklyActivity.indexWhere((day) => day['isToday'] == true);
   }
 
   String _activityLabel(Map<String, dynamic> day) => day['score'] is num
@@ -675,24 +673,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       );
     }
 
+    final xpInLevel = xp % 100;
+    final xpRemaining = (100 - xpInLevel).clamp(0, 100);
+    final totalWeeklyValue = _weeklyActivity.fold<int>(
+      0,
+      (sum, d) => sum + (((d['score'] ?? d['minutes'] ?? 0) as num).toInt()),
+    );
+    final todayData = _weeklyActivity.isNotEmpty
+        ? _weeklyActivity.firstWhere(
+            (d) => d['isToday'] == true,
+            orElse: () => _weeklyActivity.first,
+          )
+        : null;
+    final todayMins = student?.studyMinutes ??
+        ((todayData?['minutes'] ?? todayData?['score'] ?? 0) as num).toInt();
+
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AtelierColors.bg(isDark),
       body: SafeArea(
         bottom: false,
         child: Stack(
           children: [
             Positioned.fill(
-              child: NewYearBackground(
-                isDark: isDark,
-                seasonalOverride: true,
-              ),
-            ),
-            // Scrollable Content
-            Positioned.fill(
               child: RefreshIndicator(
                 onRefresh: _handleRefresh,
-                color: colors.primary,
-                backgroundColor: colors.card,
+                color: AtelierColors.teal,
+                backgroundColor: AtelierColors.card(isDark),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics()),
@@ -702,27 +708,76 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     top: 12,
                     bottom: GlassBottomNav.scrollBottomPadding(
                       context,
-                      extra: 8,
+                      extra: 14,
                     ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // a) Header
+                      // a) Warm Atelier Profil Header (Logo + Title/Sub + Bell & Dark Mode)
                       _buildEntranceWidget(
                         index: 0,
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Profil',
-                              style: TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                color: colors.ink,
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AtelierColors.card(isDark),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AtelierColors.borderDark
+                                      : Colors.white,
+                                  width: 2,
+                                ),
+                                boxShadow: LiquidGlassMotion.limitedDevice
+                                    ? null
+                                    : [
+                                        BoxShadow(
+                                          color: AtelierColors.teal.withValues(
+                                              alpha: isDark ? 0.28 : 0.20),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 5),
+                                        ),
+                                      ],
+                              ),
+                              child: const ClipRRect(
+                                borderRadius:
+                                    BorderRadius.all(Radius.circular(14)),
+                                child: MathCityLogo(size: 40, showText: false),
                               ),
                             ),
-                            Row(
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Profil',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: AtelierColors.ink(isDark),
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Shaxsiy kabinet va natijalar',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AtelierColors.muted(isDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Stack(
+                              clipBehavior: Clip.none,
                               children: [
                                 _buildCircleIconButton(
                                   icon: Icons.notifications_none_rounded,
@@ -736,365 +791,655 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                     );
                                   },
                                 ),
-                                const SizedBox(width: 10),
-                                _buildCircleIconButton(
-                                  icon: isDark
-                                      ? Icons.wb_sunny_outlined
-                                      : Icons.dark_mode_outlined,
-                                  onTap: () {
-                                    ref
-                                        .read(themeModeProvider.notifier)
-                                        .toggleTheme();
-                                    HapticFeedback.selectionClick();
-                                  },
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: AtelierColors.copperFor(isDark),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AtelierColors.card(isDark),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(width: 8),
+                            _buildCircleIconButton(
+                              icon: isDark
+                                  ? Icons.wb_sunny_outlined
+                                  : Icons.dark_mode_outlined,
+                              onTap: () {
+                                ref
+                                    .read(themeModeProvider.notifier)
+                                    .toggleTheme();
+                                HapticFeedback.selectionClick();
+                              },
                             ),
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
-                      // b) Profile Card
+                      // b) Showpiece Student Profile Hero Card
                       _buildEntranceWidget(
                         index: 1,
                         child: Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 22),
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: colors.card,
+                            color: AtelierColors.card(isDark),
                             borderRadius: BorderRadius.circular(24),
                             border:
-                                Border.all(color: colors.border, width: 1.2),
+                                Border.all(color: AtelierColors.border(isDark)),
+                            boxShadow: LiquidGlassMotion.limitedDevice
+                                ? null
+                                : AtelierColors.cardShadow(isDark),
                           ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Avatar with camera button
-                              Center(
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Container(
-                                      width: 108,
-                                      height: 108,
-                                      padding: const EdgeInsets.all(3.5),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: LinearGradient(
-                                          colors: student?.isMax == true
-                                              ? const [
-                                                  Color(0xFF7C3AED),
-                                                  Color(0xFFEC4899),
-                                                ]
-                                              : (student?.isPro == true
-                                                  ? const [
-                                                      Color(0xFFF59E0B),
-                                                      Color(0xFFFBBF24),
-                                                    ]
-                                                  : const [
-                                                      Color(0xFF6C47FF),
-                                                      Color(0xFFA58BFF),
-                                                    ]),
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                      ),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: isDark
-                                              ? const Color(0xFF1E1945)
-                                              : const Color(0xFFEDE9FE),
-                                        ),
-                                        child: ClipOval(
-                                          child: _buildAvatarImage(
-                                              student?.avatarUrl, colors),
-                                        ),
-                                      ),
-                                    ),
-
-                                    // Uploading loader overlay
-                                    if (_isUploadingAvatar)
-                                      Positioned.fill(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color:
-                                                Colors.black.withOpacity(0.45),
-                                          ),
-                                          child: const Center(
-                                            child: SizedBox(
-                                              width: 28,
-                                              height: 28,
-                                              child: CircularProgressIndicator(
-                                                  color: Colors.white,
-                                                  strokeWidth: 2.5),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                    // Camera button
-                                    Positioned(
-                                      right: -2,
-                                      bottom: -2,
-                                      child: Semantics(
-                                        button: true,
-                                        label: 'Rasmni o‘zgartirish',
-                                        child: InkWell(
-                                          onTap: _showAvatarOptions,
-                                          borderRadius:
-                                              BorderRadius.circular(22),
-                                          child: Container(
-                                            width: 44,
-                                            height: 44,
-                                            decoration: BoxDecoration(
-                                              color: colors.primary,
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                  color: colors.card,
-                                                  width: 2.5),
-                                              boxShadow: const [
-                                                BoxShadow(
-                                                  color: Color(0x336C47FF),
-                                                  blurRadius: 8,
-                                                  offset: Offset(0, 3),
-                                                ),
-                                              ],
-                                            ),
-                                            child: const Icon(
-                                              Icons.camera_alt_rounded,
-                                              color: Colors.white,
-                                              size: 20,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const SizedBox(height: 14),
-
-                              // Name & Subtitle
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      name,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        color: colors.ink,
-                                      ),
-                                    ),
-                                  ),
-                                  if (student?.isProOrMax == true) ...[
-                                    const SizedBox(width: 8),
-                                    PlanBadge(
-                                      plan: student!.effectivePlan,
-                                      compact: true,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      username.isEmpty
-                                          ? 'Username kiritilmagan'
-                                          : '@$username · $grade-sinf o‘quvchisi',
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.muted,
-                                      ),
-                                    ),
-                                  ),
-                                  if (username.isNotEmpty)
-                                    IconButton(
-                                      tooltip: 'Username nusxalash',
-                                      visualDensity: VisualDensity.compact,
-                                      iconSize: 18,
-                                      onPressed: () => _copyUsername(username),
-                                      icon: Icon(
-                                        Icons.copy_rounded,
-                                        color: colors.muted,
-                                      ),
-                                    ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              // Chips Row: Daraja & Qo'shilgan
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF281F5E)
-                                          : const Color(0xFFEDE8FF),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      '$level-daraja',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        color: isDark
-                                            ? const Color(0xFFC7B3FF)
-                                            : const Color(0xFF6C47FF),
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF231E48)
-                                          : const Color(0xFFF3F2F8),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      'Qo‘shilgan: $joinedText',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.muted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              // XP Progress Bar
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: SizedBox(
-                                  width: 380,
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      AnimatedBuilder(
-                                        animation: _xpController,
-                                        builder: (context, child) {
-                                          final animatedXP = (xp *
-                                                  (disableAnim
-                                                      ? 1.0
-                                                      : _xpController.value))
-                                              .round();
-                                          return Text(
-                                            '$animatedXP XP',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w800,
-                                              color: colors.ink,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                      Text(
-                                        'Keyingi daraja: $nextLevelXP XP',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: colors.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
+                              // Deep Emerald Top Banner
                               Container(
                                 width: double.infinity,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF2B2456)
-                                      : const Color(0xFFEBE7F7),
-                                  borderRadius: BorderRadius.circular(4),
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 13, 14, 42),
+                                decoration: const BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AtelierColors.tealDeep,
+                                      AtelierColors.teal,
+                                      AtelierColors.tealMid,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
                                 ),
-                                child: AnimatedBuilder(
-                                  animation: _xpController,
-                                  builder: (context, child) {
-                                    final progress =
-                                        (xp / nextLevelXP).clamp(0.05, 1.0);
-                                    final animatedWidth = progress *
-                                        (disableAnim
-                                            ? 1.0
-                                            : _xpController.value);
-                                    return FractionallySizedBox(
-                                      alignment: Alignment.centerLeft,
-                                      widthFactor: animatedWidth,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                          gradient: const LinearGradient(
-                                            colors: [
-                                              Color(0xFF6C47FF),
-                                              Color(0xFF8B6BFF)
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 4.5),
+                                          decoration: BoxDecoration(
+                                            color: AtelierColors.tealDeep
+                                                .withValues(alpha: 0.78),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.20),
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              CircleAvatar(
+                                                radius: 3,
+                                                backgroundColor:
+                                                    AtelierColors.copperSoft,
+                                              ),
+                                              SizedBox(width: 6),
+                                              Text(
+                                                'MATHCITY O‘QUVCHISI',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 0.5,
+                                                  color: AtelierColors.tealSoft,
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
                                       ),
-                                    );
-                                  },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      flex: 1,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: AtelierColors.tealDeep
+                                                    .withValues(alpha: 0.85),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.20),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.military_tech_rounded,
+                                                    size: 12,
+                                                    color: AtelierColors
+                                                        .copperSoft,
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    '#${student?.rank ?? 1}',
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 9,
+                                                      vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: AtelierColors.copperSoft,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '$level-daraja',
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AtelierColors.copper,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
 
-                              const SizedBox(height: 18),
-
-                              // "Profilni tahrirlash" button
-                              SizedBox(
-                                width: double.infinity,
-                                height: 44,
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    side: BorderSide(
-                                        color: colors.primary, width: 1.5),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(22)),
-                                  ),
-                                  onPressed: student != null
-                                      ? () => _showEditProfileDialog(student)
-                                      : null,
-                                  child: Text(
-                                    'Profilni tahrirlash',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: colors.primary,
+                              // Overlapping Rounded-Square Avatar + Name + Tahrirlash + Chips + XP Box
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 0, 14, 16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Transform.translate(
+                                      offset: const Offset(0, -28),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              Container(
+                                                width: 78,
+                                                height: 78,
+                                                decoration: BoxDecoration(
+                                                  color: AtelierColors.tint(
+                                                      isDark),
+                                                  borderRadius:
+                                                      BorderRadius.circular(22),
+                                                  border: Border.all(
+                                                    color: isDark
+                                                        ? AtelierColors.cardDark
+                                                        : Colors.white,
+                                                    width: 3.5,
+                                                  ),
+                                                  boxShadow: const [
+                                                    BoxShadow(
+                                                      color: Color(0x38047857),
+                                                      blurRadius: 16,
+                                                      offset: Offset(0, 6),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(18),
+                                                  child: _buildAvatarImage(
+                                                      student?.avatarUrl,
+                                                      colors),
+                                                ),
+                                              ),
+                                              if (_isUploadingAvatar)
+                                                Positioned.fill(
+                                                  child: Container(
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              22),
+                                                      color: Colors.black
+                                                          .withValues(
+                                                              alpha: 0.45),
+                                                    ),
+                                                    child: const Center(
+                                                      child: SizedBox(
+                                                        width: 24,
+                                                        height: 24,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                          color: Colors.white,
+                                                          strokeWidth: 2.5,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              Positioned(
+                                                right: -4,
+                                                bottom: -4,
+                                                child: Semantics(
+                                                  button: true,
+                                                  label: 'Rasmni o‘zgartirish',
+                                                  child: InkWell(
+                                                    onTap: _showAvatarOptions,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            999),
+                                                    child: Container(
+                                                      width: 30,
+                                                      height: 30,
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            AtelierColors.teal,
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: isDark
+                                                              ? AtelierColors
+                                                                  .cardDark
+                                                              : Colors.white,
+                                                          width: 2,
+                                                        ),
+                                                      ),
+                                                      child: const Icon(
+                                                        Icons
+                                                            .camera_alt_rounded,
+                                                        color: Colors.white,
+                                                        size: 14,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: 2),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    name,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: AtelierColors.ink(
+                                                          isDark),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  GestureDetector(
+                                                    onTap: username.isNotEmpty
+                                                        ? () => _copyUsername(
+                                                            username)
+                                                        : null,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Flexible(
+                                                          child: Text(
+                                                            username.isEmpty
+                                                                ? 'Username yo‘q'
+                                                                : '@$username',
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 12.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: AtelierColors
+                                                                  .muted(
+                                                                      isDark),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        if (username
+                                                            .isNotEmpty) ...[
+                                                          const SizedBox(
+                                                              width: 4),
+                                                          Icon(
+                                                            Icons.copy_rounded,
+                                                            size: 13,
+                                                            color: AtelierColors
+                                                                .tealAccent(
+                                                                    isDark),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            flex: 1,
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: GestureDetector(
+                                                onTap: student != null
+                                                    ? () =>
+                                                        _showEditProfileDialog(
+                                                            student)
+                                                    : null,
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 7),
+                                                  decoration: BoxDecoration(
+                                                    color: AtelierColors.tint(
+                                                        isDark),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            999),
+                                                    border: Border.all(
+                                                      color:
+                                                          AtelierColors.border(
+                                                              isDark),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.edit_rounded,
+                                                        size: 14,
+                                                        color: AtelierColors
+                                                            .tealAccent(isDark),
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        'Tahrirlash',
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: AtelierColors
+                                                              .tealAccent(
+                                                                  isDark),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
+
+                                    // Info Chips: Grade + Joined Date + Streak
+                                    Transform.translate(
+                                      offset: const Offset(0, -14),
+                                      child: Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 5),
+                                            decoration: BoxDecoration(
+                                              color: AtelierColors.tealSoftFor(
+                                                  isDark),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.school_rounded,
+                                                  size: 13,
+                                                  color:
+                                                      AtelierColors.tealAccent(
+                                                          isDark),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  '$grade-sinf o‘quvchisi',
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AtelierColors
+                                                        .tealAccent(isDark),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 5),
+                                            decoration: BoxDecoration(
+                                              color: AtelierColors.tint(isDark),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: AtelierColors.border(
+                                                    isDark),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.calendar_today_rounded,
+                                                  size: 12,
+                                                  color: AtelierColors.muted(
+                                                      isDark),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  joinedText,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AtelierColors.muted(
+                                                        isDark),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 5),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  AtelierColors.copperSoftFor(
+                                                      isDark),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons
+                                                      .local_fire_department_rounded,
+                                                  size: 13,
+                                                  color:
+                                                      AtelierColors.copperFor(
+                                                          isDark),
+                                                ),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  '${student?.currentStreak ?? 0} kun seriya',
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        AtelierColors.copperFor(
+                                                            isDark),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    // Embedded XP Progress Box
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: AtelierColors.tint(isDark)
+                                            .withValues(alpha: 0.75),
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: AtelierColors.border(isDark),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: 22,
+                                                    height: 22,
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                      color: AtelierColors.teal,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: const Icon(
+                                                      Icons.bolt_rounded,
+                                                      size: 14,
+                                                      color: AtelierColors
+                                                          .copperSoft,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 7),
+                                                  Text(
+                                                    '$xpInLevel / 100 XP',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: AtelierColors.ink(
+                                                          isDark),
+                                                      fontFeatures: const [
+                                                        FontFeature
+                                                            .tabularFigures()
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Flexible(
+                                                child: Text(
+                                                  '${level + 1}-darajagacha $xpRemaining XP',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AtelierColors.muted(
+                                                        isDark),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Container(
+                                            width: double.infinity,
+                                            height: 7,
+                                            decoration: BoxDecoration(
+                                              color: AtelierColors.card(isDark),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: AnimatedBuilder(
+                                              animation: _xpController,
+                                              builder: (context, child) {
+                                                final progress =
+                                                    (xpInLevel / nextLevelXP)
+                                                        .clamp(0.08, 1.0);
+                                                final w = progress *
+                                                    (disableAnim
+                                                        ? 1.0
+                                                        : _xpController.value);
+                                                return FractionallySizedBox(
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  widthFactor: w,
+                                                  child: Container(
+                                                    decoration: BoxDecoration(
+                                                      gradient: AtelierColors
+                                                          .emeraldProgressGradient,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              999),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1108,51 +1453,113 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         child: const HududProfileSection(),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
-                      // c) Pro Card
+                      // c) 3-Column Combined Stats Card (Tangalar | XP bal | Do‘stlar)
                       _buildEntranceWidget(
-                        index: 2,
+                        index: 3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 14, horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: AtelierColors.card(isDark),
+                            borderRadius: BorderRadius.circular(24),
+                            border:
+                                Border.all(color: AtelierColors.border(isDark)),
+                            boxShadow: LiquidGlassMotion.limitedDevice
+                                ? null
+                                : AtelierColors.cardShadow(isDark),
+                          ),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _buildAtelierTripleStat(
+                                    isDark: isDark,
+                                    icon: Icons.monetization_on_rounded,
+                                    iconBg: AtelierColors.copperSoftFor(isDark),
+                                    iconColor: AtelierColors.copperFor(isDark),
+                                    value: '$coins',
+                                    label: 'Tangalar',
+                                  ),
+                                ),
+                                VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color: AtelierColors.border(isDark)
+                                      .withValues(alpha: 0.7),
+                                ),
+                                Expanded(
+                                  child: _buildAtelierTripleStat(
+                                    isDark: isDark,
+                                    icon: Icons.bolt_rounded,
+                                    iconBg: AtelierColors.teal,
+                                    iconColor: AtelierColors.copperSoft,
+                                    value: '$xp',
+                                    label: 'XP bal',
+                                  ),
+                                ),
+                                VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color: AtelierColors.border(isDark)
+                                      .withValues(alpha: 0.7),
+                                ),
+                                Expanded(
+                                  child: _buildAtelierTripleStat(
+                                    isDark: isDark,
+                                    icon: Icons.people_alt_rounded,
+                                    iconBg: AtelierColors.tealSoftFor(isDark),
+                                    iconColor: AtelierColors.tealAccent(isDark),
+                                    value: '${student?.friendsCount ?? 0}',
+                                    label: 'Do‘stlar',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // d) Deep Emerald Subscription Card
+                      _buildEntranceWidget(
+                        index: 4,
                         child: _buildProCard(colors, isPro, disableAnim),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
-                      // d) Three Stat Cards
+                      // e) 2-Column Activity Mini Cards (Bugun · Tarix & Darslar)
                       _buildEntranceWidget(
-                        index: 3,
+                        index: 4,
                         child: Row(
                           children: [
                             Expanded(
-                              child: _buildStatCard(
-                                icon: Icons.monetization_on_rounded,
-                                iconBg: const Color(0xFFFFF1D6),
-                                iconColor: const Color(0xFFF5A623),
-                                value: '$coins',
-                                label: 'Tangalar',
-                                colors: colors,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _showStudyHistorySheet,
+                                child: _buildDetailStatTile(
+                                  icon: Icons.access_time_rounded,
+                                  iconBg: AtelierColors.tint(isDark),
+                                  iconColor: AtelierColors.tealAccent(isDark),
+                                  value: _formatStudyMinutes(
+                                      student?.studyMinutes ?? 0),
+                                  label: 'Bugun • Tarix',
+                                  colors: colors,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Expanded(
-                              child: _buildStatCard(
-                                customIcon:
-                                    const XpCoin(size: 22, showGlow: false),
-                                iconBg: const Color(0xFFEDE8FF),
-                                iconColor: const Color(0xFF6C47FF),
-                                value: '$xp',
-                                label: 'XP',
-                                colors: colors,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _buildStatCard(
-                                icon: Icons.people_alt_rounded,
-                                iconBg: const Color(0xFFE1F6EC),
-                                iconColor: const Color(0xFF10B981),
-                                value: '${student?.friendsCount ?? 0}',
-                                label: 'Do‘stlar',
+                              child: _buildDetailStatTile(
+                                icon: Icons.menu_book_rounded,
+                                iconBg: AtelierColors.copperSoftFor(isDark),
+                                iconColor: AtelierColors.copperFor(isDark),
+                                value:
+                                    '${student?.completedLessonsCount ?? 0} dars • ${student?.completedTopicsCount ?? 0} mavzu',
+                                label: 'Darslar',
                                 colors: colors,
                               ),
                             ),
@@ -1162,396 +1569,413 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
                       const SizedBox(height: 14),
 
-                      // e) 2x2 Grid Stats
-                      _buildEntranceWidget(
-                        index: 4,
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: _showStudyHistorySheet,
-                                    child: _buildDetailStatTile(
-                                      icon: Icons.access_time_rounded,
-                                      iconBg: const Color(0xFFE5EEFF),
-                                      iconColor: const Color(0xFF3B82F6),
-                                      value: _formatStudyMinutes(
-                                          student?.studyMinutes ?? 0),
-                                      label: 'Bugun · Tarix >',
-                                      colors: colors,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildDetailStatTile(
-                                    icon: Icons.menu_book_rounded,
-                                    iconBg: const Color(0xFFFFF1D6),
-                                    iconColor: const Color(0xFFF59E0B),
-                                    value:
-                                        '${student?.completedLessonsCount ?? 0} dars · ${student?.completedTopicsCount ?? 0} mavzu',
-                                    label: 'Darslar',
-                                    colors: colors,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildDetailStatTile(
-                                    icon: Icons.local_fire_department_rounded,
-                                    iconBg: const Color(0xFFFFE9DB),
-                                    iconColor: const Color(0xFFE5611B),
-                                    value: '${student?.currentStreak ?? 0} kun',
-                                    label: 'Joriy seriya',
-                                    colors: colors,
-                                    isPulsing: true,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildDetailStatTile(
-                                    icon: Icons.emoji_events_rounded,
-                                    iconBg: const Color(0xFFEDE8FF),
-                                    iconColor: const Color(0xFF6C47FF),
-                                    value: '${student?.longestStreak ?? 0} kun',
-                                    label: 'Eng uzun seriya',
-                                    colors: colors,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // f) Weekly Activity Card
+                      // f) Warm Atelier Haftalik faollik Card
                       _buildEntranceWidget(
                         index: 5,
                         child: Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: colors.card,
+                            color: AtelierColors.card(isDark),
                             borderRadius: BorderRadius.circular(24),
                             border:
-                                Border.all(color: colors.border, width: 1.2),
+                                Border.all(color: AtelierColors.border(isDark)),
+                            boxShadow: LiquidGlassMotion.limitedDevice
+                                ? null
+                                : AtelierColors.cardShadow(isDark),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: SizedBox(
-                                  width: 540,
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Haftalik faollik',
-                                        style: TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w800,
-                                          color: colors.ink,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Haftalik faollik',
+                                          style: TextStyle(
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: AtelierColors.ink(isDark),
+                                          ),
                                         ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFE9DB),
-                                          borderRadius:
-                                              BorderRadius.circular(16),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Bugun: $todayMins daqiqa faollik',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AtelierColors.muted(isDark),
+                                          ),
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            RepaintBoundary(
-                                              child: AnimatedBuilder(
-                                                animation: _flameController,
-                                                builder: (context, child) {
-                                                  final scale = disableAnim
-                                                      ? 1.0
-                                                      : 1.0 +
-                                                          _flameController
-                                                                  .value *
-                                                              0.14;
-                                                  return Transform.scale(
-                                                    scale: scale,
-                                                    child: const Icon(
-                                                        Icons
-                                                            .local_fire_department_rounded,
-                                                        color:
-                                                            Color(0xFFE5611B),
-                                                        size: 16),
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${student?.currentStreak ?? 0} kunlik seriya',
-                                              style: const TextStyle(
-                                                color: Color(0xFFC2500F),
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AtelierColors.copperSoftFor(isDark),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AtelierColors.copperFor(isDark)
+                                            .withValues(alpha: 0.25),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.local_fire_department_rounded,
+                                          color:
+                                              AtelierColors.copperFor(isDark),
+                                          size: 14,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${student?.currentStreak ?? 0} kunlik seriya',
+                                          style: TextStyle(
+                                            color:
+                                                AtelierColors.copperFor(isDark),
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-
-                              const SizedBox(height: 24),
-
-                              // 7 Column Chart
+                              const SizedBox(height: 16),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: 146),
+                                constraints:
+                                    const BoxConstraints(minHeight: 116),
                                 child: _isLoadingWeekly
-                                    ? const Center(
-                                        child: CircularProgressIndicator())
+                                    ? Center(
+                                        child: CircularProgressIndicator(
+                                          color:
+                                              AtelierColors.tealAccent(isDark),
+                                        ),
+                                      )
                                     : Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
                                         crossAxisAlignment:
                                             CrossAxisAlignment.end,
                                         children: List.generate(
                                             _weeklyActivity.length, (i) {
                                           final dayData = _weeklyActivity[i];
-                                          final isSelected =
-                                              _selectedDayIndex == i;
-                                          final value =
-                                              ((dayData['score'] ?? dayData['minutes'] ?? 0) as num).toInt();
-                                          final hasActivity = value > 0;
+                                          final value = ((dayData['score'] ??
+                                                  dayData['minutes'] ??
+                                                  0) as num)
+                                              .toInt();
                                           final isToday =
                                               dayData['isToday'] == true;
                                           final dayLabel = (dayData['dayKey'] ??
                                               dayData['day'] ??
                                               '') as String;
+                                          final isHighlighted =
+                                              isToday || value > 0;
+                                          const maxBarH = 62.0;
+                                          final fillH = value == 0
+                                              ? (isToday ? 42.0 : 0.0)
+                                              : (value / 15.0 * maxBarH)
+                                                  .clamp(18.0, maxBarH);
 
                                           return Expanded(
                                             child: GestureDetector(
                                               behavior: HitTestBehavior.opaque,
                                               onTap: () {
-                                                setState(() =>
-                                                    _selectedDayIndex = i);
                                                 _showDayActivityDetail(dayData);
                                               },
-                                              child: Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.end,
-                                                children: [
-                                                  // Tooltip bubble
-                                                  if (isSelected && value > 0)
-                                                    Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 3),
-                                                      margin:
-                                                          const EdgeInsets.only(
-                                                              bottom: 6),
-                                                      decoration: BoxDecoration(
-                                                        color: const Color(
-                                                            0xFF1C1450),
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(8),
-                                                        boxShadow: const [
-                                                          BoxShadow(
-                                                            color: Color(
-                                                                0x33000000),
-                                                            blurRadius: 4,
-                                                            offset:
-                                                                Offset(0, 2),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      child: Text(
-                                                        _activityLabel(dayData),
-                                                        style: const TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                        ),
-                                                      ),
-                                                    )
-                                                  else
-                                                    const SizedBox(height: 23),
-
-                                                  // Bar capsule
-                                                  AnimatedBuilder(
-                                                    animation:
-                                                        _columnGrowthController,
-                                                    builder: (context, child) {
-                                                      final animVal = disableAnim
-                                                          ? 1.0
-                                                          : _columnGrowthController
-                                                              .value;
-                                                      const chartScale = 15;
-                                                      final calculatedHeight =
-                                                          value == 0
-                                                              ? 10.0
-                                                              : (value /
-                                                                      chartScale *
-                                                                      84.0)
-                                                                  .clamp(10.0,
-                                                                      84.0);
-                                                      final barHeight =
-                                                          calculatedHeight *
-                                                              animVal;
-
-                                                      return Container(
-                                                        width: 24,
-                                                        height: barHeight,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(12),
-                                                          gradient: isToday
-                                                              ? const LinearGradient(
-                                                                  colors: [
-                                                                    Color(
-                                                                        0xFF8B6BFF),
-                                                                    Color(
-                                                                        0xFF5232D9)
-                                                                  ],
-                                                                  begin: Alignment
-                                                                      .topCenter,
-                                                                  end: Alignment
-                                                                      .bottomCenter,
-                                                                )
-                                                              : null,
-                                                          color: isToday
-                                                              ? null
-                                                              : (hasActivity
-                                                                  ? (isDark
-                                                                      ? const Color(
-                                                                          0xFF4A3B8C)
-                                                                      : const Color(
-                                                                          0xFFC9BBFF))
-                                                                  : (isDark
-                                                                      ? const Color(
-                                                                          0xFF2A2352)
-                                                                      : const Color(
-                                                                          0xFFEDEBF7))),
-                                                        ),
-                                                      );
-                                                    },
+                                              child: Container(
+                                                margin: EdgeInsets.only(
+                                                  right: i ==
+                                                          _weeklyActivity
+                                                                  .length -
+                                                              1
+                                                      ? 0
+                                                      : 6,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 8,
+                                                        horizontal: 4),
+                                                decoration: BoxDecoration(
+                                                  color: isHighlighted
+                                                      ? AtelierColors
+                                                          .tealSoftFor(isDark)
+                                                      : AtelierColors.tint(
+                                                              isDark)
+                                                          .withValues(
+                                                              alpha: 0.65),
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                  border: Border.all(
+                                                    color: isHighlighted
+                                                        ? AtelierColors.teal
+                                                            .withValues(
+                                                                alpha: 0.25)
+                                                        : AtelierColors.border(
+                                                                isDark)
+                                                            .withValues(
+                                                                alpha: 0.5),
                                                   ),
-
-                                                  const SizedBox(height: 8),
-
-                                                  // Day label
-                                                  Text(
-                                                    dayLabel,
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: isToday
-                                                          ? FontWeight.w800
-                                                          : FontWeight.w600,
-                                                      color: isToday
-                                                          ? colors.primaryDark
-                                                          : colors.muted,
+                                                ),
+                                                child: Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.end,
+                                                  children: [
+                                                    SizedBox(
+                                                      height: 14,
+                                                      child: isHighlighted
+                                                          ? Text(
+                                                              value > 0
+                                                                  ? '${value}d'
+                                                                  : '1d',
+                                                              style: TextStyle(
+                                                                fontSize: 10,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                                color: AtelierColors
+                                                                    .tealAccent(
+                                                                        isDark),
+                                                              ),
+                                                            )
+                                                          : null,
                                                     ),
-                                                  ),
-                                                ],
+                                                    const SizedBox(height: 4),
+                                                    SizedBox(
+                                                      height: maxBarH,
+                                                      child: Align(
+                                                        alignment: Alignment
+                                                            .bottomCenter,
+                                                        child: AnimatedBuilder(
+                                                          animation:
+                                                              _columnGrowthController,
+                                                          builder: (_, __) {
+                                                            final animVal =
+                                                                disableAnim
+                                                                    ? 1.0
+                                                                    : _columnGrowthController
+                                                                        .value;
+                                                            return Container(
+                                                              width: 22,
+                                                              height: fillH *
+                                                                  animVal,
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                gradient: isHighlighted
+                                                                    ? const LinearGradient(
+                                                                        colors: [
+                                                                          AtelierColors
+                                                                              .tealLight,
+                                                                          AtelierColors
+                                                                              .teal,
+                                                                        ],
+                                                                        begin: Alignment
+                                                                            .topCenter,
+                                                                        end: Alignment
+                                                                            .bottomCenter,
+                                                                      )
+                                                                    : null,
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            8),
+                                                              ),
+                                                            );
+                                                          },
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 6),
+                                                    Text(
+                                                      dayLabel,
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            isHighlighted
+                                                                ? FontWeight
+                                                                    .w800
+                                                                : FontWeight
+                                                                    .w600,
+                                                        color: isHighlighted
+                                                            ? AtelierColors
+                                                                .tealAccent(
+                                                                    isDark)
+                                                            : AtelierColors
+                                                                .muted(isDark),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           );
                                         }),
                                       ),
                               ),
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Kunlik maqsad: 15 daqiqa',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AtelierColors.muted(isDark),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Jami: ${totalWeeklyValue > 0 ? totalWeeklyValue : todayMins}d',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AtelierColors.tealAccent(isDark),
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
 
-                      // g) Menu Card
+                      // g.1) Group 1: MUKOFOTLAR VA STATISTIKA
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          'MUKOFOTLAR VA STATISTIKA',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            color: AtelierColors.muted(isDark),
+                          ),
+                        ),
+                      ),
                       _buildEntranceWidget(
                         index: 6,
                         child: Container(
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: colors.card,
+                            color: AtelierColors.card(isDark),
                             borderRadius: BorderRadius.circular(24),
                             border:
-                                Border.all(color: colors.border, width: 1.2),
+                                Border.all(color: AtelierColors.border(isDark)),
                           ),
                           child: Column(
                             children: [
                               _buildMenuItem(
                                 icon: Icons.emoji_events_rounded,
-                                tileColor: const Color(0xFFFFF1D6),
-                                iconColor: const Color(0xFFF59E0B),
+                                tileColor: AtelierColors.copperSoftFor(isDark),
+                                iconColor: AtelierColors.copperFor(isDark),
                                 title: 'Yutuqlarim',
-                                subtitle: (isPro || FamiliesPolicy.hidePurchases)
+                                subtitle: (isPro ||
+                                        FamiliesPolicy.hidePurchases)
                                     ? '${student?.achievementsCount ?? 0} ta yutuq ochilgan'
                                     : 'Pro tarifda ochiladi',
-                                isLocked:
-                                    FamiliesPolicy.hidePurchases ? false : !isPro,
-                                trailingBadge:
-                                    (isPro || FamiliesPolicy.hidePurchases)
-                                        ? null
-                                        : 'PRO',
+                                isLocked: FamiliesPolicy.hidePurchases
+                                    ? false
+                                    : !isPro,
+                                trailingBadge: (isPro ||
+                                        FamiliesPolicy.hidePurchases)
+                                    ? '${student?.achievementsCount ?? 0}/12'
+                                    : 'PRO',
                                 colors: colors,
                                 onTap: () => context.push('/kids/achievements'),
                               ),
                               _buildDivider(colors),
                               _buildMenuItem(
                                 icon: Icons.card_giftcard_rounded,
-                                tileColor: const Color(0xFFFFF3CC),
-                                iconColor: const Color(0xFFE09F00),
+                                tileColor: AtelierColors.copperSoftFor(isDark),
+                                iconColor: AtelierColors.copperFor(isDark),
                                 title: 'Kunlik mukofot',
-                                subtitle: 'Har kuni kiring va XP mukofot yig‘ing',
+                                subtitle:
+                                    'Har kuni kiring va XP mukofot yig‘ing',
+                                trailingBadge: 'Tayyor',
                                 colors: colors,
                                 onTap: () => showDailyRewardsPopup(context),
                               ),
                               _buildDivider(colors),
                               _buildMenuItem(
                                 icon: Icons.checklist_rounded,
-                                tileColor: const Color(0xFFE1F6EC),
-                                iconColor: const Color(0xFF10B981),
+                                tileColor: AtelierColors.tealSoftFor(isDark),
+                                iconColor: AtelierColors.tealAccent(isDark),
                                 title: 'Kunlik vazifalar',
                                 subtitle:
-                                    '${dailyTaskQuotaForPlan(student?.effectivePlan)} ta vazifa · Tangalar yuting',
+                                    '${dailyTaskQuotaForPlan(student?.effectivePlan)} ta vazifa • Tangalar yuting',
+                                trailingBadge:
+                                    '0/${dailyTaskQuotaForPlan(student?.effectivePlan)}',
                                 colors: colors,
                                 onTap: () => context.push('/kids/daily-tasks'),
                               ),
                               _buildDivider(colors),
                               _buildMenuItem(
                                 icon: Icons.bar_chart_rounded,
-                                tileColor: const Color(0xFFE5EEFF),
-                                iconColor: const Color(0xFF3B82F6),
+                                tileColor: AtelierColors.tint(isDark),
+                                iconColor: AtelierColors.tealAccent(isDark),
                                 title: 'O‘quv statistikasi',
                                 subtitle: 'O‘zlashtirish va aniqlik',
                                 colors: colors,
                                 onTap: () => context.push('/kids/analytics'),
                               ),
-                              _buildDivider(colors),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // g.2) Group 2: ILOVA VA YORDAM
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          'ILOVA VA YORDAM',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            color: AtelierColors.muted(isDark),
+                          ),
+                        ),
+                      ),
+                      _buildEntranceWidget(
+                        index: 6,
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: AtelierColors.card(isDark),
+                            borderRadius: BorderRadius.circular(24),
+                            border:
+                                Border.all(color: AtelierColors.border(isDark)),
+                          ),
+                          child: Column(
+                            children: [
                               _buildMenuItem(
                                 icon: isDark
                                     ? Icons.dark_mode_rounded
                                     : Icons.wb_sunny_rounded,
-                                tileColor: isDark
-                                    ? const Color(0xFF2E2660)
-                                    : const Color(0xFFEDE9FE),
-                                iconColor: colors.primary,
+                                tileColor: AtelierColors.tealSoftFor(isDark),
+                                iconColor: AtelierColors.tealAccent(isDark),
                                 title: 'Tungi rejim',
                                 subtitle: () {
                                   final mode = ref.watch(themeModeProvider);
@@ -1559,9 +1983,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                     return 'Tungi rejim (Faol)';
                                   }
                                   if (mode == ThemeMode.light) {
-                                    return 'Kunduzgi rejim (Faol)';
+                                    return 'Kunduzgi rejim';
                                   }
-                                  return 'Tizim bo‘yicha (Avtomatik)';
+                                  return 'Tizim bo‘yicha';
                                 }(),
                                 colors: colors,
                                 onTap: () =>
@@ -1570,12 +1994,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               _buildDivider(colors),
                               _buildMenuItem(
                                 icon: Icons.settings_rounded,
-                                tileColor: isDark
-                                    ? const Color(0xFF2A2452)
-                                    : const Color(0xFFECEBF3),
-                                iconColor: isDark
-                                    ? const Color(0xFFA9A4CF)
-                                    : const Color(0xFF6B6785),
+                                tileColor: AtelierColors.tint(isDark),
+                                iconColor: AtelierColors.muted(isDark),
                                 title: 'Sozlamalar',
                                 subtitle: 'Mavzu, tovush va xavfsizlik',
                                 colors: colors,
@@ -1584,10 +2004,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               _buildDivider(colors),
                               _buildMenuItem(
                                 icon: Icons.headset_mic_rounded,
-                                tileColor: isDark
-                                    ? const Color(0xFF2A2452)
-                                    : const Color(0xFFEDE9FE),
-                                iconColor: const Color(0xFF4C2FD1),
+                                tileColor: AtelierColors.tealSoftFor(isDark),
+                                iconColor: AtelierColors.tealAccent(isDark),
                                 title: 'MathCity Support',
                                 subtitle: 'Savolingiz bormi? Yozing',
                                 colors: colors,
@@ -1618,6 +2036,53 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildAtelierTripleStat({
+    required bool isDark,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String value,
+    required String label,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: iconBg,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 18, color: iconColor),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: AtelierColors.ink(isDark),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AtelierColors.muted(isDark),
+          ),
+        ),
+      ],
     );
   }
 
@@ -2275,8 +2740,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               gradient: isToday
                                   ? const LinearGradient(
                                       colors: [
-                                        Color(0xFF8B6BFF),
-                                        Color(0xFF5232D9)
+                                        AtelierColors.tealLight,
+                                        AtelierColors.teal,
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -2285,12 +2750,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               color: isToday
                                   ? null
                                   : (hasActivity
-                                      ? (isDark
-                                          ? const Color(0xFF4A3B8C)
-                                          : const Color(0xFFC9BBFF))
-                                      : (isDark
-                                          ? const Color(0xFF2A2352)
-                                          : const Color(0xFFEDEBF7))),
+                                      ? AtelierColors.tealSoftFor(isDark)
+                                      : AtelierColors.tint(isDark)),
                             ),
                           );
                         },
@@ -2449,21 +2910,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Widget _buildCircleIconButton(
       {required IconData icon, required VoidCallback onTap}) {
-    final colors = AppThemeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          width: 44,
-          height: 44,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
-            color: colors.card,
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.border, width: 1.2),
+            color: AtelierColors.card(isDark),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AtelierColors.border(isDark)),
           ),
-          child: Icon(icon, color: colors.ink, size: 22),
+          child: Icon(icon, color: AtelierColors.ink(isDark), size: 20),
         ),
       ),
     );

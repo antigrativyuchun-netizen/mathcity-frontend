@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/ai/local_math_ocr_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/kids_shell_layout.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/widgets/glass_bottom_nav.dart';
 import 'ustoz_ai_service.dart';
@@ -37,34 +39,6 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
   final ScrollController _scrollCtrl = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isReadingImage = false;
-
-  static const List<({String title, String prompt, IconData icon, Color tint})>
-      _quickPrompts = [
-    (
-      title: 'Tenglama yechish',
-      prompt: '2x + 6 = 16',
-      icon: Icons.functions_rounded,
-      tint: Color(0xFFEDE9FE),
-    ),
-    (
-      title: 'Kasr qo‘shish',
-      prompt: '3/4 + 2/5',
-      icon: Icons.calculate_rounded,
-      tint: Color(0xFFDCFCE7),
-    ),
-    (
-      title: 'Foiz masalasi',
-      prompt: '250 ning 20% i',
-      icon: Icons.percent_rounded,
-      tint: Color(0xFFFEF3C7),
-    ),
-    (
-      title: 'Mavzu so‘rash',
-      prompt: 'Kasr nima?',
-      icon: Icons.menu_book_rounded,
-      tint: Color(0xFFE0F2FE),
-    ),
-  ];
 
   @override
   void initState() {
@@ -543,12 +517,6 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
         : 'O‘quvchi';
     final inShell = KidsNavShellScope.of(context);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final availableHeight = MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom;
-    final compactKeyboard = keyboardOpen && availableHeight < 460;
-    final compactChrome =
-        compactKeyboard || (availableHeight < 620 && textScale > 1.2);
     final bottomPad = keyboardOpen
         ? 8.0
         : inShell
@@ -560,70 +528,55 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             : MediaQuery.paddingOf(context).bottom + 8.0;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0E0B1E) : const Color(0xFFFAF7FF),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF151030), Color(0xFF0B091A)]
-                : const [Color(0xFFFDFBFF), Color(0xFFF4EFFF), Color(0xFFFFFFFF)],
-          ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _buildHeader(context, colors, isDark, state, inShell),
-              if (!compactKeyboard)
-                _buildDisclosureStrip(isDark, state, compact: compactChrome),
-              if (!compactChrome && state.isAllowed)
-                _buildHistoryStrip(context, isDark, state),
-              Expanded(
-                child: state.isLoadingAccess &&
-                        state.accessReason == UstozAiAccessReason.loading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF7C3AED),
-                        ),
-                      )
-                    : !state.isAllowed
-                        ? _buildGatedView(isDark, colors, state)
-                        : state.messages.isEmpty
-                            ? _buildWelcomeView(isDark, colors, firstName)
-                            : _buildChatList(isDark, colors, state),
-              ),
-              if (state.errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      state.errorMessage!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFDC2626),
+      backgroundColor: AtelierColors.bg(isDark),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildHeader(context, colors, isDark, state, inShell),
+            Expanded(
+              child: state.isLoadingAccess &&
+                      state.accessReason == UstozAiAccessReason.loading
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        color: AtelierColors.tealAccent(isDark),
                       ),
+                    )
+                  : !state.isAllowed
+                      ? _buildGatedView(isDark, colors, state)
+                      : state.messages.isEmpty
+                          ? _buildWelcomeView(isDark, colors, firstName)
+                          : _buildChatList(isDark, colors, state),
+            ),
+            if (state.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    state.errorMessage!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFDC2626),
                     ),
                   ),
                 ),
-              if (state.isAllowed)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
-                  child: _buildTextOnlyComposer(isDark, colors, state),
-                )
-              else
-                SizedBox(height: bottomPad),
-            ],
-          ),
+              ),
+            if (state.isAllowed)
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 6, 16, bottomPad),
+                child: _buildTextOnlyComposer(isDark, colors, state),
+              )
+            else
+              SizedBox(height: bottomPad),
+          ],
         ),
       ),
     );
@@ -636,323 +589,298 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     UstozAiState state,
     bool inShell,
   ) {
-    final statusColor =
-        state.isAllowed ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
-    final statusLabel = state.isAllowed
-        ? (state.isOfflineMode
+    final statusColor = state.isAllowed
+        ? AtelierColors.tealAccent(isDark)
+        : AtelierColors.copperFor(isDark);
+    final statusBg = state.isAllowed
+        ? AtelierColors.tealSoftFor(isDark)
+        : AtelierColors.copperSoftFor(isDark);
+    final statusLabel = !state.isAllowed
+        ? 'Tez orada'
+        : state.isOfflineMode
             ? 'Oflayn · Faol'
-            : 'Faol · ${state.remainingToday}/${state.dailyLimit}')
-        : 'Tez orada';
+            : 'Faol · ${state.remainingToday}/${state.dailyLimit}';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    const Color(0xFF231942).withValues(alpha: 0.92),
-                    const Color(0xFF171230).withValues(alpha: 0.92),
-                  ]
-                : [
-                    Colors.white,
-                    const Color(0xFFF8F5FF),
-                  ],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: isDark
-                ? const Color(0xFF7C3AED).withValues(alpha: 0.28)
-                : const Color(0xFFE9E2FF),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF7C3AED)
-                  .withValues(alpha: isDark ? 0.16 : 0.08),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            if (!inShell && Navigator.of(context).canPop())
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            else
-              Container(
-                width: 38,
-                height: 38,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        children: [
+          if (!inShell && Navigator.of(context).canPop()) ...[
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF7C3AED), Color(0xFFA855F7)],
-                  ),
-                  borderRadius: BorderRadius.circular(13),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF7C3AED).withValues(alpha: 0.28),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  color: AtelierColors.card(isDark),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AtelierColors.border(isDark)),
                 ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AtelierColors.ink(isDark),
                   size: 20,
                 ),
               ),
+            ),
             const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Ustoz AI',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.2,
-                      color: colors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: isDark ? 0.20 : 0.12),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            statusLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: isDark
-                                  ? statusColor.withValues(alpha: 0.95)
-                                  : const Color(0xFF047857),
-                            ),
-                          ),
+          ] else ...[
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AtelierColors.card(isDark),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? AtelierColors.borderDark : Colors.white,
+                  width: 2,
+                ),
+                boxShadow: LiquidGlassMotion.limitedDevice
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: AtelierColors.teal
+                              .withValues(alpha: isDark ? 0.28 : 0.20),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
                         ),
                       ],
-                    ),
-                  ),
-                ],
+              ),
+              child: const ClipRRect(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                child: MathCityLogo(size: 40, showText: false),
               ),
             ),
-            if (state.isAllowed) ...[
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.07)
-                      : const Color(0xFFF3EEFF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Tarix',
-                  icon: Icon(Icons.history_rounded, color: colors.ink, size: 20),
-                  onPressed: () => _openHistorySheet(state),
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED)
-                    .withValues(alpha: isDark ? 0.24 : 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Yangi suhbat',
-                icon: const Icon(
-                  Icons.add_comment_outlined,
-                  color: Color(0xFF7C3AED),
-                  size: 19,
-                ),
-                onPressed: state.isAllowed
-                    ? () => ref.read(ustozAiProvider.notifier).startNewChat()
-                    : null,
-              ),
-            ),
+            const SizedBox(width: 10),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDisclosureStrip(
-    bool isDark,
-    UstozAiState state, {
-    bool compact = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: compact ? 4 : 6,
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.18 : 0.08),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline_rounded,
-                size: 15, color: Color(0xFF7C3AED)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                state.isOfflineMode
-                    ? 'Aqlli matematik yordamchi · Internetsiz va API kalitsiz ishlaydi'
-                    : 'Aqlli matematik yordamchi · Bu AI, inson emas · Faqat matematika',
-                maxLines: compact ? 1 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? const Color(0xFFDDD6FE) : const Color(0xFF4C1D95),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryStrip(
-      BuildContext context, bool isDark, UstozAiState state) {
-    final chipHeight =
-        (MediaQuery.textScalerOf(context).scale(12) * 2.5 + 14).clamp(36.0, 56.0);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          Expanded(
+            flex: 2,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    const Icon(Icons.schedule_rounded,
-                        size: 15, color: Color(0xFF6B21A8)),
-                    const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        'Tarix',
+                        'Ustoz AI',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Nunito',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white : const Color(0xFF1F1638),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.3,
+                          color: AtelierColors.ink(isDark),
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      flex: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                statusLabel,
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: statusColor,
+                                  height: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => _openHistorySheet(state),
-                child: const Text(
-                  'Barchasi >',
+                const SizedBox(height: 2),
+                Text(
+                  'Aqlli matematik yordamchi',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Nunito',
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF7C3AED),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AtelierColors.muted(isDark),
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            flex: 1,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (state.isAllowed) ...[
+                    GestureDetector(
+                      onTap: () => _openHistorySheet(state),
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: AtelierColors.card(isDark),
+                          borderRadius: BorderRadius.circular(14),
+                          border:
+                              Border.all(color: AtelierColors.border(isDark)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 16,
+                              color: AtelierColors.muted(isDark),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Tarix',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AtelierColors.ink(isDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  GestureDetector(
+                    onTap: state.isAllowed
+                        ? () =>
+                            ref.read(ustozAiProvider.notifier).startNewChat()
+                        : null,
+                    child: Container(
+                      height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      decoration: BoxDecoration(
+                        color: AtelierColors.teal,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: LiquidGlassMotion.limitedDevice
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: AtelierColors.teal
+                                      .withValues(alpha: 0.34),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_rounded,
+                              size: 16, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text(
+                            'Yangi',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRobotShowcase(bool isDark, {double size = 176}) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: AtelierColors.tint(isDark),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark ? AtelierColors.borderDark : Colors.white,
+                width: 4,
+              ),
+              boxShadow: LiquidGlassMotion.limitedDevice
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AtelierColors.teal
+                            .withValues(alpha: isDark ? 0.30 : 0.20),
+                        blurRadius: 28,
+                        spreadRadius: -8,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(
+                'assets/images/atelier/ustoz_robot.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Center(
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: size * 0.42,
+                    color: AtelierColors.tealAccent(isDark),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: chipHeight,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.add_rounded,
-                      size: 16, color: Color(0xFF7C3AED)),
-                  label: const Text(
-                    'Yangi suhbat',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                      color: Color(0xFF5B21B6),
-                    ),
-                  ),
-                  backgroundColor: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.white,
-                  side: const BorderSide(color: Color(0xFFDDD6FE)),
-                  onPressed: () =>
-                      ref.read(ustozAiProvider.notifier).startNewChat(),
-                ),
-                const SizedBox(width: 8),
-                for (final conv in state.conversations.take(6)) ...[
-                  ActionChip(
-                    label: Text(
-                      conv.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                        color: isDark ? Colors.white : const Color(0xFF4C1D95),
-                      ),
-                    ),
-                    backgroundColor: const Color(0xFFEDE9FE)
-                        .withValues(alpha: isDark ? 0.16 : 0.85),
-                    side: BorderSide.none,
-                    onPressed: () => ref
-                        .read(ustozAiProvider.notifier)
-                        .openConversation(conv.id),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ],
+          Positioned(
+            right: -6,
+            bottom: -6,
+            child: UstozCrystalOrb(
+              size: 40,
+              showMathOrbits: false,
+              paused: keyboardOpen,
             ),
           ),
         ],
@@ -973,59 +901,49 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
         : 'Ustoz AI hozircha yopiq sinov bosqichida va tez orada ochiladi. Ungacha matematika darslari va mashqlaridan foydalanishingiz mumkin.';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          _buildRobotShowcase(isDark, size: 156),
+          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.white,
+              color: AtelierColors.tealSoftFor(isDark),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFFDDD6FE)),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.auto_awesome_rounded,
-                    size: 14, color: Color(0xFF7C3AED)),
-                SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'AQLLI MATEMATIK YORDAMCHI',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.6,
-                      color: Color(0xFF5B21B6),
-                    ),
+                    size: 14, color: AtelierColors.tealAccent(isDark)),
+                const SizedBox(width: 6),
+                Text(
+                  'USTOZ AI MENTOR',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: AtelierColors.tealAccent(isDark),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          UstozCrystalOrb(
-            size: 146,
-            paused: MediaQuery.viewInsetsOf(context).bottom > 0,
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Nunito',
-              fontSize: 26,
+              fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: colors.ink,
+              color: AtelierColors.ink(isDark),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             subtitle,
             textAlign: TextAlign.center,
@@ -1033,18 +951,39 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
               fontFamily: 'Nunito',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: colors.muted,
+              color: AtelierColors.muted(isDark),
               height: 1.45,
             ),
           ),
+          if (!state.isOfflineMode) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AtelierColors.tint(isDark),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AtelierColors.border(isDark)),
+              ),
+              child: Text(
+                'Bu AI, inson emas — javoblarni doimo tekshirib boring.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AtelierColors.muted(isDark),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7C3AED),
+              backgroundColor: AtelierColors.teal,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
             icon: const Icon(Icons.calculate_rounded, size: 19),
@@ -1067,179 +1006,133 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     AppThemeColors colors,
     String firstName,
   ) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFFEDE9FE)),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.auto_awesome_rounded,
-                    size: 14, color: Color(0xFF7C3AED)),
-                SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'AQLLI MATEMATIK YORDAMCHI',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.6,
-                      color: Color(0xFF5B21B6),
-                    ),
-                  ),
+    const quickPrompts = [
+      (label: 'Tenglama yechish', prompt: '2x + 6 = 16'),
+      (label: 'Kasr qo‘shish', prompt: '1/2 + 1/3'),
+      (label: 'Foiz hisoblash', prompt: '200 ning 15% i'),
+      (label: 'Kvadrat ildiz', prompt: 'sqrt(144)'),
+    ];
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildRobotShowcase(isDark, size: 172),
+            const SizedBox(height: 18),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AtelierColors.tealSoftFor(isDark),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          UstozCrystalOrb(
-            size: 148,
-            paused: MediaQuery.viewInsetsOf(context).bottom > 0,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Salom, $firstName!',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: colors.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Bugun nimani o‘rganamiz?',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: colors.muted,
-            ),
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome_rounded,
-                  size: 16, color: Color(0xFF7C3AED)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Tezkor savollar',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: colors.ink,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 14,
+                      color: AtelierColors.tealAccent(isDark),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'AQLLI MATEMATIK YORDAMCHI',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color: AtelierColors.tealAccent(isDark),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-              final singleCol = constraints.maxWidth < 310 && textScale > 1.25;
-              final tileExtent = (68.0 * textScale).clamp(68.0, 108.0);
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: singleCol ? 1 : 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  mainAxisExtent: tileExtent,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Salom, $firstName!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.3,
+                color: AtelierColors.ink(isDark),
+              ),
+            ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                'Misol yoki mavzuni yozing — qadamma-qadam tushuntirib beraman.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AtelierColors.muted(isDark),
+                  height: 1.4,
                 ),
-                itemCount: _quickPrompts.length,
-                itemBuilder: (_, idx) {
-                  final item = _quickPrompts[idx];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => _submit(item.prompt),
-                    child: Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.10)
-                              : const Color(0xFFEDE9FE),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Tezkor savollar',
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+                color: AtelierColors.muted(isDark),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: quickPrompts
+                  .map(
+                    (item) => GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(ustozAiProvider.notifier)
+                            .sendMessage(item.prompt);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AtelierColors.card(isDark),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AtelierColors.border(isDark),
+                          ),
+                        ),
+                        child: Text(
+                          item.label,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AtelierColors.ink(isDark),
+                          ),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF7C3AED)
-                                      .withValues(alpha: 0.25)
-                                  : item.tint,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(item.icon,
-                                size: 18, color: const Color(0xFF5B21B6)),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    color: colors.ink,
-                                  ),
-                                ),
-                                Text(
-                                  item.prompt,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                  );
-                },
-              );
-            },
-          ),
-        ],
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1259,8 +1152,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             padding: const EdgeInsets.only(top: 10),
             child: Row(
               children: [
-                const UstozCrystalOrb(
-                    size: 28, showMathOrbits: false, lowPowerFallback: true),
+                _buildSmallRobotAvatar(isDark),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1269,7 +1161,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                       fontFamily: 'Nunito',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: colors.muted,
+                      color: AtelierColors.muted(isDark),
                     ),
                   ),
                 ),
@@ -1285,6 +1177,30 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     );
   }
 
+  Widget _buildSmallRobotAvatar(bool isDark) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: AtelierColors.tint(isDark),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AtelierColors.border(isDark)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: Image.asset(
+          'assets/images/atelier/ustoz_robot.jpg',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
+            Icons.auto_awesome_rounded,
+            size: 16,
+            color: AtelierColors.tealAccent(isDark),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildUserBubble(UstozAiMessage msg) {
     return Align(
       alignment: Alignment.centerRight,
@@ -1293,9 +1209,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         constraints: const BoxConstraints(maxWidth: 300),
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF7C3AED), Color(0xFF9333EA)],
-          ),
+          gradient: AtelierColors.emeraldBadgeGradient,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(20),
             topRight: Radius.circular(20),
@@ -1328,13 +1242,9 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: UstozCrystalOrb(
-              size: 28,
-              showMathOrbits: false,
-              lowPowerFallback: true,
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _buildSmallRobotAvatar(isDark),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -1345,15 +1255,9 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : Colors.white,
+                    color: AtelierColors.card(isDark),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.10)
-                          : const Color(0xFFEDE9FE),
-                    ),
+                    border: Border.all(color: AtelierColors.border(isDark)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1374,7 +1278,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Nusxalash',
                       icon: Icon(Icons.copy_rounded,
-                          size: 17, color: colors.muted),
+                          size: 17, color: AtelierColors.muted(isDark)),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: msg.content));
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -1390,8 +1294,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF7C3AED)
-                              .withValues(alpha: isDark ? 0.22 : 0.10),
+                          color: AtelierColors.tealSoftFor(isDark),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -1400,9 +1303,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                             fontFamily: 'Nunito',
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: isDark
-                                ? const Color(0xFFDDD6FE)
-                                : const Color(0xFF5B21B6),
+                            color: AtelierColors.tealAccent(isDark),
                           ),
                         ),
                       )
@@ -1411,7 +1312,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           foregroundColor: msg.reported
-                              ? const Color(0xFF10B981)
+                              ? AtelierColors.teal
                               : const Color(0xFFDC2626),
                         ),
                         icon: Icon(
@@ -1543,29 +1444,21 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
     );
   }
 
-  /// Offline text + local-only photo OCR composer (NO cloud upload, NO voice).
+  /// Warm Atelier clean text + local-only photo OCR composer.
   Widget _buildTextOnlyComposer(
     bool isDark,
     AppThemeColors colors,
     UstozAiState state,
   ) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1530) : Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.14)
-              : const Color(0xFFE5DEFF),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AtelierColors.card(isDark),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AtelierColors.border(isDark)),
+        boxShadow: LiquidGlassMotion.limitedDevice
+            ? null
+            : AtelierColors.cardShadow(isDark),
       ),
       child: Row(
         children: [
@@ -1573,7 +1466,7 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
             color: Colors.transparent,
             child: InkWell(
               key: const Key('ustoz_photo_button'),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(16),
               onTap: (_isReadingImage || state.isSending)
                   ? null
                   : _openPhotoSourceSheet,
@@ -1581,27 +1474,26 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF7C3AED)
-                      .withValues(alpha: isDark ? 0.22 : 0.10),
+                  borderRadius: BorderRadius.circular(16),
+                  color: AtelierColors.tint(isDark),
                 ),
                 child: _isReadingImage
-                    ? const Padding(
-                        padding: EdgeInsets.all(10),
+                    ? Padding(
+                        padding: const EdgeInsets.all(10),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF7C3AED),
+                          color: AtelierColors.tealAccent(isDark),
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.add_photo_alternate_outlined,
-                        color: Color(0xFF7C3AED),
+                        color: AtelierColors.tealAccent(isDark),
                         size: 20,
                       ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _inputCtrl,
@@ -1610,15 +1502,25 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
               onSubmitted: (_) => _submit(),
               maxLines: 3,
               minLines: 1,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                color: AtelierColors.ink(isDark),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
               decoration: InputDecoration(
                 hintText: 'Savolingizni yozing...',
                 hintStyle: TextStyle(
                   fontFamily: 'Nunito',
-                  color: colors.muted,
+                  color: AtelierColors.muted(isDark),
                   fontSize: 14,
                 ),
+                filled: false,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
               ),
             ),
           ),
@@ -1626,27 +1528,34 @@ class _UstozAiScreenState extends ConsumerState<UstozAiScreen> {
           Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(16),
               onTap: state.isSending ? null : () => _submit(),
               child: Ink(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF7C3AED), Color(0xFF9333EA)],
-                  ),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: AtelierColors.teal,
+                  boxShadow: LiquidGlassMotion.limitedDevice
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AtelierColors.teal.withValues(alpha: 0.36),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                 ),
                 child: state.isSending
                     ? const Padding(
-                        padding: EdgeInsets.all(11),
+                        padding: EdgeInsets.all(10),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: Colors.white,
                         ),
                       )
                     : const Icon(Icons.arrow_upward_rounded,
-                        color: Colors.white, size: 22),
+                        color: Colors.white, size: 21),
               ),
             ),
           ),

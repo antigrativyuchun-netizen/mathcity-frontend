@@ -4,23 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_theme.dart' show animationsEnabledProvider;
 
-/// Exact color palette tokens for MathCity AI Liquid Glass & Winter 2027 design.
+/// Exact color palette tokens for MathCity AI Warm Atelier Liquid Glass design.
 abstract final class LiquidGlassPalette {
-  static const Color primaryPurple = Color(0xFF7047F9);
-  static const Color royalPurple = Color(0xFF5928E5);
-  static const Color lavender = Color(0xFFB9A5FF);
-  static const Color iceBlue = Color(0xFFDDF3FF);
-  static const Color snowWhite = Color(0xFFF8FAFF);
-  static const Color gold = Color(0xFFFFBE23);
+  static const Color primaryPurple = Color(0xFF047857); // Emerald Teal
+  static const Color royalPurple = Color(0xFF064E3B); // Deep Forest
+  static const Color lavender = Color(0xFFD1FAE5); // Mint Soft
+  static const Color iceBlue = Color(0xFFEBF5EF); // Warm Mint Tint
+  static const Color snowWhite = Color(0xFFF5FAF7); // Mint Alabaster
+  static const Color gold = Color(0xFFB45309); // Warm Copper
   static const Color goldWarm = Color(0xFFF59E0B);
-  static const Color darkText = Color(0xFF19162E);
-  static const Color emerald = Color(0xFF16C784);
+  static const Color darkText = Color(0xFF0D261C); // Forest Ink
+  static const Color emerald = Color(0xFF10B981);
 
-  // Midnight Dark / Winter Event palette
-  static const Color midnightNavy = Color(0xFF101B3D);
-  static const Color winterPurple = Color(0xFF39217C);
-  static const Color deepNight = Color(0xFF0A0E22);
-  static const Color darkLavender = Color(0xFF28195C);
+  // Deep Forest Dark palette
+  static const Color midnightNavy = Color(0xFF0F211A);
+  static const Color winterPurple = Color(0xFF0B3528);
+  static const Color deepNight = Color(0xFF081410);
+  static const Color darkLavender = Color(0xFF152D24);
 }
 
 /// Global seasonal theme controller & environment motion helpers.

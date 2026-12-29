@@ -39,7 +39,8 @@ class ProfileSubscriptionCard extends ConsumerStatefulWidget {
     this.externalPaymentsModeOverride,
   });
 
-  static ProfileSubscriptionVisualState resolveVisualState(StudentModel? student) {
+  static ProfileSubscriptionVisualState resolveVisualState(
+      StudentModel? student) {
     final sub = student?.subscription;
     if (sub == null) return ProfileSubscriptionVisualState.free;
 
@@ -52,8 +53,7 @@ class ProfileSubscriptionCard extends ConsumerStatefulWidget {
 
     final isMax = student!.isMax;
     final isPro = student.isPro;
-    final isExpired =
-        (!isMax && !isPro) &&
+    final isExpired = (!isMax && !isPro) &&
         (sub.status.toUpperCase() == 'PRO_EXPIRED' ||
             sub.status.toUpperCase() == 'EXPIRED' ||
             (sub.subscriptionState ?? '').toUpperCase() ==
@@ -140,8 +140,7 @@ class _ProfileSubscriptionCardState
 
     final isMax = snap.isMax ||
         (sub?.isMaxActive == true && !(sub?.isOnHoldOrPaused ?? false));
-    final isPro = (snap.isPro ||
-            (sub?.isProActive == true && !isMax)) &&
+    final isPro = (snap.isPro || (sub?.isProActive == true && !isMax)) &&
         !(sub?.isOnHoldOrPaused ?? false);
     final isPaidTier = isMax || isPro;
 
@@ -153,10 +152,11 @@ class _ProfileSubscriptionCardState
 
     // Localized Store price strictly from Google Play ProductDetails
     final String? upgradePriceText = maxMonthlyOffer?.firstPaymentPrice;
-    final String? freeOfferPriceText =
-        proMonthlyOffer?.firstPaymentPrice ?? maxMonthlyOffer?.firstPaymentPrice;
+    final String? freeOfferPriceText = proMonthlyOffer?.firstPaymentPrice ??
+        maxMonthlyOffer?.firstPaymentPrice;
     final bool hasTargetPlayOffer = isPro
-        ? (maxMonthlyOffer != null && maxMonthlyOffer.firstPaymentPrice.isNotEmpty)
+        ? (maxMonthlyOffer != null &&
+            maxMonthlyOffer.firstPaymentPrice.isNotEmpty)
         : ((proMonthlyOffer ?? maxMonthlyOffer) != null &&
             (freeOfferPriceText?.isNotEmpty ?? false));
 
@@ -283,13 +283,14 @@ class _ProfileSubscriptionCardState
                 const SizedBox(height: 14),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: spec.alertBg,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: spec.alertBorder ?? Colors.white.withValues(alpha: 0.2),
+                      color: spec.alertBorder ??
+                          Colors.white.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Row(
@@ -324,7 +325,8 @@ class _ProfileSubscriptionCardState
                     value: progress,
                     minHeight: 8,
                     backgroundColor: Colors.white.withValues(alpha: 0.2),
-                    valueColor: AlwaysStoppedAnimation<Color>(spec.progressColor),
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(spec.progressColor),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -546,13 +548,13 @@ class _ProfileSubscriptionCardState
                 ),
               ] else
                 ..._buildActionButtons(
-                visualState: visualState,
-                isMax: isMax,
-                isPro: isPro,
-                isTablet: isTablet,
-                isOnHold: sub?.isOnHoldOrPaused ?? false,
-                purchaseButtonDisabled: purchaseButtonDisabled,
-              ),
+                  visualState: visualState,
+                  isMax: isMax,
+                  isPro: isPro,
+                  isTablet: isTablet,
+                  isOnHold: sub?.isOnHoldOrPaused ?? false,
+                  purchaseButtonDisabled: purchaseButtonDisabled,
+                ),
             ],
           ),
         );
@@ -594,9 +596,7 @@ class _ProfileSubscriptionCardState
     if (visualState == ProfileSubscriptionVisualState.expiredOrOnHold) {
       buttons.add(
         _PrimaryCtaButton(
-          label: isOnHold
-              ? 'Obunani boshqarish'
-              : "Google Play orqali to'lash",
+          label: isOnHold ? 'Obunani boshqarish' : "Google Play orqali to'lash",
           icon: isOnHold ? Icons.settings_rounded : Icons.payment_rounded,
           onPressed: isOnHold
               ? _handleManageSubscriptions
@@ -708,41 +708,44 @@ class _ProfileSubscriptionCardState
           title: 'MathCity Max faol',
           subtitle: 'Barcha Premium darslar va 5x Coin ochiq',
           badgeText: 'MAX FAOL',
-          badgeBg: const Color(0xFFFBBF24),
-          badgeFg: const Color(0xFF3B0764),
+          badgeBg: const Color(0xFFFEF3C7),
+          badgeFg: const Color(0xFFB45309),
           gradientColors: const [
-            Color(0xFF3B0764),
-            Color(0xFF6D28D9),
-            Color(0xFF9333EA),
+            Color(0xFF064E3B),
+            Color(0xFF047857),
+            Color(0xFF059669),
           ],
-          borderColor: const Color(0xFFFBBF24).withValues(alpha: 0.65),
-          shadowColor: const Color(0xFF7C3AED).withValues(alpha: 0.35),
-          iconGradient: const [Color(0xFFFDE047), Color(0xFFF59E0B)],
-          iconForeground: const Color(0xFF3B0764),
+          borderColor: const Color(0xFFFEF3C7).withValues(alpha: 0.45),
+          shadowColor: const Color(0xFF047857).withValues(alpha: 0.35),
+          iconGradient: const [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+          iconForeground: const Color(0xFFB45309),
           icon: Icons.workspace_premium_rounded,
-          progressColor: const Color(0xFFFDE047),
+          progressColor: const Color(0xFFFEF3C7),
         );
       case ProfileSubscriptionVisualState.proActive:
         return _CardVisualSpec(
           title: 'MathCity Pro faol',
           subtitle: '2x Coin faol',
           badgeText: 'PRO FAOL',
-          badgeBg: const Color(0xFF10B981),
-          badgeFg: Colors.white,
+          badgeBg: const Color(0xFFD1FAE5),
+          badgeFg: const Color(0xFF064E3B),
           gradientColors: const [
-            Color(0xFF0F766E),
-            Color(0xFF1D4ED8),
+            Color(0xFF064E3B),
+            Color(0xFF047857),
+            Color(0xFF059669),
           ],
-          borderColor: Colors.white.withValues(alpha: 0.25),
-          shadowColor: const Color(0xFF0F766E).withValues(alpha: 0.3),
-          iconGradient: const [Color(0xFF6EE7B7), Color(0xFF10B981)],
+          borderColor: Colors.white.withValues(alpha: 0.22),
+          shadowColor: const Color(0xFF047857).withValues(alpha: 0.30),
+          iconGradient: const [Color(0xFFD1FAE5), Color(0xFF6EE7B7)],
           iconForeground: const Color(0xFF064E3B),
           icon: Icons.bolt_rounded,
           progressColor: const Color(0xFF6EE7B7),
         );
       case ProfileSubscriptionVisualState.gracePeriod:
         return _CardVisualSpec(
-          title: isMax ? 'MathCity Max (Imtiyozli davr)' : 'MathCity Pro (Imtiyozli davr)',
+          title: isMax
+              ? 'MathCity Max (Imtiyozli davr)'
+              : 'MathCity Pro (Imtiyozli davr)',
           subtitle: 'Kirish vaqtincha saqlanib turibdi',
           badgeText: 'IMTIYOZLI DAVR',
           badgeBg: const Color(0xFFF59E0B),
@@ -764,7 +767,9 @@ class _ProfileSubscriptionCardState
         );
       case ProfileSubscriptionVisualState.canceledUntilExpiry:
         return _CardVisualSpec(
-          title: isMax ? 'MathCity Max (Bekor qilingan)' : 'MathCity Pro (Bekor qilingan)',
+          title: isMax
+              ? 'MathCity Max (Bekor qilingan)'
+              : 'MathCity Pro (Bekor qilingan)',
           subtitle: 'Muddat tugaguncha faol qoladi',
           badgeText: 'BEKOR QILINGAN',
           badgeBg: Colors.white.withValues(alpha: 0.2),
@@ -816,17 +821,19 @@ class _ProfileSubscriptionCardState
           title: 'MathCity Bepul tarif',
           subtitle: 'Pro yoki Max bilan o‘qishni tezlashtiring',
           badgeText: 'FREE',
-          badgeBg: const Color(0xFFFFD66B),
-          badgeFg: const Color(0xFF2A1B7A),
-          gradientColors: isDark
-              ? const [Color(0xFF241668), Color(0xFF4C2DC7)]
-              : const [Color(0xFF332091), Color(0xFF5B3BE8)],
+          badgeBg: const Color(0xFFFEF3C7),
+          badgeFg: const Color(0xFFB45309),
+          gradientColors: const [
+            Color(0xFF064E3B),
+            Color(0xFF047857),
+            Color(0xFF059669),
+          ],
           borderColor: Colors.white.withValues(alpha: 0.18),
-          shadowColor: const Color(0xFF5B3BE8).withValues(alpha: 0.28),
-          iconGradient: const [Color(0xFFFFD66B), Color(0xFFF5A623)],
-          iconForeground: const Color(0xFF2A1B7A),
+          shadowColor: const Color(0xFF047857).withValues(alpha: 0.32),
+          iconGradient: const [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+          iconForeground: const Color(0xFFB45309),
           icon: Icons.star_rounded,
-          progressColor: const Color(0xFFFFD66B),
+          progressColor: const Color(0xFFFEF3C7),
         );
     }
   }

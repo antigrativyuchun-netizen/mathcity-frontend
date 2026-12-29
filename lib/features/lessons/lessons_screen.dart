@@ -9,11 +9,11 @@ import '../../core/network/api_client.dart';
 import '../../core/storage/offline_lessons.dart';
 import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
+import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/coin_badge.dart';
+import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/kids_shell_layout.dart';
-import '../../core/widgets/liquid_glass/liquid_glass.dart';
-import '../../core/widgets/xp_coin.dart';
+import '../../core/widgets/mathcity_logo.dart';
 import '../../shared/models/module_model.dart';
 import 'guest_local_lessons.dart';
 import '../../shared/providers/student_provider.dart';
@@ -390,54 +390,72 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     return AppResponsiveScaffold(
       currentNavIndex: 1,
       phoneBody: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Stack(
-          children: [
-            NewYearBackground(
-              isDark: isDark,
-              seasonalOverride: true,
-            ),
-            SafeArea(
-              bottom: !KidsNavShellScope.of(context),
-              child: Column(
-                children: [
-                  // Top Header Bar
-                  _buildHeader(colors, coins, xp),
+        backgroundColor: AtelierColors.bg(isDark),
+        body: SafeArea(
+          bottom: !KidsNavShellScope.of(context),
+          child: Column(
+            children: [
+              // Top Header Bar (Warm Atelier Logo + Darslar + Coin/XP pills)
+              _buildHeader(colors, isDark, coins, xp),
 
-                  // Search Bar + Grade Filter Chips (1-sinf .. 11-sinf)
-                  _buildFilterSection(colors, isDark),
+              // Search Pill Bar + Grade Selector Cards (1..11 sinf)
+              _buildFilterSection(colors, isDark),
 
-                  // Main Content: Modules or Search Results
-                  Expanded(
-                    child: _isLoading && _modules.isEmpty
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFF6C3CE0),
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: () => _fetchModules(silent: true),
-                            color: const Color(0xFF6C3CE0),
-                            child: _searchQuery.isNotEmpty
-                                ? _buildSearchResultsList(colors, isDark)
-                                : _buildModulesList(colors, isDark),
-                          ),
-                  ),
-                ],
+              // Main Content: Modules or Search Results
+              Expanded(
+                child: _isLoading && _modules.isEmpty
+                    ? Center(
+                        child: CircularProgressIndicator(
+                          color: AtelierColors.tealAccent(isDark),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () => _fetchModules(silent: true),
+                        color: AtelierColors.teal,
+                        child: _searchQuery.isNotEmpty
+                            ? _buildSearchResultsList(colors, isDark)
+                            : _buildModulesList(colors, isDark),
+                      ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(AppThemeColors colors, int coins, int xp) {
+  Widget _buildHeader(AppThemeColors colors, bool isDark, int coins, int xp) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AtelierColors.card(isDark),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? AtelierColors.borderDark : Colors.white,
+                width: 2,
+              ),
+              boxShadow: LiquidGlassMotion.limitedDevice
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AtelierColors.teal
+                            .withValues(alpha: isDark ? 0.28 : 0.20),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+            ),
+            child: const ClipRRect(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+              child: MathCityLogo(size: 40, showText: false),
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,19 +463,19 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                 Text(
                   'Darslar',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: colors.ink,
-                    letterSpacing: -0.5,
+                    color: AtelierColors.ink(isDark),
+                    letterSpacing: -0.4,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   'Maktab darsligi asosida',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: colors.muted,
+                    color: AtelierColors.muted(isDark),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -465,14 +483,78 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              XpBadge(count: xp),
-              const SizedBox(width: 8),
-              CoinBadge(count: coins),
-            ],
+          const SizedBox(width: 6),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AtelierColors.card(isDark),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AtelierColors.copperFor(isDark)
+                            .withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.monetization_on_rounded,
+                          size: 14,
+                          color: AtelierColors.copperFor(isDark),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$coins coin',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AtelierColors.copperFor(isDark),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AtelierColors.teal,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.bolt_rounded,
+                          size: 14,
+                          color: AtelierColors.copperSoft,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$xp XP',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -481,77 +563,112 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
 
   Widget _buildFilterSection(AppThemeColors colors, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search Input
+          // Pill Search Bar with Emerald Qidirish CTA
           Container(
+            padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF160E36) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: colors.border,
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+              color: AtelierColors.card(isDark),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AtelierColors.border(isDark)),
+              boxShadow: LiquidGlassMotion.limitedDevice
+                  ? null
+                  : AtelierColors.cardShadow(isDark),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search_rounded,
+                  color: AtelierColors.tealAccent(isDark),
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onSubmitted: _performSearch,
+                    onChanged: (val) {
+                      if (val.isEmpty) _performSearch('');
+                    },
+                    style: TextStyle(
+                      color: AtelierColors.ink(isDark),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Dars yoki mavzuni qidirish...',
+                      hintStyle: TextStyle(
+                        color: AtelierColors.muted(isDark),
+                        fontSize: 13.5,
+                      ),
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                  ),
+                ),
+                if (_searchQuery.isNotEmpty)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.clear_rounded,
+                        color: AtelierColors.muted(isDark), size: 18),
+                    onPressed: () {
+                      _searchController.clear();
+                      _performSearch('');
+                    },
+                  ),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _performSearch(_searchController.text);
+                  },
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      gradient: AtelierColors.emeraldBadgeGradient,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Qidirish',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
-            ),
-            child: TextField(
-              controller: _searchController,
-              onSubmitted: _performSearch,
-              onChanged: (val) {
-                if (val.isEmpty) {
-                  _performSearch('');
-                }
-              },
-              style: TextStyle(
-                color: colors.ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Dars yoki mavzuni qidirish (masalan: sanash, qo‘shish)...',
-                hintStyle: TextStyle(
-                  color: colors.muted,
-                  fontSize: 13,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: Color(0xFF6C3CE0),
-                  size: 22,
-                ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(Icons.clear_rounded,
-                            color: colors.muted, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          _performSearch('');
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 13,
-                ),
-              ),
             ),
           ),
           const SizedBox(height: 12),
 
-          // Grade Filter Chips: Exactly 1-sinf .. 11-sinf (No "Barchasi")
+          // Elevated Grade Selector Cards (1..11 sinf, 2-line stacked number + sinf)
           SizedBox(
-            height: 38,
+            height: (54.0 *
+                    MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5))
+                .clamp(54.0, 78.0),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: 11, // 1-sinf to 11-sinf
+              itemCount: 11,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, idx) {
                 final grade = idx + 1;
@@ -559,50 +676,64 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
 
                 return GestureDetector(
                   onTap: () {
+                    HapticFeedback.selectionClick();
                     setState(() {
                       _selectedGrade = grade;
                     });
                     _fetchModules();
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    duration: const Duration(milliseconds: 160),
+                    width: 62,
                     decoration: BoxDecoration(
                       gradient: isSelected
-                          ? const LinearGradient(
-                              colors: [Color(0xFF6C3CE0), Color(0xFF7C4DFF)],
-                            )
+                          ? AtelierColors.emeraldBadgeGradient
                           : null,
-                      color: isSelected
-                          ? null
-                          : (isDark ? const Color(0xFF1E1738) : Colors.white),
-                      borderRadius: BorderRadius.circular(999),
+                      color: isSelected ? null : AtelierColors.card(isDark),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF6C3CE0)
-                            : colors.border,
-                        width: 1.2,
+                            ? AtelierColors.teal
+                            : AtelierColors.border(isDark),
                       ),
-                      boxShadow: isSelected
+                      boxShadow: isSelected && !LiquidGlassMotion.limitedDevice
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF6C3CE0).withOpacity(0.35),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
+                                color:
+                                    AtelierColors.teal.withValues(alpha: 0.35),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
                             ]
                           : null,
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '$grade-sinf',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                        color: isSelected
-                            ? Colors.white
-                            : (isDark ? Colors.white70 : colors.muted),
-                      ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$grade',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                            color: isSelected
+                                ? Colors.white
+                                : AtelierColors.ink(isDark),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'sinf',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.1,
+                            color: isSelected
+                                ? AtelierColors.tealSoft
+                                : AtelierColors.muted(isDark),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -626,59 +757,72 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
               : 24,
         ),
         children: [
-          // Section Header
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Modullar',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: colors.ink,
+                Flexible(
+                  child: Text(
+                    'Modullar',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: AtelierColors.ink(isDark),
+                    ),
                   ),
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6C3CE0).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$_selectedGrade-sinf',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF6C3CE0),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AtelierColors.tealSoftFor(isDark),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$_selectedGrade-sinf • ${_modules.length} ta qism',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: AtelierColors.tealAccent(isDark),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Module Cards
           if (_modules.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 child: Text(
                   'Bu sinf uchun modullar tayyorlanmoqda',
-                  style: TextStyle(fontSize: 14, color: colors.muted),
+                  style: TextStyle(
+                      fontSize: 14, color: AtelierColors.muted(isDark)),
                 ),
               ),
             )
           else
-            ..._modules
-                .map((module) => _buildModuleCard(context, colors, isDark, module)),
+            ..._modules.asMap().entries.map((e) => _buildModuleCard(
+                  context,
+                  colors,
+                  isDark,
+                  e.value,
+                  isPrimary: e.key == 0,
+                )),
         ],
       );
     }
 
-    // Tablet (2 columns) & Desktop (3 columns)
     final isExpanded = context.isExpanded;
     final int crossAxisCount = isExpanded ? 3 : 2;
 
@@ -697,7 +841,6 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Section Header
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Row(
@@ -708,36 +851,36 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: colors.ink,
+                        color: AtelierColors.ink(isDark),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF6C3CE0).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        color: AtelierColors.tealSoftFor(isDark),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '$_selectedGrade-sinf',
-                        style: const TextStyle(
-                          fontSize: 13,
+                        '$_selectedGrade-sinf • ${_modules.length} ta qism',
+                        style: TextStyle(
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF6C3CE0),
+                          color: AtelierColors.tealAccent(isDark),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-
               if (_modules.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Center(
                     child: Text(
                       'Bu sinf uchun modullar tayyorlanmoqda',
-                      style: TextStyle(fontSize: 15, color: colors.muted),
+                      style: TextStyle(
+                          fontSize: 15, color: AtelierColors.muted(isDark)),
                     ),
                   ),
                 )
@@ -749,7 +892,11 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                     crossAxisCount: crossAxisCount,
                     crossAxisSpacing: 16,
                     mainAxisSpacing: 16,
-                    mainAxisExtent: 130,
+                    mainAxisExtent: (116.0 *
+                            MediaQuery.textScalerOf(context)
+                                .scale(1.0)
+                                .clamp(1.0, 1.5))
+                        .clamp(116.0, 174.0),
                   ),
                   itemCount: _modules.length,
                   itemBuilder: (context, index) => _buildModuleCard(
@@ -758,6 +905,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                     isDark,
                     _modules[index],
                     isGrid: true,
+                    isPrimary: index == 0,
                   ),
                 ),
             ],
@@ -767,19 +915,42 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     );
   }
 
+  String _bookAssetForPart(int part) {
+    final idx = ((part - 1) % 4) + 1;
+    return idx <= 2
+        ? 'assets/images/atelier/book_part_$idx.jpg'
+        : 'assets/images/atelier/book_part_$idx.png';
+  }
+
   Widget _buildModuleCard(
     BuildContext context,
     AppThemeColors colors,
     bool isDark,
     ModuleModel module, {
     bool isGrid = false,
+    bool isPrimary = false,
   }) {
     final isComingSoon = module.comingSoon;
+    final part = module.part;
+    final isCopperPart = part == 4;
+    final badgeBg = isPrimary
+        ? AtelierColors.tealSoftFor(isDark)
+        : (isCopperPart
+            ? AtelierColors.copperSoftFor(isDark)
+            : AtelierColors.tint(isDark));
+    final badgeFg = isPrimary
+        ? AtelierColors.tealAccent(isDark)
+        : (isCopperPart
+            ? AtelierColors.copperFor(isDark)
+            : AtelierColors.muted(isDark));
+    final progressFactor =
+        (module.percent / 100.0).clamp(isComingSoon ? 0.0 : 0.06, 1.0);
 
     return Padding(
       padding: EdgeInsets.only(bottom: isGrid ? 0 : 12),
       child: GestureDetector(
         onTap: () async {
+          HapticFeedback.lightImpact();
           if (isComingSoon) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -795,166 +966,181 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
           }
         },
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF160E36).withOpacity(0.9) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isComingSoon
-                  ? colors.border.withOpacity(0.6)
-                  : const Color(0xFF6C3CE0).withOpacity(0.25),
-              width: 1.2,
+            gradient: LinearGradient(
+              colors: isDark
+                  ? const [AtelierColors.cardDark, AtelierColors.tintDark]
+                  : [
+                      Colors.white,
+                      Colors.white,
+                      AtelierColors.tintLight.withValues(alpha: 0.65),
+                    ],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AtelierColors.border(isDark)),
+            boxShadow: LiquidGlassMotion.limitedDevice
+                ? null
+                : AtelierColors.cardShadow(isDark),
           ),
           child: Row(
             children: [
-              // Left Icon Container
+              // 3D Textbook Cover Thumbnail
               Container(
-                width: 50,
-                height: 50,
+                width: 56,
+                height: 64,
                 decoration: BoxDecoration(
-                  gradient: isComingSoon
-                      ? null
-                      : const LinearGradient(
-                          colors: [Color(0xFF6C3CE0), Color(0xFF7C4DFF)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  color: isComingSoon
-                      ? (isDark ? const Color(0xFF221A3B) : const Color(0xFFF1F2F6))
-                      : null,
+                  color: AtelierColors.tint(isDark),
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark ? AtelierColors.borderDark : Colors.white,
+                    width: 2,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x18047857),
+                      blurRadius: 8,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
-                alignment: Alignment.center,
-                child: Icon(
-                  isComingSoon
-                      ? Icons.lock_clock_rounded
-                      : Icons.auto_stories_rounded,
-                  color: isComingSoon ? colors.muted : Colors.white,
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    _bookAssetForPart(part),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Icon(
+                        Icons.auto_stories_rounded,
+                        color: AtelierColors.tealAccent(isDark),
+                        size: 26,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
 
-              // Title and Meta Info
+              // Part badge + Title + Stats + Linear Progress
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            isComingSoon ? 'TEZ KUNDA' : '$part-QISM',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: badgeFg,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          isComingSoon ? '—' : '${module.percent}%',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isPrimary
+                                ? AtelierColors.tealAccent(isDark)
+                                : AtelierColors.muted(isDark),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
                     Text(
-                      module.title,
+                      module.title.replaceAll('·', '•'),
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.w800,
-                        color: isComingSoon ? colors.muted : colors.ink,
+                        color: isComingSoon
+                            ? AtelierColors.muted(isDark)
+                            : AtelierColors.ink(isDark),
+                        height: 1.15,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 3),
                     Text(
                       isComingSoon
                           ? 'Tez kunda yangi mavzular taqdim etiladi'
-                          : '▶ ${module.lessonCount} ta mavzu · ❓ ${module.questionCount} ta savol · 🕒 ~${module.totalMinutes} daqiqa',
+                          : '${module.lessonCount} mavzu • ${module.questionCount} savol • ~${module.totalMinutes} daq',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: colors.muted,
-                        height: 1.3,
+                        color: AtelierColors.muted(isDark),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 6,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AtelierColors.tint(isDark),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: progressFactor,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: isCopperPart
+                                  ? const LinearGradient(colors: [
+                                      AtelierColors.copperBright,
+                                      AtelierColors.copper,
+                                    ])
+                                  : AtelierColors.emeraldProgressGradient,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
 
-              // Right Status Badge
-              if (isComingSoon)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF221A3B) : const Color(0xFFF1F2F6),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.border.withOpacity(0.5)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.hourglass_empty_rounded, size: 12, color: colors.muted),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Tez kunda',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: colors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else if (module.percent == 100)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.verified_rounded, size: 26, color: Color(0xFF2EB67D)),
-                    SizedBox(height: 2),
-                    Text(
-                      'Sertifikat 🏆',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF2EB67D),
-                      ),
-                    ),
-                  ],
-                )
-              else if (module.percent > 0)
-                SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CircularProgressIndicator(
-                        value: (module.percent / 100).clamp(0.0, 1.0),
-                        backgroundColor: colors.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF6C3CE0)),
-                        strokeWidth: 3.5,
-                      ),
-                      Text(
-                        '${module.percent}%',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF221A3B) : const Color(0xFFF6F5FC),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.military_tech_outlined,
-                    size: 22,
-                    color: colors.muted,
-                  ),
+              // Right circular chevron
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: isPrimary && !isComingSoon
+                      ? AtelierColors.teal
+                      : AtelierColors.tint(isDark),
+                  shape: BoxShape.circle,
                 ),
+                child: Icon(
+                  isComingSoon
+                      ? Icons.lock_clock_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 19,
+                  color: isPrimary && !isComingSoon
+                      ? Colors.white
+                      : AtelierColors.tealAccent(isDark),
+                ),
+              ),
             ],
           ),
         ),
@@ -968,20 +1154,21 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
+            Icon(Icons.search_off_rounded,
+                size: 48, color: AtelierColors.muted(isDark)),
             const SizedBox(height: 12),
             Text(
               'Mos darslar topilmadi',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: colors.ink,
+                color: AtelierColors.ink(isDark),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Boshqa so‘z bilan qidirib ko‘ring.',
-              style: TextStyle(fontSize: 13, color: colors.muted),
+              style: TextStyle(fontSize: 13, color: AtelierColors.muted(isDark)),
             ),
           ],
         ),
@@ -1012,13 +1199,22 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF160E36) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.border),
+                color: AtelierColors.card(isDark),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AtelierColors.border(isDark)),
               ),
               child: Row(
                 children: [
-                  Text(emoji, style: const TextStyle(fontSize: 24)),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AtelierColors.tint(isDark),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(emoji, style: const TextStyle(fontSize: 20)),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -1029,7 +1225,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: colors.ink,
+                            color: AtelierColors.ink(isDark),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1039,7 +1235,7 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                           desc,
                           style: TextStyle(
                             fontSize: 12,
-                            color: colors.muted,
+                            color: AtelierColors.muted(isDark),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1048,7 +1244,8 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  Icon(Icons.chevron_right_rounded,
+                      color: AtelierColors.tealAccent(isDark)),
                 ],
               ),
             ),

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,9 +21,6 @@ class WeeklyStreakCard extends ConsumerStatefulWidget {
 
 class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
     with TickerProviderStateMixin {
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
-  late final AnimationController _flickerController;
   late final AnimationController _celebrateController;
 
   int _previousStreak = 0;
@@ -34,21 +30,6 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-
-    _pulseAnimation = CurvedAnimation(
-      parent: _pulseController,
-      curve: Curves.easeInOut,
-    );
-
-    _flickerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1650),
-    )..repeat(reverse: true);
-
     _celebrateController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 850),
@@ -57,8 +38,6 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
 
   @override
   void dispose() {
-    _pulseController.dispose();
-    _flickerController.dispose();
     _celebrateController.dispose();
     super.dispose();
   }
@@ -96,221 +75,249 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
       _previousTodayLevel = todayLevel;
     }
 
-    // Dynamic right-side status text
-    String statusText = 'Har kuni';
-    Color statusColor = colors.muted;
-
+    // Dynamic right-side status pill (Warm Atelier)
+    String statusText = 'Saqlang';
     if (todayLevel == ActivityLevel.high) {
-      statusText = 'Ajoyib kun! 🔥';
-      statusColor = const Color(0xFFFF7A00);
+      statusText = 'Ajoyib!';
     } else if (todayLevel == ActivityLevel.medium) {
-      statusText = 'Zo‘r natija ⚡';
-      statusColor = const Color(0xFFFBBF24);
-    } else if (todayNeedSave) {
-      statusText = 'Bugun saqlang';
-      statusColor = const Color(0xFFF59E0B);
+      statusText = 'Zo‘r!';
     } else if (todayLevel == ActivityLevel.low) {
-      statusText = 'Yaxshi start ✨';
-      statusColor = const Color(0xFF10B981);
+      statusText = 'Faol';
+    } else if (todayNeedSave) {
+      statusText = 'Saqlang';
     }
 
+    final xp = student?.totalXP ?? 0;
+    final level = student?.level ?? 1;
+    final xpInLevel = xp % 100;
+    final xpPct = xpInLevel.clamp(0, 100);
+    final progressVal = (xpPct / 100.0).clamp(0.08, 1.0);
     final lightweight = LiquidGlassMotion.limitedDevice;
-    final cardSigma = LiquidGlassMotion.effectiveBlurSigma(
-      enableBlur: true,
-      preferredSigma: 20.0,
-    );
-    final cardSurface = Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [
-                      Color(cardSigma > 0 ? 0x78101B3D : 0xCC101B3D),
-                      Color(cardSigma > 0 ? 0x5E28195C : 0xBA28195C),
-                    ]
-                  : [
-                      Colors.white.withValues(alpha: cardSigma > 0 ? 0.48 : 0.86),
-                      Color(cardSigma > 0 ? 0x6EDDF3FF : 0xB8DDF3FF),
-                    ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: streak > 0
-                  ? const Color(0xFFFFBE23).withValues(alpha: isDark ? 0.45 : 0.65)
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.22)
-                      : Colors.white.withValues(alpha: 0.90)),
-              width: streak > 0 ? 1.4 : 1.25,
-            ),
-            boxShadow: lightweight
-                ? null
-                : [
-                    BoxShadow(
-                      color: isDark
-                          ? Colors.black.withValues(alpha: 0.30)
-                          : const Color(0xFF7047F9).withValues(alpha: 0.11),
-                      blurRadius: 20,
-                      offset: const Offset(0, 7),
-                    ),
-                    if (streak > 0)
-                      BoxShadow(
-                        color: const Color(0xFFFFBE23).withValues(alpha: 0.14),
-                        blurRadius: 14,
-                      ),
-                  ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? const [AtelierColors.cardDark, AtelierColors.tintDark]
+              : [
+                  Colors.white,
+                  Colors.white,
+                  AtelierColors.tintLight.withValues(alpha: 0.85),
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AtelierColors.border(isDark)),
+        boxShadow: lightweight ? null : AtelierColors.cardShadow(isDark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: Emerald flame box + Streak count & Level/XP + Copper pill
+          Row(
             children: [
-              // Header Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: AtelierColors.emeraldBadgeGradient,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AtelierColors.tealSoftFor(isDark),
+                    width: 2,
+                  ),
+                  boxShadow: lightweight
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AtelierColors.teal.withValues(alpha: 0.36),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                ),
+                child: const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: AtelierColors.copperSoft,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '$streak ',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              height: 1.0,
+                              color: AtelierColors.ink(isDark),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'kunlik seriya',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AtelierColors.ink(isDark),
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Daraja $level • $xpInLevel / 100 XP',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AtelierColors.muted(isDark),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                flex: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AtelierColors.copperSoftFor(isDark),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AtelierColors.copperFor(isDark)
+                            .withValues(alpha: 0.25),
+                      ),
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (streak > 0 && !disableAnim)
-                          AnimatedBuilder(
-                            animation: _flickerController,
-                            builder: (context, child) {
-                              final flickerScale =
-                                  0.95 + (_flickerController.value * 0.12);
-                              return Transform.scale(
-                                scale: flickerScale,
-                                child: child,
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFFD600),
-                                    Color(0xFFFF7A00),
-                                    Color(0xFFEF4444),
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFFF7A00)
-                                        .withValues(alpha: 0.45),
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.local_fire_department_rounded,
-                                color: Colors.white,
-                                size: 12,
-                              ),
-                            ),
-                          )
-                        else
-                          Icon(
-                            Icons.local_fire_department_rounded,
-                            color: streak > 0
-                                ? const Color(0xFFFF7A00)
-                                : colors.muted.withValues(alpha: 0.42),
-                            size: 15,
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: AtelierColors.copperFor(isDark),
+                            shape: BoxShape.circle,
                           ),
+                        ),
                         const SizedBox(width: 5),
-                        Flexible(
-                          child: disableAnim
-                              ? Text(
-                                  '$streak kunlik seriya',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Nunito',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: colors.ink,
-                                  ),
-                                )
-                              : TweenAnimationBuilder<int>(
-                                  tween: IntTween(
-                                      begin: _previousStreak, end: streak),
-                                  duration: const Duration(milliseconds: 520),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (context, val, _) {
-                                    return Text(
-                                      '$val kunlik seriya',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: 'Nunito',
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: colors.ink,
-                                      ),
-                                    );
-                                  },
-                                ),
+                        Text(
+                          statusText,
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: AtelierColors.copperFor(isDark),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Middle row: Emerald XP progress bar + percentage
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: AtelierColors.tint(isDark),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color:
+                          AtelierColors.border(isDark).withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: progressVal,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
-                          color: statusColor.withValues(
-                              alpha: statusText == 'Har kuni' ? 0.10 : 0.14),
+                          gradient: AtelierColors.emeraldProgressGradient,
                           borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          statusText,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: statusColor,
-                          ),
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 7),
-
-              // 7 Day Circles Row
-              Row(
-                children: List.generate(data.days.length, (index) {
-                  final day = data.days[index];
-                  return Expanded(
-                    child: _buildDayItem(
-                        day, isDark, colors, isProUser, disableAnim),
-                  );
-                }),
+              const SizedBox(width: 10),
+              Text(
+                '$xpPct%',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: AtelierColors.tealAccent(isDark),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),
-        );
-    final cardRadius = BorderRadius.circular(24);
-    if (cardSigma > 0) {
-      return ClipRRect(
-        borderRadius: cardRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: cardSigma, sigmaY: cardSigma),
-          child: cardSurface,
-        ),
-      );
-    }
-    return ClipRRect(
-      borderRadius: cardRadius,
-      child: cardSurface,
+          const SizedBox(height: 14),
+
+          // Bottom row: 7-day Warm Atelier strip
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AtelierColors.tint(isDark).withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AtelierColors.border(isDark).withValues(alpha: 0.8),
+              ),
+            ),
+            child: Row(
+              children: List.generate(data.days.length, (index) {
+                final day = data.days[index];
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index == data.days.length - 1 ? 0 : 4,
+                    ),
+                    child: _buildDayItem(
+                      day,
+                      isDark,
+                      colors,
+                      isProUser,
+                      disableAnim,
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -321,297 +328,78 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
     bool isProUser,
     bool disableAnim,
   ) {
-    final isToday = day.isToday;
+    final isActive = day.isToday ||
+        (!day.isFuture && day.level != ActivityLevel.none);
+    final shortLabel = day.weekday.length > 2
+        ? day.weekday.substring(0, 2)
+        : day.weekday;
 
     return GestureDetector(
       onTap: () => _showDayDetails(day, colors),
       behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Weekday label
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              day.weekday,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 9,
-                fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
-                color: isToday
-                    ? (isDark
-                        ? const Color(0xFFC4B5FD)
-                        : const Color(0xFF6C47FF))
-                    : colors.muted,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        decoration: BoxDecoration(
+          gradient: isActive ? AtelierColors.emeraldBadgeGradient : null,
+          color: isActive
+              ? null
+              : AtelierColors.card(isDark).withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive
+                ? AtelierColors.copperSoft.withValues(alpha: 0.45)
+                : AtelierColors.border(isDark).withValues(alpha: 0.45),
+          ),
+          boxShadow: isActive && !LiquidGlassMotion.limitedDevice
+              ? [
+                  BoxShadow(
+                    color: AtelierColors.teal.withValues(alpha: 0.34),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                shortLabel,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                  color: isActive ? Colors.white : AtelierColors.muted(isDark),
+                  height: 1.1,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 3),
-
-          // Circle representation
-          _buildDayCircle(day, isDark, colors, isProUser, disableAnim),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDayCircle(
-    ActivityDayItem day,
-    bool isDark,
-    AppThemeColors colors,
-    bool isProUser,
-    bool disableAnim,
-  ) {
-    final isToday = day.isToday;
-    final isFuture = day.isFuture;
-    final level = day.level;
-
-    // 1. Future day: muted translucent default circle
-    if (isFuture) {
-      return Container(
-        height: 22,
-        width: 22,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isDark
-              ? const Color(0xFF8B5CF6).withValues(alpha: 0.08)
-              : colors.field.withValues(alpha: 0.55),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : colors.border.withValues(alpha: 0.7),
-            width: 0.9,
-          ),
-        ),
-        child: Center(
-          child: Container(
-            width: 3.5,
-            height: 3.5,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.muted.withValues(alpha: 0.28),
-            ),
-          ),
-        ),
-      );
-    }
-
-    // 2. Today with NO activity yet: bright purple ring + smooth pulse
-    if (isToday && level == ActivityLevel.none) {
-      final circle = Container(
-        height: 23,
-        width: 23,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isDark
-              ? const Color(0xFF8B5CF6).withValues(alpha: 0.16)
-              : const Color(0xFF7C3AED).withValues(alpha: 0.08),
-          border: Border.all(
-            color: const Color(0xFF8B5CF6),
-            width: 1.7,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF8B5CF6).withValues(alpha: 0.30),
-              blurRadius: 7,
-              spreadRadius: 1,
-            ),
+            const SizedBox(height: 4),
+            if (isActive)
+              const Icon(
+                Icons.local_fire_department_rounded,
+                size: 14,
+                color: AtelierColors.copperSoft,
+              )
+            else
+              Container(
+                width: 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
+                  color: AtelierColors.border(isDark),
+                  shape: BoxShape.circle,
+                ),
+              ),
           ],
         ),
-        child: const Center(
-          child: Icon(
-            Icons.local_fire_department_rounded,
-            color: Color(0xFFA78BFA),
-            size: 12,
-          ),
-        ),
-      );
-
-      if (disableAnim) return circle;
-
-      return AnimatedBuilder(
-        animation: _pulseAnimation,
-        builder: (context, _) {
-          final scale = 1.0 + (_pulseAnimation.value * 0.09);
-          final glowAlpha = 0.22 + (_pulseAnimation.value * 0.34);
-
-          return Transform.scale(
-            scale: scale,
-            child: Container(
-              height: 23,
-              width: 23,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isDark
-                    ? const Color(0xFF8B5CF6).withValues(alpha: 0.16)
-                    : const Color(0xFF7C3AED).withValues(alpha: 0.08),
-                border: Border.all(
-                  color: const Color(0xFF8B5CF6),
-                  width: 1.7,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: glowAlpha),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.local_fire_department_rounded,
-                  color: Color(0xFFA78BFA),
-                  size: 12,
-                ),
-              ),
-            ),
-          );
-        },
-      );
-    }
-
-    // 3. Passed day with NO activity: NO "X" — soft muted circle with unlit flame / dot
-    if (!isToday && level == ActivityLevel.none) {
-      return Container(
-        height: 22,
-        width: 22,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isDark
-              ? const Color(0xFF94A3B8).withValues(alpha: 0.10)
-              : const Color(0xFF8B5CF6).withValues(alpha: 0.07),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.11)
-                : const Color(0xFF8B5CF6).withValues(alpha: 0.14),
-            width: 0.9,
-          ),
-        ),
-        child: Center(
-          child: Icon(
-            Icons.local_fire_department_rounded,
-            color: colors.muted.withValues(alpha: 0.28),
-            size: 11,
-          ),
-        ),
-      );
-    }
-
-    // 4. Completed Day (Flame or PRO/High Super-Flame)
-    final isSuperFlame = level == ActivityLevel.high ||
-        (isProUser && day.lessonsCompleted >= 1 && day.score >= 15);
-    final circleSize = isSuperFlame ? 25.0 : 22.0;
-
-    final gradient = isSuperFlame
-        ? const LinearGradient(
-            colors: [
-              Color(0xFFFFEA61),
-              Color(0xFFFF8800),
-              Color(0xFFEF233C),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
-        : const LinearGradient(
-            colors: [
-              Color(0xFFFFD60A),
-              Color(0xFFFF7A00),
-              Color(0xFFEF4444),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          );
-
-    final shadows = isSuperFlame
-        ? [
-            BoxShadow(
-              color: const Color(0xFFFFB703).withValues(alpha: 0.58),
-              blurRadius: 10,
-              spreadRadius: 1.5,
-            ),
-            BoxShadow(
-              color: const Color(0xFFEF233C).withValues(alpha: 0.35),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ]
-        : [
-            BoxShadow(
-              color: const Color(0xFFFF7A00).withValues(alpha: 0.42),
-              blurRadius: 7,
-              spreadRadius: 0.5,
-            ),
-          ];
-
-    Widget flameCircle = Container(
-      height: circleSize,
-      width: circleSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: gradient,
-        boxShadow: shadows,
-        border: isSuperFlame
-            ? Border.all(color: const Color(0xFFFFF3B0), width: 1.2)
-            : (isToday ? Border.all(color: Colors.amber, width: 1.1) : null),
       ),
-      child: Center(
-        child: Icon(
-          Icons.local_fire_department_rounded,
-          color: Colors.white,
-          size: isSuperFlame ? 15 : 13,
-        ),
-      ),
-    );
-
-    if (disableAnim) {
-      return flameCircle;
-    }
-
-    return AnimatedBuilder(
-      animation: Listenable.merge([
-        _flickerController,
-        if (isToday) _celebrateController,
-      ]),
-      builder: (context, child) {
-        final phase = math.sin(_flickerController.value * math.pi);
-        final flickerScale =
-            isSuperFlame ? (0.96 + phase * 0.09) : (0.97 + phase * 0.05);
-        final popBoost = isToday && _celebrateController.isAnimating
-            ? (math.sin(_celebrateController.value * math.pi) * 0.28)
-            : 0.0;
-
-        return SizedBox(
-          width: 28,
-          height: 26,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              // Sparkle particles for Super Flame OR Today completion burst
-              if (isSuperFlame || (isToday && _celebrateController.isAnimating))
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _SparkleParticlesPainter(
-                      progress: _celebrateController.isAnimating
-                          ? _celebrateController.value
-                          : _flickerController.value,
-                      isBurst: isToday && _celebrateController.isAnimating,
-                    ),
-                  ),
-                ),
-              Transform.scale(
-                scale: flickerScale + popBoost,
-                child: child,
-              ),
-            ],
-          ),
-        );
-      },
-      child: flameCircle,
     );
   }
+
 
   void _showDayDetails(ActivityDayItem day, AppThemeColors colors) {
     final isDark = colors.isDark;
@@ -1018,15 +806,15 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
       decoration: BoxDecoration(
         color: isHighlight
             ? (colors.isDark
-                ? const Color(0xFF7C3AED).withValues(alpha: 0.15)
-                : const Color(0xFF7C3AED).withValues(alpha: 0.08))
+                ? const Color(0xFF047857).withValues(alpha: 0.15)
+                : const Color(0xFF047857).withValues(alpha: 0.08))
             : (colors.isDark
                 ? Colors.white.withValues(alpha: 0.04)
                 : colors.field),
         borderRadius: BorderRadius.circular(14),
         border: isHighlight
             ? Border.all(
-                color: const Color(0xFF7C3AED).withValues(alpha: 0.4),
+                color: const Color(0xFF047857).withValues(alpha: 0.4),
                 width: 1.2)
             : null,
       ),
@@ -1054,7 +842,7 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
                   fontFamily: 'Nunito',
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
-                  color: isHighlight ? const Color(0xFF7C3AED) : colors.ink,
+                  color: isHighlight ? const Color(0xFF047857) : colors.ink,
                 ),
               ),
               Text(
@@ -1074,45 +862,3 @@ class _WeeklyStreakCardState extends ConsumerState<WeeklyStreakCard>
   }
 }
 
-class _SparkleParticlesPainter extends CustomPainter {
-  final double progress;
-  final bool isBurst;
-
-  const _SparkleParticlesPainter({
-    required this.progress,
-    this.isBurst = false,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final baseRadius = size.shortestSide * 0.48;
-    const count = 6;
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (var i = 0; i < count; i++) {
-      final angle = (i * (2 * math.pi / count)) + (progress * math.pi * 0.8);
-      final dist = isBurst
-          ? baseRadius + (progress * 11.0)
-          : baseRadius + (math.sin(progress * math.pi + i) * 3.0);
-      final alpha = isBurst
-          ? (1.0 - progress).clamp(0.0, 1.0)
-          : (0.45 + 0.55 * math.sin(progress * math.pi + i * 0.9).abs())
-              .clamp(0.0, 1.0);
-      paint.color =
-          (i.isEven ? const Color(0xFFFFD60A) : const Color(0xFFFF7A00))
-              .withValues(alpha: alpha);
-
-      final offset = Offset(
-        center.dx + math.cos(angle) * dist,
-        center.dy + math.sin(angle) * dist,
-      );
-      canvas.drawCircle(offset, isBurst ? 1.8 : 1.35, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparkleParticlesPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.isBurst != isBurst;
-  }
-}

@@ -3,7 +3,100 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Semantic Design Extension for MathCity AI (Light & Dark Mode)
+/// Exact Warm Atelier (Stitch MathCity AI Elite UI) color palette tokens.
+abstract final class AtelierColors {
+  static const Color bgLight = Color(0xFFF5FAF7);
+  static const Color cardLight = Color(0xFFFFFFFF);
+  static const Color tintLight = Color(0xFFEBF5EF);
+  static const Color borderLight = Color(0xFFD3E7DC);
+  static const Color inkLight = Color(0xFF0D261C);
+  static const Color mutedLight = Color(0xFF47685A);
+
+  static const Color bgDark = Color(0xFF081410);
+  static const Color cardDark = Color(0xFF0F211A);
+  static const Color tintDark = Color(0xFF152D24);
+  static const Color borderDark = Color(0xFF214235);
+  static const Color inkDark = Color(0xFFEFF8F3);
+  static const Color mutedDark = Color(0xFF96B8A8);
+
+  static const Color teal = Color(0xFF047857);
+  static const Color tealMid = Color(0xFF059669);
+  static const Color tealDeep = Color(0xFF064E3B);
+  static const Color tealLight = Color(0xFF10B981);
+  static const Color tealSoft = Color(0xFFD1FAE5);
+  static const Color tealSoftDark = Color(0xFF0B3528);
+
+  static const Color copper = Color(0xFFB45309);
+  static const Color copperBright = Color(0xFFF59E0B);
+  static const Color copperSoft = Color(0xFFFEF3C7);
+  static const Color copperSoftDark = Color(0xFF3B280D);
+
+  static Color bg(bool isDark) => isDark ? bgDark : bgLight;
+  static Color card(bool isDark) => isDark ? cardDark : cardLight;
+  static Color tint(bool isDark) => isDark ? tintDark : tintLight;
+  static Color border(bool isDark) => isDark ? borderDark : borderLight;
+  static Color ink(bool isDark) => isDark ? inkDark : inkLight;
+  static Color muted(bool isDark) => isDark ? mutedDark : mutedLight;
+  static Color tealSoftFor(bool isDark) => isDark ? tealSoftDark : tealSoft;
+  static Color tealAccent(bool isDark) => isDark ? tealLight : teal;
+  static Color copperFor(bool isDark) => isDark ? copperBright : copper;
+  static Color copperSoftFor(bool isDark) =>
+      isDark ? copperSoftDark : copperSoft;
+
+  static const LinearGradient emeraldHeroGradient = LinearGradient(
+    colors: [tealDeep, teal, tealDeep],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient emeraldBadgeGradient = LinearGradient(
+    colors: [teal, tealDeep],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient emeraldProgressGradient = LinearGradient(
+    colors: [tealLight, teal],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
+  static List<BoxShadow> cardShadow(bool isDark) => isDark
+      ? const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ]
+      : const [
+          BoxShadow(
+            color: Color(0x18047857),
+            blurRadius: 20,
+            spreadRadius: -8,
+            offset: Offset(0, 10),
+          ),
+        ];
+
+  static List<BoxShadow> heroShadow(bool isDark) => isDark
+      ? const [
+          BoxShadow(
+            color: Color(0x4D000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ]
+      : const [
+          BoxShadow(
+            color: Color(0x52047857),
+            blurRadius: 26,
+            spreadRadius: -10,
+            offset: Offset(0, 12),
+          ),
+        ];
+}
+
+/// Semantic Design Extension for MathCity AI (Warm Atelier Light & Dark Mode)
 class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color primary;
   final Color primaryDark;
@@ -52,35 +145,35 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   });
 
   static const light = AppThemeColors(
-    primary: Color(0xFF7C3AED), // Primary Accent #7C3AED
-    primaryDark: Color(0xFF6D28D9),
-    primaryLight: Color(0xFFEDE9FE),
-    ink: Color(0xFF17152B), // Primary Text #17152B
-    muted: Color(0xFF626579), // Secondary Text #626579
-    inactive: Color(0xFF9497A8),
-    bg: Color(0xFFF7F8FC), // Background #F7F8FC
-    card: Color(0xFFFFFFFF), // Card #FFFFFF
-    cardGlass: Color(0xEEFFFFFF),
+    primary: Color(0xFF047857), // Warm Atelier Emerald Teal
+    primaryDark: Color(0xFF064E3B),
+    primaryLight: Color(0xFFD1FAE5),
+    ink: Color(0xFF0D261C), // Forest Ink
+    muted: Color(0xFF47685A), // Forest Muted
+    inactive: Color(0xFF739285),
+    bg: Color(0xFFF5FAF7), // Warm Mint Alabaster
+    card: Color(0xFFFFFFFF),
+    cardGlass: Color(0xEBFFFFFF),
     field: Color(0xFFFFFFFF),
-    border: Color(0xFFE2E5EF), // Border #E2E5EF
-    gold: Color(0xFFFFD66B),
-    proDark: Color(0xFF2A1B7A),
-    flame: Color(0xFFE5611B),
-    podiumGold: Color(0xFFFFD700),
-    podiumSilver: Color(0xFF94A3B8),
-    podiumBronze: Color(0xFFF97316),
+    border: Color(0xFFD3E7DC),
+    gold: Color(0xFFB45309),
+    proDark: Color(0xFF064E3B),
+    flame: Color(0xFFB45309),
+    podiumGold: Color(0xFFB45309),
+    podiumSilver: Color(0xFF64748B),
+    podiumBronze: Color(0xFFD97706),
     goldGradient: LinearGradient(
-      colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
+      colors: [Color(0xFFF59E0B), Color(0xFFB45309)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     proGradient: LinearGradient(
-      colors: [Color(0xFF2A1B7A), Color(0xFF5B3BE8), Color(0xFF9B7CFF)],
+      colors: [Color(0xFF064E3B), Color(0xFF047857), Color(0xFF059669)],
       begin: Alignment(-0.7, -0.7),
       end: Alignment(0.7, 0.7),
     ),
     cosmicGradient: LinearGradient(
-      colors: [Color(0xFFF7F8FC), Color(0xFFECEFF8)],
+      colors: [Color(0xFFF5FAF7), Color(0xFFEBF5EF)],
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
     ),
@@ -88,35 +181,35 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   );
 
   static const dark = AppThemeColors(
-    primary: Color(0xFFA78BFA), // Primary Accent #A78BFA
-    primaryDark: Color(0xFFC4B5FD),
-    primaryLight: Color(0xFF2E1E6B),
-    ink: Color(0xFFFFFFFF), // Primary Text #FFFFFF
-    muted: Color(0xFFB5B2C7), // Secondary Text #B5B2C7
-    inactive: Color(0xFF75718E),
-    bg: Color(0xFF0D0B18), // Background #0D0B18
-    card: Color(0xFF1B182C), // Card #1B182C
-    cardGlass: Color(0xD91B182C),
-    field: Color(0xFF241F3A),
-    border: Color(0xFF302A46), // Border #302A46
-    gold: Color(0xFFFFD66B),
-    proDark: Color(0xFF2A1B7A),
-    flame: Color(0xFFE5611B),
-    podiumGold: Color(0xFFFFD700),
+    primary: Color(0xFF10B981), // Bright Emerald in Dark Mode
+    primaryDark: Color(0xFF059669),
+    primaryLight: Color(0xFF0B3528),
+    ink: Color(0xFFEFF8F3),
+    muted: Color(0xFF96B8A8),
+    inactive: Color(0xFF608072),
+    bg: Color(0xFF081410),
+    card: Color(0xFF0F211A),
+    cardGlass: Color(0xD90F211A),
+    field: Color(0xFF152D24),
+    border: Color(0xFF214235),
+    gold: Color(0xFFF59E0B),
+    proDark: Color(0xFF064E3B),
+    flame: Color(0xFFF59E0B),
+    podiumGold: Color(0xFFF59E0B),
     podiumSilver: Color(0xFF94A3B8),
     podiumBronze: Color(0xFFF97316),
     goldGradient: LinearGradient(
-      colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
+      colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     proGradient: LinearGradient(
-      colors: [Color(0xFF2A1B7A), Color(0xFF5B3BE8), Color(0xFF9B7CFF)],
+      colors: [Color(0xFF064E3B), Color(0xFF047857), Color(0xFF059669)],
       begin: Alignment(-0.7, -0.7),
       end: Alignment(0.7, 0.7),
     ),
     cosmicGradient: LinearGradient(
-      colors: [Color(0xFF0D0B18), Color(0xFF18132C)],
+      colors: [Color(0xFF081410), Color(0xFF0F211A)],
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
     ),
