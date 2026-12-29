@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1688,7 +1687,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.nunito(
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: const ['Noto Sans', 'Noto Color Emoji', 'sans-serif'],
       fontSize: size,
       fontWeight: weight,
       color: color,

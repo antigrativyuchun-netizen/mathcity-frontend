@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
 class TeenTheme {
@@ -12,7 +11,8 @@ class TeenTheme {
   ];
 
   static ThemeData get theme {
-    final textTheme = GoogleFonts.interTextTheme().apply(
+    final textTheme = ThemeData.dark().textTheme.apply(
+      fontFamily: 'Noto Sans',
       bodyColor: AppColors.teenWhiteText,
       displayColor: AppColors.teenWhiteText,
       fontFamilyFallback: fallbackFonts,
@@ -30,31 +30,41 @@ class TeenTheme {
         error: Colors.redAccent,
       ),
       textTheme: textTheme.copyWith(
-        displayLarge: GoogleFonts.inter(
+        displayLarge: const TextStyle(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 30,
           fontWeight: FontWeight.w800,
           color: AppColors.teenWhiteText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        titleLarge: GoogleFonts.inter(
+        ),
+        titleLarge: const TextStyle(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 22,
           fontWeight: FontWeight.w700,
           color: AppColors.teenWhiteText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        titleMedium: GoogleFonts.inter(
+        ),
+        titleMedium: const TextStyle(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           color: AppColors.teenWhiteText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        bodyLarge: GoogleFonts.inter(
+        ),
+        bodyLarge: const TextStyle(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 15,
           fontWeight: FontWeight.w400,
           color: AppColors.teenWhiteText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        bodyMedium: GoogleFonts.inter(
+        ),
+        bodyMedium: const TextStyle(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: AppColors.teenMutedText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.teenSurface,
@@ -73,10 +83,12 @@ class TeenTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: const TextStyle(
+            fontFamily: 'Noto Sans',
+            fontFamilyFallback: fallbackFonts,
             fontSize: 15,
             fontWeight: FontWeight.w700,
-          ).copyWith(fontFamilyFallback: fallbackFonts),
+          ),
         ),
       ),
     );

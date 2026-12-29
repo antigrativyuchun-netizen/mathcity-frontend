@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
 class KidsTheme {
@@ -12,7 +11,8 @@ class KidsTheme {
   ];
 
   static ThemeData get theme {
-    final textTheme = GoogleFonts.nunitoTextTheme().apply(
+    final textTheme = ThemeData.light().textTheme.apply(
+      fontFamily: 'Nunito',
       bodyColor: AppColors.kidsDarkText,
       displayColor: AppColors.kidsDarkText,
       fontFamilyFallback: fallbackFonts,
@@ -30,31 +30,41 @@ class KidsTheme {
         error: AppColors.kidsError,
       ),
       textTheme: textTheme.copyWith(
-        displayLarge: GoogleFonts.nunito(
+        displayLarge: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 28,
           fontWeight: FontWeight.w800,
           color: AppColors.kidsDarkText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        titleLarge: GoogleFonts.nunito(
+        ),
+        titleLarge: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 22,
           fontWeight: FontWeight.w700,
           color: AppColors.kidsDarkText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        titleMedium: GoogleFonts.nunito(
+        ),
+        titleMedium: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.kidsDarkText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        bodyLarge: GoogleFonts.nunito(
+        ),
+        bodyLarge: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: AppColors.kidsDarkText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
-        bodyMedium: GoogleFonts.nunito(
+        ),
+        bodyMedium: const TextStyle(
+          fontFamily: 'Nunito',
+          fontFamilyFallback: fallbackFonts,
           fontSize: 14,
           fontWeight: FontWeight.w500,
           color: AppColors.kidsSecondaryText,
-        ).copyWith(fontFamilyFallback: fallbackFonts),
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.kidsSurface,
@@ -73,10 +83,12 @@ class KidsTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          textStyle: GoogleFonts.nunito(
+          textStyle: const TextStyle(
+            fontFamily: 'Nunito',
+            fontFamilyFallback: fallbackFonts,
             fontSize: 16,
             fontWeight: FontWeight.w700,
-          ).copyWith(fontFamilyFallback: fallbackFonts),
+          ),
         ),
       ),
     );

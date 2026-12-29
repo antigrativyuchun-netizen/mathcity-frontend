@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens and typography specifically crafted for MathCity AI Onboarding Flow v2.
 class OnboardingTheme {
@@ -78,101 +77,57 @@ class OnboardingTheme {
 
   // ─── Typography ───────────────────────────────────────────────────────────
   static TextStyle titleStyle({Color color = ink, double fontSize = 30}) {
-    try {
-      return GoogleFonts.nunito(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-        letterSpacing: -0.5,
-        height: 1.25,
-      ).copyWith(fontFamilyFallback: fallbackFonts);
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'Nunito',
-        fontFamilyFallback: fallbackFonts,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-        letterSpacing: -0.5,
-        height: 1.25,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: fallbackFonts,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: color,
+      letterSpacing: -0.5,
+      height: 1.25,
+    );
   }
 
   static TextStyle subStyle({Color color = muted, double fontSize = 15}) {
-    try {
-      return GoogleFonts.nunito(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w500,
-        color: color,
-        height: 1.45,
-      ).copyWith(fontFamilyFallback: fallbackFonts);
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'Nunito',
-        fontFamilyFallback: fallbackFonts,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w500,
-        color: color,
-        height: 1.45,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: fallbackFonts,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w500,
+      color: color,
+      height: 1.45,
+    );
   }
 
   static TextStyle labelStyle({Color color = ink, double fontSize = 15}) {
-    try {
-      return GoogleFonts.nunito(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-      ).copyWith(fontFamilyFallback: fallbackFonts);
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'Nunito',
-        fontFamilyFallback: fallbackFonts,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: fallbackFonts,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: color,
+    );
   }
 
   static TextStyle inputStyle({Color color = ink, double fontSize = 16}) {
-    try {
-      return GoogleFonts.nunito(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-      ).copyWith(fontFamilyFallback: fallbackFonts);
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'Nunito',
-        fontFamilyFallback: fallbackFonts,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: fallbackFonts,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: color,
+    );
   }
 
   static TextStyle buttonStyle(
       {Color color = Colors.white, double fontSize = 17}) {
-    try {
-      return GoogleFonts.nunito(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-        letterSpacing: 0.2,
-      ).copyWith(fontFamilyFallback: fallbackFonts);
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'Nunito',
-        fontFamilyFallback: fallbackFonts,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: color,
-        letterSpacing: 0.2,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'Nunito',
+      fontFamilyFallback: fallbackFonts,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: color,
+      letterSpacing: 0.2,
+    );
   }
 }
