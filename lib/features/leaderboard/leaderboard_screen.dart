@@ -129,7 +129,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   List<LeaderboardUser> _leaderboard = [];
   LeaderboardUser? _myRank;
   LeaderboardContestData? _contest;
+  int _totalUsersCount = 0;
   bool _isLoading = true;
+  bool _isFetchInFlight = false;
   String? _errorTitle;
   String? _errorMessage;
   bool _isOfflineError = false;
@@ -157,9 +159,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     super.initState();
     _loadLeaderboard();
 
-    // Live background polling every 12 seconds while screen is open
-    _pollingTimer = Timer.periodic(const Duration(seconds: 12), (_) {
-      if (mounted) _loadLeaderboard(silent: true);
+    // Live background polling every 30 seconds while screen is open
+    // (avoids hammering Edge Function cold-start queues while staying live)
+    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && !_isFetchInFlight) _loadLeaderboard(silent: true);
     });
 
     // Contest countdown tick every minute (or 30s)
@@ -223,10 +226,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           _errorMessage = null;
           _leaderboard = [];
           _myRank = null;
+          _totalUsersCount = 0;
         });
       }
       return;
     }
+
+    if (_isFetchInFlight && silent) return;
+    _isFetchInFlight = true;
 
     if (!silent) {
       setState(() {
@@ -241,6 +248,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final hasTestFetcher = !kReleaseMode && widget.testFetcher != null;
     if (isTest && !hasTestFetcher) {
       final student = ref.read(studentProvider).student;
+      _isFetchInFlight = false;
       setState(() {
         _leaderboard = [
           LeaderboardUser(
@@ -275,6 +283,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             level: student?.level ?? 1,
           ),
         ];
+        _totalUsersCount = _leaderboard.length;
         _myRank = _leaderboard[2];
         _isLoading = false;
       });
@@ -293,16 +302,35 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         limit = 100;
       }
 
-      final res = hasTestFetcher
-          ? await widget.testFetcher!(_selectedScope, limit)
-          : await ApiClient().dio.get(
-              '/leaderboard',
-              queryParameters: {'scope': _selectedScope, 'limit': limit},
-              options: Options(
-                validateStatus: (status) => true,
-              ),
-            );
-      if (res.statusCode == 200 &&
+      Response<dynamic>? res;
+      const transientStatuses = {502, 503, 504};
+      const retryDelaysMs = [700, 1500, 2800];
+      final maxAttempts = hasTestFetcher ? 1 : (retryDelaysMs.length + 1);
+
+      for (int attempt = 0; attempt < maxAttempts; attempt++) {
+        res = hasTestFetcher
+            ? await widget.testFetcher!(_selectedScope, limit)
+            : await ApiClient().dio.get(
+                '/leaderboard',
+                queryParameters: {'scope': _selectedScope, 'limit': limit},
+                options: Options(
+                  validateStatus: (status) => true,
+                ),
+              );
+        final code = res.statusCode ?? 0;
+        if (code == 200 ||
+            !transientStatuses.contains(code) ||
+            attempt == maxAttempts - 1) {
+          break;
+        }
+        await Future<void>.delayed(
+          Duration(milliseconds: retryDelaysMs[attempt]),
+        );
+        if (!mounted) return;
+      }
+
+      if (res != null &&
+          res.statusCode == 200 &&
           res.data is Map &&
           res.data['success'] == true) {
         final resMap = Map<String, dynamic>.from(res.data as Map);
@@ -324,6 +352,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 LeaderboardUser.fromJson(Map<String, dynamic>.from(item)))
             .toList();
 
+        final rawTotalCount = resMap['totalCount'] ??
+            (rawData is Map ? rawData['totalCount'] : null);
+        final parsedTotal = (rawTotalCount is num && rawTotalCount > 0)
+            ? rawTotalCount.toInt()
+            : list.length;
+
         final myRankJson = resMap['me'] ??
             (rawData is Map ? (rawData['me'] ?? rawData['myRank']) : null);
         final contestJson =
@@ -344,8 +378,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           _previousRanks[u.id] = u.rank;
         }
 
-        // Fetch detailed me stats
-        if (!hasTestFetcher) {
+        // Read detailed me stats directly from /leaderboard response first to avoid
+        // redundant round-trips that amplify Edge Function load.
+        if (myRankJson is Map) {
+          _coinsToTop100 = (myRankJson['coinsToTop100'] as num?)?.toInt() ?? 0;
+          _coinsToNextRank =
+              (myRankJson['coinsToNextRank'] as num?)?.toInt() ?? 0;
+        } else if (!hasTestFetcher && !silent) {
           try {
             final meRes = await ApiClient().dio.get(
                   '/students/leaderboard/me',
@@ -358,19 +397,40 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 meRes.data['success'] == true &&
                 meRes.data['data'] != null) {
               final meData = meRes.data['data'];
-              _coinsToTop100 = meData['coinsToTop100'] ?? 0;
-              _coinsToNextRank = meData['coinsToNextRank'] ?? 0;
+              _coinsToTop100 = (meData['coinsToTop100'] as num?)?.toInt() ?? 0;
+              _coinsToNextRank =
+                  (meData['coinsToNextRank'] as num?)?.toInt() ?? 0;
             }
           } catch (_) {}
+        }
+
+        LeaderboardUser? resolvedMe;
+        if (myRankJson is Map) {
+          resolvedMe = LeaderboardUser.fromJson(
+            Map<String, dynamic>.from(myRankJson),
+          );
+        } else {
+          final curStudent = ref.read(studentProvider).student;
+          final curUsername = (curStudent?.username ?? '').trim().toLowerCase();
+          for (final u in list) {
+            if (u.isMe ||
+                (curStudent != null &&
+                    (u.id == curStudent.id ||
+                        u.userId == curStudent.id ||
+                        (curUsername.isNotEmpty &&
+                            u.username.toLowerCase() == curUsername)))) {
+              resolvedMe = u;
+              break;
+            }
+          }
         }
 
         if (mounted) {
           setState(() {
             _leaderboard = list;
-            if (myRankJson is Map) {
-              _myRank = LeaderboardUser.fromJson(
-                Map<String, dynamic>.from(myRankJson),
-              );
+            _totalUsersCount = parsedTotal;
+            if (resolvedMe != null) {
+              _myRank = resolvedMe;
             }
             if (climbingUsers.isNotEmpty) {
               _highlightedUserIds = climbingUsers;
@@ -390,8 +450,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         }
         return;
       }
-      if (mounted && !silent) {
-        final isAuth = res.statusCode == 401;
+      if (mounted && !silent && _leaderboard.isEmpty) {
+        final isAuth = res?.statusCode == 401;
         setState(() {
           _isLoading = false;
           _isOfflineError = false;
@@ -400,12 +460,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               : 'Reytingni yuklab bo‘lmadi';
           _errorMessage = isAuth
               ? 'Sessiya muddati tugagan. Reytingni ko‘rish uchun hisobingizga qayta kiring.'
-              : 'Server vaqtincha javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.';
+              : 'Server vaqtincha band (HTTP ${res?.statusCode ?? 503}). «Qayta urinish» tugmasini bosing.';
         });
       }
     } catch (e) {
       final isNetwork = _looksLikeNetworkError(e);
-      if (mounted && !silent) {
+      if (mounted && !silent && _leaderboard.isEmpty) {
         setState(() {
           _isLoading = false;
           _isOfflineError = isNetwork;
@@ -417,10 +477,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               : 'Kutilmagan xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.';
         });
       }
-    }
-
-    if (mounted && !silent) {
-      setState(() => _isLoading = false);
+    } finally {
+      _isFetchInFlight = false;
+      if (mounted && !silent) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -742,12 +803,64 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                 backgroundColor: AtelierColors.card(isDark),
                                 child: Builder(
                                   builder: (context) {
-                                    final remainingCount =
-                                        _leaderboard.length > 3
-                                            ? _leaderboard.length - 3
-                                            : 0;
+                                    // Show EVERY user in the ranked list below the podium
+                                    // (whether 1, 2, 3, or 100 users exist) so no learner is ever hidden.
+                                    final visibleUsers = _leaderboard;
+                                    final displayTotal = _totalUsersCount > 0
+                                        ? _totalUsersCount
+                                        : visibleUsers.length;
                                     final showFewBanner =
-                                        _leaderboard.length < 5;
+                                        visibleUsers.length < 3;
+
+                                    Widget buildParticipantsHeader() {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                            top: 2, bottom: 10),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                'Barcha ishtirokchilar',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w800,
+                                                  color:
+                                                      AtelierColors.ink(isDark),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: AtelierColors
+                                                    .tealSoftFor(isDark),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '$displayTotal ta o‘quvchi',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color:
+                                                      AtelierColors.tealAccent(
+                                                          isDark),
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures()
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
 
                                     if (!isPhone) {
                                       final currentStudent =
@@ -763,61 +876,63 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                           children: [
                                             _buildContestBanner(colors, isDark),
                                             _buildTop3Podium(colors, isDark),
-                                            if (remainingCount > 0) ...[
-                                              const SizedBox(height: 8),
-                                              GridView.builder(
-                                                shrinkWrap: true,
-                                                physics:
-                                                    const NeverScrollableScrollPhysics(),
-                                                gridDelegate:
-                                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                                  crossAxisCount: 2,
-                                                  crossAxisSpacing: 12,
-                                                  mainAxisSpacing: 10,
-                                                  mainAxisExtent: 86,
-                                                ),
-                                                itemCount: remainingCount,
-                                                itemBuilder: (context, idx) {
-                                                  final user =
-                                                      _leaderboard[3 + idx];
-                                                  final isMyRow = user.isMe ||
-                                                      (_myRank != null &&
-                                                          (user.id ==
-                                                                  _myRank!.id ||
-                                                              user.userId ==
-                                                                  _myRank!
-                                                                      .userId)) ||
-                                                      (currentStudent != null &&
-                                                          (user.id ==
-                                                                  currentStudent
-                                                                      .id ||
-                                                              user.userId ==
-                                                                  currentStudent
-                                                                      .id));
-                                                  final isHighlighted =
-                                                      _highlightedUserIds
-                                                          .contains(user.id);
-                                                  return _buildLeaderboardCard(
-                                                    user: user,
-                                                    isMyRow: isMyRow,
-                                                    isHighlighted:
-                                                        isHighlighted,
-                                                    colors: colors,
-                                                    isDark: isDark,
-                                                  );
-                                                },
+                                            buildParticipantsHeader(),
+                                            GridView.builder(
+                                              shrinkWrap: true,
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              gridDelegate:
+                                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 2,
+                                                crossAxisSpacing: 12,
+                                                mainAxisSpacing: 10,
+                                                mainAxisExtent: 86,
                                               ),
-                                            ],
+                                              itemCount: visibleUsers.length,
+                                              itemBuilder: (context, idx) {
+                                                final user = visibleUsers[idx];
+                                                final isMyRow = user.isMe ||
+                                                    (_myRank != null &&
+                                                        (user.id ==
+                                                                _myRank!.id ||
+                                                            user.userId ==
+                                                                _myRank!
+                                                                    .userId)) ||
+                                                    (currentStudent != null &&
+                                                        (user.id ==
+                                                                currentStudent
+                                                                    .id ||
+                                                            user.userId ==
+                                                                currentStudent
+                                                                    .id));
+                                                final isHighlighted =
+                                                    _highlightedUserIds
+                                                        .contains(user.id);
+                                                return _buildLeaderboardCard(
+                                                  user: user,
+                                                  isMyRow: isMyRow,
+                                                  isHighlighted: isHighlighted,
+                                                  colors: colors,
+                                                  isDark: isDark,
+                                                );
+                                              },
+                                            ),
                                             if (showFewBanner)
-                                              _buildFewUsersBanner(
-                                                  colors, isDark),
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: 6),
+                                                child: _buildFewUsersBanner(
+                                                    colors, isDark),
+                                              ),
                                           ],
                                         ),
                                       );
                                     }
 
-                                    final totalCount = 2 +
-                                        remainingCount +
+                                    // 0: ContestBanner, 1: Top3Podium, 2: ParticipantsHeader,
+                                    // 3..3+visibleUsers.length-1: every user card, optional FewUsersBanner
+                                    final totalCount = 3 +
+                                        visibleUsers.length +
                                         (showFewBanner ? 1 : 0);
 
                                     return ListView.builder(
@@ -845,11 +960,15 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                           return _buildTop3Podium(
                                               colors, isDark);
                                         }
-                                        if (index > 1 + remainingCount) {
+                                        if (index == 2) {
+                                          return buildParticipantsHeader();
+                                        }
+                                        final userIndex = index - 3;
+                                        if (userIndex >= visibleUsers.length) {
                                           return _buildFewUsersBanner(
                                               colors, isDark);
                                         }
-                                        final user = _leaderboard[1 + index];
+                                        final user = visibleUsers[userIndex];
                                         final currentStudent =
                                             ref.watch(studentProvider).student;
                                         final isMyRow = user.isMe ||
@@ -1063,118 +1182,104 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     required AppThemeColors colors,
     required bool isDark,
   }) {
-    BoxDecoration decoration;
-    Color rankTextColor;
-    Widget? rankBadgeIcon;
+    final curStudent = ref.watch(studentProvider).student;
+    final displayCoins = (isMyRow &&
+            curStudent != null &&
+            curStudent.coinBalance > user.coinBalance)
+        ? curStudent.coinBalance
+        : user.coinBalance;
+    final displayXP =
+        (isMyRow && curStudent != null && curStudent.totalXP > user.totalXP)
+            ? curStudent.totalXP
+            : user.totalXP;
 
-    if (user.rank == 1) {
-      decoration = BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF9E6), Color(0xFFFFECC0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFFFC107), width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFFC107).withOpacity(0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      );
-      rankTextColor = const Color(0xFFB45309);
-      rankBadgeIcon = const Text('👑', style: TextStyle(fontSize: 18));
-    } else if (user.rank == 2) {
-      decoration = BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF25283B), const Color(0xFF2C3048)]
-              : [const Color(0xFFF1F3F9), const Color(0xFFE2E6F0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFF94A3B8), width: 1.5),
-      );
-      rankTextColor = const Color(0xFF475569);
-      rankBadgeIcon = const Text('🥈', style: TextStyle(fontSize: 16));
-    } else if (user.rank == 3) {
-      decoration = BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF2E2235), const Color(0xFF38273E)]
-              : [const Color(0xFFFFF1EB), const Color(0xFFFFE0D4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF97316), width: 1.5),
-      );
-      rankTextColor = const Color(0xFFC2410C);
-      rankBadgeIcon = const Text('🥉', style: TextStyle(fontSize: 16));
-    } else {
-      decoration = BoxDecoration(
-        color: AtelierColors.card(isDark),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isMyRow ? AtelierColors.teal : AtelierColors.border(isDark),
-          width: isMyRow ? 2.0 : 1,
-        ),
-        boxShadow: LiquidGlassMotion.limitedDevice
-            ? null
-            : AtelierColors.cardShadow(isDark),
-      );
-      rankTextColor = colors.muted;
-      rankBadgeIcon = null;
-    }
+    final isFirst = user.rank == 1;
+    final decoration = BoxDecoration(
+      gradient: isFirst
+          ? LinearGradient(
+              colors: isDark
+                  ? [
+                      AtelierColors.copperSoftDark,
+                      AtelierColors.cardDark,
+                    ]
+                  : [
+                      AtelierColors.copperSoft,
+                      Colors.white,
+                    ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            )
+          : null,
+      color: isFirst ? null : AtelierColors.card(isDark),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(
+        color: isMyRow
+            ? AtelierColors.teal
+            : isFirst
+                ? AtelierColors.copperFor(isDark).withValues(alpha: 0.45)
+                : AtelierColors.border(isDark),
+        width: isMyRow || isFirst ? 1.8 : 1,
+      ),
+      boxShadow: LiquidGlassMotion.limitedDevice
+          ? null
+          : AtelierColors.cardShadow(isDark),
+    );
+    final rankTextColor = isFirst
+        ? AtelierColors.copperFor(isDark)
+        : AtelierColors.muted(isDark);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: decoration.copyWith(
-        color: isHighlighted ? const Color(0xFFD1FAE5) : null,
+        color: isHighlighted ? AtelierColors.tealSoftFor(isDark) : null,
       ),
       child: Row(
         children: [
           // Rank Badge
-          SizedBox(
-            width: 38,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (rankBadgeIcon != null) ...[
-                  rankBadgeIcon,
-                  const SizedBox(width: 2),
-                ],
-                Text(
-                  '${user.rank}',
-                  style: TextStyle(
-                    fontSize: user.rank <= 3 ? 16 : 14,
-                    fontWeight: FontWeight.w900,
-                    color: rankTextColor,
-                  ),
-                ),
-              ],
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isFirst
+                  ? AtelierColors.copperSoftFor(isDark)
+                  : AtelierColors.tint(isDark),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: isFirst
+                    ? AtelierColors.copperFor(isDark).withValues(alpha: 0.35)
+                    : AtelierColors.border(isDark),
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '#${user.rank}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                color: rankTextColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
 
           // Real User Avatar
           UserAvatar(
             avatarUrl: user.avatarUrl,
             displayName:
                 user.displayName.isNotEmpty ? user.displayName : user.username,
-            size: 42,
-            borderColor:
-                user.rank == 1 ? const Color(0xFFFFB300) : colors.border,
-            borderWidth: user.rank == 1 ? 2.0 : 1.2,
+            size: 40,
+            borderColor: isFirst
+                ? AtelierColors.copperFor(isDark)
+                : AtelierColors.border(isDark),
+            borderWidth: isFirst ? 2.0 : 1.2,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
 
           // Username & Level
           Expanded(
+            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1186,11 +1291,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: user.rank == 1
-                              ? const Color(0xFF78350F)
-                              : colors.ink,
+                          color: AtelierColors.ink(isDark),
                         ),
                       ),
                     ),
@@ -1223,7 +1326,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
+                          color: AtelierColors.teal,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -1238,63 +1341,74 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   '${user.level}-daraja',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color:
-                        user.rank == 1 ? const Color(0xFF92400E) : colors.muted,
+                    color: AtelierColors.muted(isDark),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
 
           // Coins and XP
-          Row(
-            children: [
-              const CoinIcon(size: 16),
-              const SizedBox(width: 4),
-              Text(
-                '${user.coinBalance}',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: user.rank == 1
-                      ? const Color(0xFF92400E)
-                      : const Color(0xFFD97706),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: user.rank == 1
-                      ? AtelierColors.copperSoftFor(isDark)
-                      : AtelierColors.tealSoftFor(isDark),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const XpCoin(size: 13, showGlow: false),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${user.totalXP} XP',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: user.rank == 1
-                            ? AtelierColors.copperFor(isDark)
-                            : AtelierColors.tealAccent(isDark),
-                      ),
+          Flexible(
+            flex: 1,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CoinIcon(size: 15),
+                  const SizedBox(width: 3),
+                  Text(
+                    '$displayCoins',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      color: AtelierColors.copperFor(isDark),
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isFirst
+                          ? AtelierColors.copperSoftFor(isDark)
+                          : AtelierColors.tealSoftFor(isDark),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const XpCoin(size: 13, showGlow: false),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$displayXP XP',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isFirst
+                                ? AtelierColors.copperFor(isDark)
+                                : AtelierColors.tealAccent(isDark),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),
