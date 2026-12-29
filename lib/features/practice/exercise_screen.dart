@@ -7,11 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/responsive.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/coin_badge.dart';
-import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../core/services/sound_service.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
@@ -793,19 +790,6 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     }
   }
 
-  Color _difficultyColor(int? level) {
-    switch (level) {
-      case 1:
-        return const Color(0xFF10B981);
-      case 2:
-        return LiquidGlassPalette.primaryPurple;
-      case 3:
-        return const Color(0xFFF59E0B);
-      default:
-        return const Color(0xFF6C55E0);
-    }
-  }
-
   void _selectDifficultyInSession(int? level) {
     _autoAdvanceTimer?.cancel();
     _santaFeedbackTimer?.cancel();
@@ -832,6 +816,17 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     _loadQuestions();
   }
 
+  String _difficultyAsset(int? level) {
+    switch (level) {
+      case 2:
+        return 'assets/images/atelier/diff_medium.jpg';
+      case 3:
+        return 'assets/images/atelier/diff_hard.png';
+      default:
+        return 'assets/images/atelier/diff_easy.jpg';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
@@ -841,10 +836,11 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
 
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: colors.bg,
-        body: NewYearBackground(
-          isDark: isDark,
-          child: const Center(child: CircularProgressIndicator()),
+        backgroundColor: AtelierColors.bg(isDark),
+        body: Center(
+          child: CircularProgressIndicator(
+            color: AtelierColors.tealAccent(isDark),
+          ),
         ),
       );
     }
@@ -859,167 +855,233 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     final optionList = currentQ.options;
     final screenWidth = MediaQuery.of(context).size.width;
     final diffLevel = _activeLevel ?? _levelFromDifficulty(currentQ.difficulty);
-    final diffColor = _difficultyColor(diffLevel);
+    final pct = (progress * 100).round();
 
     Widget content = Column(
       children: [
-        // ==============================================================
-        // 1. TOP BAR: X (exit), Difficulty Pill, Real Coin Counter
-        // ==============================================================
+        // 1. Warm Atelier Top Bar: X, Difficulty Pill, Streak + Coin Pills
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Exit Button X
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: InkWell(
-                  onTap: _confirmExit,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color:
-                          colors.card.withValues(alpha: isDark ? 0.68 : 0.80),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color:
-                            Colors.white.withValues(alpha: isDark ? 0.2 : 0.85),
+              InkWell(
+                onTap: _confirmExit,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AtelierColors.card(isDark),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AtelierColors.border(isDark)),
+                  ),
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: AtelierColors.ink(isDark),
+                    size: 20,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: Center(
+                  child: PopupMenuButton<int?>(
+                    tooltip: 'Darajani tanlang',
+                    onSelected: _selectDifficultyInSession,
+                    itemBuilder: (ctx) => const [
+                      PopupMenuItem<int?>(value: 1, child: Text('Oson')),
+                      PopupMenuItem<int?>(value: 2, child: Text('O‘rta')),
+                      PopupMenuItem<int?>(value: 3, child: Text('Qiyin')),
+                    ],
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(6, 5, 11, 5),
+                        decoration: BoxDecoration(
+                          color: AtelierColors.card(isDark),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AtelierColors.border(isDark),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ClipOval(
+                              child: Image.asset(
+                                _difficultyAsset(diffLevel),
+                                width: 22,
+                                height: 22,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.tune_rounded,
+                                  size: 16,
+                                  color: AtelierColors.tealAccent(isDark),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _difficultyLabel(_activeLevel),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: AtelierColors.ink(isDark),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: AtelierColors.muted(isDark),
+                            ),
+                          ],
+                        ),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                flex: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_consecutiveCorrect > 0) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AtelierColors.tealSoftFor(isDark),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.local_fire_department_rounded,
+                                size: 14,
+                                color: AtelierColors.tealAccent(isDark),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${_consecutiveCorrect}x',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: AtelierColors.tealAccent(isDark),
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      CoinBadge(
+                        key: _coinBadgeKey,
+                        count: totalCoins,
+                        size: 24,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Framed Progress Pill Card ("● Misol X / 20" + "5% bajarildi")
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+            decoration: BoxDecoration(
+              color: AtelierColors.card(isDark),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AtelierColors.border(isDark)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: AtelierColors.tealAccent(isDark),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Misol ${_currentIndex + 1} / $totalQ',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: AtelierColors.ink(isDark),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
-                    child:
-                        Icon(Icons.close_rounded, color: colors.ink, size: 22),
-                  ),
-                ),
-              ),
-
-              // Difficulty selector pill
-              Flexible(
-                child: PopupMenuButton<int?>(
-                  tooltip: 'Darajani tanlang',
-                  onSelected: _selectDifficultyInSession,
-                  itemBuilder: (ctx) => const [
-                    PopupMenuItem<int?>(value: 1, child: Text('🌟 Oson')),
-                    PopupMenuItem<int?>(value: 2, child: Text('⚡ O‘rta')),
-                    PopupMenuItem<int?>(value: 3, child: Text('🚀 Qiyin')),
+                    Text(
+                      '$pct% bajarildi',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: AtelierColors.tealAccent(isDark),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ],
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: diffColor.withValues(alpha: isDark ? 0.24 : 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: diffColor.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.tune_rounded, size: 14, color: diffColor),
-                          const SizedBox(width: 5),
-                          Text(
-                            _difficultyLabel(_activeLevel),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: diffColor,
-                            ),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: SizedBox(
+                    height: 6,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.0, end: progress),
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, val, child) {
+                        return LinearProgressIndicator(
+                          value: val,
+                          backgroundColor: AtelierColors.tint(isDark),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AtelierColors.tealAccent(isDark),
                           ),
-                          const SizedBox(width: 2),
-                          Icon(Icons.keyboard_arrow_down_rounded,
-                              size: 16, color: diffColor),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
-              ),
-
-              // Coin Badge Target
-              CoinBadge(
-                key: _coinBadgeKey,
-                count: totalCoins,
-                size: 26,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
 
-        // Progress Header: "Misol X / 20" & Animated Bar
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Misol ${_currentIndex + 1} / $totalQ',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: colors.muted,
-                    ),
-                  ),
-                  Text(
-                    '${(progress * 100).round()}%',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF6C55E0),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 8,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0.0, end: progress),
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, val, child) {
-                      return LinearProgressIndicator(
-                        value: val,
-                        backgroundColor: colors.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF6C55E0)),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        const SizedBox(height: 14),
 
-        const SizedBox(height: 16),
-
-        // ==============================================================
-        // 2. SCROLLABLE QUESTION CARD & OPTIONS
-        // ==============================================================
+        // 2. Scrollable Deep Emerald Question Card & 2x2 Option Grid
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Column(
               children: [
-                // Question Card with entrance animation & shake on error
                 AnimatedBuilder(
                   animation: _shakeAnimation,
                   builder: (context, child) {
@@ -1039,90 +1101,181 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 if (_showSantaFeedback && _isCorrect)
                   _buildSantaReactionBanner(colors),
 
-                // Options A, B, C, D
-                Column(
-                  children: List.generate(optionList.length, (idx) {
-                    final option = optionList[idx];
-                    final letter = String.fromCharCode(65 + idx); // A, B, C, D
-                    return _buildOptionCard(
-                      key: _optionKeys[idx],
-                      letter: letter,
-                      optionText: option,
-                      isSelected: _selectedOption == option,
-                      colors: colors,
-                      currentQ: currentQ,
+                // 2x2 Warm Atelier Option Cards Grid
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final useTwoCol = constraints.maxWidth >= 290 &&
+                        optionList.length == 4 &&
+                        optionList.every((o) => o.length <= 14);
+                    if (!useTwoCol) {
+                      return Column(
+                        children: List.generate(optionList.length, (idx) {
+                          final option = optionList[idx];
+                          final letter = String.fromCharCode(65 + idx);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _buildOptionCard(
+                              key: _optionKeys[idx],
+                              letter: letter,
+                              optionText: option,
+                              isSelected: _selectedOption == option,
+                              colors: colors,
+                              currentQ: currentQ,
+                              compactGrid: false,
+                            ),
+                          );
+                        }),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildOptionCard(
+                                key: _optionKeys[0],
+                                letter: 'A',
+                                optionText: optionList[0],
+                                isSelected: _selectedOption == optionList[0],
+                                colors: colors,
+                                currentQ: currentQ,
+                                compactGrid: true,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildOptionCard(
+                                key: _optionKeys[1],
+                                letter: 'B',
+                                optionText: optionList[1],
+                                isSelected: _selectedOption == optionList[1],
+                                colors: colors,
+                                currentQ: currentQ,
+                                compactGrid: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildOptionCard(
+                                key: _optionKeys[2],
+                                letter: 'C',
+                                optionText: optionList[2],
+                                isSelected: _selectedOption == optionList[2],
+                                colors: colors,
+                                currentQ: currentQ,
+                                compactGrid: true,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildOptionCard(
+                                key: _optionKeys[3],
+                                letter: 'D',
+                                optionText: optionList[3],
+                                isSelected: _selectedOption == optionList[3],
+                                colors: colors,
+                                currentQ: currentQ,
+                                compactGrid: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     );
-                  }),
+                  },
                 ),
-
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
               ],
             ),
           ),
         ),
 
-        // ==============================================================
-        // 3. BOTTOM ACTION BAR ("Javobni tekshirish" / "Keyingi")
-        // ==============================================================
+        // 3. Bottom Action Bar ("Javobni tekshirish →" + Ustoz AI helper)
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          child: _buildBottomButton(colors),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildBottomButton(colors),
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: () => context.push('/kids/ustoz'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.smart_toy_outlined,
+                      size: 15,
+                      color: AtelierColors.tealAccent(isDark),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Tushunmadim • Ustoz AI dan so‘rash',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AtelierColors.muted(isDark),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
 
     Widget finalBody = content;
     if (screenWidth >= 1024) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      finalBody = DecoratedBox(
-        decoration: mathCityWideBackdropDecoration(isDark),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: content,
-                      ),
+      finalBody = Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: content,
                     ),
                   ),
-                  const SizedBox(width: 20),
-                  SizedBox(
-                    width: 260,
-                    child: _buildDesktopStepsPanel(
-                      colors: colors,
-                      totalQ: totalQ,
-                      progress: progress,
-                      totalCoins: totalCoins,
-                    ),
+                ),
+                const SizedBox(width: 20),
+                SizedBox(
+                  width: 260,
+                  child: _buildDesktopStepsPanel(
+                    colors: colors,
+                    totalQ: totalQ,
+                    progress: progress,
+                    totalCoins: totalCoins,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       );
     } else if (screenWidth >= 600) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      finalBody = DecoratedBox(
-        decoration: mathCityWideBackdropDecoration(isDark),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: content,
-          ),
+      finalBody = Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: content,
         ),
       );
     }
@@ -1132,88 +1285,79 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
       autofocus: true,
       onKeyEvent: _handleKeyEvent,
       child: Scaffold(
-        backgroundColor: colors.bg,
-        body: NewYearBackground(
-          isDark: isDark,
-          child: Stack(
-            children: [
-              SafeArea(
-                child: finalBody,
-              ),
-              if (_showStreakModal) _buildFiveStreakOverlay(colors, isDark),
-            ],
-          ),
+        backgroundColor: AtelierColors.bg(isDark),
+        body: Stack(
+          children: [
+            SafeArea(child: finalBody),
+            if (_showStreakModal) _buildFiveStreakOverlay(colors, isDark),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildSantaReactionBanner(AppThemeColors colors) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final streakText = _consecutiveCorrect > 1
         ? '$_consecutiveCorrect ketma-ket to‘g‘ri!'
         : 'Barakalla! To‘g‘ri javob!';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0.88, end: 1.0),
-        duration: const Duration(milliseconds: 360),
-        curve: Curves.elasticOut,
-        builder: (context, scale, child) {
-          return Transform.scale(scale: scale, child: child);
-        },
-        child: LiquidGlassCard(
-          borderRadius: 22,
-          blurSigma: 18,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          gradientColors: const [
-            Color(0xDDF0FDF4),
-            Color(0xCCDCFCE7),
-          ],
-          borderColor: const Color(0xFF10B981).withValues(alpha: 0.55),
-          child: Row(
-            children: [
-              Image.asset(
-                SantaIllustration.assetPath,
-                height: 46,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Text(
-                  '🎅',
-                  style: TextStyle(fontSize: 32),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      streakText,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF065F46),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Qorbobo sovg‘asi: +1 coin qo‘shildi! 🎄',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF047857),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.auto_awesome_rounded,
-                color: Color(0xFFF59E0B),
-                size: 22,
-              ),
-            ],
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AtelierColors.tealSoftFor(isDark),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AtelierColors.teal.withValues(alpha: 0.40),
           ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: AtelierColors.teal,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    streakText,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      color: AtelierColors.tealAccent(isDark),
+                    ),
+                  ),
+                  Text(
+                    '+1 coin balansingizga qo‘shildi',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AtelierColors.muted(isDark),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.auto_awesome_rounded,
+              color: AtelierColors.copperFor(isDark),
+              size: 20,
+            ),
+          ],
         ),
       ),
     );
@@ -1229,96 +1373,96 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 380),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.85, end: 1.0),
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.elasticOut,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
-                child: LiquidGlassCard(
-                  borderRadius: 28,
-                  blurSigma: 22,
-                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-                  gradientColors: isDark
-                      ? const [Color(0xEE1A1446), Color(0xE8321F7A)]
-                      : const [Color(0xF5FFFFFF), Color(0xE8EDE9FE)],
-                  borderColor: const Color(0xFFFFBE23).withValues(alpha: 0.78),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SantaIllustration(
-                        height: 92,
-                        animate: true,
-                        heroTag: 'streak-santa-3d',
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD54F), Color(0xFFFFA000)],
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '🔥 $milestone TA KETMA-KET',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF451A03),
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '5 marta ketma-ket to‘g‘ri ishladingiz!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        milestone > 5
-                            ? 'Ajoyib seriya ($milestone ta)! Shunday davom eting!'
-                            : 'Zo‘r natija! Yangi yil qahramoni kabi davom eting!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: colors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF6C55E0),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          onPressed: () {
-                            _advanceToNext();
-                          },
-                          child: const Text(
-                            'Davom etish',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+                decoration: BoxDecoration(
+                  color: AtelierColors.card(isDark),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: AtelierColors.copperFor(isDark)
+                        .withValues(alpha: 0.45),
+                    width: 1.5,
                   ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        gradient: AtelierColors.emeraldBadgeGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AtelierColors.copperSoft,
+                        size: 36,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AtelierColors.copperSoftFor(isDark),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$milestone TA KETMA-KET',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: AtelierColors.copperFor(isDark),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '5 marta ketma-ket to‘g‘ri ishladingiz!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        color: AtelierColors.ink(isDark),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      milestone > 5
+                          ? 'Ajoyib seriya ($milestone ta)! Shunday davom eting!'
+                          : 'Zo‘r natija! Shunday davom eting!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AtelierColors.muted(isDark),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AtelierColors.teal,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        onPressed: _advanceToNext,
+                        child: const Text(
+                          'Davom etish',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1334,12 +1478,13 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     required double progress,
     required int totalCoins,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colors.card,
+        color: AtelierColors.card(isDark),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: AtelierColors.border(isDark)),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1350,7 +1495,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w900,
-                color: colors.ink,
+                color: AtelierColors.ink(isDark),
               ),
             ),
             const SizedBox(height: 6),
@@ -1359,7 +1504,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: colors.muted,
+                color: AtelierColors.muted(isDark),
               ),
             ),
             const SizedBox(height: 12),
@@ -1367,12 +1512,12 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
               children: [
                 Expanded(
                   child: _miniBadgeStat(
-                      'To‘g‘ri', '$_correctCount', const Color(0xFF10B981)),
+                      'To‘g‘ri', '$_correctCount', AtelierColors.teal),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _miniBadgeStat(
-                      'Xato', '$_wrongCount', const Color(0xFFEF4444)),
+                      'Xato', '$_wrongCount', const Color(0xFFDC2626)),
                 ),
               ],
             ),
@@ -1389,15 +1534,15 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isCurrent
-                        ? const Color(0xFF6C55E0)
+                        ? AtelierColors.teal
                         : (isDone
-                            ? const Color(0xFF10B981).withValues(alpha: 0.16)
-                            : colors.bg),
+                            ? AtelierColors.tealSoftFor(isDark)
+                            : AtelierColors.tint(isDark)),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isCurrent
-                          ? const Color(0xFF6C55E0)
-                          : (isDone ? const Color(0xFF10B981) : colors.border),
+                          ? AtelierColors.teal
+                          : AtelierColors.border(isDark),
                     ),
                   ),
                   child: Text(
@@ -1407,7 +1552,9 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
                       fontWeight: FontWeight.w800,
                       color: isCurrent
                           ? Colors.white
-                          : (isDone ? const Color(0xFF10B981) : colors.muted),
+                          : (isDone
+                              ? AtelierColors.tealAccent(isDark)
+                              : AtelierColors.muted(isDark)),
                     ),
                   ),
                 );
@@ -1418,7 +1565,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
               'Klaviatura: 1–4 tanlash · Enter tasdiqlash · Esc chiqish',
               style: TextStyle(
                 fontSize: 11,
-                color: colors.muted,
+                color: AtelierColors.muted(isDark),
                 height: 1.4,
               ),
             ),
@@ -1459,135 +1606,138 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
   }
 
   Widget _buildQuestionCard(QuestionModel q, AppThemeColors colors) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isWrongState = _isAnswerChecked && !_isCorrect;
     final bool isRightState = _isAnswerChecked && _isCorrect;
 
-    final List<Color> cardGradient = isWrongState
-        ? (isDark
-            ? const [Color(0xD84C1420), Color(0xCC350D17)]
-            : const [Color(0xF0FFF1F2), Color(0xE8FFE4E6)])
+    final Gradient cardGradient = isWrongState
+        ? const LinearGradient(
+            colors: [Color(0xFF991B1B), Color(0xFF7F1D1D)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
         : (isRightState
-            ? (isDark
-                ? const [Color(0xD80D3B2E), Color(0xCC0A2920)]
-                : const [Color(0xF0F0FDF4), Color(0xE8DCFCE7)])
-            : (isDark
-                ? const [Color(0xCC1B1F42), Color(0xB8251F55)]
-                : const [Color(0xB8FFFFFF), Color(0x96EDF5FF)]));
+            ? const LinearGradient(
+                colors: [AtelierColors.teal, AtelierColors.tealMid],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : AtelierColors.emeraldHeroGradient);
 
-    final Color borderColor = isWrongState
-        ? const Color(0xFFEF4444)
-        : (isRightState
-            ? const Color(0xFF10B981)
-            : Colors.white.withValues(alpha: isDark ? 0.24 : 0.88));
-
-    return LiquidGlassCard(
+    return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      borderRadius: 28,
-      blurSigma: 20,
-      gradientColors: cardGradient,
-      borderColor: borderColor,
-      borderWidth: _isAnswerChecked ? 1.8 : 1.3,
-      boxShadow: [
-        BoxShadow(
-          color:
-              (isWrongState ? const Color(0xFFEF4444) : const Color(0xFF6C55E0))
-                  .withValues(alpha: isWrongState ? 0.20 : 0.10),
-          blurRadius: 22,
-          offset: const Offset(0, 8),
-        ),
-      ],
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      decoration: BoxDecoration(
+        gradient: cardGradient,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: (isWrongState
+                    ? const Color(0xFF991B1B)
+                    : AtelierColors.tealDeep)
+                .withValues(alpha: 0.24),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Column(
         children: [
-          if (SeasonalTheme.isNewYear && !_isAnswerChecked)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF6C55E0).withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: const Color(0xFF6C55E0).withValues(alpha: 0.22),
+          // Copper-soft Difficulty Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: AtelierColors.copperSoft,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 13,
+                    color: AtelierColors.copper,
                   ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('❄️', style: TextStyle(fontSize: 12)),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${_difficultyLabel(_activeLevel ?? _levelFromDifficulty(q.difficulty))} daraja · +1 coin',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? const Color(0xFFD8D0FF)
-                              : const Color(0xFF5B3BE8),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(width: 5),
+                  Text(
+                    '${_difficultyLabel(_activeLevel ?? _levelFromDifficulty(q.difficulty))} daraja • +1 coin',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: AtelierColors.copper,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          // Mathematical Formula in large prominent typography
+          ),
+          const SizedBox(height: 18),
+
+          // Mathematical Formula in crisp prominent white typography
           Text(
             q.prompt,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.w900,
-              color: isWrongState && !isDark
-                  ? const Color(0xFF991B1B)
-                  : colors.ink,
+              color: Colors.white,
               letterSpacing: 0.5,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
 
           if (q.hint.isNotEmpty && !_isAnswerChecked) ...[
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lightbulb_outline_rounded,
-                    color: Color(0xFFF59E0B), size: 16),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    q.hint,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.muted,
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.lightbulb_outline_rounded,
+                    color: AtelierColors.copperSoft,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Maslahat: ${q.hint}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AtelierColors.tealSoft,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
 
           if (_isAnswerChecked && _syncWarningMessage != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF59E0B)),
+                color: AtelierColors.copperSoft,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 _syncWarningMessage!,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF92400E),
+                  fontWeight: FontWeight.w800,
+                  color: AtelierColors.copper,
                 ),
               ),
             ),
@@ -1597,20 +1747,16 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: _isCorrect
-                    ? const Color(0xFFDDF5E8)
-                    : const Color(0xFFFDECEC),
-                borderRadius: BorderRadius.circular(12),
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 _explanation,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: _isCorrect
-                      ? const Color(0xFF1B8A55)
-                      : const Color(0xFFE24B4A),
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1627,121 +1773,177 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     required bool isSelected,
     required AppThemeColors colors,
     required QuestionModel currentQ,
+    bool compactGrid = false,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    Color borderColor = Colors.white.withValues(alpha: isDark ? 0.20 : 0.85);
-    Color bgColor = isDark
-        ? colors.card.withValues(alpha: 0.58)
-        : Colors.white.withValues(alpha: 0.66);
-    Color letterBgColor =
-        isDark ? colors.bg.withValues(alpha: 0.72) : const Color(0xFFF1F5FF);
-    Color letterTextColor = colors.ink;
-    Color optionTextColor = colors.ink;
-    Widget letterChild = Text(
-      letter,
-      style: TextStyle(
-          fontSize: 15, fontWeight: FontWeight.w800, color: letterTextColor),
-    );
+    Color borderColor = AtelierColors.border(isDark);
+    Color bgColor = AtelierColors.card(isDark);
+    Color letterBgColor = AtelierColors.tint(isDark);
+    Color letterTextColor = AtelierColors.muted(isDark);
+    Color optionTextColor = AtelierColors.ink(isDark);
+    IconData? statusIcon;
+    Color statusIconColor = AtelierColors.border(isDark);
 
     if (_isAnswerChecked) {
       final isThisChoice = _selectedOption == optionText;
       final isRealCorrect = optionText == _revealedCorrectAnswer;
 
-      if (isThisChoice && _isCorrect) {
-        // Correct selection: Green
-        borderColor = const Color(0xFF10B981);
-        bgColor = const Color(0xFFDDF5E8);
-        letterBgColor = const Color(0xFF10B981);
-        optionTextColor = const Color(0xFF064E3B);
-        letterChild =
-            const Icon(Icons.check_rounded, color: Colors.white, size: 18);
+      if ((isThisChoice && _isCorrect) || isRealCorrect) {
+        borderColor = AtelierColors.teal;
+        bgColor = AtelierColors.tealSoftFor(isDark);
+        letterBgColor = AtelierColors.teal;
+        letterTextColor = Colors.white;
+        optionTextColor = AtelierColors.ink(isDark);
+        statusIcon = Icons.check_circle_outline_rounded;
+        statusIconColor = AtelierColors.tealAccent(isDark);
       } else if (isThisChoice && !_isCorrect) {
-        // Wrong selection: Red
-        borderColor = const Color(0xFFEF4444);
-        bgColor = const Color(0xFFFDECEC);
-        letterBgColor = const Color(0xFFEF4444);
-        optionTextColor = const Color(0xFF7F1D1D);
-        letterChild =
-            const Icon(Icons.close_rounded, color: Colors.white, size: 18);
-      } else if (isRealCorrect) {
-        // Reveal correct answer: Soft Green
-        borderColor = const Color(0xFF10B981);
-        bgColor = const Color(0xFFF0FDF4);
-        letterBgColor = const Color(0xFF10B981);
-        optionTextColor = const Color(0xFF064E3B);
-        letterChild =
-            const Icon(Icons.check_rounded, color: Colors.white, size: 18);
+        borderColor = const Color(0xFFDC2626);
+        bgColor = isDark
+            ? const Color(0xFF450A0A)
+            : const Color(0xFFFEE2E2);
+        letterBgColor = const Color(0xFFDC2626);
+        letterTextColor = Colors.white;
+        optionTextColor = isDark ? Colors.white : const Color(0xFF7F1D1D);
+        statusIcon = Icons.cancel_outlined;
+        statusIconColor = const Color(0xFFDC2626);
       }
     } else if (isSelected) {
-      // Selected state: Primary purple background with high contrast dark text
-      borderColor = const Color(0xFF6C55E0);
-      bgColor = const Color(0xFFEDE8FF);
-      letterBgColor = const Color(0xFF6C55E0);
-      optionTextColor = const Color(0xFF1E1742);
-      letterChild = Text(
-        letter,
-        style: const TextStyle(
-            fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
+      borderColor = AtelierColors.teal;
+      bgColor = AtelierColors.tealSoftFor(isDark);
+      letterBgColor = AtelierColors.teal;
+      letterTextColor = Colors.white;
+      optionTextColor = AtelierColors.ink(isDark);
+      statusIcon = Icons.check_circle_outline_rounded;
+      statusIconColor = AtelierColors.tealAccent(isDark);
+    }
+
+    if (compactGrid) {
+      return KeyedSubtree(
+        key: key,
+        child: InkWell(
+          onTap: () => _onOptionSelected(optionText),
+          borderRadius: BorderRadius.circular(24),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: borderColor,
+                width: isSelected || _isAnswerChecked ? 2.0 : 1.1,
+              ),
+              boxShadow: AtelierColors.cardShadow(isDark),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: letterBgColor,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        letter,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          color: letterTextColor,
+                        ),
+                      ),
+                    ),
+                    if (statusIcon != null)
+                      Icon(statusIcon, size: 20, color: statusIconColor)
+                    else
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AtelierColors.border(isDark),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    optionText,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: optionTextColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
-    return Padding(
+    return KeyedSubtree(
       key: key,
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AnimatedScale(
-        scale: isSelected ? 1.0 : 0.985,
-        duration: const Duration(milliseconds: 150),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: InkWell(
-            onTap: () => _onOptionSelected(optionText),
-            borderRadius: BorderRadius.circular(20),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                    color: borderColor,
-                    width: isSelected || _isAnswerChecked ? 2.0 : 1.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: isSelected
-                        ? const Color(0x226C55E0)
-                        : Colors.black.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  // Letter badge
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: letterBgColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(child: letterChild),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      optionText,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight:
-                            isSelected ? FontWeight.w800 : FontWeight.w700,
-                        color: optionTextColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+      child: InkWell(
+        onTap: () => _onOptionSelected(optionText),
+        borderRadius: BorderRadius.circular(22),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: borderColor,
+              width: isSelected || _isAnswerChecked ? 2.0 : 1.1,
             ),
+            boxShadow: AtelierColors.cardShadow(isDark),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: letterBgColor,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  letter,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: letterTextColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  optionText,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: optionTextColor,
+                  ),
+                ),
+              ),
+              if (statusIcon != null)
+                Icon(statusIcon, size: 20, color: statusIconColor),
+            ],
           ),
         ),
       ),
@@ -1749,16 +1951,19 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
   }
 
   Widget _buildBottomButton(AppThemeColors colors) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isAnswerChecked) {
       return SizedBox(
         width: double.infinity,
-        height: 56,
+        height: 54,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF6C55E0),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            elevation: 4,
+            backgroundColor: AtelierColors.teal,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
           onPressed: _advanceToNext,
           child: const Row(
@@ -1767,9 +1972,10 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
               Text(
                 'Keyingi misol',
                 style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
               SizedBox(width: 8),
               Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
@@ -1781,58 +1987,54 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
 
     final isEnabled = _selectedOption != null && !_isSubmitting;
 
-    return MouseRegion(
-      cursor: isEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        width: double.infinity,
-        height: 56,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: isEnabled
-              ? const LinearGradient(
-                  colors: [Color(0xFF6C55E0), Color(0xFF8B6BFF)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isEnabled ? null : colors.inactive.withOpacity(0.35),
-          boxShadow: isEnabled
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF6C55E0).withOpacity(0.35),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: isEnabled ? _checkAnswer : null,
-            borderRadius: BorderRadius.circular(20),
-            child: Center(
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2.5),
-                    )
-                  : Text(
-                      'Javobni tekshirish',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: isEnabled
-                            ? Colors.white
-                            : colors.muted.withOpacity(0.7),
-                      ),
-                    ),
-            ),
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              isEnabled ? AtelierColors.teal : AtelierColors.tint(isDark),
+          foregroundColor:
+              isEnabled ? Colors.white : AtelierColors.muted(isDark),
+          disabledBackgroundColor: AtelierColors.tint(isDark),
+          disabledForegroundColor: AtelierColors.muted(isDark),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
+        onPressed: isEnabled ? _checkAnswer : null,
+        child: _isSubmitting
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.4,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Javobni tekshirish',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: isEnabled
+                          ? Colors.white
+                          : AtelierColors.muted(isDark),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 19,
+                    color:
+                        isEnabled ? Colors.white : AtelierColors.muted(isDark),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -1844,250 +2046,237 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
         : 0;
 
     return Scaffold(
-      backgroundColor: colors.bg,
-      body: NewYearBackground(
-        isDark: isDark,
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Big celebration Santa / Trophy badge
-                    if (SeasonalTheme.isNewYear) ...[
-                      const SantaIllustration(
-                        height: 112,
-                        animate: true,
-                        heroTag: 'result-santa-3d',
-                      ),
-                    ] else
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFE082), Color(0xFFFFB300)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFFB300).withOpacity(0.35),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+      backgroundColor: AtelierColors.bg(isDark),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      gradient: AtelierColors.emeraldBadgeGradient,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AtelierColors.teal.withValues(alpha: 0.30),
+                          blurRadius: 22,
+                          offset: const Offset(0, 8),
                         ),
-                        child: const Center(
-                          child: Icon(Icons.emoji_events_rounded,
-                              color: Colors.white, size: 52),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-
-                    Text(
-                      'Mashq muvaffaqiyatli yakunlandi!',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Barcha ${_questions.length} ta misol ko‘rib chiqildi',
-                      style: TextStyle(fontSize: 14, color: colors.muted),
+                    child: const Icon(
+                      Icons.emoji_events_rounded,
+                      color: AtelierColors.copperSoft,
+                      size: 48,
                     ),
-                    if (_bonusCoinsEarned > 0) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD54F), Color(0xFFFFA000)],
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '🎁 20/20 mukammal natija! +$_bonusCoinsEarned bonus tanga (jami $_sessionCoinsEarned)',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF451A03),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-
-                    // Stats Card (Frosted Liquid Glass)
-                    LiquidGlassCard(
-                      padding: const EdgeInsets.all(22),
-                      borderRadius: 24,
-                      blurSigma: 20,
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _buildResultStat(
-                                title: 'To‘g‘ri',
-                                value: '$_correctCount',
-                                color: const Color(0xFF10B981),
-                              ),
-                              _buildResultStat(
-                                title: 'Aniqlik',
-                                value: '$accuracy%',
-                                color: const Color(0xFF6C55E0),
-                              ),
-                              _buildResultStat(
-                                title: 'Noto‘g‘ri',
-                                value: '$_wrongCount',
-                                color: const Color(0xFFEF4444),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 28),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 10,
-                            alignment: WrapAlignment.spaceEvenly,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const CoinIcon(size: 24),
-                                  const SizedBox(width: 8),
-                                  TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(
-                                        begin: 0.0,
-                                        end: _sessionCoinsEarned.toDouble()),
-                                    duration: const Duration(milliseconds: 700),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (context, val, child) {
-                                      return Text(
-                                        '+${val.round()} tanga',
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w900,
-                                          color: Color(0xFFD97706),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEDE8FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const XpCoin(size: 16, showGlow: false),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '+$_sessionXpEarned XP',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        color: Color(0xFF6C55E0),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Mashq muvaffaqiyatli yakunlandi!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w900,
+                      color: AtelierColors.ink(isDark),
                     ),
-                    const SizedBox(height: 32),
-
-                    // Action Buttons
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6C55E0),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18)),
-                          elevation: 4,
-                        ),
-                        onPressed: () => context.go('/kids/leaderboard'),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.leaderboard_rounded,
-                                  color: Colors.white, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Reytingni ko‘rish',
-                                style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Barcha ${_questions.length} ta misol ko‘rib chiqildi',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AtelierColors.muted(isDark),
                     ),
+                  ),
+                  if (_bonusCoinsEarned > 0) ...[
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                              color: Color(0xFF6C55E0), width: 1.5),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18)),
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _isLoading = true;
-                            _isCompleted = false;
-                            _currentIndex = 0;
-                            _selectedOption = null;
-                            _isAnswerChecked = false;
-                            _sessionCoinsEarned = 0;
-                            _sessionXpEarned = 0;
-                            _bonusCoinsEarned = 0;
-                            _correctCount = 0;
-                            _wrongCount = 0;
-                            _consecutiveCorrect = 0;
-                            _showSantaFeedback = false;
-                            _showStreakModal = false;
-                          });
-                          _loadQuestions();
-                        },
-                        child: const Text(
-                          'Yana mashq qilish',
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF6C55E0)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: AtelierColors.copperSoftFor(isDark),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '20/20 mukammal natija! +$_bonusCoinsEarned bonus tanga (jami $_sessionCoinsEarned)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: AtelierColors.copperFor(isDark),
                         ),
                       ),
                     ),
                   ],
-                ),
+                  const SizedBox(height: 22),
+
+                  // Warm Atelier Stats Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AtelierColors.card(isDark),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AtelierColors.border(isDark)),
+                      boxShadow: AtelierColors.cardShadow(isDark),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildResultStat(
+                              title: 'To‘g‘ri',
+                              value: '$_correctCount',
+                              color: AtelierColors.tealAccent(isDark),
+                            ),
+                            _buildResultStat(
+                              title: 'Aniqlik',
+                              value: '$accuracy%',
+                              color: AtelierColors.copperFor(isDark),
+                            ),
+                            _buildResultStat(
+                              title: 'Noto‘g‘ri',
+                              value: '$_wrongCount',
+                              color: const Color(0xFFDC2626),
+                            ),
+                          ],
+                        ),
+                        Divider(
+                          height: 28,
+                          color: AtelierColors.border(isDark),
+                        ),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.spaceEvenly,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const CoinIcon(size: 22),
+                                const SizedBox(width: 6),
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                      begin: 0.0,
+                                      end: _sessionCoinsEarned.toDouble()),
+                                  duration: const Duration(milliseconds: 600),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, val, child) {
+                                    return Text(
+                                      '+${val.round()} tanga',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w900,
+                                        color: AtelierColors.copperFor(isDark),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AtelierColors.tealSoftFor(isDark),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const XpCoin(size: 15, showGlow: false),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '+$_sessionXpEarned XP',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      color: AtelierColors.tealAccent(isDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AtelierColors.teal,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      onPressed: () => context.go('/kids/leaderboard'),
+                      icon: const Icon(Icons.leaderboard_rounded, size: 20),
+                      label: const Text(
+                        'Reytingni ko‘rish',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: AtelierColors.tealAccent(isDark),
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isLoading = true;
+                          _isCompleted = false;
+                          _currentIndex = 0;
+                          _selectedOption = null;
+                          _isAnswerChecked = false;
+                          _sessionCoinsEarned = 0;
+                          _sessionXpEarned = 0;
+                          _bonusCoinsEarned = 0;
+                          _correctCount = 0;
+                          _wrongCount = 0;
+                          _consecutiveCorrect = 0;
+                          _showSantaFeedback = false;
+                          _showStreakModal = false;
+                        });
+                        _loadQuestions();
+                      },
+                      child: Text(
+                        'Yana mashq qilish',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: AtelierColors.tealAccent(isDark),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2098,20 +2287,26 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
 
   Widget _buildResultStat(
       {required String title, required String value, required Color color}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: [
         Text(
           value,
           style: TextStyle(
-              fontSize: 22, fontWeight: FontWeight.w900, color: color),
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
         const SizedBox(height: 2),
         Text(
           title,
-          style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF94A3B8)),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AtelierColors.muted(isDark),
+          ),
         ),
       ],
     );

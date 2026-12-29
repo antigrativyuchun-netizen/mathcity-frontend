@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
 import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
-import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 import 'locked_lesson_card.dart';
 
 /// Module container with circular progress, chips (darslar soni, vaqt, daraja),
@@ -50,32 +49,14 @@ class _ModuleCardState extends State<ModuleCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  LiquidGlassPalette.midnightNavy.withValues(alpha: 0.84),
-                  LiquidGlassPalette.darkLavender.withValues(alpha: 0.72),
-                ]
-              : [
-                  Colors.white.withValues(alpha: 0.88),
-                  LiquidGlassPalette.iceBlue.withValues(alpha: 0.48),
-                ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.86),
-          width: 1.2,
-        ),
-        boxShadow: GamesProTheme.softShadow(isDark),
+        color: AtelierColors.card(isDark),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AtelierColors.border(isDark), width: 1.1),
+        boxShadow: AtelierColors.cardShadow(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Module Header
           ScaleTap(
             onTap: () => setState(() => _isExpanded = !_isExpanded),
             scaleDown: 0.99,
@@ -83,7 +64,6 @@ class _ModuleCardState extends State<ModuleCard> {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  // Chapda doira progress (qulf yoki foiz)
                   Stack(
                     alignment: Alignment.center,
                     children: [
@@ -93,19 +73,19 @@ class _ModuleCardState extends State<ModuleCard> {
                         child: CircularProgressIndicator(
                           value: widget.isLocked ? 0.0 : (progressPercent / 100.0),
                           strokeWidth: 3.5,
-                          backgroundColor: isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : const Color(0xFFE2E5EF),
+                          backgroundColor: AtelierColors.border(isDark),
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            widget.isLocked ? Colors.grey : const Color(0xFF7C3AED),
+                            widget.isLocked
+                                ? AtelierColors.muted(isDark)
+                                : AtelierColors.tealAccent(isDark),
                           ),
                         ),
                       ),
                       if (widget.isLocked)
-                        const Icon(
+                        Icon(
                           Icons.lock_rounded,
                           size: 18,
-                          color: Color(0xFFD97706),
+                          color: AtelierColors.copperFor(isDark),
                         )
                       else
                         Text(
@@ -113,15 +93,13 @@ class _ModuleCardState extends State<ModuleCard> {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w900,
-                            color: GamesProTheme.textInk(isDark),
+                            color: AtelierColors.ink(isDark),
                             fontFamily: 'Nunito',
                           ),
                         ),
                     ],
                   ),
                   const SizedBox(width: 12),
-
-                  // Modul nomi, tavsifi va chiplar
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,9 +109,9 @@ class _ModuleCardState extends State<ModuleCard> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w900,
-                            color: GamesProTheme.textInk(isDark),
+                            color: AtelierColors.ink(isDark),
                             letterSpacing: -0.2,
                             fontFamily: 'Nunito',
                           ),
@@ -144,28 +122,26 @@ class _ModuleCardState extends State<ModuleCard> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: GamesProTheme.textMuted(isDark),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AtelierColors.muted(isDark),
                             fontFamily: 'Nunito',
                           ),
                         ),
                         const SizedBox(height: 6),
-
-                        // Chiplar: "4 ta dars", "85 daqiqa", daraja
                         Wrap(
                           spacing: 5,
                           runSpacing: 4,
                           children: [
                             _buildMetaChip(
                               '$lessonsCount ta dars',
-                              isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
-                              const Color(0xFF7C3AED),
+                              AtelierColors.tealSoftFor(isDark),
+                              AtelierColors.tealAccent(isDark),
                             ),
                             _buildMetaChip(
                               '$durationMinutes daqiqa',
-                              isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
-                              GamesProTheme.textMuted(isDark),
+                              AtelierColors.tint(isDark),
+                              AtelierColors.muted(isDark),
                             ),
                             _buildMetaChip(
                               difficulty,
@@ -177,14 +153,13 @@ class _ModuleCardState extends State<ModuleCard> {
                       ],
                     ),
                   ),
-
                   const SizedBox(width: 6),
                   AnimatedRotation(
                     turns: _isExpanded ? 0.0 : 0.5,
                     duration: const Duration(milliseconds: 250),
                     child: Icon(
                       Icons.keyboard_arrow_up_rounded,
-                      color: GamesProTheme.textMuted(isDark),
+                      color: AtelierColors.muted(isDark),
                       size: 22,
                     ),
                   ),
@@ -192,8 +167,6 @@ class _ModuleCardState extends State<ModuleCard> {
               ),
             ),
           ),
-
-          // Ochilish/yopilish AnimatedSize bilan
           AnimatedSize(
             duration: const Duration(milliseconds: 280),
             curve: Curves.easeInOut,
@@ -203,15 +176,14 @@ class _ModuleCardState extends State<ModuleCard> {
                       Divider(
                         height: 1,
                         thickness: 1,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : const Color(0xFFF1F5F9),
+                        color: AtelierColors.border(isDark),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                         child: Column(
                           children: lessons.map((l) {
-                            final lessonMap = Map<String, dynamic>.from(l as Map);
+                            final lessonMap =
+                                Map<String, dynamic>.from(l as Map);
                             return LockedLessonCard(
                               lesson: lessonMap,
                               isLocked: widget.isLocked,

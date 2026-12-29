@@ -9,8 +9,6 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/seasonal_theme.dart';
 import '../../core/widgets/coin_icon.dart';
-import '../../core/widgets/liquid_glass/liquid_glass.dart';
-import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
 import '../daily_rewards/daily_rewards_sheet.dart';
 
@@ -417,6 +415,21 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     }
   }
 
+  String _missionAssetForIcon(String iconName) {
+    switch (iconName) {
+      case 'bolt':
+      case 'stars':
+      case 'emoji_events':
+      case 'military_tech':
+        return 'assets/images/atelier/task_xp.png';
+      case 'sports_esports':
+      case 'menu_book':
+        return 'assets/images/atelier/task_game.png';
+      default:
+        return 'assets/images/atelier/diff_easy.jpg';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final student = ref.watch(studentProvider).student;
@@ -427,193 +440,227 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     final completedCount = _missions
         .where((m) => m['isCompleted'] == true || _isMissionClaimed(m))
         .length;
-    final claimedCount =
-        _missions.where(_isMissionClaimed).length;
+    final claimedCount = _missions.where(_isMissionClaimed).length;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: NewYearBackground(
-        isDark: isDark,
-        seasonalOverride: true,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: Row(
-                  children: [
-                    LiquidGlassPill(
-                      padding: const EdgeInsets.all(4),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go('/kids/home');
-                          }
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            size: 18,
-                            color: colors.ink,
-                          ),
-                        ),
+      backgroundColor: AtelierColors.bg(isDark),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Warm Atelier Top Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/kids/home');
+                      }
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AtelierColors.card(isDark),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AtelierColors.border(isDark)),
+                      ),
+                      child: Icon(
+                        Icons.chevron_left_rounded,
+                        size: 22,
+                        color: AtelierColors.ink(isDark),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Kunlik vazifalar',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink,
-                        ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      'Kunlik vazifalar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                        color: AtelierColors.ink(isDark),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => showDailyRewardsPopup(context),
-                      child: LiquidGlassPill(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        backgroundColor: const Color(0xFFFFBE23)
-                            .withValues(alpha: isDark ? 0.22 : 0.16),
-                        borderColor: const Color(0xFFFFBE23)
-                            .withValues(alpha: isDark ? 0.55 : 0.65),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.card_giftcard_rounded,
-                                size: 16, color: Color(0xFFE09F00)),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Mukofot',
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: colors.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    LiquidGlassPill(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      backgroundColor: const Color(0xFFFFBE23)
-                          .withValues(alpha: isDark ? 0.16 : 0.12),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    flex: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CoinIcon(size: 16),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${student?.coinBalance ?? 0}',
-                            style: TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w900,
-                              color: colors.ink,
+                          GestureDetector(
+                            onTap: () => showDailyRewardsPopup(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: AtelierColors.copperSoftFor(isDark),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AtelierColors.copperFor(isDark)
+                                      .withValues(alpha: 0.30),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.card_giftcard_rounded,
+                                    size: 15,
+                                    color: AtelierColors.copperFor(isDark),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Mukofot',
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AtelierColors.copperFor(isDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: AtelierColors.copperSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: AtelierColors.copperFor(isDark)
+                                    .withValues(alpha: 0.30),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const CoinIcon(size: 15),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${student?.coinBalance ?? 0}',
+                                  style: TextStyle(
+                                    fontFamily: 'Nunito',
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: AtelierColors.copperFor(isDark),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : RefreshIndicator(
-                        onRefresh: _loadMissions,
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 760),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _buildHeroSummaryCard(
-                                    effectivePlan: effectivePlan,
-                                    completedCount: completedCount,
-                                    claimedCount: claimedCount,
-                                    totalCount: _missions.length,
-                                  ),
-                                  const SizedBox(height: 18),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          'Bugungi vazifalar',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontFamily: 'Nunito',
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w900,
-                                            color: colors.ink,
-                                          ),
+            ),
+            Expanded(
+              child: _isLoading
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        color: AtelierColors.tealAccent(isDark),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: AtelierColors.teal,
+                      onRefresh: _loadMissions,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 760),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildHeroSummaryCard(
+                                  effectivePlan: effectivePlan,
+                                  completedCount: completedCount,
+                                  claimedCount: claimedCount,
+                                  totalCount: _missions.length,
+                                ),
+                                const SizedBox(height: 18),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Bugungi vazifalar',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Nunito',
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w900,
+                                          color: AtelierColors.ink(isDark),
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            '$effectivePlan • ${_missions.length} ta vazifa',
-                                            style: TextStyle(
-                                              fontFamily: 'Nunito',
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w800,
-                                              color: LiquidGlassPalette
-                                                  .primaryPurple,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ..._missions.map(
-                                    (mission) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 12),
-                                      child: _buildMissionGlassCard(
-                                        mission: mission,
-                                        isDark: isDark,
-                                        colors: colors,
                                       ),
                                     ),
-                                  ),
-                                  if (effectivePlan != 'MAX') ...[
-                                    const SizedBox(height: 6),
-                                    _buildTierUpgradeHintCard(
-                                      effectivePlan: effectivePlan,
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '$effectivePlan • ${_missions.length} ta vazifa',
+                                          style: TextStyle(
+                                            fontFamily: 'Nunito',
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: AtelierColors.tealAccent(
+                                                isDark),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                ..._missions.map(
+                                  (mission) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: _buildMissionGlassCard(
+                                      mission: mission,
                                       isDark: isDark,
                                       colors: colors,
                                     ),
-                                  ],
+                                  ),
+                                ),
+                                if (!FamiliesPolicy.hidePurchases &&
+                                    effectivePlan != 'MAX') ...[
+                                  const SizedBox(height: 6),
+                                  _buildTierUpgradeHintCard(
+                                    effectivePlan: effectivePlan,
+                                    isDark: isDark,
+                                    colors: colors,
+                                  ),
                                 ],
-                              ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-              ),
-            ],
-          ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -629,29 +676,19 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     final progress = (completedCount / safeTotal).clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF7047F9),
-            Color(0xFF5928E5),
-            Color(0xFF3E18A8),
-          ],
-        ),
+        gradient: AtelierColors.emeraldHeroGradient,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.28),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF5928E5).withValues(alpha: 0.30),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        boxShadow: LiquidGlassMotion.limitedDevice
+            ? null
+            : [
+                BoxShadow(
+                  color: AtelierColors.tealDeep.withValues(alpha: 0.24),
+                  blurRadius: 20,
+                  offset: const Offset(0, 9),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,154 +696,188 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                flex: 2,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFBE23)
-                                .withValues(alpha: 0.24),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: const Color(0xFFFFBE23)
-                                  .withValues(alpha: 0.65),
-                            ),
-                          ),
-                          child: Text(
-                            '$effectivePlan REJA',
-                            style: const TextStyle(
-                              fontFamily: 'Nunito',
-                              color: Color(0xFFFFE58F),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: AtelierColors.copperSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$effectivePlan REJA',
+                        style: const TextStyle(
+                          fontFamily: 'Nunito',
+                          color: AtelierColors.copper,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
                         ),
-                        const Text(
-                          'Yangi yil marafoni',
-                          style: TextStyle(
+                      ),
+                    ),
+                    const Text(
+                      'Yangi yil marafoni',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        color: AtelierColors.tealSoft,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.20),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.timer_outlined,
+                            color: AtelierColors.copperSoft, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatCountdown(_secondsUntilMidnight),
+                          style: const TextStyle(
                             fontFamily: 'Nunito',
-                            color: Color(0xFFE0D7FF),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '$completedCount / $totalCount bajarildi',
-                      style: const TextStyle(
-                        fontFamily: 'Nunito',
-                        color: Colors.white,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(16),
-                  border:
-                      Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.timer_rounded,
-                        color: Color(0xFFFFBE23), size: 15),
-                    const SizedBox(width: 5),
-                    Text(
-                      _formatCountdown(_secondsUntilMidnight),
-                      style: const TextStyle(
-                        fontFamily: 'Nunito',
-                        color: Colors.white,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.18),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFFFFBE23)),
+          const SizedBox(height: 10),
+          Text(
+            '$completedCount / $totalCount bajarildi',
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: List.generate(totalCount, (index) {
-              final mission = _missions[index];
-              final isDone = mission['isCompleted'] == true ||
-                  _isMissionClaimed(mission);
-              final isClaimed = _isMissionClaimed(mission);
-              final isCurrent = !isDone &&
-                  _missions
-                          .indexWhere((m) => m['isCompleted'] != true) ==
-                      index;
-              return Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isClaimed
-                      ? const Color(0xFF16C784)
-                      : isDone
-                          ? const Color(0xFFFFBE23)
-                          : isCurrent
-                              ? Colors.white
-                              : Colors.white.withValues(alpha: 0.20),
-                  border: Border.all(
-                    color: isCurrent
-                        ? const Color(0xFFFFBE23)
-                        : Colors.white.withValues(alpha: 0.35),
-                    width: isCurrent ? 2 : 1,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress < 0.05 ? 0.05 : progress,
+              minHeight: 7,
+              backgroundColor: Colors.white.withValues(alpha: 0.16),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AtelierColors.copperSoft,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(totalCount, (index) {
+                    final mission = _missions[index];
+                    final isDone = mission['isCompleted'] == true ||
+                        _isMissionClaimed(mission);
+                    final isClaimed = _isMissionClaimed(mission);
+                    final isCurrent = !isDone &&
+                        _missions.indexWhere((m) => m['isCompleted'] != true) ==
+                            index;
+                    return Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isClaimed
+                            ? AtelierColors.tealMid
+                            : isDone || isCurrent
+                                ? AtelierColors.copperSoft
+                                : Colors.white.withValues(alpha: 0.14),
+                        border: Border.all(
+                          color: isCurrent
+                              ? AtelierColors.copperSoft
+                              : Colors.white.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Center(
+                        child: isClaimed
+                            ? const Icon(Icons.check_rounded,
+                                size: 16, color: Colors.white)
+                            : isDone
+                                ? const Icon(Icons.card_giftcard_rounded,
+                                    size: 15, color: AtelierColors.copper)
+                                : Text(
+                                    '${index + 1}',
+                                    style: TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: isCurrent
+                                          ? AtelierColors.copper
+                                          : Colors.white,
+                                    ),
+                                  ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.card_giftcard_rounded,
+                          size: 13, color: AtelierColors.copperSoft),
+                      const SizedBox(width: 5),
+                      Text(
+                        '$totalCount/$totalCount = +15 coin',
+                        style: const TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AtelierColors.tealSoft,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Center(
-                  child: isClaimed
-                      ? const Icon(Icons.check_rounded,
-                          size: 16, color: Colors.white)
-                      : isDone
-                          ? const Icon(Icons.card_giftcard_rounded,
-                              size: 15, color: Color(0xFF19162E))
-                          : Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                color: isCurrent
-                                    ? const Color(0xFF5928E5)
-                                    : Colors.white,
-                              ),
-                            ),
-                ),
-              );
-            }),
+              ),
+            ],
           ),
           if (claimedCount > 0) ...[
             const SizedBox(height: 10),
@@ -814,7 +885,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
               '$claimedCount ta mukofot allaqachon hisobingizga qo‘shildi',
               style: const TextStyle(
                 fontFamily: 'Nunito',
-                color: Color(0xFFD8F3DC),
+                color: AtelierColors.tealSoft,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -837,7 +908,8 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     final route = (mission['route'] ?? '/kids/exercise').toString();
     final iconName = (mission['iconName'] ?? 'task').toString();
     final target = (mission['targetCount'] as num?)?.toInt() ?? 1;
-    final current = ((mission['currentCount'] as num?)?.toInt() ?? 0).clamp(0, target);
+    final current =
+        ((mission['currentCount'] as num?)?.toInt() ?? 0).clamp(0, target);
     final rewardCoins = (mission['rewardCoins'] as num?)?.toInt() ?? 0;
     final rewardXP = (mission['rewardXP'] as num?)?.toInt() ?? 0;
     final isCompleted = mission['isCompleted'] == true;
@@ -845,20 +917,23 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     final progress = target > 0 ? (current / target).clamp(0.0, 1.0) : 0.0;
     final isBusy = _claimingId == idOrKey;
 
-    return LiquidGlassCard(
-      borderRadius: 22,
-      blurSigma: 18,
+    return Container(
       padding: const EdgeInsets.all(16),
-      tintColor: isClaimed
-          ? LiquidGlassPalette.emerald.withValues(alpha: isDark ? 0.14 : 0.08)
-          : isCompleted
-              ? LiquidGlassPalette.gold.withValues(alpha: isDark ? 0.16 : 0.10)
-              : null,
-      borderColor: isClaimed
-          ? LiquidGlassPalette.emerald.withValues(alpha: 0.45)
-          : isCompleted
-              ? LiquidGlassPalette.gold.withValues(alpha: 0.65)
-              : null,
+      decoration: BoxDecoration(
+        color: AtelierColors.card(isDark),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isClaimed
+              ? AtelierColors.teal.withValues(alpha: 0.45)
+              : isCompleted
+                  ? AtelierColors.copperFor(isDark).withValues(alpha: 0.55)
+                  : AtelierColors.border(isDark),
+          width: isCompleted || isClaimed ? 1.5 : 1,
+        ),
+        boxShadow: LiquidGlassMotion.limitedDevice
+            ? null
+            : AtelierColors.cardShadow(isDark),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -866,21 +941,25 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: (isClaimed
-                          ? LiquidGlassPalette.emerald
-                          : LiquidGlassPalette.primaryPurple)
-                      .withValues(alpha: isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  shape: BoxShape.circle,
+                  color: AtelierColors.tint(isDark),
+                  border: Border.all(color: AtelierColors.border(isDark)),
                 ),
-                child: Icon(
-                  isClaimed ? Icons.check_circle_rounded : _iconForMission(iconName),
-                  color: isClaimed
-                      ? LiquidGlassPalette.emerald
-                      : LiquidGlassPalette.primaryPurple,
-                  size: 24,
+                child: ClipOval(
+                  child: Image.asset(
+                    _missionAssetForIcon(iconName),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Icon(
+                      isClaimed
+                          ? Icons.check_circle_rounded
+                          : _iconForMission(iconName),
+                      color: AtelierColors.tealAccent(isDark),
+                      size: 24,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -895,11 +974,8 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: (minTier == 'MAX'
-                                      ? LiquidGlassPalette.primaryPurple
-                                      : const Color(0xFFE09F00))
-                                  .withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(8),
+                              color: AtelierColors.copperSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               minTier,
@@ -907,9 +983,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                                 fontFamily: 'Nunito',
                                 fontSize: 10,
                                 fontWeight: FontWeight.w900,
-                                color: minTier == 'MAX'
-                                    ? LiquidGlassPalette.primaryPurple
-                                    : const Color(0xFFB47800),
+                                color: AtelierColors.copperFor(isDark),
                               ),
                             ),
                           ),
@@ -920,9 +994,9 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                             title,
                             style: TextStyle(
                               fontFamily: 'Nunito',
-                              fontSize: 15.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: colors.ink,
+                              color: AtelierColors.ink(isDark),
                               decoration: isClaimed
                                   ? TextDecoration.lineThrough
                                   : TextDecoration.none,
@@ -932,84 +1006,70 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                       ],
                     ),
                     if (description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         description,
                         style: TextStyle(
                           fontFamily: 'Nunito',
-                          fontSize: 13,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: colors.muted,
+                          color: AtelierColors.muted(isDark),
                           height: 1.35,
                         ),
                       ),
                     ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (rewardXP > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AtelierColors.tealSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '+$rewardXP XP',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AtelierColors.tealAccent(isDark),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (rewardCoins > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AtelierColors.copperSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '+$rewardCoins coin',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AtelierColors.copperFor(isDark),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (rewardXP > 0)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: LiquidGlassPalette.primaryPurple
-                        .withValues(alpha: isDark ? 0.24 : 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                    child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const XpCoin(size: 14),
-                      const SizedBox(width: 4),
-                      Text(
-                        '+$rewardXP XP',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? const Color(0xFFD6CCFF)
-                              : LiquidGlassPalette.royalPurple,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (rewardCoins > 0)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: LiquidGlassPalette.gold
-                        .withValues(alpha: isDark ? 0.22 : 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CoinIcon(size: 14),
-                      const SizedBox(width: 4),
-                      Text(
-                        '+$rewardCoins coin',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? const Color(0xFFFFE58F)
-                              : const Color(0xFF7A5200),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1017,17 +1077,13 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(99),
                   child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    backgroundColor: isDark
-                        ? Colors.white.withValues(alpha: 0.12)
-                        : const Color(0xFFE7E3FB),
+                    value: progress < 0.03 ? 0.03 : progress,
+                    minHeight: 6,
+                    backgroundColor: AtelierColors.tint(isDark),
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      isClaimed || isCompleted
-                          ? LiquidGlassPalette.emerald
-                          : LiquidGlassPalette.primaryPurple,
+                      AtelierColors.tealAccent(isDark),
                     ),
                   ),
                 ),
@@ -1037,9 +1093,10 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                 '$current / $target',
                 style: TextStyle(
                   fontFamily: 'Nunito',
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: colors.ink,
+                  color: AtelierColors.ink(isDark),
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -1053,50 +1110,62 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: LiquidGlassPalette.emerald.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
+                    color: AtelierColors.tealSoftFor(isDark),
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.verified_rounded,
-                          size: 17, color: LiquidGlassPalette.emerald),
-                      SizedBox(width: 6),
+                          size: 16, color: AtelierColors.tealAccent(isDark)),
+                      const SizedBox(width: 6),
                       Text(
                         'Olingan ✓',
                         style: TextStyle(
                           fontFamily: 'Nunito',
-                          fontSize: 13,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w900,
-                          color: LiquidGlassPalette.emerald,
+                          color: AtelierColors.tealAccent(isDark),
                         ),
                       ),
                     ],
                   ),
                 )
               else if (isCompleted)
-                SizedBox(
-                  width: 190,
-                  child: PremiumGlassButton(
-                    label: isBusy ? 'Berilmoqda...' : 'Mukofotni olish',
-                    icon: Icons.card_giftcard_rounded,
-                    height: 44,
-                    borderRadius: 14,
-                    onPressed: isBusy
-                        ? null
-                        : () => _claimReward(idOrKey, rewardCoins, rewardXP),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AtelierColors.copper,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  onPressed: isBusy
+                      ? null
+                      : () => _claimReward(idOrKey, rewardCoins, rewardXP),
+                  icon: const Icon(Icons.card_giftcard_rounded, size: 17),
+                  label: Text(
+                    isBusy ? 'Berilmoqda...' : 'Mukofotni olish',
+                    style: const TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 )
               else
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: LiquidGlassPalette.primaryPurple,
+                    backgroundColor: AtelierColors.teal,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
+                        horizontal: 18, vertical: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
                   onPressed: () => _navigateToTaskRoute(route),
@@ -1105,7 +1174,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
                     'Bajarish',
                     style: TextStyle(
                       fontFamily: 'Nunito',
-                      fontSize: 13.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1123,26 +1192,30 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
     required AppThemeColors colors,
   }) {
     final hint = effectivePlan == 'FREE'
-        ? 'PRO tarifida 5 ta, MAX tarifida esa 9 ta kunlik vazifa va ko‘proq XP mukofotlari ochiladi.'
-        : 'MAX tarifiga o‘tish bilan har kuni 9 ta vazifa va Premium darslarga kirish ochiladi.';
+        ? 'PRO tarifida 5 ta, MAX tarifida esa 9 ta kunlik vazifa va ko‘proq XP'
+        : 'MAX tarifida har kuni 9 ta vazifa va Premium darslar ochiladi.';
 
-    return LiquidGlassCard(
-      borderRadius: 22,
-      blurSigma: 18,
-      padding: const EdgeInsets.all(16),
-      tintColor: LiquidGlassPalette.primaryPurple
-          .withValues(alpha: isDark ? 0.16 : 0.08),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AtelierColors.tint(isDark),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AtelierColors.border(isDark)),
+      ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFBE23).withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(13),
+              color: AtelierColors.copperSoftFor(isDark),
+              shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.workspace_premium_rounded,
-                color: Color(0xFFE09F00), size: 22),
+            child: Icon(
+              Icons.workspace_premium_rounded,
+              color: AtelierColors.copperFor(isDark),
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1150,22 +1223,22 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen>
               hint,
               style: TextStyle(
                 fontFamily: 'Nunito',
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: colors.ink,
+                color: AtelierColors.ink(isDark),
                 height: 1.35,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           TextButton(
             onPressed: () => context.push('/tariflar'),
-            child: const Text(
+            child: Text(
               'Tariflar',
               style: TextStyle(
                 fontFamily: 'Nunito',
                 fontWeight: FontWeight.w900,
-                color: LiquidGlassPalette.primaryPurple,
+                color: AtelierColors.tealAccent(isDark),
               ),
             ),
           ),

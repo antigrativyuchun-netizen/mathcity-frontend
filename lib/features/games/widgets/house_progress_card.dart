@@ -26,7 +26,6 @@ class HouseProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = HouseBuildColors.of(context);
     final clampedStage = currentStage.clamp(0, maxStages);
-    final double targetProgress = clampedStage / maxStages.toDouble();
 
     final String stageName;
     if (clampedStage == 0) {
@@ -142,44 +141,41 @@ class HouseProgressCard extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Animated Gradient Rounded Progress Bar
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.0, end: targetProgress),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, child) {
-              return Stack(
-                children: [
-                  // Track
-                  Container(
-                    height: 8,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: colors.borderSubtle,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                  // Animated Fill
-                  FractionallySizedBox(
-                    widthFactor: value.clamp(0.0, 1.0),
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        gradient: colors.progressGradient,
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.primary.withValues(alpha: 0.35),
-                            blurRadius: 6,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+          // 6-step Segmented Warm Atelier Progress Strip (1 2 3 4 5 6)
+          Row(
+            children: List.generate(maxStages, (idx) {
+              final step = idx + 1;
+              final isReached = step <= clampedStage || (clampedStage == 0 && idx == 0);
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: idx == maxStages - 1 ? 0 : 6),
+                  child: Column(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: isReached
+                              ? colors.primary
+                              : colors.borderSubtle,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$step',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              isReached ? FontWeight.w900 : FontWeight.w600,
+                          color: isReached ? colors.primary : colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               );
-            },
+            }),
           ),
         ],
       ),

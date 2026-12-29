@@ -8,9 +8,7 @@ import '../../core/config/families_policy.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/session/guest_session_manager.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/user_avatar.dart';
-import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -660,442 +658,566 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final isPro = student?.isPro == true;
     final isProOrMax = student?.isProOrMax == true;
 
+    final bg = AtelierColors.bg(isDark);
+    final surface = AtelierColors.card(isDark);
+    final border = AtelierColors.border(isDark);
+    final ink = AtelierColors.ink(isDark);
+    final muted = AtelierColors.muted(isDark);
+    final emeraldSoft = AtelierColors.tealSoftFor(isDark);
+    final emeraldAccent = AtelierColors.tealAccent(isDark);
+
     return Scaffold(
-      backgroundColor: colors.bg,
-      appBar: AppBar(
-        backgroundColor: colors.card,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.ink),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/kids/home'),
-        ),
-        title: Text(
-          'Sozlamalar',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: colors.ink,
-          ),
-        ),
-      ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedMathBackground(isDark: isDark),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: bg,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // TOP BAR
+                  Row(
                     children: [
-                      // 1. TOP PROFILE CARD
-                      _buildProfileCard(student, colors, isDark, isPro, isMax),
-
-                      const SizedBox(height: 24),
-
-                      // 2. KO'RINISH (APPEARANCE)
-                      _buildSectionTitle('ILOVA KO‘RINISHI VA REJIMI', colors),
-                      const SizedBox(height: 10),
-                      _buildCardGroup(
-                        colors: colors,
-                        isDark: isDark,
-                        children: [
-                          _buildThemeModeSelector(colors, isDark),
-                          Divider(height: 24, color: colors.border),
-                          _buildSettingRow(
-                            colors: colors,
-                            icon: Icons.auto_awesome_rounded,
-                            iconColor: const Color(0xFF6C47FF),
-                            iconBg:
-                                const Color(0xFF6C47FF).withValues(alpha: 0.12),
-                            title: 'Ta’lim rejimi',
-                            subtitle: 'Matematika kursi (barcha yoshlar)',
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: colors.primary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                'Faol',
-                                style: TextStyle(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
-                                ),
-                              ),
+                      Material(
+                        color: surface,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => context.canPop()
+                              ? context.pop()
+                              : context.go('/kids/home'),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: border),
+                            ),
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              color: ink,
+                              size: 24,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // 3. TOVUSH VA ANIMATSIYA
-                      _buildSectionTitle('TOVUSH VA ANIMATSIYA', colors),
-                      const SizedBox(height: 10),
-                      _buildCardGroup(
-                        colors: colors,
-                        isDark: isDark,
-                        children: [
-                          _buildSwitchRow(
-                            colors: colors,
-                            icon: Icons.volume_up_rounded,
-                            iconColor: const Color(0xFF3B82F6),
-                            iconBg:
-                                const Color(0xFF3B82F6).withValues(alpha: 0.12),
-                            title: 'Tovush effektlari',
-                            subtitle: 'To‘g‘ri javoblar va tangalar ovozi',
-                            value: _soundEnabled,
-                            onChanged: (val) => _syncSettings(sound: val),
-                          ),
-                          Divider(height: 16, color: colors.border),
-                          _buildSwitchRow(
-                            colors: colors,
-                            icon: Icons.animation_rounded,
-                            iconColor: const Color(0xFFA855F7),
-                            iconBg:
-                                const Color(0xFFA855F7).withValues(alpha: 0.12),
-                            title: 'Animatsiyalar',
-                            subtitle:
-                                'Harakatlanuvchi fon va bayram effektlari',
-                            value: _animationsEnabled,
-                            onChanged: (val) => _syncSettings(anim: val),
-                          ),
-                        ],
+                      const SizedBox(width: 12),
+                      Text(
+                        'Sozlamalar',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                          color: ink,
+                          letterSpacing: -0.3,
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
 
-                      const SizedBox(height: 24),
+                  // 1. DEEP EMERALD PROFILE HERO CARD
+                  _buildProfileCard(student, colors, isDark, isPro, isMax),
 
-                      if (_smsDeliveryAvailable && student != null && !student.isGuest) ...[
-                      // 4. ESLATMALAR
-                      _buildSectionTitle('ESLATMALAR (SMS)', colors),
-                      const SizedBox(height: 10),
-                      _buildCardGroup(
+                  const SizedBox(height: 14),
+
+                  // 2. COMPACT 2-COLUMN TOGGLE CARDS (TOVUSHLAR & ANIMATSIYA)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildCompactToggleCard(
+                          isDark: isDark,
+                          icon: Icons.volume_up_outlined,
+                          iconColor: emeraldAccent,
+                          iconBg: emeraldSoft,
+                          title: 'Tovush effektlari',
+                          value: _soundEnabled,
+                          onChanged: (val) => _syncSettings(sound: val),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildCompactToggleCard(
+                          isDark: isDark,
+                          icon: Icons.animation_rounded,
+                          iconColor: AtelierColors.copper,
+                          iconBg: isDark
+                              ? AtelierColors.copper.withValues(alpha: 0.18)
+                              : AtelierColors.copperSoft,
+                          title: 'Animatsiyalar',
+                          value: _animationsEnabled,
+                          onChanged: (val) => _syncSettings(anim: val),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // 3. ILOVA KO'RINISHI VA REJIMI
+                  _buildSectionTitle('ILOVA KO‘RINISHI VA REJIMI', colors),
+                  const SizedBox(height: 10),
+                  _buildCardGroup(
+                    colors: colors,
+                    isDark: isDark,
+                    children: [
+                      _buildThemeModeSelector(colors, isDark),
+                      Divider(height: 22, color: border),
+                      _buildSettingRow(
                         colors: colors,
-                        isDark: isDark,
-                        children: [
-                          _buildSwitchRow(
-                            colors: colors,
-                            icon: Icons.notifications_active_rounded,
-                            iconColor: const Color(0xFFF59E0B),
-                            iconBg:
-                                const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                            title: 'Kunlik SMS eslatma',
-                            subtitle: 'Har 5 soatlik nofaollikda SMS eslatma yuborish',
-                            value: _dailyReminderEnabled,
-                            onChanged: (val) async {
-                              if (val) {
-                                final phone = student.phone?.trim() ?? '';
-                                if (phone.isEmpty) {
-                                  final enteredPhone =
-                                      await _showPhonePromptDialog(context, colors);
-                                  if (enteredPhone == null || enteredPhone.trim().isEmpty) {
-                                    return;
-                                  }
-                                  await _syncSettings(reminder: true, phone: enteredPhone.trim());
+                        icon: Icons.auto_awesome_outlined,
+                        iconColor: emeraldAccent,
+                        iconBg: emeraldSoft,
+                        title: 'Ta’lim rejimi',
+                        subtitle: 'Matematika kursi (barcha yoshlar)',
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: emeraldSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Faol',
+                            style: TextStyle(
+                              color: emeraldAccent,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  if (_smsDeliveryAvailable &&
+                      student != null &&
+                      !student.isGuest) ...[
+                    // 4. ESLATMALAR (SMS)
+                    _buildSectionTitle('ESLATMALAR (SMS)', colors),
+                    const SizedBox(height: 10),
+                    _buildCardGroup(
+                      colors: colors,
+                      isDark: isDark,
+                      children: [
+                        _buildSwitchRow(
+                          colors: colors,
+                          icon: Icons.notifications_active_outlined,
+                          iconColor: AtelierColors.copper,
+                          iconBg: isDark
+                              ? AtelierColors.copper.withValues(alpha: 0.18)
+                              : AtelierColors.copperSoft,
+                          title: 'Kunlik SMS eslatma',
+                          subtitle:
+                              'Har 5 soatlik nofaollikda SMS eslatma yuborish',
+                          value: _dailyReminderEnabled,
+                          onChanged: (val) async {
+                            if (val) {
+                              final phone = student.phone?.trim() ?? '';
+                              if (phone.isEmpty) {
+                                final enteredPhone =
+                                    await _showPhonePromptDialog(
+                                        context, colors);
+                                if (enteredPhone == null ||
+                                    enteredPhone.trim().isEmpty) {
                                   return;
                                 }
+                                await _syncSettings(
+                                    reminder: true,
+                                    phone: enteredPhone.trim());
+                                return;
                               }
-                              await _syncSettings(reminder: val);
-                            },
+                            }
+                            await _syncSettings(reminder: val);
+                          },
+                        ),
+                        if (_dailyReminderEnabled) ...[
+                          Divider(height: 16, color: border),
+                          _buildSettingRow(
+                            colors: colors,
+                            icon: Icons.access_time_filled_rounded,
+                            iconColor: emeraldAccent,
+                            iconBg: emeraldSoft,
+                            title: 'Eslatma vaqti',
+                            subtitle: 'Asosiy eslatish soati (Toshkent vaqti)',
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: emeraldSoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                _reminderTime,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: emeraldAccent),
+                              ),
+                            ),
+                            onTap: _pickReminderTime,
                           ),
-                          if (_dailyReminderEnabled) ...[
-                            Divider(height: 16, color: colors.border),
-                            _buildSettingRow(
-                              colors: colors,
-                              icon: Icons.access_time_filled_rounded,
-                              iconColor: const Color(0xFF10B981),
-                              iconBg: const Color(0xFF10B981)
-                                  .withValues(alpha: 0.12),
-                              title: 'Eslatma vaqti',
-                              subtitle: 'Asosiy eslatish soati (Toshkent vaqti)',
-                              trailing: Chip(
-                                label: Text(
-                                  _reminderTime,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: colors.primary),
-                                ),
-                                backgroundColor:
-                                    colors.primary.withValues(alpha: 0.12),
+                          Divider(height: 16, color: border),
+                          _buildSettingRow(
+                            colors: colors,
+                            icon: Icons.phone_android_rounded,
+                            iconColor: emeraldAccent,
+                            iconBg: emeraldSoft,
+                            title: 'Telefon raqam',
+                            subtitle: (student.phone != null &&
+                                    student.phone!.trim().isNotEmpty)
+                                ? student.phone!
+                                : 'Raqam kiritilmagan',
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: emeraldSoft,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: border),
                               ),
-                              onTap: _pickReminderTime,
-                            ),
-                            Divider(height: 16, color: colors.border),
-                            _buildSettingRow(
-                              colors: colors,
-                              icon: Icons.phone_android_rounded,
-                              iconColor: const Color(0xFF3B82F6),
-                              iconBg: const Color(0xFF3B82F6)
-                                  .withValues(alpha: 0.12),
-                              title: 'Telefon raqam',
-                              subtitle: (student.phone != null && student.phone!.trim().isNotEmpty)
-                                  ? student.phone!
-                                  : 'Raqam kiritilmagan',
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: colors.field,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: colors.border),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.edit_rounded, size: 14, color: colors.primary),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'O‘zgartirish',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: colors.primary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              onTap: () async {
-                                final enteredPhone =
-                                    await _showPhonePromptDialog(context, colors);
-                                if (enteredPhone != null && enteredPhone.trim().isNotEmpty) {
-                                  await _syncSettings(phone: enteredPhone.trim());
-                                }
-                              },
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                               child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.nightlight_round, size: 14, color: colors.muted),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'Tungi sokinlik: 23:00 dan 08:00 gacha SMS yuborilmaydi.',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: colors.muted,
-                                      ),
+                                  Icon(Icons.edit_rounded,
+                                      size: 14, color: emeraldAccent),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'O‘zgartirish',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: emeraldAccent,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      ],
-                      // 5. MATHCITY PRO CARD
-                      _buildMathCityProCard(colors, student, isPro, isMax),
-
-                      const SizedBox(height: 24),
-
-                      // 6. MENING SERTIFIKATIM
-                      _buildSectionTitle('MENING SERTIFIKATIM', colors),
-                      const SizedBox(height: 10),
-                      _buildCardGroup(
-                        colors: colors,
-                        isDark: isDark,
-                        children: [
-                          _buildCertificateRow(colors, isProOrMax),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // 7. XAVFSIZLIK VA MAXFIYLIK
-                      _buildSectionTitle('XAVFSIZLIK VA MAXFIYLIK', colors),
-                      const SizedBox(height: 10),
-                      _buildCardGroup(
-                        colors: colors,
-                        isDark: isDark,
-                        children: [
-                          _buildSettingRow(
-                            colors: colors,
-                            icon: Icons.download_rounded,
-                            iconColor: const Color(0xFF6C47FF),
-                            iconBg:
-                                const Color(0xFF6C47FF).withValues(alpha: 0.12),
-                            title: 'O‘quv ma’lumotlarini yuklab olish',
-                            subtitle:
-                                'O‘qish statistikasi va yutuqlarni JSON shaklida olish',
-                            trailing: const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 16),
-                            onTap: _showExportDataSheet,
+                            onTap: () async {
+                              final enteredPhone = await _showPhonePromptDialog(
+                                  context, colors);
+                              if (enteredPhone != null &&
+                                  enteredPhone.trim().isNotEmpty) {
+                                await _syncSettings(phone: enteredPhone.trim());
+                              }
+                            },
                           ),
-                          Divider(height: 16, color: colors.border),
-                          _buildSettingRow(
-                            colors: colors,
-                            icon: Icons.delete_outline_rounded,
-                            iconColor: AppColors.kidsError,
-                            iconBg: AppColors.kidsError.withValues(alpha: 0.12),
-                            title: 'Hisobni butunlay o‘chirish',
-                            subtitle: 'Barcha ma’lumotlarni o‘chirish',
-                            titleColor: AppColors.kidsError,
-                            trailing: const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 16),
-                            onTap: student != null
-                                ? () => _showDeleteAccountSheet(student)
-                                : null,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // 8. TIZIMDAN CHIQISH (LOGOUT)
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFECEC),
-                          foregroundColor: AppColors.kidsError,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20)),
-                        ),
-                        icon: const Icon(Icons.logout_rounded, size: 20),
-                        label: const Text(
-                          'Hisobdan chiqish',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 15),
-                        ),
-                        onPressed: () async {
-                          HapticFeedback.lightImpact();
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Hisobdan chiqish'),
-                              content: const Text(
-                                  'Haqiqatan ham hisobdan chiqmoqchimisiz?'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('Yo‘q'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  child: const Text('Chiqish',
-                                      style: TextStyle(color: Colors.red)),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (confirm == true) {
-                            await ref.read(studentProvider.notifier).logout();
-                            if (context.mounted) context.go('/login');
-                          }
-                        },
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      if (student != null && student.isGuest) ...[
-                        Container(
-                          decoration: BoxDecoration(
-                            color: colors.card,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white.withOpacity(0.08)
-                                  : Colors.black.withOpacity(0.06),
-                            ),
-                          ),
-                          child: ListTile(
-                            leading: const Icon(Icons.person_outline_rounded,
-                                color: Color(0xFF6A4CFF)),
-                            title: Text(
-                              'Mehmon rejimi',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.ink),
-                            ),
-                            subtitle: Text(
-                              GuestSessionManager.instance.savesScores
-                                  ? 'Mini-test ballari va urinishlar shu qurilmada qoladi. Ularni kirish ekranidan o‘chirishingiz mumkin. Suhbatlar saqlanmaydi.'
-                                  : 'Natijalar, coinlar va darslar tarixi faqat shu sessiyada saqlanadi. Bulutda saqlash uchun hisobingizga kiring.',
-                              style:
-                                  TextStyle(fontSize: 12, color: colors.muted),
-                            ),
-                            trailing: TextButton(
-                              onPressed: () => context.push('/login'),
-                              child: const Text(
-                                'Kirish',
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // 9. FOOTER
-                      Center(
-                        child: Column(
-                          children: [
-                            Text(
-                              'MathCity AI · v${AppConfig.appVersion} (Toshkent vaqti UTC+5)',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.muted),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 16,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.lightImpact();
-                                    context.push('/privacy-policy');
-                                  },
+                                Icon(Icons.nightlight_round,
+                                    size: 14, color: muted),
+                                const SizedBox(width: 6),
+                                Expanded(
                                   child: Text(
-                                    'Maxfiylik siyosati',
+                                    'Tungi sokinlik: 23:00 dan 08:00 gacha SMS yuborilmaydi.',
                                     style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.primary,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.lightImpact();
-                                    context.push('/terms');
-                                  },
-                                  child: Text(
-                                    'Foydalanish shartlari',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.primary,
-                                      decoration: TextDecoration.underline,
+                                      fontSize: 11,
+                                      color: muted,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 32),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  // 5. MATHCITY PLAN CARD (DEEP EMERALD)
+                  _buildMathCityProCard(colors, student, isPro, isMax),
+
+                  const SizedBox(height: 20),
+
+                  // 6. MENING SERTIFIKATIM
+                  _buildSectionTitle('MENING SERTIFIKATIM', colors),
+                  const SizedBox(height: 10),
+                  _buildCardGroup(
+                    colors: colors,
+                    isDark: isDark,
+                    children: [
+                      _buildCertificateRow(colors, isProOrMax),
                     ],
                   ),
+
+                  const SizedBox(height: 20),
+
+                  // 7. XAVFSIZLIK VA MAXFIYLIK
+                  _buildSectionTitle('XAVFSIZLIK VA MAXFIYLIK', colors),
+                  const SizedBox(height: 10),
+                  _buildCardGroup(
+                    colors: colors,
+                    isDark: isDark,
+                    children: [
+                      _buildSettingRow(
+                        colors: colors,
+                        icon: Icons.download_rounded,
+                        iconColor: emeraldAccent,
+                        iconBg: emeraldSoft,
+                        title: 'O‘quv ma’lumotlarini yuklab olish',
+                        subtitle:
+                            'O‘qish statistikasi va yutuqlarni JSON shaklida olish',
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: muted,
+                        ),
+                        onTap: _showExportDataSheet,
+                      ),
+                      Divider(height: 18, color: border),
+                      _buildSettingRow(
+                        colors: colors,
+                        icon: Icons.delete_outline_rounded,
+                        iconColor: AppColors.kidsError,
+                        iconBg: AppColors.kidsError
+                            .withValues(alpha: isDark ? 0.20 : 0.10),
+                        title: 'Hisobni butunlay o‘chirish',
+                        subtitle: 'Barcha ma’lumotlarni o‘chirish',
+                        titleColor: AppColors.kidsError,
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: muted,
+                        ),
+                        onTap: student != null
+                            ? () => _showDeleteAccountSheet(student)
+                            : null,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // 8. TIZIMDAN CHIQISH (LOGOUT)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? AppColors.kidsError.withValues(alpha: 0.18)
+                          : const Color(0xFFFEE2E2),
+                      foregroundColor: AppColors.kidsError,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    icon: const Icon(Icons.logout_rounded, size: 19),
+                    label: const Text(
+                      'Hisobdan chiqish',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    onPressed: () async {
+                      HapticFeedback.lightImpact();
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Hisobdan chiqish'),
+                          content: const Text(
+                              'Haqiqatan ham hisobdan chiqmoqchimisiz?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Yo‘q'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Chiqish',
+                                  style: TextStyle(color: Colors.red)),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirm == true) {
+                        await ref.read(studentProvider.notifier).logout();
+                        if (context.mounted) context.go('/login');
+                      }
+                    },
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  if (student != null && student.isGuest) ...[
+                    Container(
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: border),
+                      ),
+                      child: ListTile(
+                        leading: Icon(Icons.person_outline_rounded,
+                            color: emeraldAccent),
+                        title: Text(
+                          'Mehmon rejimi',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800, color: ink),
+                        ),
+                        subtitle: Text(
+                          GuestSessionManager.instance.savesScores
+                              ? 'Mini-test ballari va urinishlar shu qurilmada qoladi. Ularni kirish ekranidan o‘chirishingiz mumkin. Suhbatlar saqlanmaydi.'
+                              : 'Natijalar, coinlar va darslar tarixi faqat shu sessiyada saqlanadi. Bulutda saqlash uchun hisobingizga kiring.',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        trailing: TextButton(
+                          onPressed: () => context.push('/login'),
+                          child: Text(
+                            'Kirish',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: emeraldAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // 9. FOOTER
+                  Center(
+                    child: Column(
+                      children: [
+                        Text(
+                          'MathCity AI • v${AppConfig.appVersion} (Toshkent vaqti UTC+5)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: muted,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 16,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                context.push('/privacy-policy');
+                              },
+                              child: Text(
+                                'Maxfiylik siyosati',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: emeraldAccent,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: emeraldAccent,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                context.push('/terms');
+                              },
+                              child: Text(
+                                'Foydalanish shartlari',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: emeraldAccent,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: emeraldAccent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactToggleCard({
+    required bool isDark,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final surface = AtelierColors.card(isDark);
+    final border = AtelierColors.border(isDark);
+    final ink = AtelierColors.ink(isDark);
+    final muted = AtelierColors.muted(isDark);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
+        boxShadow: AtelierColors.cardShadow(isDark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 19),
+              ),
+              const Spacer(),
+              Transform.scale(
+                scale: 0.85,
+                alignment: Alignment.centerRight,
+                child: Switch(
+                  value: value,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AtelierColors.teal,
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: isDark
+                      ? AtelierColors.borderDark
+                      : AtelierColors.borderLight,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (val) {
+                    HapticFeedback.lightImpact();
+                    onChanged(val);
+                  },
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value ? 'Yoqilgan' : 'O‘chirilgan',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: muted,
             ),
           ),
         ],
@@ -1116,30 +1238,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final username = student?.username ?? 'user';
     final level = student?.level ?? 1;
     final totalXp = student?.totalXP ?? 0;
+    final levelTitle = level <= 2
+        ? 'Boshlang‘ich'
+        : (level <= 5 ? 'Izlanuvchi' : 'Usta');
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        gradient: const LinearGradient(
+          colors: [AtelierColors.tealDeep, AtelierColors.teal],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AtelierColors.heroShadow(isDark),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              UserAvatar(
-                displayName: name,
-                size: 56,
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    width: 2,
+                  ),
+                ),
+                child: UserAvatar(
+                  displayName: name,
+                  size: 52,
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1149,168 +1281,146 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         Flexible(
                           child: Text(
                             name,
-                            style: TextStyle(
-                              fontSize: 17,
+                            style: const TextStyle(
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: colors.ink,
+                              color: Colors.white,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        if (isMax)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 3),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFF8A00).withValues(alpha: 0.3),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.workspace_premium_rounded,
-                                    color: Colors.white, size: 12),
-                                SizedBox(width: 3),
-                                Text(
-                                  'MAX',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (isPro)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFA000), Color(0xFFFF6F00)],
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.star_rounded,
-                                    color: Colors.white, size: 12),
-                                SizedBox(width: 3),
-                                Text(
-                                  'PRO',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: colors.field,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: colors.border),
-                            ),
-                            child: Text(
-                              'Oddiy',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: colors.muted,
-                              ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AtelierColors.copperSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            isMax ? 'MAX' : (isPro ? 'PRO' : 'Oddiy'),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: AtelierColors.copper,
                             ),
                           ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '@$username · ${student?.grade ?? 4}-sinf',
-                      style: TextStyle(fontSize: 13, color: colors.muted),
+                      '@$username • ${student?.grade ?? 4}-sinf',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.80),
+                      ),
                     ),
                   ],
                 ),
               ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colors.primary),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                ),
-                onPressed: student != null
-                    ? () => _showEditProfileDialog(student)
-                    : null,
-                child: Text(
-                  'Tahrirlash',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Tahrirlash',
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: student != null
+                        ? () => _showEditProfileDialog(student)
+                        : null,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.edit_outlined,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          // Level & XP row
+          // Level & XP embedded dark-emerald pill
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: colors.field,
+              color: Colors.black.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.10),
+              ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.military_tech_rounded,
-                        size: 18, color: colors.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Lvl $level',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: colors.ink,
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.military_tech_outlined,
+                        size: 16,
+                        color: Colors.white,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Lvl $level • $levelTitle',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                Container(width: 1, height: 16, color: colors.border),
-                Row(
-                  children: [
-                    const XpCoin(size: 16, showGlow: false),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$totalXp XP',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: colors.ink,
+                Container(
+                  width: 1,
+                  height: 16,
+                  color: Colors.white.withValues(alpha: 0.20),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.bolt_rounded,
+                        size: 16,
+                        color: AtelierColors.copperSoft,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '$totalXp XP',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -1321,15 +1431,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildSectionTitle(String title, AppThemeColors colors) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 11.5,
           fontWeight: FontWeight.w800,
-          color: colors.muted,
-          letterSpacing: 1.1,
+          color: AtelierColors.muted(isDark),
+          letterSpacing: 1.0,
         ),
       ),
     );
@@ -1341,18 +1452,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required List<Widget> children,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: AtelierColors.card(isDark),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AtelierColors.border(isDark)),
+        boxShadow: AtelierColors.cardShadow(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1363,6 +1468,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildThemeModeSelector(AppThemeColors colors, bool isDark) {
     final currentMode = ref.watch(themeModeProvider);
+    final emeraldSoft = AtelierColors.tealSoftFor(isDark);
+    final emeraldAccent = AtelierColors.tealAccent(isDark);
+    final ink = AtelierColors.ink(isDark);
+    final muted = AtelierColors.muted(isDark);
+
+    Widget seg(ThemeMode mode, IconData icon, String label) {
+      final selected = currentMode == mode;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            ref.read(themeModeProvider.notifier).setThemeMode(mode);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+            decoration: BoxDecoration(
+              color: selected ? AtelierColors.tealDeep : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? Colors.white : muted,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? Colors.white : ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1370,13 +1522,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: const Color(0xFF6C47FF).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                color: emeraldSoft,
+                shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.palette_rounded,
-                  color: Color(0xFF6C47FF), size: 20),
+              child: Icon(Icons.palette_outlined, color: emeraldAccent, size: 19),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1386,13 +1538,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Text(
                     'Mavzu rejimi',
                     style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: colors.ink),
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                    ),
                   ),
                   Text(
-                    'Yorug‘, tungi yoki tizim mavzusiga moslash',
-                    style: TextStyle(fontSize: 12, color: colors.muted),
+                    'Yorug‘, tungi yoki tizim mavzusi',
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                 ],
               ),
@@ -1400,39 +1553,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: Icon(Icons.wb_sunny_rounded, size: 16),
-                label: Text('Yorug‘',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: Icon(Icons.dark_mode_rounded, size: 16),
-                label: Text('Tungi',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ),
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: Icon(Icons.settings_suggest_rounded, size: 16),
-                label: Text('Tizim',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: emeraldSoft,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            children: [
+              seg(ThemeMode.light, Icons.wb_sunny_outlined, 'Yorug‘'),
+              seg(ThemeMode.dark, Icons.dark_mode_outlined, 'Tungi'),
+              seg(ThemeMode.system, Icons.settings_suggest_outlined, 'Tizim'),
             ],
-            selected: {currentMode},
-            onSelectionChanged: (newSelection) {
-              HapticFeedback.lightImpact();
-              ref
-                  .read(themeModeProvider.notifier)
-                  .setThemeMode(newSelection.first);
-            },
           ),
         ),
       ],
@@ -1450,6 +1582,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     Widget? trailing,
     VoidCallback? onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = AtelierColors.ink(isDark);
+    final muted = AtelierColors.muted(isDark);
+
     return InkWell(
       onTap: onTap != null
           ? () {
@@ -1459,16 +1595,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           : null,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(10),
+                shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: iconColor, size: 20),
+              child: Icon(icon, color: iconColor, size: 19),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1477,21 +1614,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: titleColor ?? colors.ink,
+                      fontWeight: FontWeight.w800,
+                      color: titleColor ?? ink,
                     ),
                   ),
                   const SizedBox(height: 1),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: colors.muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                 ],
               ),
             ),
-            if (trailing != null) trailing,
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing,
+            ],
           ],
         ),
       ),
@@ -1508,17 +1652,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = AtelierColors.ink(isDark);
+    final muted = AtelierColors.muted(isDark);
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               color: iconBg,
-              borderRadius: BorderRadius.circular(10),
+              shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: iconColor, size: 20),
+            child: Icon(icon, color: iconColor, size: 19),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1529,21 +1678,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: colors.ink,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
                   ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 12, color: colors.muted),
+                  style: TextStyle(fontSize: 12, color: muted),
                 ),
               ],
             ),
           ),
           Switch(
             value: value,
-            activeColor: colors.primary,
+            activeThumbColor: Colors.white,
+            activeTrackColor: AtelierColors.teal,
             onChanged: (val) {
               HapticFeedback.lightImpact();
               onChanged(val);
@@ -1560,26 +1710,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     bool isPro,
     bool isMax,
   ) {
+    final isDark = colors.isDark;
     if (isMax) {
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF2E1065), Color(0xFF581C87), Color(0xFF7E22CE)],
+            colors: [AtelierColors.tealDeep, AtelierColors.teal],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-              color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-              width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF7E22CE).withValues(alpha: 0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+            color: AtelierColors.copperSoft.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
+          boxShadow: AtelierColors.heroShadow(isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1587,23 +1733,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
-                    ),
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: AtelierColors.copperSoft,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF8A00).withValues(alpha: 0.4),
-                        blurRadius: 8,
-                      ),
-                    ],
                   ),
                   child: const Icon(
                     Icons.workspace_premium_rounded,
-                    color: Colors.white,
-                    size: 24,
+                    color: AtelierColors.copper,
+                    size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1613,12 +1752,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            'MathCity Max',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                          const Flexible(
+                            child: Text(
+                              'MathCity Max',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1626,18 +1769,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFD700)
-                                  .withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                  color: const Color(0xFFFFD700), width: 0.8),
+                              color: AtelierColors.copperSoft,
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Text(
                               'FAOL',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFFFFD700),
+                                color: AtelierColors.copper,
                               ),
                             ),
                           ),
@@ -1656,7 +1796,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF581C87),
+                      foregroundColor: AtelierColors.tealDeep,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                       padding: const EdgeInsets.symmetric(
@@ -1676,19 +1816,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(14),
+                color: Colors.black.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
-                children: const [
+              child: const Column(
+                children: [
+                  _ProBenefitRow(text: '5x Coin ko‘paytirgich'),
+                  SizedBox(height: 8),
                   _ProBenefitRow(
-                      text: '5x Coin ko‘paytirgich'),
-                  SizedBox(height: 6),
-                  _ProBenefitRow(
-                      text: 'Barcha Premium darslar (SAT va Mental arifmetika) ochiq'),
-                  SizedBox(height: 6),
+                      text:
+                          'Barcha Premium darslar (SAT va Mental arifmetika) ochiq'),
+                  SizedBox(height: 8),
                   _ProBenefitRow(text: 'Reklamasiz va cheksiz mini-o‘yinlar'),
                 ],
               ),
@@ -1700,21 +1840,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (isPro) {
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
+            colors: [AtelierColors.tealDeep, AtelierColors.teal],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F766E).withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: AtelierColors.heroShadow(isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1722,15 +1856,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.star_rounded,
-                    color: Colors.white,
-                    size: 26,
+                    color: AtelierColors.copperSoft,
+                    size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1741,7 +1876,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       const Text(
                         'MathCity Pro faol',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 17,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -1757,8 +1892,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (!FamiliesPolicy.hidePurchases)
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFD700),
-                      foregroundColor: const Color(0xFF1E1B4B),
+                      backgroundColor: AtelierColors.copperSoft,
+                      foregroundColor: AtelierColors.copper,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                       padding: const EdgeInsets.symmetric(
@@ -1785,16 +1920,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
+                color: Colors.black.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
-                children: const [
-                  _ProBenefitRow(
-                      text: '2x Coin'),
-                  SizedBox(height: 6),
+              child: const Column(
+                children: [
+                  _ProBenefitRow(text: '2x Coin'),
+                  SizedBox(height: 8),
                   _ProBenefitRow(
                       text:
                           'Max ga o‘tsangiz: Premium darslar, 5x Coin bonus!'),
@@ -1806,23 +1940,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     }
 
-    // FREE PLAN
+    // FREE / FAMILIES PLAN (Warm Atelier Deep Emerald Hero Card)
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF6C47FF), Color(0xFF8B6BFF)],
+          colors: [AtelierColors.tealDeep, AtelierColors.teal],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6C47FF).withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AtelierColors.heroShadow(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1830,15 +1958,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.workspace_premium_rounded,
+                  Icons.workspace_premium_outlined,
                   color: Colors.white,
-                  size: 26,
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1851,7 +1980,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ? 'MathCity AI Families'
                           : 'MathCity Pro',
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 17,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
@@ -1860,8 +1989,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       FamiliesPolicy.hidePurchases
                           ? 'Barcha darslar bepul ochiq'
                           : 'Oyiga 41 600 so‘mdan boshlab',
-                      style: const TextStyle(
-                          fontSize: 12, color: Colors.white70),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.white.withValues(alpha: 0.80),
+                      ),
                     ),
                   ],
                 ),
@@ -1870,7 +2001,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF6C47FF),
+                    foregroundColor: AtelierColors.tealDeep,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                     padding: const EdgeInsets.symmetric(
@@ -1882,26 +2013,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   },
                   child: const Text(
                     'Pro olish',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13),
+                    style:
+                        TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
+              color: Colors.black.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Column(
-              children: const [
+            child: const Column(
+              children: [
                 _ProBenefitRow(text: 'Mavzular bo‘yicha mini-testlar'),
-                SizedBox(height: 6),
+                SizedBox(height: 8),
                 _ProBenefitRow(
                     text: 'Rasmiy tasdiqlangan matematika sertifikati'),
-                SizedBox(height: 6),
+                SizedBox(height: 8),
                 _ProBenefitRow(
                     text:
                         'Premium darslar (Max), cheksiz o‘yinlar va 2x/5x tangalar'),
@@ -1914,26 +2045,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildCertificateRow(AppThemeColors colors, bool isPro) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return _buildSettingRow(
       colors: colors,
-      icon: Icons.workspace_premium_rounded,
-      iconColor: const Color(0xFFD4AF37),
-      iconBg: const Color(0xFFD4AF37).withValues(alpha: 0.14),
+      icon: Icons.workspace_premium_outlined,
+      iconColor: AtelierColors.copper,
+      iconBg: isDark
+          ? AtelierColors.copper.withValues(alpha: 0.18)
+          : AtelierColors.copperSoft,
       title: 'Mening sertifikatim',
       subtitle: 'Rasmiy ta’lim va malaka sertifikati',
       trailing: isPro
-          ? const Icon(Icons.arrow_forward_ios_rounded, size: 16)
+          ? Icon(Icons.chevron_right_rounded,
+              size: 20, color: AtelierColors.muted(isDark))
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFA000), Color(0xFFFF6F00)],
-                    ),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AtelierColors.copper,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text(
                     'PRO',
@@ -1945,8 +2078,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.lock_rounded,
-                    size: 16, color: Color(0xFFF59E0B)),
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: AtelierColors.copper,
+                ),
               ],
             ),
       onTap: () {
@@ -1968,14 +2104,18 @@ class _ProBenefitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.check_circle_rounded,
-            color: Color(0xFF34D399), size: 16),
-        const SizedBox(width: 8),
+        const Icon(Icons.check_circle_outline_rounded,
+            color: Color(0xFF6EE7B7), size: 17),
+        const SizedBox(width: 9),
         Expanded(
           child: Text(
             text,
             style: const TextStyle(
-                fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+              fontSize: 12.5,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            ),
           ),
         ),
       ],

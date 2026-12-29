@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
 import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
-import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 
 /// Professional Game Card for Math Games Hub matching Figma Design (2-column grid)
 class GameCard extends StatelessWidget {
@@ -36,13 +35,12 @@ class GameCard extends StatelessWidget {
     final duration = game['duration'] as String? ?? '1 daqiqa';
     final stars = game['stars'] as int? ?? 1;
     final iconData = game['icon'] as IconData? ?? Icons.sports_esports_rounded;
-    final String? imageAsset = game['imageAsset'] as String?;
+    final String? atelierAsset = _atelierAssetForGame(game['id'] as String?);
+    final String? imageAsset = atelierAsset ?? (game['imageAsset'] as String?);
     final List<Color> gradient = game['gradient'] as List<Color>? ??
         GamesProTheme.tenglamaTarozisiGradient;
 
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.16)
-        : Colors.white.withValues(alpha: 0.85);
+    final borderColor = AtelierColors.border(isDark);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -60,32 +58,18 @@ class GameCard extends StatelessWidget {
             opacity: isLimitReached ? 0.88 : 1.0,
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          LiquidGlassPalette.midnightNavy
-                              .withValues(alpha: 0.82),
-                          LiquidGlassPalette.darkLavender
-                              .withValues(alpha: 0.72),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.86),
-                          LiquidGlassPalette.iceBlue.withValues(alpha: 0.52),
-                        ],
-                ),
-                borderRadius: BorderRadius.circular(22),
+                color: AtelierColors.card(isDark),
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: isLimitReached
                       ? borderColor.withValues(alpha: 0.55)
                       : borderColor,
-                  width: 1.2,
+                  width: 1.1,
                 ),
-                boxShadow: GamesProTheme.softShadow(isDark),
+                boxShadow: AtelierColors.cardShadow(isDark),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
                 child: Column(
                   mainAxisSize: hasFiniteHeight ? MainAxisSize.max : MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,43 +180,33 @@ class GameCard extends StatelessWidget {
                             ),
                           ),
 
-                          // Bottom-Left: Frosty XP reward pill
+                          // Bottom-Left: Deep Emerald XP reward pill
                           Positioned(
                             bottom: 7,
                             left: 8,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2.5),
+                                  horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF2B1E5C)
-                                        .withValues(alpha: 0.90)
-                                    : Colors.white.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: LiquidGlassPalette.primaryPurple
-                                      .withValues(alpha: 0.35),
-                                ),
+                                color: AtelierColors.tealDeep
+                                    .withValues(alpha: 0.88),
+                                borderRadius: BorderRadius.circular(999),
                               ),
-                              child: Row(
+                              child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.bolt_rounded,
                                     size: 11,
-                                    color: isDark
-                                        ? const Color(0xFFC4B5FD)
-                                        : LiquidGlassPalette.primaryPurple,
+                                    color: AtelierColors.tealSoft,
                                   ),
-                                  const SizedBox(width: 2),
+                                  SizedBox(width: 2),
                                   Text(
                                     '+25 XP',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w900,
-                                      color: isDark
-                                          ? const Color(0xFFE0D7FF)
-                                          : LiquidGlassPalette.royalPurple,
+                                      color: Colors.white,
                                       fontFamily: 'Nunito',
                                     ),
                                   ),
@@ -472,27 +446,20 @@ class GameCard extends StatelessWidget {
             ],
           ),
 
-          // Action Button: "Boshlash" or "Ertaga qaytib keling"
+          // Action Button: Solid Emerald Pill "▷ Boshlash"
           Container(
             width: double.infinity,
             height: isSmall ? 32 : 36,
             decoration: BoxDecoration(
               color: isLimitReached
-                  ? (isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFEEF0F6))
-                  : GamesProTheme.primaryPurple,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: isLimitReached
-                  ? null
-                  : GamesProTheme.glowShadow(
-                      GamesProTheme.primaryPurple,
-                      opacity: 0.28,
-                      blur: 8,
-                    ),
+                  ? AtelierColors.tint(isDark)
+                  : AtelierColors.teal,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -500,11 +467,11 @@ class GameCard extends StatelessWidget {
                       Icon(
                         Icons.lock_rounded,
                         size: 13,
-                        color: Colors.grey.shade600,
+                        color: AtelierColors.muted(isDark),
                       )
                     else
                       const Icon(
-                        Icons.play_arrow_rounded,
+                        Icons.play_arrow_outlined,
                         size: 16,
                         color: Colors.white,
                       ),
@@ -514,7 +481,9 @@ class GameCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: isSmall ? 11.5 : 12.5,
                         fontWeight: FontWeight.w900,
-                        color: isLimitReached ? Colors.grey.shade600 : Colors.white,
+                        color: isLimitReached
+                            ? AtelierColors.muted(isDark)
+                            : Colors.white,
                         fontFamily: 'Nunito',
                       ),
                     ),
@@ -526,5 +495,25 @@ class GameCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String? _atelierAssetForGame(String? id) {
+    switch (id) {
+      case 'tenglama_tarozisi':
+        return 'assets/images/atelier/game_scale.png';
+      case 'kasr_pitsa':
+        return 'assets/images/atelier/game_pizza.png';
+      case 'xotira_kartalari':
+        return 'assets/images/atelier/game_memory.png';
+      case 'tezkor_hisob':
+        return 'assets/images/atelier/game_rocket.png';
+      case 'qonuniyat_detektivi':
+        return 'assets/images/atelier/game_cube.png';
+      case 'raqamlar_labirinti':
+      case 'matematik_duel':
+        return 'assets/images/atelier/game_treasure.jpg';
+      default:
+        return null;
+    }
   }
 }

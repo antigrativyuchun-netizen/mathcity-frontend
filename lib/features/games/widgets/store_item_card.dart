@@ -76,25 +76,12 @@ class StoreItemCard extends StatelessWidget {
                           ? Image.network(
                               item.thumbnailUrl!,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Center(
-                                child: Icon(
-                                  item.icon,
-                                  size: 38,
-                                  color: isLocked
-                                      ? colors.textMuted.withValues(alpha: 0.6)
-                                      : item.accentColor,
-                                ),
+                              errorBuilder: (_, __, ___) => _buildLocalAtelierArt(
+                                colors,
+                                isLocked,
                               ),
                             )
-                          : Center(
-                              child: Icon(
-                                item.icon,
-                                size: 38,
-                                color: isLocked
-                                    ? colors.textMuted.withValues(alpha: 0.6)
-                                    : item.accentColor,
-                              ),
-                            ),
+                          : _buildLocalAtelierArt(colors, isLocked),
                     ),
 
                     // Badges (Yangi, Mashhur, PRO/MAX, etc.)
@@ -355,5 +342,53 @@ class StoreItemCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildLocalAtelierArt(HouseBuildColors colors, bool isLocked) {
+    final asset = _atelierShopAsset();
+    return Image.asset(
+      asset,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Center(
+        child: Icon(
+          item.icon,
+          size: 38,
+          color: isLocked
+              ? colors.textMuted.withValues(alpha: 0.6)
+              : item.accentColor,
+        ),
+      ),
+    );
+  }
+
+  String _atelierShopAsset() {
+    final id = '${item.id} ${item.name}'.toLowerCase();
+    if (id.contains('maydon') || id.contains('yer') || id.contains('hovli')) {
+      return 'assets/images/atelier/shop_plot.png';
+    }
+    if (id.contains('marmar') || id.contains('plitka')) {
+      return 'assets/images/atelier/shop_marble.jpg';
+    }
+    if (id.contains('beton') || id.contains('poydevor') || id.contains('material')) {
+      return 'assets/images/atelier/shop_concrete.jpg';
+    }
+    if (id.contains('gisht') || id.contains('g‘isht') || id.contains('devor')) {
+      return 'assets/images/atelier/shop_brick.png';
+    }
+    if (id.contains('tom') || id.contains('roof')) {
+      return 'assets/images/atelier/shop_roof.png';
+    }
+    switch (item.category) {
+      case StoreCategory.materials:
+        return 'assets/images/atelier/shop_concrete.jpg';
+      case StoreCategory.walls:
+        return 'assets/images/atelier/shop_brick.png';
+      case StoreCategory.roof:
+        return 'assets/images/atelier/shop_roof.png';
+      case StoreCategory.yard:
+        return 'assets/images/atelier/shop_plot.png';
+      default:
+        return 'assets/images/atelier/shop_marble.jpg';
+    }
   }
 }

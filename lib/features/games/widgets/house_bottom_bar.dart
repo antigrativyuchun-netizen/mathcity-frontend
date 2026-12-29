@@ -96,25 +96,19 @@ class _HouseBottomBarState extends State<HouseBottomBar>
                     decoration: BoxDecoration(
                       gradient: isFullyBuilt
                           ? const LinearGradient(
-                              colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                              colors: [Color(0xFFB45309), Color(0xFFD97706)],
                             )
                           : (!canAfford
                               ? LinearGradient(
                                   colors: [
-                                    colors.primary.withValues(alpha: 0.6),
-                                    colors.primaryDark.withValues(alpha: 0.6),
+                                    colors.primary.withValues(alpha: 0.72),
+                                    colors.primaryDark.withValues(alpha: 0.72),
                                   ],
                                 )
                               : colors.primaryGradient),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(999),
                       boxShadow: canAfford && !isFullyBuilt
-                          ? [
-                              BoxShadow(
-                                color: colors.primary.withValues(alpha: 0.35),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
+                          ? colors.buttonShadow
                           : null,
                     ),
                     child: Center(
@@ -130,7 +124,7 @@ class _HouseBottomBarState extends State<HouseBottomBar>
                             )
                           : Padding(
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Row(
@@ -141,17 +135,17 @@ class _HouseBottomBarState extends State<HouseBottomBar>
                                           ? Icons.emoji_events_rounded
                                           : Icons.construction_rounded,
                                       color: Colors.white,
-                                      size: 20,
+                                      size: 19,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
                                       isFullyBuilt
-                                          ? 'Uy to‘liq qurildi! 🏆'
+                                          ? 'Uy to‘liq qurildi!'
                                           : (!canAfford
                                               ? 'Coin yetmaydi • $nextCost coin'
                                               : 'Qurish • $nextCost coin'),
                                       style: const TextStyle(
-                                        fontSize: 15,
+                                        fontSize: 14.5,
                                         fontWeight: FontWeight.w900,
                                         color: Colors.white,
                                         letterSpacing: -0.2,
@@ -169,29 +163,47 @@ class _HouseBottomBarState extends State<HouseBottomBar>
 
             const SizedBox(width: 10),
 
-            // 2. "Do‘kon" Button
+            // 2. Warm Copper-Soft "Do‘kon" Pill Button
             Container(
-              width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: colors.cardBackground,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: colors.border, width: 1.2),
-                boxShadow: colors.cardShadow,
+                color: colors.isDark
+                    ? const Color(0xFF332613)
+                    : const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: colors.gold.withValues(alpha: 0.30),
+                  width: 1.2,
+                ),
               ),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(999),
                   onTap: () {
                     HapticFeedback.lightImpact();
                     widget.onOpenStore();
                   },
-                  child: Center(
-                    child: Icon(
-                      Icons.storefront_rounded,
-                      color: colors.primary,
-                      size: 24,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.storefront_rounded,
+                          color: colors.gold,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Do‘kon',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w900,
+                            color: colors.gold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

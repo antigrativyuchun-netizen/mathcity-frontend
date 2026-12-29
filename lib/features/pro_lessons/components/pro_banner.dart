@@ -51,19 +51,19 @@ class _ProBannerState extends State<ProBanner>
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           gradient: const LinearGradient(
-            colors: [Color(0xFF2E1065), Color(0xFF4C1D95)],
+            colors: [Color(0xFF064E3B), Color(0xFF047857)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           border: Border.all(
-            color: const Color(0xFFFFD700).withValues(alpha: 0.35),
+            color: const Color(0xFFFEF3C7).withValues(alpha: 0.35),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF4C1D95).withValues(alpha: 0.28),
+              color: const Color(0xFF064E3B).withValues(alpha: 0.28),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),

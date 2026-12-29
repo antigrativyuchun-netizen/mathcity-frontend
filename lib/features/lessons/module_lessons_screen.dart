@@ -12,7 +12,6 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/responsive/screen_size.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
-import '../../core/widgets/animated_math_background.dart';
 import '../../shared/models/lesson_model.dart';
 import '../../shared/models/module_model.dart';
 import 'guest_local_lessons.dart';
@@ -734,256 +733,285 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     return AppResponsiveScaffold(
       currentNavIndex: -1,
       phoneBody: Scaffold(
-        backgroundColor: colors.bg,
-        body: Stack(
-          children: [
-            const AnimatedMathBackground(),
-            SafeArea(
-              child: Column(
-                children: [
-                // Top App Bar
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => context.pop(),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1E1738)
-                                : colors.card,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: colors.border),
+        backgroundColor: AtelierColors.bg(isDark),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Warm Atelier Top App Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => context.pop(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AtelierColors.card(isDark),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AtelierColors.border(isDark),
                           ),
-                          child: Icon(Icons.arrow_back_ios_new_rounded,
-                              size: 18, color: colors.ink),
+                        ),
+                        child: Icon(
+                          Icons.chevron_left_rounded,
+                          size: 22,
+                          color: AtelierColors.ink(isDark),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _module?.title ?? 'Matematika · 1-qism',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                color: colors.ink,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _module?.title ?? 'Matematika · 1-qism',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AtelierColors.ink(isDark),
                             ),
-                            Text(
-                              '${_module?.grade ?? (widget.moduleId.contains('g2') ? 2 : 1)}-sinf • Barcha $totalLessons ta mavzu',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: colors.muted,
-                              ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${_module?.grade ?? (widget.moduleId.contains('g2') ? 2 : 1)}-sinf • Barcha $totalLessons ta mavzu',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AtelierColors.muted(isDark),
                             ),
-                          ],
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      CoinBadge(count: coinBalance),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    CoinBadge(count: coinBalance),
+                  ],
                 ),
+              ),
 
-                // Content
-                Expanded(
-                  child: _isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xFF6C3CE0),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: () => _fetchModuleData(silent: true),
-                          color: const Color(0xFF6C3CE0),
-                          child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            children: [
-                              // 1. Module Progress Summary Card
-                              _buildSummaryCard(
-                                colors,
-                                isDark,
-                                completedLessons,
-                                totalLessons,
-                                percent,
-                                earnedXp,
-                                totalXp,
-                              ),
-                              const SizedBox(height: 16),
+              // Content
+              Expanded(
+                child: _isLoading
+                    ? Center(
+                        child: CircularProgressIndicator(
+                          color: AtelierColors.tealAccent(isDark),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () => _fetchModuleData(silent: true),
+                        color: AtelierColors.teal,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+                          children: [
+                            // 1. Deep Emerald Module Summary Card with 3D Textbook
+                            _buildSummaryCard(
+                              colors,
+                              isDark,
+                              completedLessons,
+                              totalLessons,
+                              percent,
+                              earnedXp,
+                              totalXp,
+                            ),
+                            const SizedBox(height: 14),
 
-                              // 2. Search Field
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF160E36)
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: colors.border,
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.03),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: TextField(
-                                  controller: _searchController,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _searchQuery = val.trim();
-                                    });
-                                  },
-                                  style: TextStyle(
-                                    color: colors.ink,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'Mavzuni qidirish (masalan: sanash, qo‘shish)...',
-                                    hintStyle: TextStyle(
-                                      color: colors.muted,
-                                      fontSize: 13,
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.search_rounded,
-                                      color: Color(0xFF6C3CE0),
-                                      size: 22,
-                                    ),
-                                    suffixIcon: _searchQuery.isNotEmpty
-                                        ? IconButton(
-                                            icon: Icon(Icons.clear_rounded,
-                                                color: colors.muted, size: 18),
-                                            onPressed: () {
-                                              _searchController.clear();
-                                              setState(() => _searchQuery = '');
-                                            },
-                                          )
-                                        : null,
-                                    border: InputBorder.none,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 13,
-                                    ),
-                                  ),
+                            // 2. Pill Search Field
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AtelierColors.card(isDark),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AtelierColors.border(isDark),
+                                  width: 1.2,
                                 ),
                               ),
-                              const SizedBox(height: 16),
-
-                              // 3. Lessons Section Header
-                              Wrap(
-                                alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    'Darslar (${filteredLessons.length})',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                      color: colors.ink,
-                                    ),
+                              child: TextField(
+                                controller: _searchController,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _searchQuery = val.trim();
+                                  });
+                                },
+                                style: TextStyle(
+                                  color: AtelierColors.ink(isDark),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Mavzuni qidirish (masalan: sanash, qo‘shish)...',
+                                  hintStyle: TextStyle(
+                                    color: AtelierColors.muted(isDark),
+                                    fontSize: 13,
                                   ),
-                                  if (isPro)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
-                                        ),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'PRO: Barchasi ochiq 👑',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // 4. Lessons List
-                              if (filteredLessons.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 24),
-                                  child: Center(
-                                    child: Column(
-                                      children: [
-                                        const Icon(Icons.search_off_rounded,
-                                            size: 40, color: Colors.grey),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'Mavzu topilmadi',
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: colors.ink,
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: AtelierColors.tealAccent(isDark),
+                                    size: 21,
+                                  ),
+                                  suffixIcon: _searchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: Icon(
+                                            Icons.clear_rounded,
+                                            color: AtelierColors.muted(isDark),
+                                            size: 18,
                                           ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() => _searchQuery = '');
+                                          },
+                                        )
+                                      : null,
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // 3. Lessons Section Header
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  'Darslar (${filteredLessons.length})',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w900,
+                                    color: AtelierColors.ink(isDark),
+                                  ),
+                                ),
+                                if (isPro)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 9, vertical: 3.5),
+                                    decoration: BoxDecoration(
+                                      color: AtelierColors.copperSoftFor(isDark),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      'PRO: Barchasi ochiq',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: AtelierColors.copperFor(isDark),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 4. Lessons List
+                            if (filteredLessons.isEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 28),
+                                child: Center(
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.search_off_rounded,
+                                        size: 40,
+                                        color: AtelierColors.muted(isDark),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Mavzu topilmadi',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AtelierColors.ink(isDark),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                )
-                              else if (context.isCompact)
-                                ...filteredLessons.map((lesson) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: _buildLessonCard(
-                                      context,
-                                      colors,
-                                      isDark,
-                                      lesson,
-                                      isPro,
-                                    ),
-                                  );
-                                })
-                              else
-                                GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: context.isExpanded ? 3 : 2,
-                                    crossAxisSpacing: 14,
-                                    mainAxisSpacing: 14,
-                                    mainAxisExtent: 184 + (MediaQuery.textScalerOf(context)
-                                        .scale(16) - 16).clamp(0, 48) * 8,
-                                  ),
-                                  itemCount: filteredLessons.length,
-                                  itemBuilder: (context, idx) => _buildLessonCard(
+                                ),
+                              )
+                            else if (context.isCompact)
+                              ...filteredLessons.map((lesson) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _buildLessonCard(
                                     context,
                                     colors,
                                     isDark,
-                                    filteredLessons[idx],
+                                    lesson,
                                     isPro,
                                   ),
+                                );
+                              })
+                            else
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: context.isExpanded ? 3 : 2,
+                                  crossAxisSpacing: 14,
+                                  mainAxisSpacing: 14,
+                                  mainAxisExtent: 196 +
+                                      (MediaQuery.textScalerOf(context)
+                                                  .scale(16) -
+                                              16)
+                                          .clamp(0, 48) *
+                                          8,
                                 ),
-                            ],
-                          ),
+                                itemCount: filteredLessons.length,
+                                itemBuilder: (context, idx) => _buildLessonCard(
+                                  context,
+                                  colors,
+                                  isDark,
+                                  filteredLessons[idx],
+                                  isPro,
+                                ),
+                              ),
+                          ],
                         ),
-                ),
-              ],
-            ),
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  String _moduleBookAsset(int part) {
+    switch (part) {
+      case 2:
+        return 'assets/images/atelier/book_part_2.jpg';
+      case 3:
+        return 'assets/images/atelier/book_part_3.png';
+      case 4:
+        return 'assets/images/atelier/book_part_4.png';
+      default:
+        return 'assets/images/atelier/book_part_1.jpg';
+    }
+  }
+
+  String _lessonThumbAsset(int orderIndex) {
+    const assets = [
+      'assets/images/atelier/lesson_1.jpg',
+      'assets/images/atelier/lesson_2.jpg',
+      'assets/images/atelier/lesson_3.png',
+      'assets/images/atelier/lesson_4.png',
+    ];
+    final idx = (orderIndex <= 0 ? 0 : orderIndex - 1) % assets.length;
+    return assets[idx];
+  }
 
   Widget _buildSummaryCard(
     AppThemeColors colors,
@@ -994,20 +1022,20 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     int earnedXp,
     int totalXp,
   ) {
+    final part = _module?.part ?? 1;
+    final progress =
+        totalCount > 0 ? (completedCount / totalCount).clamp(0.0, 1.0) : 0.0;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6C3CE0), Color(0xFF7C4DFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
+        gradient: AtelierColors.emeraldHeroGradient,
+        borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6C3CE0).withOpacity(0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: AtelierColors.tealDeep.withValues(alpha: 0.24),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -1015,44 +1043,96 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  '$completedCount/$totalCount mavzu · $percent%',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
+              Container(
+                width: 68,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: AtelierColors.tintLight,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    width: 2,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    _moduleBookAsset(part),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.menu_book_rounded,
+                      color: AtelierColors.teal,
+                      size: 32,
+                    ),
                   ),
                 ),
               ),
-              if (!ApiClient.isGuestModeActive)
-                Text(
-                  '$earnedXp / $totalXp XP',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFFFD54F),
-                  ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '$completedCount/$totalCount mavzu • $percent%',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                        if (!ApiClient.isGuestModeActive) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '$earnedXp XP',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: AtelierColors.copperSoft,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress < 0.05 ? 0.05 : progress,
+                        backgroundColor: Colors.white.withValues(alpha: 0.16),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AtelierColors.copperSoft,
+                        ),
+                        minHeight: 7,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (!ApiClient.isGuestModeActive)
+                      Text(
+                        'Maqsad: $totalXp XP',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AtelierColors.tealSoft,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // Big Smooth Progress Bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: totalCount > 0 ? (completedCount / totalCount).clamp(0.0, 1.0) : 0.0,
-              backgroundColor: Colors.white.withOpacity(0.2),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFFC83D)),
-              minHeight: 10,
-            ),
-          ),
           const SizedBox(height: 14),
-
-          // Mini Stats Chips
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -1067,7 +1147,8 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
               ),
               _buildMiniChip(
                 icon: Icons.timer_outlined,
-                text: '~${_module?.totalMinutes ?? (totalCount == 35 ? 260 : (totalCount == 40 ? 341 : (totalCount == 33 ? 217 : 244)))} daqiqa',
+                text:
+                    '~${_module?.totalMinutes ?? (totalCount == 35 ? 260 : (totalCount == 40 ? 341 : (totalCount == 33 ? 217 : 244)))} daqiqa',
               ),
             ],
           ),
@@ -1080,18 +1161,19 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.white),
+          Icon(icon, size: 13, color: AtelierColors.tealSoft),
           const SizedBox(width: 5),
           Text(
             text,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: Colors.white,
             ),
@@ -1108,48 +1190,47 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     LessonModel lesson,
     bool isPro,
   ) {
-    // Determine lock state: if isPro or free Families build, never locked.
     final effectiveLocked =
         (isPro || FamiliesPolicy.hidePurchases) ? false : lesson.isLocked;
 
-    // Status action details & ring colors
-    String actionText = '▶ Boshlash';
-    Color actionBg = const Color(0xFF6C3CE0);
+    String actionText = 'Boshlash';
+    Color actionBg = AtelierColors.teal;
     Color actionTextColor = Colors.white;
     IconData actionIcon = Icons.play_arrow_rounded;
 
-    Color ringColor = colors.border;
+    Color ringColor = AtelierColors.border(isDark);
     if (lesson.percent >= 90) {
-      ringColor = const Color(0xFF2EB67D);
+      ringColor = AtelierColors.tealAccent(isDark);
     } else if (lesson.percent >= 60) {
-      ringColor = const Color(0xFF6C3CE0);
+      ringColor = AtelierColors.teal;
     } else if (lesson.percent > 0) {
-      ringColor = const Color(0xFFFFC83D);
+      ringColor = AtelierColors.copperFor(isDark);
     }
 
     if (effectiveLocked) {
-      actionText = '🔒 Qulflangan';
-      actionBg = isDark ? const Color(0xFF221A3B) : const Color(0xFFF1F2F6);
-      actionTextColor = const Color(0xFF9CA3AF);
+      actionText = 'Qulflangan';
+      actionBg = AtelierColors.tint(isDark);
+      actionTextColor = AtelierColors.muted(isDark);
       actionIcon = Icons.lock_rounded;
     } else if (lesson.percent >= 90) {
-      actionText = '✓ Qayta ko‘rish';
-      actionBg = const Color(0xFFE8F8F0);
-      actionTextColor = const Color(0xFF2EB67D);
+      actionText = 'Qayta ko‘rish';
+      actionBg = AtelierColors.tealSoftFor(isDark);
+      actionTextColor = AtelierColors.tealAccent(isDark);
       actionIcon = Icons.check_circle_rounded;
     } else if (lesson.percent >= 60) {
-      actionText = '✓ Qayta ko‘rish';
-      actionBg = const Color(0xFF6C3CE0).withOpacity(0.12);
-      actionTextColor = const Color(0xFF6C3CE0);
+      actionText = 'Qayta ko‘rish';
+      actionBg = AtelierColors.tealSoftFor(isDark);
+      actionTextColor = AtelierColors.tealAccent(isDark);
       actionIcon = Icons.check_circle_outline_rounded;
-    } else if (lesson.attempts > 0 || (lesson.percent > 0 && lesson.percent < 60)) {
-      actionText = '🔄 Qayta urinish';
-      actionBg = const Color(0xFFFFFBEB);
-      actionTextColor = const Color(0xFFD97706);
+    } else if (lesson.attempts > 0 ||
+        (lesson.percent > 0 && lesson.percent < 60)) {
+      actionText = 'Qayta urinish';
+      actionBg = AtelierColors.copperSoftFor(isDark);
+      actionTextColor = AtelierColors.copperFor(isDark);
       actionIcon = Icons.refresh_rounded;
     } else if (lesson.completedSteps > 0) {
       actionText = 'Davom etish (${lesson.completedSteps}/5)';
-      actionBg = const Color(0xFF7C4DFF);
+      actionBg = AtelierColors.teal;
       actionTextColor = Colors.white;
       actionIcon = Icons.fast_forward_rounded;
     }
@@ -1159,7 +1240,8 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
         if (effectiveLocked) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Ushbu dars qulflangan. Oldingi darsni yakunlang yoki Pro obunani faollashtiring! 🔒'),
+              content: Text(
+                  'Ushbu dars qulflangan. Oldingi darsni yakunlang yoki Pro obunani faollashtiring!'),
               duration: Duration(seconds: 2),
             ),
           );
@@ -1168,52 +1250,53 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
         context.push('/kids/lesson/${lesson.id}');
       },
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF160E36).withOpacity(0.9)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: AtelierColors.card(isDark),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: lesson.isCompleted
-                ? const Color(0xFF2EB67D).withOpacity(0.35)
-                : (effectiveLocked
-                    ? colors.border.withOpacity(0.5)
-                    : (lesson.isReview
-                        ? const Color(0xFFFFC83D).withOpacity(0.4)
-                        : const Color(0xFF6C3CE0).withOpacity(0.2))),
-            width: lesson.isCompleted || lesson.isReview ? 1.5 : 1.2,
+                ? AtelierColors.teal.withValues(alpha: 0.40)
+                : (lesson.isReview
+                    ? AtelierColors.copperFor(isDark).withValues(alpha: 0.40)
+                    : AtelierColors.border(isDark)),
+            width: lesson.isCompleted || lesson.isReview ? 1.4 : 1.0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          boxShadow: AtelierColors.cardShadow(isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Row: Number + Emoji + Title
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Emoji Icon Container
+                // Circular 3D Lesson Thumbnail
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: effectiveLocked
-                        ? (isDark ? const Color(0xFF221A3B) : const Color(0xFFF1F2F6))
-                        : const Color(0xFF6C3CE0).withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
+                    shape: BoxShape.circle,
+                    color: AtelierColors.tint(isDark),
+                    border: Border.all(color: AtelierColors.border(isDark)),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    effectiveLocked ? '🔒' : (lesson.emoji ?? '📘'),
-                    style: const TextStyle(fontSize: 22),
-                  ),
+                  child: effectiveLocked
+                      ? Icon(
+                          Icons.lock_rounded,
+                          color: AtelierColors.muted(isDark),
+                          size: 22,
+                        )
+                      : ClipOval(
+                          child: Image.asset(
+                            _lessonThumbAsset(lesson.orderIndex),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Center(
+                              child: Text(
+                                lesson.emoji ?? '📘',
+                                style: const TextStyle(fontSize: 22),
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
 
@@ -1225,24 +1308,28 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                       Text(
                         (lesson.bookNumber > 0)
                             ? '${lesson.bookNumber}. ${lesson.title}'
-                            : (lesson.isReview ? lesson.title : '${lesson.orderIndex}. ${lesson.title}'),
+                            : (lesson.isReview
+                                ? lesson.title
+                                : '${lesson.orderIndex}. ${lesson.title}'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: effectiveLocked ? colors.muted : colors.ink,
+                          color: effectiveLocked
+                              ? AtelierColors.muted(isDark)
+                              : AtelierColors.ink(isDark),
                           height: 1.25,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         lesson.description,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: colors.muted,
-                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: AtelierColors.muted(isDark),
+                          height: 1.32,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1250,18 +1337,18 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                       if (lesson.isReview) ...[
                         const SizedBox(height: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFC83D).withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFFC83D).withOpacity(0.5)),
+                            color: AtelierColors.copperSoftFor(isDark),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Text(
-                            '📝 Nazorat ishi',
+                          child: Text(
+                            'Nazorat ishi',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFFB45309),
+                              color: AtelierColors.copperFor(isDark),
                             ),
                           ),
                         ),
@@ -1271,26 +1358,27 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                 ),
                 const SizedBox(width: 8),
 
-                // Circular Progress Indicator
+                // Circular Progress Ring
                 if (!effectiveLocked)
                   SizedBox(
-                    width: 38,
-                    height: 38,
+                    width: 40,
+                    height: 40,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
                         CircularProgressIndicator(
                           value: (lesson.percent / 100).clamp(0.0, 1.0),
-                          backgroundColor: colors.border,
+                          backgroundColor: AtelierColors.border(isDark),
                           valueColor: AlwaysStoppedAnimation<Color>(ringColor),
-                          strokeWidth: 3.5,
+                          strokeWidth: 3.0,
                         ),
                         Text(
                           '${lesson.percent}%',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: ringColor == colors.border ? colors.ink : ringColor,
+                            color: AtelierColors.ink(isDark),
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -1300,11 +1388,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Divider
-            Divider(color: colors.border.withOpacity(0.6), height: 1),
-            const SizedBox(height: 10),
-
-            // Bottom Row: Rewards + Action Button
+            // Bottom Row: Rewards + Emerald Pill Action
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1315,80 +1399,92 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                           ? '~${lesson.estMinutes} daqiqa'
                           : '${lesson.attempts} ta urinish',
                       style: TextStyle(
-                        color: colors.muted,
+                        color: AtelierColors.muted(isDark),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   )
                 else
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // +XP chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF6C3CE0).withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '+${lesson.rewardXP} XP',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF6C3CE0),
+                  Flexible(
+                    flex: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AtelierColors.tealSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '+${lesson.rewardXP} XP',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AtelierColors.tealAccent(isDark),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-
-                      // +Coin chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFC83D).withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '+${lesson.rewardCoins} 🪙',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFB45309),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AtelierColors.copperSoftFor(isDark),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '+${lesson.rewardCoins} coin',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AtelierColors.copperFor(isDark),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                const SizedBox(width: 6),
-
-                // Action Pill
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: actionBg,
-                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(actionIcon, size: 13, color: actionTextColor),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
+                  ),
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: actionBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(actionIcon, size: 14, color: actionTextColor),
+                          const SizedBox(width: 4),
+                          Text(
                             actionText,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: actionTextColor,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

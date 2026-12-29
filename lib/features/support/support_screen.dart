@@ -17,9 +17,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide MultipartFile;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/config/app_config.dart';
+import '../../core/config/families_policy.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/supabase/supabase_client_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/support_provider.dart';
 import 'widgets/voice_file_helper.dart';
@@ -187,12 +189,11 @@ class SupportScreen extends ConsumerStatefulWidget {
 
 class _SupportScreenState extends ConsumerState<SupportScreen>
     with TickerProviderStateMixin {
-  static const Color _primaryColor = Color(0xFF10B981);
-  static const Color _gradStart = Color(0xFF4F46E5);
-  static const Color _gradEnd = Color(0xFF0E7A65);
-  static const Color _bgLight = Color(0xFFF3F6FA);
-  static const Color _textDark = Color(0xFF141834);
-  static const Color _onlineGreen = Color(0xFF22D38B);
+  static const Color _primaryColor = AtelierColors.teal;
+  static const Color _gradEnd = AtelierColors.teal;
+  static const Color _bgLight = AtelierColors.bgLight;
+  static const Color _textDark = AtelierColors.inkLight;
+  static const Color _onlineGreen = AtelierColors.tealLight;
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -1725,11 +1726,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = ref.watch(studentProvider).student;
-    final bgColor = isDark ? const Color(0xFF0D1020) : _bgLight;
-    final cardBg = isDark ? const Color(0xFF151B2E) : Colors.white;
-    final textPrimary = isDark ? const Color(0xFFF0FDF9) : _textDark;
+    final bgColor = isDark ? AtelierColors.bgDark : _bgLight;
+    final cardBg = isDark ? AtelierColors.cardDark : AtelierColors.cardLight;
+    final textPrimary = isDark ? AtelierColors.inkDark : _textDark;
     final textSecondary =
-        isDark ? const Color(0xFF93A8B2) : const Color(0xFF5D6582);
+        isDark ? AtelierColors.mutedDark : AtelierColors.mutedLight;
 
     final chatContent = Column(
       children: [
@@ -1884,20 +1885,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     return Scaffold(
       backgroundColor: bgColor,
       resizeToAvoidBottomInset: true,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _SupportDotGridPainter(
-                  dotColor: _primaryColor.withValues(alpha: isDark ? 0.12 : 0.08),
-                ),
-              ),
-            ),
-          ),
-          bodyChild,
-        ],
-      ),
+      body: bodyChild,
     );
   }
 
@@ -1908,34 +1896,31 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [_gradStart, _primaryColor, _gradEnd],
+          colors: [AtelierColors.tealDeep, AtelierColors.teal],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: _primaryColor.withOpacity(0.28),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: AtelierColors.tealDeep.withValues(alpha: 0.24),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Stack(
         children: [
           Positioned(
-            right: -32,
-            top: -18,
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _ringsAnimController,
-                builder: (_, child) => Transform.rotate(
-                  angle: _ringsAnimController.value * 2 * math.pi,
-                  child: child,
-                ),
-                child: CustomPaint(
-                  size: const Size(156, 156),
-                  painter: _HeaderRingsPainter(),
+            right: -36,
+            top: -22,
+            child: IgnorePointer(
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.05),
                 ),
               ),
             ),
@@ -1947,19 +1932,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                 _TapScaleButton(
                   onTap: () => context.pop(),
                   reduceMotion: _reduceMotion,
-                  minSize: 44,
+                  minSize: 40,
                   child: Container(
-                    width: 44,
-                    height: 44,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.22)),
+                      color: Colors.white.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.20),
+                      ),
                     ),
                     child: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
+                      Icons.chevron_left_rounded,
                       color: Colors.white,
-                      size: 18,
+                      size: 24,
                     ),
                   ),
                 ),
@@ -1968,28 +1955,28 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: 46,
-                      height: 46,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
+                        shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.16),
+                            color: Colors.black.withValues(alpha: 0.14),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: const Icon(
-                        Icons.headset_mic_rounded,
-                        color: _primaryColor,
-                        size: 24,
+                        Icons.headset_mic_outlined,
+                        color: AtelierColors.teal,
+                        size: 22,
                       ),
                     ),
                     Positioned(
-                      right: -3,
-                      bottom: -3,
+                      right: -1,
+                      bottom: -1,
                       child: _buildPulsingOnlineDot(size: 13),
                     ),
                   ],
@@ -2008,7 +1995,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _nunito(
-                                17,
+                                16.5,
                                 weight: FontWeight.w800,
                                 color: Colors.white,
                               ),
@@ -2020,20 +2007,15 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFFD147),
-                                    Color(0xFFF59E0B),
-                                  ],
-                                ),
+                                color: AtelierColors.copperSoft,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 'MAX',
                                 style: _nunito(
-                                  10,
+                                  9.5,
                                   weight: FontWeight.w900,
-                                  color: Colors.black,
+                                  color: AtelierColors.copper,
                                 ),
                               ),
                             ),
@@ -2043,13 +2025,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.22),
+                                color: Colors.white.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 'PRO',
                                 style: _nunito(
-                                  10,
+                                  9.5,
                                   weight: FontWeight.w900,
                                   color: Colors.white,
                                 ),
@@ -2069,23 +2051,43 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                                   ? 'yozmoqda...'
                                   : (_isConnected
                                       ? (_isAdminOnline
-                                          ? 'Admin onlayn'
-                                          : 'Admin oflayn · xabar qoldiring')
+                                          ? 'Admin onlayn • ~2 daq'
+                                          : 'Admin oflayn • xabar qoldiring')
                                       : (_isLoading
                                           ? 'Ulanmoqda...'
                                           : 'Qayta ulanmoqda...')),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _nunito(
-                                12.5,
-                                weight: FontWeight.w700,
-                                color: Colors.white.withOpacity(0.92),
+                                12,
+                                weight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.86),
                               ),
                             ),
                           ),
                         ],
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: Text(
+                    '24/7',
+                    style: _nunito(
+                      11,
+                      weight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -2195,42 +2197,189 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       );
     }
     if (_messages.isEmpty && !_isAdminTyping) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
+      final border = AtelierColors.border(isDark);
+      final surface = AtelierColors.card(isDark);
+      final mintBg = AtelierColors.tealSoftFor(isDark);
+      final accent = AtelierColors.tealAccent(isDark);
+      final now = DateTime.now();
+      final clock =
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+
+      final topics = <(String, IconData, Color, Color)>[
+        (
+          'Darslar va misollar',
+          Icons.menu_book_outlined,
+          accent,
+          mintBg,
+        ),
+        (
+          FamiliesPolicy.hidePurchases ? 'Profil va hisob' : 'Pro va Max obuna',
+          Icons.workspace_premium_outlined,
+          AtelierColors.copperFor(isDark),
+          AtelierColors.copperSoftFor(isDark),
+        ),
+        (
+          'Texnik yordam',
+          Icons.build_outlined,
+          accent,
+          mintBg,
+        ),
+      ];
+
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _primaryColor.withOpacity(0.12),
-                  shape: BoxShape.circle,
+                  color: mintBg,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Icon(
-                  Icons.headset_mic_rounded,
-                  color: _primaryColor,
-                  size: 32,
+                child: Text(
+                  'Bugun',
+                  style: _nunito(
+                    11.5,
+                    weight: FontWeight.w700,
+                    color: isDark ? AtelierColors.mutedDark : AtelierColors.tealDeep,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'MathCity Support xizmatiga xush kelibsiz!',
-                textAlign: TextAlign.center,
-                style: _nunito(16.5, weight: FontWeight.w800, color: textPrimary),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: mintBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.headset_mic_outlined,
+                    size: 16,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(18),
+                        topRight: Radius.circular(18),
+                        bottomLeft: Radius.circular(6),
+                        bottomRight: Radius.circular(18),
+                      ),
+                      border: Border.all(color: border),
+                      boxShadow: AtelierColors.cardShadow(isDark),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Assalomu alaykum! Qaysi mavzu bo‘yicha yordam kerak?',
+                          style: _nunito(
+                            14,
+                            weight: FontWeight.w600,
+                            color: textPrimary,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            clock,
+                            style: _nunito(
+                              10.5,
+                              weight: FontWeight.w700,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'MAVZUNI TANLANG',
+              style: _nunito(
+                11,
+                weight: FontWeight.w800,
+                color: textSecondary,
+                letterSpacing: 0.9,
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Savollaringiz yoki texnik muammolar bo‘yicha yozing — adminlarimiz tezkor javob berishadi.',
-                textAlign: TextAlign.center,
-                style: _nunito(13,
-                    weight: FontWeight.w600,
-                    color: textSecondary,
-                    height: 1.4),
+            ),
+            const SizedBox(height: 10),
+            for (final topic in topics)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: _isSending
+                        ? null
+                        : () => _sendMessage(quickText: topic.$1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: border),
+                        boxShadow: AtelierColors.cardShadow(isDark),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: topic.$4,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              topic.$2,
+                              color: topic.$3,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              topic.$1,
+                              style: _nunito(
+                                14,
+                                weight: FontWeight.w800,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ],
-          ),
+          ],
         ),
       );
     }
@@ -2287,9 +2436,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF231F44)
-                        : const Color(0xFFE6E3F6),
+                    color: AtelierColors.tealSoftFor(isDark),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -2298,8 +2445,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                       11.5,
                       weight: FontWeight.w700,
                       color: isDark
-                          ? const Color(0xFFD7D3F5)
-                          : const Color(0xFF564E8A),
+                          ? AtelierColors.mutedDark
+                          : AtelierColors.tealDeep,
                     ),
                   ),
                 ),
@@ -2376,6 +2523,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
   }
 
   Widget _buildQuickRepliesRow(bool isDark, Color textPrimary) {
+    final border = isDark ? AtelierColors.borderDark : AtelierColors.borderLight;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
@@ -2386,32 +2534,24 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
             child: _TapScaleButton(
               onTap: _isSending ? null : () => _sendMessage(quickText: prompt),
               reduceMotion: _reduceMotion,
-              minSize: 44,
+              minSize: 40,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 38),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1A3D) : Colors.white,
+                  color: AtelierColors.card(isDark),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: _primaryColor.withOpacity(isDark ? 0.35 : 0.18),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _primaryColor.withOpacity(0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  border: Border.all(color: border),
+                  boxShadow: AtelierColors.cardShadow(isDark),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   prompt,
                   style: _nunito(
-                    13,
+                    12.5,
                     weight: FontWeight.w800,
-                    color: isDark ? Colors.white : _primaryColor,
+                    color: AtelierColors.tealAccent(isDark),
                   ),
                 ),
               ),
@@ -2567,107 +2707,110 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       bool isDark, Color cardBg, Color textPrimary, Color textSecondary) {
     final hasSendable = _hasTextInInput || _selectedImageBytes != null;
 
+    final border = AtelierColors.border(isDark);
+    final iconBg = AtelierColors.tealSoftFor(isDark);
+    final accent = AtelierColors.tealAccent(isDark);
+
     return Container(
       padding: EdgeInsets.fromLTRB(
         10,
-        10,
+        6,
         10,
         10 + MediaQuery.paddingOf(context).bottom,
       ),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: _primaryColor.withOpacity(isDark ? 0.2 : 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
-          ),
-        ],
+        color: AtelierColors.bg(isDark),
       ),
       child: _isRecording
-          ? Row(
-              children: [
-                IconButton(
-                  onPressed: _cancelVoiceRecording,
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                  tooltip: 'Bekor qilish',
-                ),
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(
-                    color: Colors.redAccent,
-                    shape: BoxShape.circle,
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _cancelVoiceRecording,
+                    icon: const Icon(Icons.delete_outline_rounded,
+                        color: Colors.redAccent),
+                    tooltip: 'Bekor qilish',
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  _formatClock(_recSeconds),
-                  style: _nunito(13.5, weight: FontWeight.w800, color: Colors.redAccent),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(
-                      children: (_recWaveSamples.isEmpty ? [0.25, 0.4, 0.3] : _recWaveSamples.take(28).toList())
-                          .map((v) => Container(
-                                width: 3,
-                                height: (v * 22).clamp(4.0, 22.0),
-                                margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                                decoration: BoxDecoration(
-                                  color: _primaryColor,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _stopVoiceRecording(),
-                  icon: const Icon(Icons.stop_circle_outlined, color: _primaryColor, size: 28),
-                  tooltip: 'To‘xtatish',
-                ),
-                InkWell(
-                  onTap: () => _stopVoiceRecording(),
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    width: 42,
-                    height: 42,
+                  Container(
+                    width: 10,
+                    height: 10,
                     decoration: const BoxDecoration(
-                      gradient: LinearGradient(colors: [_primaryColor, _gradEnd]),
+                      color: Colors.redAccent,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.send_rounded, color: Colors.white, size: 19),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    _formatClock(_recSeconds),
+                    style: _nunito(13.5,
+                        weight: FontWeight.w800, color: Colors.redAccent),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: Row(
+                        children: (_recWaveSamples.isEmpty
+                                ? [0.25, 0.4, 0.3]
+                                : _recWaveSamples.take(28).toList())
+                            .map((v) => Container(
+                                  width: 3,
+                                  height: (v * 22).clamp(4.0, 22.0),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: _primaryColor,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _stopVoiceRecording(),
+                    icon: const Icon(Icons.stop_circle_outlined,
+                        color: _primaryColor, size: 28),
+                    tooltip: 'To‘xtatish',
+                  ),
+                  InkWell(
+                    onTap: () => _stopVoiceRecording(),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [AtelierColors.tealDeep, AtelierColors.teal],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.send_rounded,
+                          color: Colors.white, size: 19),
+                    ),
+                  ),
+                ],
+              ),
             )
           : Container(
               margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF231F44).withValues(alpha: 0.92)
-                    : Colors.white.withValues(alpha: 0.96),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
-                  color: _isInputFocused
-                      ? _primaryColor
-                      : _primaryColor.withValues(alpha: isDark ? 0.30 : 0.14),
+                  color: _isInputFocused ? AtelierColors.teal : border,
                   width: _isInputFocused ? 1.5 : 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _primaryColor.withValues(alpha: isDark ? 0.18 : 0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                boxShadow: AtelierColors.cardShadow(isDark),
               ),
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2675,41 +2818,39 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   TextField(
                     controller: _textController,
                     focusNode: _inputFocusNode,
-                    style: _nunito(14.5, weight: FontWeight.w600, color: textPrimary),
-                    minLines: 2,
-                    maxLines: 5,
+                    style: _nunito(14, weight: FontWeight.w600, color: textPrimary),
+                    minLines: 1,
+                    maxLines: 4,
                     textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
                       hintText: _selectedImage != null
                           ? 'Rasmga izoh yozing...'
                           : 'Savolingiz yoki xabaringizni yozing...',
-                      hintStyle: _nunito(14,
+                      hintStyle: _nunito(13.5,
                           weight: FontWeight.w600,
                           color: textSecondary.withValues(alpha: 0.85)),
                       border: InputBorder.none,
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 6),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       _TapScaleButton(
                         onTap: _showImagePickerSheet,
                         reduceMotion: _reduceMotion,
-                        minSize: 40,
+                        minSize: 38,
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF302A5A)
-                                : const Color(0xFFF1EFFB),
-                            borderRadius: BorderRadius.circular(14),
+                            color: iconBg,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.add_photo_alternate_outlined,
-                            color: _primaryColor,
+                            color: accent,
                             size: 20,
                           ),
                         ),
@@ -2719,23 +2860,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                         onTap: () =>
                             setState(() => _showEmojiPicker = !_showEmojiPicker),
                         reduceMotion: _reduceMotion,
-                        minSize: 40,
+                        minSize: 38,
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: _showEmojiPicker
-                                ? _primaryColor.withValues(alpha: 0.16)
-                                : (isDark
-                                    ? const Color(0xFF302A5A)
-                                    : const Color(0xFFF1EFFB)),
-                            borderRadius: BorderRadius.circular(14),
+                                ? AtelierColors.teal.withValues(alpha: 0.18)
+                                : iconBg,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.emoji_emotions_outlined,
                             size: 20,
                             color: _showEmojiPicker
-                                ? _primaryColor
+                                ? AtelierColors.teal
                                 : textSecondary,
                           ),
                         ),
@@ -2761,19 +2900,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                         child: _TapScaleButton(
                           onTap: _isSending ? null : _startVoiceRecording,
                           reduceMotion: _reduceMotion,
-                          minSize: 40,
+                          minSize: 38,
                           child: Container(
-                            width: 40,
-                            height: 40,
+                            width: 38,
+                            height: 38,
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF302A5A)
-                                  : const Color(0xFFF1EFFB),
-                              borderRadius: BorderRadius.circular(14),
+                              color: iconBg,
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.mic_rounded,
-                              color: _primaryColor,
+                              color: accent,
                               size: 20,
                             ),
                           ),
@@ -2785,27 +2922,20 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                             ? null
                             : () => _sendMessage(),
                         reduceMotion: _reduceMotion,
-                        minSize: 42,
+                        minSize: 40,
                         child: Container(
-                          width: 42,
-                          height: 42,
+                          width: 40,
+                          height: 40,
                           decoration: BoxDecoration(
-                            gradient: hasSendable
-                                ? const LinearGradient(
-                                    colors: [_primaryColor, _gradEnd],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  )
-                                : null,
                             color: hasSendable
-                                ? null
-                                : _primaryColor.withValues(alpha: 0.16),
+                                ? AtelierColors.teal
+                                : AtelierColors.teal.withValues(alpha: 0.18),
                             shape: BoxShape.circle,
                             boxShadow: hasSendable
                                 ? [
                                     BoxShadow(
-                                      color:
-                                          _primaryColor.withValues(alpha: 0.32),
+                                      color: AtelierColors.teal
+                                          .withValues(alpha: 0.30),
                                       blurRadius: 10,
                                       offset: const Offset(0, 3),
                                     ),
@@ -2826,8 +2956,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                                     Icons.send_rounded,
                                     color: hasSendable
                                         ? Colors.white
-                                        : _primaryColor,
-                                    size: 19,
+                                        : AtelierColors.teal,
+                                    size: 18,
                                   ),
                           ),
                         ),
@@ -2912,13 +3042,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
           ),
           padding: const EdgeInsets.fromLTRB(13, 9, 13, 8),
           decoration: BoxDecoration(
-            color: isAdmin
-                ? (isDark ? const Color(0xFF1E1A3B) : Colors.white)
-                : null,
+            color: isAdmin ? AtelierColors.card(isDark) : null,
             gradient: isAdmin
                 ? null
                 : const LinearGradient(
-                    colors: [_primaryColor, _gradEnd],
+                    colors: [AtelierColors.tealDeep, AtelierColors.teal],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -2929,19 +3057,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
               bottomRight: Radius.circular(isAdmin ? 18 : (sameNext ? 8 : 4)),
             ),
             border: isHighlighted
-                ? Border.all(color: const Color(0xFF38BDF8), width: 2)
+                ? Border.all(color: AtelierColors.copper, width: 2)
                 : (isAdmin
-                    ? Border.all(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.08)
-                            : _primaryColor.withOpacity(0.10),
-                      )
+                    ? Border.all(color: AtelierColors.border(isDark))
                     : null),
             boxShadow: [
               BoxShadow(
                 color: isAdmin
-                    ? const Color(0xFF1C1648).withOpacity(isDark ? 0.25 : 0.06)
-                    : _primaryColor.withOpacity(0.22),
+                    ? AtelierColors.tealDeep
+                        .withValues(alpha: isDark ? 0.20 : 0.05)
+                    : AtelierColors.tealDeep.withValues(alpha: 0.20),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -3341,49 +3466,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       ),
     );
   }
-}
-
-class _SupportDotGridPainter extends CustomPainter {
-  final Color dotColor;
-  const _SupportDotGridPainter({required this.dotColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = dotColor;
-    const step = 20.0;
-    for (double y = 10; y < size.height; y += step) {
-      for (double x = 10; x < size.width; x += step) {
-        canvas.drawCircle(Offset(x, y), 1.25, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SupportDotGridPainter oldDelegate) =>
-      oldDelegate.dotColor != dotColor;
-}
-
-class _HeaderRingsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    for (final r in [34.0, 52.0, 70.0]) {
-      paint.color = Colors.white.withOpacity(0.14);
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: r),
-        0.2,
-        math.pi * 1.45,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _TapScaleButton extends StatefulWidget {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mathcity_ai/core/theme/app_theme.dart';
 import 'package:mathcity_ai/core/theme/games_pro_theme.dart';
-import 'package:mathcity_ai/core/theme/seasonal_theme.dart';
 
 /// "Bugungi o‘yin" Hero Banner for Math Games Hub matching Figma Design
 class GameHero extends StatefulWidget {
@@ -44,9 +43,6 @@ class _GameHeroState extends State<GameHero>
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppThemeColors.of(context);
-    final isDark = colors.isDark;
-
     final rawTitle = widget.game['title'] as String? ?? 'Tenglama tarozisi';
     final desc = widget.game['description'] as String? ?? 'Muvozanatni saqla, x ni top!';
     final reward = widget.game['rewardBadge'] as String? ?? '+20 coin';
@@ -64,40 +60,27 @@ class _GameHeroState extends State<GameHero>
         final double maxWidth = constraints.maxWidth;
         final bool isSmall = maxWidth < 340;
         final double bannerHeight = isSmall ? 225.0 : 250.0;
-        final double imgSize = isSmall ? 122.0 : 158.0;
         final double leftColWidth = isSmall ? maxWidth * 0.58 : maxWidth * 0.56;
 
         return Container(
           height: bannerHeight,
           width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [
-                      LiquidGlassPalette.midnightNavy.withValues(alpha: 0.88),
-                      const Color(0xFF322368).withValues(alpha: 0.88),
-                    ]
-                  : [
-                      Colors.white.withValues(alpha: 0.86),
-                      LiquidGlassPalette.lavender.withValues(alpha: 0.42),
-                    ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.18)
-                  : Colors.white.withValues(alpha: 0.90),
-              width: 1.3,
-            ),
-            boxShadow: GamesProTheme.softShadow(isDark),
+            borderRadius: BorderRadius.circular(26),
+            gradient: AtelierColors.emeraldHeroGradient,
+            boxShadow: [
+              BoxShadow(
+                color: AtelierColors.tealDeep.withValues(alpha: 0.26),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(26),
             child: Stack(
               children: [
-                // Hidden 0-size text for test compatibility (e.g. single-line title search)
+                // Hidden 0-size text for test compatibility
                 Opacity(
                   opacity: 0.001,
                   child: SizedBox(
@@ -107,28 +90,43 @@ class _GameHeroState extends State<GameHero>
                   ),
                 ),
 
-                // Floating 3D Image on the right
+                // Right framed 3D Game Illustration
                 Positioned(
-                  right: isSmall ? 2 : 12,
-                  top: isSmall ? 26 : 24,
-                  bottom: isSmall ? 18 : 16,
+                  right: isSmall ? 10 : 16,
+                  top: 0,
+                  bottom: 0,
                   child: Center(
                     child: AnimatedBuilder(
                       animation: _floatAnimation,
                       builder: (context, child) {
                         return Transform.translate(
-                          offset: Offset(0, _floatAnimation.value),
+                          offset: Offset(0, _floatAnimation.value * 0.6),
                           child: child,
                         );
                       },
-                      child: SizedBox(
-                        width: imgSize,
-                        height: imgSize,
-                        child: SafeGameAssetImage(
-                          assetPath: imageAsset,
-                          gradient: GamesProTheme.tenglamaTarozisiGradient,
-                          fallbackIcon: icon,
-                          fit: BoxFit.contain,
+                      child: Container(
+                        width: isSmall ? 104 : 126,
+                        height: isSmall ? 104 : 126,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            width: 2,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.asset(
+                            'assets/images/atelier/game_scale.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => SafeGameAssetImage(
+                              assetPath: imageAsset,
+                              gradient: GamesProTheme.tenglamaTarozisiGradient,
+                              fallbackIcon: icon,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -144,56 +142,47 @@ class _GameHeroState extends State<GameHero>
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       isSmall ? 16 : 20,
-                      isSmall ? 16 : 20,
+                      isSmall ? 16 : 18,
                       8,
-                      isSmall ? 16 : 20,
+                      isSmall ? 16 : 18,
                     ),
                     child: SizedBox(
                       width: leftColWidth - (isSmall ? 24 : 28),
-                      height: bannerHeight - (isSmall ? 32 : 40),
+                      height: bannerHeight - (isSmall ? 32 : 36),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.topLeft,
+                        alignment: Alignment.centerLeft,
                         child: SizedBox(
                           width: leftColWidth - (isSmall ? 24 : 28),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // 1. "BUGUNGI O'YIN" White Tag Pill
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.white.withValues(alpha: 0.12)
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: isDark
-                                      ? null
-                                      : [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.04),
-                                            blurRadius: 4,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                ),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
+                              // Warm Copper-Soft "BUGUNGI O'YIN" Tag Pill
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AtelierColors.copperSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        Icons.ac_unit_rounded,
+                                        Icons.auto_awesome_rounded,
                                         size: 12,
-                                        color: GamesProTheme.primaryPurple,
+                                        color: AtelierColors.copper,
                                       ),
                                       SizedBox(width: 4),
                                       Text(
                                         'BUGUNGI O‘YIN',
                                         style: TextStyle(
-                                          color: GamesProTheme.primaryPurple,
-                                          fontSize: 10.5,
+                                          color: AtelierColors.copper,
+                                          fontSize: 10,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: 0.6,
                                           fontFamily: 'Nunito',
@@ -203,113 +192,97 @@ class _GameHeroState extends State<GameHero>
                                   ),
                                 ),
                               ),
-                              SizedBox(height: isSmall ? 8 : 12),
-
-                              // 2. Title & Subtitle
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    displayTitle,
-                                    style: TextStyle(
-                                      color: isDark ? Colors.white : GamesProTheme.textDarkNavy,
-                                      fontSize: isSmall ? 22 : 27,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1.12,
-                                      letterSpacing: -0.5,
-                                      fontFamily: 'Nunito',
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    desc,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: GamesProTheme.textMuted(isDark),
-                                      fontSize: isSmall ? 10.5 : 12,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.25,
-                                      fontFamily: 'Nunito',
-                                    ),
-                                  ),
-                                ],
-                              ),
                               SizedBox(height: isSmall ? 8 : 10),
 
-                              // 3. "+20 coin" Reward Row
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 15,
-                                    height: 15,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Color(0xFFD97706),
-                                    ),
-                                    child: const Icon(
-                                      Icons.monetization_on_rounded,
-                                      color: Color(0xFFFFD700),
-                                      size: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    reward,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? const Color(0xFFFBBF24)
-                                          : const Color(0xFF92400E),
-                                      fontSize: isSmall ? 11.5 : 13,
-                                      fontWeight: FontWeight.w900,
-                                      fontFamily: 'Nunito',
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                displayTitle,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: isSmall ? 20 : 24,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.12,
+                                  letterSpacing: -0.4,
+                                  fontFamily: 'Nunito',
+                                ),
                               ),
-                              SizedBox(height: isSmall ? 8 : 12),
+                              const SizedBox(height: 5),
+                              Text(
+                                desc,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AtelierColors.tealSoft,
+                                  fontSize: isSmall ? 11 : 12,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
+                                  fontFamily: 'Nunito',
+                                ),
+                              ),
+                              SizedBox(height: isSmall ? 12 : 14),
 
-                              // 4. "O'ynash ▶" Purple Button
-                              ScaleTap(
-                                onTap: widget.onPlay,
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: isSmall ? 14 : 18,
-                                    vertical: isSmall ? 8 : 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: GamesProTheme.primaryPurple,
-                                    borderRadius: BorderRadius.circular(14),
-                                    boxShadow: GamesProTheme.glowShadow(
-                                      GamesProTheme.primaryPurple,
-                                      opacity: 0.32,
-                                      blur: 12,
+                              // Action row: Warm Copper-Soft "O'ynash ▷" + "+20"
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ScaleTap(
+                                      onTap: widget.onPlay,
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: isSmall ? 14 : 18,
+                                          vertical: isSmall ? 8 : 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AtelierColors.copperSoft,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'O‘ynash',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w900,
+                                                color: AtelierColors.copper,
+                                                fontFamily: 'Nunito',
+                                              ),
+                                            ),
+                                            SizedBox(width: 4),
+                                            Icon(
+                                              Icons.play_arrow_outlined,
+                                              size: 17,
+                                              color: AtelierColors.copper,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  child: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
+                                    const SizedBox(width: 10),
+                                    Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
+                                        const Icon(
+                                          Icons.monetization_on_outlined,
+                                          color: AtelierColors.copperSoft,
+                                          size: 15,
+                                        ),
+                                        const SizedBox(width: 3),
                                         Text(
-                                          'O‘ynash',
-                                          style: TextStyle(
-                                            fontSize: 13.5,
+                                          reward.replaceAll(' coin', ''),
+                                          style: const TextStyle(
+                                            color: AtelierColors.copperSoft,
+                                            fontSize: 12.5,
                                             fontWeight: FontWeight.w900,
-                                            color: Colors.white,
                                             fontFamily: 'Nunito',
                                           ),
                                         ),
-                                        SizedBox(width: 5),
-                                        Icon(
-                                          Icons.play_arrow_rounded,
-                                          size: 18,
-                                          color: Colors.white,
-                                        ),
                                       ],
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ],

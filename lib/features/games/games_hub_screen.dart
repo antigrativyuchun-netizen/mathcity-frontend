@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
-import '../../core/widgets/liquid_glass/liquid_glass.dart';
 import '../../shared/providers/student_provider.dart';
 import 'components/game_card.dart';
 import 'components/game_hero.dart';
@@ -407,28 +406,29 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
     final heroGame = _catalog[0]; // Tenglama tarozisi as featured daily hero game
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBodyBehindAppBar: true,
+      backgroundColor: AtelierColors.bg(isDark),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AtelierColors.bg(isDark),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leadingWidth: 62,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 20),
+          padding: const EdgeInsets.only(left: 16),
           child: Center(
             child: ScaleTap(
               onTap: () => context.pop(),
-              child: LiquidGlassPill(
-                padding: EdgeInsets.zero,
-                child: SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    size: 20,
-                    color: GamesProTheme.textInk(isDark),
-                  ),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AtelierColors.card(isDark),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AtelierColors.border(isDark)),
+                ),
+                child: Icon(
+                  Icons.chevron_left_rounded,
+                  size: 22,
+                  color: AtelierColors.ink(isDark),
                 ),
               ),
             ),
@@ -446,7 +446,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w900,
-                  color: GamesProTheme.textInk(isDark),
+                  color: AtelierColors.ink(isDark),
                   letterSpacing: -0.3,
                   fontFamily: 'Nunito',
                 ),
@@ -456,7 +456,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: GamesProTheme.textMuted(isDark),
+                  color: AtelierColors.muted(isDark),
                   fontFamily: 'Nunito',
                 ),
               ),
@@ -465,17 +465,17 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 20),
+            padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2E2614) : const Color(0xFFFFF1C9),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AtelierColors.copperSoftFor(isDark),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF785B12) : const Color(0xFFFDE68A),
-                    width: 1,
+                    color: AtelierColors.copperFor(isDark)
+                        .withValues(alpha: 0.30),
                   ),
                 ),
                 child: Row(
@@ -483,22 +483,23 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                   children: [
                     Image.asset(
                       'assets/coins/gold_coin.png',
-                      width: 19,
-                      height: 19,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      width: 17,
+                      height: 17,
+                      errorBuilder: (_, __, ___) => Icon(
                         Icons.monetization_on_rounded,
-                        color: Color(0xFFD97706),
-                        size: 19,
+                        color: AtelierColors.copperFor(isDark),
+                        size: 17,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     Text(
                       '$coinBalance',
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w900,
-                        color: isDark ? const Color(0xFFFBBF24) : GamesProTheme.textDarkNavy,
+                        color: AtelierColors.copperFor(isDark),
                         fontFamily: 'Nunito',
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -508,13 +509,15 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
           ),
         ],
       ),
-      body: NewYearBackground(
-        isDark: isDark,
-        seasonalOverride: true,
-        child: SafeArea(
-          child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : LayoutBuilder(
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: AtelierColors.tealAccent(isDark),
+                ),
+              )
+            : LayoutBuilder(
                   builder: (context, constraints) {
                     final screenWidth = constraints.maxWidth;
                     final bool isSmall = screenWidth < 340;
@@ -637,45 +640,17 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 16, vertical: 9),
                                       decoration: BoxDecoration(
-                                        gradient: isSelected
-                                            ? const LinearGradient(
-                                                colors: [
-                                                  Color(0xFF7047F9),
-                                                  Color(0xFF5928E5),
-                                                ],
-                                              )
-                                            : LinearGradient(
-                                                colors: isDark
-                                                    ? [
-                                                        Colors.white.withValues(
-                                                            alpha: 0.10),
-                                                        Colors.white.withValues(
-                                                            alpha: 0.05),
-                                                      ]
-                                                    : [
-                                                        Colors.white.withValues(
-                                                            alpha: 0.78),
-                                                        Colors.white.withValues(
-                                                            alpha: 0.50),
-                                                      ],
-                                              ),
-                                        borderRadius: BorderRadius.circular(14),
+                                        color: isSelected
+                                            ? AtelierColors.teal
+                                            : AtelierColors.card(isDark),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
                                         border: Border.all(
                                           color: isSelected
-                                              ? GamesProTheme.primaryPurple
-                                              : (isDark
-                                                  ? Colors.white.withValues(
-                                                      alpha: 0.16)
-                                                  : Colors.white.withValues(
-                                                      alpha: 0.85)),
+                                              ? AtelierColors.teal
+                                              : AtelierColors.border(isDark),
                                           width: 1.1,
                                         ),
-                                        boxShadow: isSelected
-                                            ? GamesProTheme.glowShadow(
-                                                GamesProTheme.primaryPurple,
-                                                opacity: 0.28,
-                                                blur: 8)
-                                            : null,
                                       ),
                                       child: Text(
                                         cat,
@@ -684,7 +659,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                                           fontWeight: FontWeight.w800,
                                           color: isSelected
                                               ? Colors.white
-                                              : (isDark ? const Color(0xFFA09DB8) : const Color(0xFF5F5B7A)),
+                                              : AtelierColors.muted(isDark),
                                           fontFamily: 'Nunito',
                                         ),
                                       ),
@@ -766,7 +741,6 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                   );
                 },
               ),
-        ),
       ),
     );
   }
